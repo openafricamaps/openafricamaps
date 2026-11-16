@@ -4,6 +4,7 @@ import type {
   ImportBounds,
   ImportContext,
 } from '../engines/import-engine.types';
+import { regionOf } from '../../sync/pbf/extract';
 import type { PipelineDeps } from './pipeline.deps';
 
 export function resolveDatasets(keys: string[]): DatasetItem[] {
@@ -27,6 +28,7 @@ export async function buildContext(
     countryId: country.id,
     countryCode: country.code,
     osmRegion: country.osmRegion,
+    region: regionOf(country),
     bounds: await boundsOf(deps, countryId),
     datasets: resolveDatasets(datasetKeys),
     runStartedAt: new Date(),

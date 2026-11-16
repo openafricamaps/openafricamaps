@@ -1,7 +1,10 @@
 # OpenAfricaMaps — local stack.
 #
-#   docker compose up -d                      # database, cache, tiles, API
-#   docker compose --profile routing up -d    # + OSRM, once ./data/osrm is built
+#   docker compose up -d                       # the whole stack
+#   docker compose exec worker oam add ml      # install a country
+#   docker compose exec worker oam import ml   # import it (routing follows)
+#
+# Generated data (OSM extracts, OSRM datasets) lives in ./data.
 #
 # The project name fixes the Docker network name (openafricamaps_default),
 # which the importer uses to reach the database from tool containers.
@@ -11,9 +14,11 @@ x-osrm: &osrm
   # Pinned: osrm-routed must match the osrm-extract version that built the data.
   image: ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc938412f15f9b5b32d794c4ec6bf4a85dfbbabfa0a014b70b187edb53b
   restart: unless-stopped
-  profiles: ['routing']
+  # Waits for data, then serves the current version and reloads new ones.
+  entrypoint: ['sh', '/serve.sh']
   volumes:
     - ./data/osrm:/data:ro
+    - ./docker/osrm/serve.sh:/serve.sh:ro
   healthcheck:
     test: ['CMD-SHELL', "bash -c 'exec 3<>/dev/tcp/127.0.0.1/5000'"]
     interval: 15s
@@ -73,27 +78,44 @@ services:
 
   osrm-car:
     <<: *osrm
-    command: ['osrm-routed', '--algorithm', 'mld', '/data/car.osrm']
+    command: ['car']
     ports:
       - '127.0.0.1:5001:5000'
 
   osrm-moto:
     <<: *osrm
-    command: ['osrm-routed', '--algorithm', 'mld', '/data/moto.osrm']
+    command: ['moto']
     ports:
       - '127.0.0.1:5003:5000'
 
   osrm-tricycle:
     <<: *osrm
-    command: ['osrm-routed', '--algorithm', 'mld', '/data/tricycle.osrm']
+    command: ['tricycle']
     ports:
       - '127.0.0.1:5004:5000'
 
   osrm-truck:
     <<: *osrm
-    command: ['osrm-routed', '--algorithm', 'mld', '/data/truck.osrm']
+    command: ['truck']
     ports:
       - '127.0.0.1:5005:5000'
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
+      OAM_PROFILES: ${OAM_PROFILES:-}
+      OAM_UPDATE_SCHEDULE: ${OAM_UPDATE_SCHEDULE:-weekly}
+      OAM_UPDATE_WINDOW: ${OAM_UPDATE_WINDOW:-02:00-05:00}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   api:
     build:
@@ -105,6 +127,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      # Imports run in the worker service.
+      GEO_WORKER_ENABLED: 'false'
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: ${CORS_ORIGIN:-*}

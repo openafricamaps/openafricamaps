@@ -8,6 +8,7 @@ import { GeoJobLogService } from './jobs/geo-job-log.service';
 import { GeoJobProgressService } from './jobs/geo-job-progress.service';
 import { assertJobTypeAvailable } from './jobs/job-type-availability';
 import { countryCounts, type PipelineDeps } from './pipeline/pipeline.deps';
+import { runRoutingRebuild } from './pipeline/routing.pipeline';
 import { runTerritoryImport } from './pipeline/territory.pipeline';
 
 /**
@@ -44,6 +45,9 @@ export class GeoPipelineService {
     const job = await this.deps.jobs.findOne(jobId);
     if (job.type === GeoJobType.IMPORT_COUNTRY) {
       return runTerritoryImport(this.deps, jobId);
+    }
+    if (job.type === GeoJobType.REBUILD_ROUTING) {
+      return runRoutingRebuild(this.deps, jobId);
     }
     // Declared but not implemented yet: refuse clearly.
     assertJobTypeAvailable(job.type);

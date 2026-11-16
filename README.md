@@ -9,9 +9,9 @@ neighbourhood, place search, routing for car, motorbike, tricycle and truck,
 distance matrices and vector maps.
 
 > **Status: early development (v0.1).** The codebase is being extracted from a
-> production navigation backend. Geocoding, places and the import pipeline
-> work; automated routing builds and the basemap are in progress. See
-> [the roadmap](#roadmap).
+> production navigation backend. Geocoding, places, the import pipeline,
+> routing builds and scheduled OSM updates are in place; the basemap is in
+> progress. See [the roadmap](#roadmap).
 
 [Français plus bas](#en-français)
 
@@ -44,35 +44,65 @@ Interactive documentation is served at `/v1/docs`.
 
 ## Quick start
 
-Requirements: Docker, Node.js 22 and pnpm 11, about 8 GB of RAM for a
-medium-sized country.
+Requirements: Docker with Compose, and about 8 GB of RAM for a medium-sized
+country (routing extraction is the hungriest step).
 
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
 cd openafricamaps
-cp .env.example .env
-docker compose up -d postgres redis martin
-pnpm install
-pnpm prisma migrate deploy
-pnpm seed
-pnpm start:dev
+cp .env.example .env            # set OAM_ADMIN_TOKEN, POSTGRES_PASSWORD
+docker compose up -d
+docker compose exec worker oam doctor
+docker compose exec worker oam add ml
+docker compose exec worker oam import ml
+docker compose exec worker oam status
 ```
 
-Then import a country through the admin API (set `OAM_ADMIN_TOKEN` in `.env`
-first):
+`oam import` downloads the country extract from
+[Geofabrik](https://download.geofabrik.de/africa.html), loads boundaries
+(OCHA COD-AB), neighbourhoods, named streets and places, then rebuilds routing
+for every profile. The OSRM servers pick up the new data on their own.
+
+### The `oam` command
+
+| Command | What it does |
+| :--- | :--- |
+| `oam countries` | The 54 African countries and which are installed |
+| `oam add sn gm` | Install countries (Senegal and The Gambia share one extract) |
+| `oam import <code> [--wait]` | Import or re-import a country |
+| `oam update [code] [--force]` | Re-import countries whose OSM extract changed |
+| `oam routing` | Rebuild routing for all imported countries |
+| `oam schedule <code> daily` | Update schedule of one country |
+| `oam enable` / `oam disable <code>` | Show or hide a country in the API |
+| `oam status`, `oam jobs`, `oam job <id>` | Follow what runs |
+| `oam doctor` | Check database, tools, disk, memory and network |
+
+### Keeping data up to date
+
+The worker checks each imported country on its schedule and re-imports it
+only when Geofabrik has published a newer extract (Geofabrik rebuilds them
+daily):
+
+- `OAM_UPDATE_SCHEDULE`: `manual`, `daily`, `weekly` (default), `monthly`
+  or a cron expression such as `0 3 * * 1`;
+- `OAM_UPDATE_WINDOW`: hours when checks may run, e.g. `02:00-05:00`;
+- per country: `oam schedule <code> <schedule>`.
+
+Each re-import replaces the country's data in place and queues a routing
+rebuild. Routing switches to the new data with a few seconds of downtime.
+
+### Development without containers for the API
 
 ```bash
-curl -X POST http://localhost:3000/v1/admin/geo/countries \
-  -H "Authorization: Bearer $OAM_ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"code":"ML","name":"Mali","osmRegion":"mali"}'
-curl -X POST http://localhost:3000/v1/admin/geo/countries/ML/import \
-  -H "Authorization: Bearer $OAM_ADMIN_TOKEN" -H "Content-Type: application/json" -d '{}'
+docker compose up -d postgres redis martin
+pnpm install
+pnpm prisma migrate deploy && pnpm seed
+pnpm start:dev                  # API, imports run in-process
+pnpm oam import ml --wait       # tools run in Docker containers (OAM_TOOLS=docker)
 ```
 
-The import downloads the country extract from
-[Geofabrik](https://download.geofabrik.de/africa.html), loads it with
-osm2pgsql and fills boundaries, neighbourhoods, streets and places. Follow it
-with `GET /v1/admin/geo/jobs/{id}`.
+In this mode, build the osmium image once:
+`docker build -f docker/osmium.Dockerfile -t openafricamaps-osmium .`
 
 ## Configuration
 
@@ -85,16 +115,18 @@ Everything is configured through environment variables; see
 | `OAM_RATE_LIMIT_PER_MINUTE` | Requests per minute per key (or IP). |
 | `OAM_ADMIN_TOKEN` | Enables the admin API. |
 | `CORS_ORIGIN` | Restricts browser origins. Empty = any. |
+| `OAM_UPDATE_SCHEDULE`, `OAM_UPDATE_WINDOW` | When OSM updates are checked. |
+| `OAM_PROFILES` | Routing profiles to build (car, moto, tricycle, truck). |
 
 ## Roadmap
 
 1. ~~Remove application-specific features (editor, accounts, billing)~~
 2. ~~New database schema, single migration~~
-3. Import worker and CLI (`oam import ml`), configurable update schedule
-   (`manual`, `daily`, `weekly`, `monthly`), OSRM built from the extract
+3. ~~Import worker and `oam` CLI, scheduled OSM updates, OSRM built from the
+   extracts~~
 4. Basemap with Planetiler (PMTiles, OpenMapTiles schema), light and dark styles
 5. One-command installation, prebuilt images
-6. Catalogue of the 54 African countries, tested on three of them
+6. Tested on three countries of different sizes
 7. JavaScript SDK, documentation site
 
 ## Data and licences
@@ -122,9 +154,14 @@ données OSM et sert :
 - les matrices de distances ;
 - les cartes vectorielles.
 
-**État : v0.1 en développement.** Le géocodage, les lieux et l'import
-fonctionnent. La construction automatique du routage et le fond de carte sont
-en cours (voir la feuille de route ci-dessus).
+**État : v0.1 en développement.** Le géocodage, les lieux, l'import, la
+construction du routage et les mises à jour OSM planifiées sont en place. Le
+fond de carte est en cours (voir la feuille de route ci-dessus).
+
+Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
+et `docker compose exec worker oam import ml`. La fréquence de mise à jour se
+règle avec `OAM_UPDATE_SCHEDULE` (`manual`, `daily`, `weekly`, `monthly` ou une
+expression cron) et, pays par pays, avec `oam schedule`.
 
 Le démarrage rapide et la configuration sont décrits plus haut. Les
 corrections de carte se font directement dans OpenStreetMap : chaque

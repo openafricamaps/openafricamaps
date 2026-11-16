@@ -35,6 +35,10 @@ export const JOB_STEPS: Record<
   REBUILD_SEARCH_INDEX: [{ key: 'index', label: 'Search index' }],
   VALIDATE_DATA: [{ key: 'report', label: 'Data checks' }],
   REBUILD_ROUTING: [
+    {
+      key: 'merge',
+      label: 'Extracts of the imported countries (osmium merge)',
+    },
     { key: 'extract', label: 'osrm-extract (one per profile)' },
     { key: 'partition', label: 'osrm-partition' },
     { key: 'customize', label: 'osrm-customize' },

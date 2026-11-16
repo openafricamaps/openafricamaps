@@ -4,7 +4,11 @@ import { publicDatasetCatalog } from '../catalog/dataset-catalog';
 import { GeoCountryAdminService } from '../countries/geo-country-admin.service';
 import { GeoCountryQueryService } from '../countries/geo-country-query.service';
 import { COUNTRY_OPS_LABELS } from '../country-ops-status';
-import { CreateCountryDto, ToggleCountryDto } from '../dto/geo-ops.dto';
+import {
+  CreateCountryDto,
+  SetScheduleDto,
+  ToggleCountryDto,
+} from '../dto/geo-ops.dto';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
 import { JOB_TYPE_AVAILABILITY } from '../jobs/job-type-availability';
 
@@ -84,5 +88,18 @@ export class GeoCountriesController {
     @Body() dto: ToggleCountryDto,
   ) {
     return this.admin.setEnabled(countryId, dto.enabled);
+  }
+
+  @Patch('countries/:countryId/schedule')
+  @ApiOperation({
+    summary: 'Set the OSM update schedule of a country',
+    description:
+      'manual, daily, weekly, monthly or a cron expression; null = default.',
+  })
+  setSchedule(
+    @Param('countryId') countryId: string,
+    @Body() dto: SetScheduleDto,
+  ) {
+    return this.admin.setSchedule(countryId, dto.schedule ?? null);
   }
 }

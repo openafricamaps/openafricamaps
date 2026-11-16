@@ -26,9 +26,8 @@ export const JOB_TYPE_AVAILABILITY: Record<
     reason: 'Not implemented yet.',
   },
   REBUILD_ROUTING: {
-    available: false,
-    label: 'Routing rebuild',
-    reason: 'Moves to the import worker (refactoring phase 4).',
+    available: true,
+    label: 'Routing rebuild (all imported countries, every profile)',
   },
   BUILD_TILES: {
     available: false,

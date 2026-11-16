@@ -1,6 +1,6 @@
-import { basename } from 'path';
 import { CountryStatus } from '@prisma/client';
-import { ensureExtract } from '../../sync/pbf/extract';
+import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
+import { toolAvailable } from '../../tools/tool-runner';
 import { emptyOutcome } from '../engines/import-engine.types';
 import { importLocalities } from '../engines/osm2pgsql/staging-localities.import';
 import { loadIntoStaging } from '../engines/osm2pgsql/staging-loader';
@@ -62,20 +62,36 @@ export async function runTerritoryImport(
 
   const context = await buildContext(deps, jobId, countryId, job.datasets);
 
-  if (wants('localities.')) {
-    let extract = '';
+  // The extract is needed by localities, streets and places; downloaded once.
+  // Filled by the download step; a holder object, because TypeScript does not
+  // track assignments made inside the step callbacks.
+  const downloaded: { extract: ExtractInfo | null } = { extract: null };
+  if (wants('localities.') || wants('places.')) {
     await runStep(deps, jobId, 'download', async () => {
-      const path = await ensureExtract(
-        context.countryCode,
-        undefined,
+      const extract = await ensureExtract(
+        context.region,
         (message) => void context.log(message),
       );
-      extract = basename(path);
-      return extract;
+      downloaded.extract = extract;
+      return extract.downloaded
+        ? `Downloaded ${extract.region}`
+        : `${extract.region} already up to date`;
     });
+  } else {
+    await skip('download');
+  }
+
+  if (wants('localities.')) {
     await runStep(deps, jobId, 'staging', async () => {
-      await loadIntoStaging(deps.prisma, extract, (m) => context.log(m));
-      return `${extract} loaded (whole country)`;
+      if (!(await toolAvailable('osm2pgsql'))) {
+        throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
+      }
+      await loadIntoStaging(
+        deps.prisma,
+        downloaded.extract!.relativePath,
+        (m) => context.log(m),
+      );
+      return `${downloaded.extract!.region} loaded`;
     });
     await runStep(deps, jobId, 'localities', async () => {
       const outcome = emptyOutcome();
@@ -88,7 +104,7 @@ export async function runTerritoryImport(
       return outcome.detail;
     });
   } else {
-    for (const step of ['download', 'staging', 'localities', 'streets']) {
+    for (const step of ['staging', 'localities', 'streets']) {
       await skip(step);
     }
   }
@@ -124,9 +140,15 @@ export async function runTerritoryImport(
       where: { id: countryId, status: CountryStatus.PENDING },
       data: { status: CountryStatus.READY },
     });
+    const finishedExtract = downloaded.extract;
     await deps.prisma.country.update({
       where: { id: countryId },
-      data: { lastImportedAt: new Date() },
+      data: {
+        lastImportedAt: new Date(),
+        ...(finishedExtract?.timestamp
+          ? { osmDataTimestamp: finishedExtract.timestamp }
+          : {}),
+      },
     });
     return `${counts.adminAreas} area(s), ${counts.localities} locality(ies), ${counts.streets} street(s), ${counts.places} place(s)`;
   });

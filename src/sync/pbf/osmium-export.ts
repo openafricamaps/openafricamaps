@@ -1,63 +1,55 @@
-import { join } from 'path';
-import { OSM_CACHE_DIR } from './extract';
-import { runOsmium } from './osmium';
+import { dataPath, relativeDataPath } from '../../tools/data-dir';
+import { runTool } from '../../tools/tool-runner';
 
 /**
- * Filtre un extrait sur des étiquettes, puis exporte en GeoJSON par lignes.
+ * Filters an extract down to the elements matching `filters`
+ * (`osmium tags-filter`), then writes them as line-delimited GeoJSON with
+ * resolved geometries (`osmium export`).
  *
- * DEUX ÉTAPES ET NON UNE : le filtrage réduit 173 Mo à 3,7 Mo, et l'export ne
- * travaille alors que sur ce qui nous intéresse. Exporter d'abord produirait un
- * fichier de plusieurs gigaoctets, dont on jetterait 98 %.
+ * Geometry resolution needs a node-id → coordinates index for the whole file:
+ * osmium does it in C++ with a disk index, where JavaScript would need
+ * gigabytes of memory for a country.
  *
- * `geojsonseq` — une ligne par objet — et non un `FeatureCollection` : un
- * tableau JSON de dix mille objets doit être chargé en entier avant d'être lu,
- * alors qu'un flux de lignes se traite objet par objet, à mémoire constante.
+ * Returns the absolute path of the `.geojsonseq` file.
  */
 export async function filterAndExport(params: {
-  extractPath: string;
-  /** Filtres osmium, ex. `w/highway=motorway,trunk`. */
+  /** Extract path relative to the data directory. */
+  extract: string;
   filters: string[];
-  /** Nom de base des fichiers produits, sans extension. */
   outputName: string;
-  cacheDir?: string;
   onProgress?: (message: string) => void;
 }): Promise<string> {
-  const cacheDir = params.cacheDir ?? OSM_CACHE_DIR;
-  const source = params.extractPath.split(/[\\/]/).pop()!;
-  const filtered = `${params.outputName}.osm.pbf`;
+  const filtered = relativeDataPath('extracts', `${params.outputName}.osm.pbf`);
   const exported = `${params.outputName}.geojsonseq`;
 
-  params.onProgress?.('Filtrage de l’extrait…');
-  await runOsmium(
-    [
+  params.onProgress?.('Filtering the extract…');
+  await runTool({
+    tool: 'osmium',
+    args: ({ data }) => [
       'tags-filter',
-      `/data/${source}`,
+      data(params.extract),
       ...params.filters,
       '-o',
-      `/data/${filtered}`,
+      data(filtered),
       '--overwrite',
     ],
-    cacheDir,
-  );
+  });
 
-  params.onProgress?.('Résolution des géométries…');
-  await runOsmium(
-    [
+  params.onProgress?.('Resolving geometries…');
+  await runTool({
+    tool: 'osmium',
+    args: ({ data }) => [
       'export',
-      `/data/${filtered}`,
+      data(filtered),
       '-f',
       'geojsonseq',
-      // L'IDENTIFIANT OSM, sans quoi il faudrait dériver une clé de la
-      // géométrie — instable dès qu'un objet bouge d'un mètre, donc dupliqué
-      // au passage suivant. `n472015329` : type puis identifiant.
       '-u',
       'type_id',
       '-o',
-      `/data/${exported}`,
+      data(relativeDataPath('extracts', exported)),
       '--overwrite',
     ],
-    cacheDir,
-  );
+  });
 
-  return join(cacheDir, exported);
+  return dataPath('extracts', exported);
 }

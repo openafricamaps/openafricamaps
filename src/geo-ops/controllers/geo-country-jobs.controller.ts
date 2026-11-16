@@ -27,4 +27,14 @@ export class GeoCountryJobsController {
   startBoundaries(@Param('countryId') countryId: string) {
     return this.launcher.startBoundaries(countryId);
   }
+
+  @Post('routing-rebuild')
+  @ApiOperation({
+    summary: 'Rebuild routing (all imported countries, every profile)',
+    description:
+      'Also queued automatically after every successful country import.',
+  })
+  startRoutingRebuild() {
+    return this.launcher.startRoutingRebuild();
+  }
 }

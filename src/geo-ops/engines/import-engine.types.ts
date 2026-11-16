@@ -52,6 +52,8 @@ export interface ImportContext {
   countryCode: string;
   /** Région du fournisseur, ex. « mali ». */
   osmRegion: string | null;
+  /** Geofabrik region of the extract, e.g. "africa/mali". */
+  region: string;
   bounds: ImportBounds;
   /** Jeux de données demandés par l'administrateur, déjà validés. */
   datasets: DatasetItem[];

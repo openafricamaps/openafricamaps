@@ -14,10 +14,14 @@ export class CreateCountryDto {
   @Length(2, 2, { message: 'Le code pays doit faire exactement deux lettres.' })
   code: string;
 
-  @ApiProperty({ example: 'Mali' })
+  @ApiPropertyOptional({
+    example: 'Mali',
+    description: 'Defaults to the name in the African catalogue.',
+  })
   @IsString()
-  @IsNotEmpty({ message: 'Le nom du pays est obligatoire.' })
-  name: string;
+  @IsNotEmpty()
+  @IsOptional()
+  name?: string;
 
   @ApiPropertyOptional({ example: 'MLI', description: 'ISO 3166-1 alpha-3' })
   @IsString()
@@ -25,9 +29,9 @@ export class CreateCountryDto {
   iso3?: string;
 
   @ApiPropertyOptional({
-    example: 'mali',
+    example: 'africa/mali',
     description:
-      'Région du fournisseur de données. Ne se déduit PAS du code ISO : la Côte d’Ivoire est « ivory-coast » chez Geofabrik.',
+      'Geofabrik path of the OSM extract. Defaults to the African catalogue (Côte d’Ivoire is "africa/ivory-coast").',
   })
   @IsString()
   @IsOptional()
@@ -37,11 +41,32 @@ export class CreateCountryDto {
   @IsString()
   @IsOptional()
   timezone?: string;
+
+  @ApiPropertyOptional({
+    example: 'weekly',
+    description:
+      'manual, daily, weekly, monthly or a 5-field cron expression. Omitted: OAM_UPDATE_SCHEDULE.',
+  })
+  @IsString()
+  @IsOptional()
+  updateSchedule?: string;
+}
+
+export class SetScheduleDto {
+  @ApiProperty({
+    example: 'daily',
+    nullable: true,
+    description:
+      'manual, daily, weekly, monthly, a cron expression, or null for the default.',
+  })
+  @IsString()
+  @IsOptional()
+  schedule: string | null;
 }
 
 export class StartImportDto {
   @ApiPropertyOptional({
-    example: ['places.pharmacies', 'geo.water'],
+    example: ['places.pharmacies', 'localities.osm'],
     description:
       'Clés du catalogue OpenAfricaMaps. Omis, la sélection par défaut couvre tout ce sans quoi la plateforme ne fonctionne pas.',
   })

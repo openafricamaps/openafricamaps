@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ensureExtract } from '../../sync/pbf/extract';
 import { filterAndExport } from '../../sync/pbf/osmium-export';
-import { dockerImageAvailable } from './docker-availability';
+import { toolAvailable } from '../../tools/tool-runner';
 import {
   emptyOutcome,
   type CountryImportEngine,
@@ -40,7 +40,7 @@ export class PbfPlacesEngine implements CountryImportEngine {
   }
 
   isAvailable(): Promise<boolean> {
-    return dockerImageAvailable();
+    return toolAvailable('osmium');
   }
 
   async run(
@@ -62,14 +62,13 @@ export class PbfPlacesEngine implements CountryImportEngine {
       `Import hors ligne des lieux — ${filters.length} sélecteur(s).`,
     );
 
-    const extractPath = await ensureExtract(
-      context.countryCode,
-      undefined,
+    const extract = await ensureExtract(
+      context.region,
       (message) => void context.log(message),
     );
 
     const geojsonPath = await filterAndExport({
-      extractPath,
+      extract: extract.relativePath,
       filters,
       outputName: `${context.countryCode.toLowerCase()}-places`,
       onProgress: (message) => void context.log(message),

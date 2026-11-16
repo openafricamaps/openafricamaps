@@ -18,6 +18,7 @@ import { GeoJobQueueService } from './jobs/geo-job-queue.service';
 import { GeoJobRecoveryService } from './jobs/geo-job-recovery.service';
 import { PbfPlacesEngine } from './engines/pbf-places.engine';
 import { CountryBoundariesService } from './country-boundaries.service';
+import { UpdateCheckService } from './schedule/update-check.service';
 
 /**
  * Internal import surface (`/v1/admin/geo`) and the job runner.
@@ -50,8 +51,19 @@ import { CountryBoundariesService } from './country-boundaries.service';
     GeoPipelineService,
     GeoJobRunner,
     CountryBoundariesService,
+    UpdateCheckService,
     PbfPlacesEngine,
   ],
-  exports: [GeoJobsService, CountryBoundariesService],
+  exports: [
+    GeoJobsService,
+    CountryBoundariesService,
+    GeoJobLauncherService,
+    GeoPipelineService,
+    GeoJobLifecycleService,
+    GeoCountryAdminService,
+    GeoCountryQueryService,
+    UpdateCheckService,
+    GeoJobExecutorService,
+  ],
 })
 export class GeoOpsModule {}

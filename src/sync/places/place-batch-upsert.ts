@@ -10,7 +10,11 @@ import type { PreparedPlace } from './prepared-place';
  * column. The id is the OSM identity, which makes the upsert idempotent: the
  * same extract imported twice yields the same rows.
  *
- * Returns how many rows were inserted (the rest were updates).
+ * Only places inside the country's boundary are written (when the boundary
+ * is known): extracts overlap their neighbours, and some are shared by two
+ * countries (Senegal and The Gambia).
+ *
+ * Returns how many rows were inserted, updated and left out.
  */
 export async function upsertPlaceBatch(
   db: SyncDb,
@@ -23,9 +27,9 @@ export async function upsertPlaceBatch(
     countryId: string;
     syncedAt: Date;
   },
-): Promise<{ inserted: number; updated: number }> {
+): Promise<{ inserted: number; updated: number; outside: number }> {
   const { places } = params;
-  if (places.length === 0) return { inserted: 0, updated: 0 };
+  if (places.length === 0) return { inserted: 0, updated: 0, outside: 0 };
 
   const rows = Prisma.join(
     places.map((place, i) => {
@@ -33,13 +37,13 @@ export async function upsertPlaceBatch(
       const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${place.longitude}, ${place.latitude}), 4326)::geography`;
       const resolution = geo.adminAreaId ? 'AREA_ONLY' : 'NEAREST';
       return Prisma.sql`(
-        ${place.id}, ${place.name}, lower(immutable_unaccent(${place.name})),
-        ${params.categoryIds[i] ?? null}, ${place.osmKey}, ${point},
-        ${place.latitude}, ${place.longitude},
-        ${place.address}, ${place.phone}, ${place.website}, ${place.openingHours},
-        ${JSON.stringify(place.tags)}::jsonb,
-        ${params.countryId}, ${geo.adminAreaId}, ${geo.localityId},
-        ${resolution}::"GeoResolutionSource", ${params.syncedAt}
+        ${place.id}::text, ${place.name}::text, lower(immutable_unaccent(${place.name}::text)),
+        ${params.categoryIds[i] ?? null}::text, ${place.osmKey}::text, ${point},
+        ${place.latitude}::float8, ${place.longitude}::float8,
+        ${place.address}::text, ${place.phone}::text, ${place.website}::text,
+        ${place.openingHours}::text, ${JSON.stringify(place.tags)}::jsonb,
+        ${params.countryId}::text, ${geo.adminAreaId}::text, ${geo.localityId}::text,
+        ${resolution}::"GeoResolutionSource", ${params.syncedAt}::timestamp(3)
       )`;
     }),
   );
@@ -50,7 +54,14 @@ export async function upsertPlaceBatch(
       address, phone, website, "openingHours", tags,
       "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
     )
-    VALUES ${rows}
+    SELECT v.*
+      FROM (VALUES ${rows}) AS v(
+        id, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
+        address, phone, website, "openingHours", tags,
+        "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
+      )
+      JOIN countries c ON c.id = v."countryId"
+     WHERE c.boundary IS NULL OR ST_Covers(c.boundary, v.location::geometry)
     ON CONFLICT (id) DO UPDATE SET
       name = EXCLUDED.name,
       "nameNormalized" = EXCLUDED."nameNormalized",
@@ -73,7 +84,11 @@ export async function upsertPlaceBatch(
   `;
 
   const inserted = written.filter((row) => row.inserted).length;
-  return { inserted, updated: written.length - inserted };
+  return {
+    inserted,
+    updated: written.length - inserted,
+    outside: places.length - written.length,
+  };
 }
 
 /**

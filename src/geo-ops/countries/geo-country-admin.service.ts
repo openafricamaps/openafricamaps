@@ -6,51 +6,68 @@ import {
 import { CountryStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveIso3 } from '../boundaries/iso-codes';
+import { africanCountry } from '../catalog/africa-countries';
+import { parseSchedule } from '../schedule/update-schedule';
 import { findCountryOrFail } from './country.lookup';
 
-/** Pays du périmètre : création et activation. */
+export interface CreateCountryInput {
+  code: string;
+  /** Defaults to the catalogue name. */
+  name?: string;
+  iso3?: string;
+  /** Geofabrik path, e.g. "africa/mali". Defaults to the catalogue. */
+  osmRegion?: string;
+  timezone?: string;
+  /** manual | daily | weekly | monthly | cron. Null = installation default. */
+  updateSchedule?: string | null;
+}
+
+/** Adds countries to the installation and changes their settings. */
 @Injectable()
 export class GeoCountryAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Ajoute un pays au périmètre.
-   *
-   * Le pays est créé en `COMING_SOON` et NON activé : il ne contient encore
-   * aucune donnée, et le servir par l'API publique afficherait une carte vide.
-   * L'activation est la dernière étape de l'import, conditionnée à des données
-   * réellement présentes.
+   * Adds a country. It starts PENDING: it has no data until its first import,
+   * and the public API does not serve it.
    */
-  async createCountry(input: {
-    code: string;
-    name: string;
-    iso3?: string;
-    osmRegion?: string;
-    timezone?: string;
-  }) {
+  async createCountry(input: CreateCountryInput) {
     const code = input.code.trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(code)) {
       throw new BadRequestException(
-        'Le code pays doit être un ISO 3166-1 alpha-2, par exemple « ML ».',
+        'The country code must be ISO 3166-1 alpha-2, e.g. "ML".',
+      );
+    }
+    const known = africanCountry(code);
+    const osmRegion = input.osmRegion?.trim() || known?.geofabrik;
+    const name = input.name?.trim() || known?.name;
+    if (!osmRegion || !name) {
+      throw new BadRequestException(
+        `${code} is not in the African catalogue: give its name and its Geofabrik region (e.g. "africa/mali").`,
+      );
+    }
+    if (!osmRegion.includes('/')) {
+      throw new BadRequestException(
+        `The region must be a Geofabrik path such as "africa/mali", got "${osmRegion}".`,
       );
     }
 
     const existing = await this.prisma.country.findUnique({ where: { code } });
     if (existing) {
       throw new ConflictException(
-        `Le pays « ${existing.name} » (${code}) est déjà configuré.`,
+        `${existing.name} (${code}) is already installed.`,
       );
     }
 
     return this.prisma.country.create({
       data: {
         code,
-        name: input.name.trim(),
-        iso3: input.iso3?.trim().toUpperCase() || resolveIso3(code),
-        // Défaut sur le code en minuscules : correct pour « ml », faux pour la
-        // Côte d'Ivoire (« ivory-coast »). D'où le champ explicite.
-        osmRegion: input.osmRegion?.trim() || code.toLowerCase(),
+        name,
+        iso3:
+          input.iso3?.trim().toUpperCase() || known?.iso3 || resolveIso3(code),
+        osmRegion,
         timezone: input.timezone?.trim() || null,
+        updateSchedule: validSchedule(input.updateSchedule),
         status: CountryStatus.PENDING,
       },
     });
@@ -73,4 +90,42 @@ export class GeoCountryAdminService {
       },
     });
   }
+
+  /** Sets the update schedule of a country; null returns to the default. */
+  async setSchedule(countryId: string, schedule: string | null) {
+    const country = await findCountryOrFail(this.prisma, countryId);
+    return this.prisma.country.update({
+      where: { id: country.id },
+      data: { updateSchedule: validSchedule(schedule) },
+    });
+  }
+
+  /** Removes a country and all its data (areas, localities, streets, places). */
+  async removeCountry(countryId: string) {
+    const country = await findCountryOrFail(this.prisma, countryId);
+    // geo_names points at entities by id without a foreign key: clean it
+    // before the cascade removes the entities themselves.
+    await this.prisma.$transaction([
+      this.prisma.$executeRaw`
+        DELETE FROM geo_names n
+         WHERE (n."entityType" = 'COUNTRY' AND n."entityId" = ${country.id})
+            OR (n."entityType" = 'ADMIN_AREA' AND n."entityId" IN
+                 (SELECT id FROM admin_area WHERE "countryId" = ${country.id}))
+            OR (n."entityType" = 'LOCALITY' AND n."entityId" IN
+                 (SELECT id FROM localities WHERE "countryId" = ${country.id}))`,
+      this.prisma.country.delete({ where: { id: country.id } }),
+    ]);
+    return country;
+  }
+}
+
+function validSchedule(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    parseSchedule(value);
+  } catch (error) {
+    throw new BadRequestException((error as Error).message);
+  }
+  return value.toLowerCase();
 }

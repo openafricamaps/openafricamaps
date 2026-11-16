@@ -22,7 +22,10 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "db:migrate": "prisma migrate deploy",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "worker": "node dist/worker",
+    "worker:dev": "ts-node src/worker.ts",
+    "oam": "ts-node src/cli/oam.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -100,5 +103,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/openafricamaps/openafricamaps"
+  },
+  "bin": {
+    "oam": "dist/cli/oam.js"
   }
 }

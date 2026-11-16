@@ -29,6 +29,10 @@ export class GeoCountryQueryService {
         name: true,
         status: true,
         osmRegion: true,
+        updateSchedule: true,
+        lastImportedAt: true,
+        osmDataTimestamp: true,
+        osmCheckedAt: true,
       },
     });
 

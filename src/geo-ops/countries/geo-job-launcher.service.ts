@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { GeoJobType } from '@prisma/client';
+import { GeoJobStatus, GeoJobType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BOUNDARY_DATASETS } from '../catalog/territory.datasets';
 import { validateDatasetSelection } from '../catalog/dataset-selection';
@@ -43,6 +43,23 @@ export class GeoJobLauncherService {
       datasets: BOUNDARY_DATASETS.items.map((item) => item.key),
       trigger,
       params: { forceBoundaries: true },
+    });
+  }
+
+  /**
+   * Rebuilds routing for all imported countries. A rebuild already PENDING is
+   * returned as is: it will read the extracts as they are when it starts.
+   */
+  async startRoutingRebuild(trigger: JobTrigger = 'api') {
+    const pending = await this.prisma.geoJob.findFirst({
+      where: { type: GeoJobType.REBUILD_ROUTING, status: GeoJobStatus.PENDING },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (pending) return pending;
+    return this.queue.enqueue({
+      type: GeoJobType.REBUILD_ROUTING,
+      countryId: null,
+      trigger,
     });
   }
 }

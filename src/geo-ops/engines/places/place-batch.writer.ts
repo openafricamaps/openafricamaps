@@ -25,6 +25,7 @@ export async function writeBatch(
     });
     outcome.created += written.inserted;
     outcome.updated += written.updated;
+    outcome.skipped += written.outside;
   } catch (error) {
     outcome.failed += batch.length;
     logger.warn(`Batch of ${batch.length} place(s) skipped: ${String(error)}`);

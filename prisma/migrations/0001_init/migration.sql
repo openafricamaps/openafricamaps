@@ -54,6 +54,7 @@ CREATE TABLE "countries" (
     "updateSchedule" TEXT,
     "osmDataTimestamp" TIMESTAMP(3),
     "lastImportedAt" TIMESTAMP(3),
+    "osmCheckedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

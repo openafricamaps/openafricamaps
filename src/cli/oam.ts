@@ -1,0 +1,329 @@
+import 'dotenv/config';
+import { INestApplicationContext } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { GeoJobStatus } from '@prisma/client';
+import { AFRICAN_COUNTRIES } from '../geo-ops/catalog/africa-countries';
+import { GeoCountryAdminService } from '../geo-ops/countries/geo-country-admin.service';
+import { GeoCountryQueryService } from '../geo-ops/countries/geo-country-query.service';
+import { GeoJobLauncherService } from '../geo-ops/countries/geo-job-launcher.service';
+import { GeoJobsService } from '../geo-ops/geo-jobs.service';
+import { GeoJobExecutorService } from '../geo-ops/jobs/geo-job-executor.service';
+import type { JobStep } from '../geo-ops/jobs/job-steps';
+import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { WorkerModule } from '../worker.module';
+import { runDoctor } from './doctor';
+
+const HELP = `OpenAfricaMaps command line
+
+Usage: oam <command> [arguments] [options]
+
+Setup
+  doctor                         Check the database, tools, disk, memory and network
+  countries                      List the 54 African countries and what is installed
+
+Countries
+  add <code...> [--schedule S]   Install countries (ISO alpha-2, e.g. ml sn)
+  remove <code> --yes            Remove a country and all its data
+  enable <code> | disable <code> Show or hide a country in the public API
+  schedule <code> <S|default>    Update schedule: manual, daily, weekly, monthly, a
+                                 cron expression, or default (OAM_UPDATE_SCHEDULE)
+
+Data
+  import <code> [--wait]         Import (or re-import) a country; routing follows
+  update [code...] [--force] [--wait]
+                                 Re-import countries whose OSM extract changed
+  routing [--wait]               Rebuild routing for all imported countries
+
+Jobs
+  status                         Installed countries and running jobs
+  jobs [--limit N]               Recent jobs
+  job <id>                       Steps and log of a job
+
+--wait runs the job in this process instead of leaving it to the worker.
+`;
+
+interface Parsed {
+  command: string;
+  args: string[];
+  flags: Map<string, string | true>;
+}
+
+export function parseArgs(argv: string[]): Parsed {
+  const [command = 'help', ...rest] = argv;
+  const args: string[] = [];
+  const flags = new Map<string, string | true>();
+  for (let i = 0; i < rest.length; i++) {
+    const token = rest[i];
+    if (!token.startsWith('--')) {
+      args.push(token);
+      continue;
+    }
+    const name = token.slice(2);
+    const next = rest[i + 1];
+    if (next !== undefined && !next.startsWith('--') && VALUE_FLAGS.has(name)) {
+      flags.set(name, next);
+      i++;
+    } else {
+      flags.set(name, true);
+    }
+  }
+  return { command, args, flags };
+}
+
+const VALUE_FLAGS = new Set(['schedule', 'limit']);
+
+async function main(): Promise<void> {
+  const { command, args, flags } = parseArgs(process.argv.slice(2));
+  if (command === 'help' || command === '--help' || command === '-h') {
+    process.stdout.write(HELP);
+    return;
+  }
+  if (command === 'doctor') {
+    process.exitCode = (await runDoctor()) ? 0 : 1;
+    return;
+  }
+  if (command === 'countries' && !process.env.DATABASE_URL) {
+    printCatalogue(new Set());
+    return;
+  }
+
+  // The CLI never runs the background loops; --wait runs jobs explicitly.
+  process.env.GEO_WORKER_ENABLED = 'false';
+  const app = await NestFactory.createApplicationContext(WorkerModule, {
+    logger: ['warn', 'error'],
+  });
+  try {
+    await dispatch(app, command, args, flags);
+  } finally {
+    await app.close();
+  }
+}
+
+async function dispatch(
+  app: INestApplicationContext,
+  command: string,
+  args: string[],
+  flags: Map<string, string | true>,
+): Promise<void> {
+  const admin = app.get(GeoCountryAdminService);
+  const launcher = app.get(GeoJobLauncherService);
+  const wait = flags.has('wait');
+
+  switch (command) {
+    case 'countries': {
+      const installed = await app.get(PrismaService).country.findMany({
+        select: { code: true },
+      });
+      printCatalogue(new Set(installed.map((c) => c.code)));
+      return;
+    }
+    case 'add': {
+      requireArgs(args, 1, 'oam add <code...>');
+      const schedule = stringFlag(flags, 'schedule');
+      for (const code of args) {
+        const country = await admin.createCountry({
+          code,
+          updateSchedule: schedule,
+        });
+        console.log(
+          `Added ${country.name} (${country.code}), region ${country.osmRegion}.`,
+        );
+      }
+      console.log(`Next: oam import ${args[0].toLowerCase()}`);
+      return;
+    }
+    case 'remove': {
+      requireArgs(args, 1, 'oam remove <code> --yes');
+      if (!flags.has('yes')) {
+        throw new Error(
+          `This deletes ${args[0].toUpperCase()} and all its data. Run again with --yes.`,
+        );
+      }
+      const country = await admin.removeCountry(args[0]);
+      console.log(`Removed ${country.name} (${country.code}).`);
+      return;
+    }
+    case 'enable':
+    case 'disable': {
+      requireArgs(args, 1, `oam ${command} <code>`);
+      const country = await admin.setEnabled(args[0], command === 'enable');
+      console.log(`${country.name}: ${country.status}.`);
+      return;
+    }
+    case 'schedule': {
+      requireArgs(args, 2, 'oam schedule <code> <schedule|default>');
+      const value = args.slice(1).join(' ');
+      const country = await admin.setSchedule(
+        args[0],
+        value === 'default' ? null : value,
+      );
+      console.log(
+        `${country.name}: ${country.updateSchedule ?? `default (${process.env.OAM_UPDATE_SCHEDULE || 'weekly'})`}.`,
+      );
+      return;
+    }
+    case 'import': {
+      requireArgs(args, 1, 'oam import <code>');
+      const job = await launcher.startImport(args[0], undefined, 'cli');
+      return afterQueue(app, job.id, wait);
+    }
+    case 'update': {
+      const codes = args.length > 0 ? args.map((c) => c.toUpperCase()) : null;
+      const outcomes = await app
+        .get(UpdateCheckService)
+        .checkNow(codes, flags.has('force'));
+      if (outcomes.length === 0) console.log('No imported country to update.');
+      for (const outcome of outcomes) {
+        console.log(
+          outcome.result === 'queued'
+            ? `${outcome.country}: ${outcome.reason}, import queued (${outcome.jobId}).`
+            : `${outcome.country}: ${outcome.result}.`,
+        );
+        if (outcome.result === 'queued' && wait) {
+          await afterQueue(app, outcome.jobId, true);
+        }
+      }
+      return;
+    }
+    case 'routing': {
+      const job = await launcher.startRoutingRebuild('cli');
+      return afterQueue(app, job.id, wait);
+    }
+    case 'status':
+      return printStatus(app);
+    case 'jobs': {
+      const limit = Number(stringFlag(flags, 'limit') ?? 15);
+      const jobs = await app.get(GeoJobsService).list({ limit });
+      for (const job of jobs) {
+        console.log(
+          `${job.id}  ${job.type.padEnd(15)} ${job.status.padEnd(9)} ${String(job.progress).padStart(3)}%  ${job.createdAt.toISOString().slice(0, 16)}  ${job.error ?? ''}`,
+        );
+      }
+      return;
+    }
+    case 'job': {
+      requireArgs(args, 1, 'oam job <id>');
+      return printJob(app, args[0]);
+    }
+    default:
+      throw new Error(`Unknown command "${command}". Run "oam help".`);
+  }
+}
+
+/**
+ * After queueing: without --wait, say how to follow the job. With --wait, run
+ * it here, then run the routing rebuild it queues, if any.
+ */
+async function afterQueue(
+  app: INestApplicationContext,
+  jobId: string,
+  wait: boolean,
+): Promise<void> {
+  if (!wait) {
+    console.log(`Job ${jobId} queued. Follow it with: oam job ${jobId}`);
+    return;
+  }
+  const executor = app.get(GeoJobExecutorService);
+  const jobs = app.get(GeoJobsService);
+  let next: string | null = jobId;
+  while (next) {
+    const ran = await executor.runNow(next);
+    if (!ran) {
+      console.log(
+        `Job ${next} was taken by the worker. Follow it with: oam job ${next}`,
+      );
+      return;
+    }
+    await printJob(app, next);
+    const job = await jobs.findOne(next);
+    if (job.status !== GeoJobStatus.COMPLETED) {
+      process.exitCode = 1;
+      return;
+    }
+    const routing = await app.get(PrismaService).geoJob.findFirst({
+      where: { type: 'REBUILD_ROUTING', status: GeoJobStatus.PENDING },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    next = routing && routing.id !== next ? routing.id : null;
+  }
+}
+
+async function printStatus(app: INestApplicationContext): Promise<void> {
+  const countries = await app.get(GeoCountryQueryService).listCountries();
+  if (countries.length === 0) {
+    console.log('No country installed. Start with: oam add ml');
+  }
+  for (const c of countries) {
+    const data = c.osmDataTimestamp?.toISOString().slice(0, 10) ?? 'never';
+    console.log(
+      `${c.code}  ${c.name.padEnd(26)} ${c.status.padEnd(8)} OSM ${data}  ` +
+        `${c.counts.places} places, ${c.counts.streets} streets  ` +
+        `schedule ${c.updateSchedule ?? 'default'}` +
+        (c.activeJob ? `  [${c.activeJob.type} ${c.activeJob.progress}%]` : ''),
+    );
+  }
+  const active = await app.get(GeoJobsService).listActive();
+  const global = active.filter((j) => !j.countryId);
+  for (const job of global) {
+    console.log(`${job.type} ${job.status} ${job.progress}% (${job.id})`);
+  }
+}
+
+async function printJob(
+  app: INestApplicationContext,
+  id: string,
+): Promise<void> {
+  const job = await app.get(GeoJobsService).findOne(id);
+  console.log(`${job.type} ${job.status} ${job.progress}%  ${job.error ?? ''}`);
+  for (const step of (job.steps as unknown as JobStep[]) ?? []) {
+    const mark =
+      { done: '✔', failed: '✖', skipped: '–', running: '…', pending: ' ' }[
+        step.status
+      ] ?? ' ';
+    console.log(
+      `  ${mark} ${step.label}${step.detail ? `: ${step.detail}` : ''}`,
+    );
+  }
+  const logs =
+    (job.logs as Array<{ at: string; level: string; message: string }>) ?? [];
+  for (const entry of logs.slice(-10)) {
+    console.log(
+      `    ${entry.at.slice(11, 19)} ${entry.level.padEnd(5)} ${entry.message}`,
+    );
+  }
+}
+
+function printCatalogue(installed: Set<string>): void {
+  for (const country of AFRICAN_COUNTRIES) {
+    console.log(
+      `${installed.has(country.code) ? '●' : ' '} ${country.code}  ${country.name.padEnd(26)} ${country.geofabrik}`,
+    );
+  }
+  console.log('\n● installed. Add one with: oam add <code>');
+}
+
+function requireArgs(args: string[], count: number, usage: string): void {
+  if (args.length < count) throw new Error(`Usage: ${usage}`);
+}
+
+function stringFlag(
+  flags: Map<string, string | true>,
+  name: string,
+): string | undefined {
+  const value = flags.get(name);
+  return typeof value === 'string' ? value : undefined;
+}
+
+if (require.main === module) {
+  main().catch((error: unknown) => {
+    const message =
+      error instanceof Error
+        ? ((error as { response?: { message?: string } }).response?.message ??
+          error.message)
+        : String(error);
+    console.error(`oam: ${message}`);
+    process.exit(1);
+  });
+}

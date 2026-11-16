@@ -96,6 +96,9 @@ model Country {
   osmDataTimestamp DateTime?
   /// End of the last successful import.
   lastImportedAt   DateTime?
+  /// Last time the scheduler checked Geofabrik for a newer extract, whether
+  /// or not it found one. Drives the update schedule.
+  osmCheckedAt     DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
