@@ -8,7 +8,7 @@ import { isAbsolute, join, resolve } from 'path';
  *   <OAM_DATA_DIR>/
  *     extracts/   <region>-latest.osm.pbf (+ .meta.json), working files
  *     osrm/       <profile>/<version>/<profile>.osrm.*  and  <profile>/current
- *     tiles/      <version>/basemap.pmtiles  and  current
+ *     tiles/      <version>/basemap.pmtiles (+ meta.json)  and  current
  *     sources/    Planetiler inputs: water polygons, Natural Earth (downloaded once)
  *     tmp/        merged extracts and other scratch files
  *

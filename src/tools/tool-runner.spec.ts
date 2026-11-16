@@ -87,13 +87,31 @@ describe('buildInvocation', () => {
     ]);
   });
 
-  it('does not repeat the executable for the osmium image (its entrypoint)', () => {
-    const run = buildInvocation(
+  it('does not repeat the executable for entrypoint images (osmium, pmtiles)', () => {
+    const osmiumRun = buildInvocation(
       { tool: 'osmium', args: () => ['--version'] },
       'docker',
       env,
     );
-    expect(run.args.slice(-2)).toEqual(['openafricamaps-osmium', '--version']);
+    expect(osmiumRun.args.slice(-2)).toEqual([
+      'openafricamaps-osmium',
+      '--version',
+    ]);
+
+    const pmtilesRun = buildInvocation(
+      {
+        tool: 'pmtiles',
+        args: (ctx) => ['extract', 'https://x', ctx.data('tiles/a.pmtiles')],
+      },
+      'docker',
+      env,
+    );
+    expect(pmtilesRun.args.slice(-4)).toEqual([
+      expect.stringContaining('protomaps/go-pmtiles:v1.31.2@sha256:'),
+      'extract',
+      'https://x',
+      '/data/tiles/a.pmtiles',
+    ]);
   });
 });
 

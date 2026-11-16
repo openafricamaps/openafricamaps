@@ -6,10 +6,10 @@
  * OpenMapTiles-compatible style also works with it. These two styles, light
  * and dark, are generated from one definition and a palette.
  *
- * Labels: `name:<lang>` when a language is asked for, then `name:latin`
- * (Planetiler transliterates non-Latin names), then `name`. The bundled
- * fonts cover Latin scripts; Latin names keep labels readable everywhere
- * until Arabic and Ethiopic glyphs are added.
+ * Labels: `name:<lang>` when a language is asked for, then `name` (in the
+ * local script — Arabic, Ethiopic, Latin…), then `name:latin` when OSM lacks a
+ * local name or uses another script. The bundled Noto Sans fonts include
+ * Latin, Arabic, Ethiopic, Tifinagh, N'Ko and Vai ranges.
  */
 
 export type StyleTheme = 'light' | 'dark';
@@ -121,11 +121,11 @@ const PALETTES: Record<StyleTheme, Palette> = {
 };
 
 const FONT_REGULAR = ['Noto Sans Regular'];
-const FONT_BOLD = ['Noto Sans Bold'];
+const FONT_MEDIUM = ['Noto Sans Medium'];
 const FONT_ITALIC = ['Noto Sans Italic'];
 
 /** Every font a style may request: checked against assets/maps/fonts. */
-export const STYLE_FONTS = [FONT_REGULAR[0], FONT_BOLD[0], FONT_ITALIC[0]];
+export const STYLE_FONTS = [FONT_REGULAR[0], FONT_MEDIUM[0], FONT_ITALIC[0]];
 
 /** Width of a road line, by zoom. */
 function width(base: number, z18: number): unknown {
@@ -134,16 +134,55 @@ function width(base: number, z18: number): unknown {
 
 function nameField(lang?: string | null): unknown {
   const fallbacks = [
-    ['get', 'name:latin'],
     ['get', 'name'],
+    ['get', 'name:latin'],
   ];
   return lang
     ? ['coalesce', ['get', `name:${lang}`], ...fallbacks]
     : ['coalesce', ...fallbacks];
 }
 
-function withKey(url: string, key?: string | null): string {
+export function withKey(url: string, key?: string | null): string {
   return key ? `${url}?key=${encodeURIComponent(key)}` : url;
+}
+
+export function basemapSources(
+  baseUrl: string,
+  maxzoom: number,
+  attribution: string,
+  key?: string | null,
+): Record<string, unknown> {
+  return {
+    basemap: {
+      type: 'vector',
+      tiles: [withKey(`${baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`, key)],
+      maxzoom,
+      attribution,
+    },
+    oam: {
+      type: 'vector',
+      tiles: [withKey(`${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`, key)],
+      minzoom: 5,
+      maxzoom: 14,
+      attribution: 'Boundaries: OCHA COD-AB',
+    },
+  };
+}
+
+export function adminAreaLayer(color: string): Record<string, unknown> {
+  return {
+    id: 'admin-area',
+    type: 'line',
+    source: 'oam',
+    'source-layer': 'admin_area',
+    minzoom: 7,
+    filter: ['>=', ['get', 'level'], 2],
+    paint: {
+      'line-color': color,
+      'line-width': 0.8,
+      'line-dasharray': [3, 2],
+    },
+  };
 }
 
 export function buildStyle(options: StyleOptions): Record<string, unknown> {
@@ -296,19 +335,7 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': color, 'line-width': width(w6, w18) },
     })),
-    {
-      id: 'admin-area',
-      type: 'line',
-      source: 'oam',
-      'source-layer': 'admin_area',
-      minzoom: 7,
-      filter: ['>=', ['get', 'level'], 2],
-      paint: {
-        'line-color': p.adminArea,
-        'line-width': 0.8,
-        'line-dasharray': [3, 2],
-      },
-    },
+    adminAreaLayer(p.adminArea),
     {
       id: 'boundary-state',
       type: 'line',
@@ -346,7 +373,12 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
       type: 'symbol',
       source: 'basemap',
       'source-layer': 'water_name',
-      layout: { 'text-field': name, 'text-font': FONT_ITALIC, 'text-size': 12 },
+      // Regular rather than Italic: only Regular/Medium carry Arabic and Ethiopic glyphs.
+      layout: {
+        'text-field': name,
+        'text-font': FONT_REGULAR,
+        'text-size': 12,
+      },
       paint: {
         'text-color': p.waterText,
         'text-halo-color': p.textHalo,
@@ -429,7 +461,7 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
       'place-city',
       ['city'],
       4,
-      FONT_BOLD,
+      FONT_MEDIUM,
       13,
       22,
       p.text,
@@ -440,7 +472,7 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
       'place-country',
       ['country'],
       2,
-      FONT_BOLD,
+      FONT_MEDIUM,
       11,
       16,
       p.textMuted,
@@ -459,31 +491,7 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
     center: [2, 8],
     zoom: 3,
     glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,
-    sources: {
-      basemap: {
-        type: 'vector',
-        tiles: [
-          withKey(
-            `${options.baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`,
-            options.key,
-          ),
-        ],
-        maxzoom: 14,
-        attribution,
-      },
-      oam: {
-        type: 'vector',
-        tiles: [
-          withKey(
-            `${options.baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`,
-            options.key,
-          ),
-        ],
-        minzoom: 5,
-        maxzoom: 14,
-        attribution: 'Boundaries: OCHA COD-AB',
-      },
-    },
+    sources: basemapSources(options.baseUrl, 14, attribution, options.key),
     layers,
   };
 }

@@ -15,7 +15,14 @@ map styles include it in their sources.
 
 Third-party components
 ----------------------
-Fonts: Noto Sans, SIL Open Font License 1.1.
+Fonts: Noto Sans (Regular, Medium, Italic), SIL Open Font License 1.1
+(assets/maps/fonts/OFL.txt), sourced from protomaps/basemaps-assets.
+
+Map icons (sprites): Protomaps v4 spritesheets (assets/maps/sprites/protomaps/),
+derived from tangrams/icons under the MIT License.
+
+Protomaps styles: @protomaps/basemaps (BSD 3-Clause License for the software
+package; CC0 1.0 Public Domain Dedication for the map style design).
 
 Administrative boundaries
 -------------------------

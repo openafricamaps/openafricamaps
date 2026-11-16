@@ -1,7 +1,9 @@
 import { statfs } from 'fs/promises';
 import { freemem, totalmem } from 'os';
 import { Client } from 'pg';
+import { protomapsUrls } from '../geo-ops/pipeline/protomaps-extract';
 import { remoteExtractTimestamp } from '../sync/pbf/extract';
+import { configuredProvider } from '../tools/basemap-meta';
 import { dataDir, ensureDataArea } from '../tools/data-dir';
 import { toolAvailable, toolMode, type ToolName } from '../tools/tool-runner';
 
@@ -22,12 +24,31 @@ const GB = 1024 ** 3;
 export async function runDoctor(): Promise<boolean> {
   const checks: Check[] = [];
   checks.push(await checkDatabase());
-  const tools: ToolName[] = ['osmium', 'osm2pgsql', 'osrm-extract'];
+  let basemapProvider: 'oam' | 'protomaps' = 'oam';
+  try {
+    basemapProvider = configuredProvider();
+  } catch (error) {
+    checks.push({
+      name: 'basemap',
+      ok: false,
+      detail: (error as Error).message,
+    });
+  }
+  const basemapTool: ToolName =
+    basemapProvider === 'protomaps' ? 'pmtiles' : 'planetiler';
+  const tools: ToolName[] = [
+    'osmium',
+    'osm2pgsql',
+    'osrm-extract',
+    basemapTool,
+  ];
   const available = await Promise.all(tools.map((tool) => toolAvailable(tool)));
   tools.forEach((tool, i) => {
     checks.push({
       name: tool,
       ok: available[i],
+      optional:
+        tool === basemapTool && process.env.OAM_TILES_AFTER_IMPORT === 'false',
       detail: available[i]
         ? `available (${toolMode()} mode)`
         : toolMode() === 'docker'
@@ -38,6 +59,9 @@ export async function runDoctor(): Promise<boolean> {
   checks.push(await checkDisk());
   checks.push(checkMemory());
   checks.push(await checkGeofabrik());
+  if (basemapProvider === 'protomaps') {
+    checks.push(await checkProtomaps());
+  }
   checks.push(await checkOsrm());
 
   for (const check of checks) {
@@ -118,6 +142,28 @@ async function checkGeofabrik(): Promise<Check> {
       ? `reachable (Mali extract of ${timestamp.toISOString().slice(0, 10)})`
       : 'unreachable: imports cannot download extracts',
   };
+}
+
+async function checkProtomaps(): Promise<Check> {
+  const { builds } = protomapsUrls();
+  try {
+    const res = await fetch(builds, { signal: AbortSignal.timeout(5000) });
+    return {
+      name: 'protomaps',
+      ok: res.ok,
+      optional: true,
+      detail: res.ok
+        ? `reachable (${builds})`
+        : `${builds} answered HTTP ${res.status}`,
+    };
+  } catch {
+    return {
+      name: 'protomaps',
+      ok: false,
+      optional: true,
+      detail: `${builds} unreachable (existing basemap stays in service; initial build falls back to oam)`,
+    };
+  }
 }
 
 async function checkOsrm(): Promise<Check> {

@@ -37,7 +37,7 @@ with what African cities need:
 | Places | `/places`, `/places/{id}`, `/places/categories` | PostGIS |
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS |
 | Routing | `/directions`, `/eta`, `/matrix`, `/isochrone`, `/map-matching`, `/navigation` | OSRM |
-| Maps | `/maps/styles/{light,dark}`, `/maps/metadata`, `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf` | Planetiler (PMTiles) + PostGIS |
+| Maps | `/maps/styles`, `/maps/styles/{id}`, `/maps/metadata`, `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf` | Planetiler or Protomaps (PMTiles) + PostGIS |
 | Admin | `/admin/geo/*` (bearer `OAM_ADMIN_TOKEN`) | import jobs |
 
 Interactive documentation is served at `/v1/docs`.
@@ -64,8 +64,20 @@ docker compose exec worker oam status
 for every profile and the basemap. OSRM and the API pick up the new data on
 their own.
 
-The first basemap build also downloads Planetiler's world-wide inputs
-(water polygons, Natural Earth: about 1.5 GB) into `data/sources`, once.
+Two basemap providers are supported via `OAM_BASEMAP_PROVIDER`:
+
+- **`oam` (default)**: built locally from your OSM extracts with
+  [Planetiler](https://github.com/onthegomap/planetiler) (OpenMapTiles schema,
+  styles `light` and `dark`). Total independence from external tile hosts; the
+  first build downloads Planetiler's world-wide inputs (~1.5 GB) into
+  `data/sources`, once.
+- **`protomaps`**: cuts the bounding box of your imported countries (zoom 0 to
+  15) from [Protomaps](https://protomaps.com)' daily world PMTiles build using
+  `pmtiles extract` (v4 schema, styles `light`, `dark`, `white`, `grayscale`,
+  `black`), with our COD-AB boundaries overlaid. Lighter on small servers and
+  faster to bring up; Protomaps is only contacted when building or updating. If
+  a Protomaps cut fails, the basemap currently in service is kept (or an `oam`
+  build runs if none exists yet).
 
 ### Showing a map
 
@@ -83,8 +95,9 @@ The first basemap build also downloads Planetiler's world-wide inputs
 </script>
 ```
 
-The basemap follows the [OpenMapTiles](https://openmaptiles.org/schema/)
-schema: any OpenMapTiles-compatible style works with it too.
+Because `oam` and `protomaps` use different tile schemas, styles are not
+interchangeable: discover the styles available for the basemap currently in
+service via `GET /v1/maps/styles`.
 
 ### The `oam` command
 
@@ -128,7 +141,7 @@ pnpm oam import ml --wait       # tools run in Docker containers (OAM_TOOLS=dock
 
 In this mode, build the osmium image once:
 `docker build -f docker/osmium.Dockerfile -t openafricamaps-osmium .`
-The other tools (osm2pgsql, OSRM, Planetiler) are pulled as public images.
+The other tools (osm2pgsql, OSRM, Planetiler, pmtiles) are pulled as public images.
 
 ## Configuration
 
@@ -144,7 +157,8 @@ Everything is configured through environment variables; see
 | `OAM_UPDATE_SCHEDULE`, `OAM_UPDATE_WINDOW` | When OSM updates are checked. |
 | `OAM_PROFILES` | Routing profiles to build (car, moto, tricycle, truck). |
 | `OAM_PUBLIC_URL` | Public URL used in style and tile links (behind a proxy). |
-| `OAM_PLANETILER_MEMORY` | Java heap of the basemap build (default 2g). |
+| `OAM_BASEMAP_PROVIDER` | Basemap provider: `oam` (Planetiler, default) or `protomaps`. |
+| `OAM_PLANETILER_MEMORY` | Java heap of the `oam` basemap build (default 2g). |
 
 ## Roadmap
 
@@ -152,8 +166,8 @@ Everything is configured through environment variables; see
 2. ~~New database schema, single migration~~
 3. ~~Import worker and `oam` CLI, scheduled OSM updates, OSRM built from the
    extracts~~
-4. ~~Basemap with Planetiler (PMTiles, OpenMapTiles schema), light and dark
-   styles~~
+4. ~~Basemap with two providers: Planetiler (`oam`, default) and Protomaps
+   (`protomaps`), self-hosted fonts and sprites~~
 5. One-command installation, prebuilt images
 6. Tested on three countries of different sizes
 7. JavaScript SDK, documentation site
@@ -184,9 +198,10 @@ données OSM et sert :
 - les cartes vectorielles.
 
 **État : v0.1 en développement.** Le géocodage, les lieux, l'import, le
-routage, le fond de carte (styles clair et sombre) et les mises à jour OSM
-planifiées sont en place. L'installation reste à durcir (voir la feuille de
-route ci-dessus).
+routage, le fond de carte (deux fournisseurs au choix via `OAM_BASEMAP_PROVIDER` :
+`oam` par défaut avec Planetiler et nos styles `light`/`dark`, ou `protomaps`
+avec leurs 5 styles et repli automatique) et les mises à jour OSM planifiées
+sont en place. L'installation reste à durcir (voir la feuille de route ci-dessus).
 
 Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
 et `docker compose exec worker oam import ml`. La fréquence de mise à jour se

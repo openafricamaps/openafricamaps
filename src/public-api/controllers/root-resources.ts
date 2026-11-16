@@ -21,7 +21,7 @@ export const PUBLIC_API_RESOURCES = {
   mapMatching: '/v1/map-matching?path=lat,lng;lat,lng',
   isochrone: '/v1/isochrone?center=lat,lng&contours=5,10,15',
   mapStyles: '/v1/maps/styles',
-  mapStyle: '/v1/maps/styles/{light|dark}?lang=fr',
+  mapStyle: '/v1/maps/styles/{id}?lang=fr',
   mapsMetadata: '/v1/maps/metadata',
   basemapTiles: '/v1/tiles/basemap/{z}/{x}/{y}.pbf',
   adminTiles: '/v1/tiles/admin/{z}/{x}/{y}.pbf',

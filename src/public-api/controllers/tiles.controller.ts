@@ -7,8 +7,9 @@ import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
-/** OpenMapTiles stops at 14; MapLibre overzooms beyond. */
-const MAX_ZOOM = 14;
+/** OpenMapTiles stops at 14, Protomaps at 15; MapLibre overzooms beyond. */
+const DEFAULT_MAX_ZOOM = 14;
+const PROTOMAPS_MAX_ZOOM = 15;
 
 /**
  * Vector tiles, loaded by MapLibre itself: when API keys are required, the
@@ -24,7 +25,9 @@ export class PublicTilesController {
   ) {}
 
   @Get('basemap/:z/:x/:y')
-  @ApiOperation({ summary: 'Basemap tile (OpenMapTiles schema)' })
+  @ApiOperation({
+    summary: 'Basemap tile (OpenMapTiles or Protomaps v4 schema)',
+  })
   @ApiParam({ name: 'y', example: '7.pbf' })
   async basemapTile(
     @Param('z') z: string,
@@ -33,13 +36,15 @@ export class PublicTilesController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const coords = parseTile(z, x, y);
-    if (!(await this.basemap.basemap())) {
+    parseTile(z, x, y, PROTOMAPS_MAX_ZOOM);
+    const active = await this.basemap.basemap();
+    if (!active) {
       throw PublicApiError.unavailable(
         PublicErrorCode.TILES_NOT_READY,
         'No basemap yet: it is built after the first country import (oam tiles).',
       );
     }
+    const coords = parseTile(z, x, y, active.meta.maxzoom);
     const tile = await this.basemap.tile(coords.z, coords.x, coords.y);
     sendTile(req, res, tile?.data ?? null, tile?.version ?? null);
   }
@@ -66,6 +71,7 @@ export function parseTile(
   zRaw: string,
   xRaw: string,
   yRaw: string,
+  maxZoom = DEFAULT_MAX_ZOOM,
 ): { z: number; x: number; y: number } {
   const z = Number(zRaw);
   const x = Number(xRaw);
@@ -74,7 +80,7 @@ export function parseTile(
   if (
     ![z, x, y].every(Number.isInteger) ||
     z < 0 ||
-    z > MAX_ZOOM ||
+    z > maxZoom ||
     x < 0 ||
     y < 0 ||
     x >= max ||
@@ -82,7 +88,7 @@ export function parseTile(
   ) {
     throw PublicApiError.badRequest(
       PublicErrorCode.INVALID_PARAMETER,
-      `Invalid tile ${zRaw}/${xRaw}/${yRaw} (zoom 0 to ${MAX_ZOOM}).`,
+      `Invalid tile ${zRaw}/${xRaw}/${yRaw} (zoom 0 to ${maxZoom}).`,
     );
   }
   return { z, x, y };

@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { open, type FileHandle } from 'fs/promises';
 import { PMTiles, type RangeResponse, type Source } from 'pmtiles';
+import { readBasemapMeta, type BasemapMeta } from '../../tools/basemap-meta';
 import { BASEMAP_FILE, dataPath } from '../../tools/data-dir';
 import { currentVersion } from '../../tools/versioned-dir';
 
@@ -28,8 +29,9 @@ class LocalFileSource implements Source {
   }
 }
 
-interface OpenBasemap {
+export interface OpenBasemap {
   version: string;
+  meta: BasemapMeta;
   handle: FileHandle;
   archive: PMTiles;
 }
@@ -44,7 +46,7 @@ export interface BasemapTile {
 /**
  * Serves tiles from the basemap built by the worker (BUILD_TILES):
  * `data/tiles/<version>/basemap.pmtiles`, the version being the one named in
- * `data/tiles/current`.
+ * `data/tiles/current`. `meta.json` beside it says which provider built it.
  *
  * When the worker publishes a new version, the reader opens it on its next
  * refresh and closes the old file: no restart, no downtime.
@@ -82,18 +84,25 @@ export class BasemapReader implements OnModuleDestroy {
     const version = await currentVersion(dataPath('tiles'));
     if (!version || version === this.current?.version) return this.current;
 
+    let handle: FileHandle | null = null;
     try {
-      const handle = await open(dataPath('tiles', version, BASEMAP_FILE), 'r');
+      const versionDir = dataPath('tiles', version);
+      const meta = await readBasemapMeta(versionDir);
+      handle = await open(dataPath('tiles', version, BASEMAP_FILE), 'r');
       const archive = new PMTiles(new LocalFileSource(handle, version));
       await archive.getHeader();
       const previous = this.current;
-      this.current = { version, handle, archive };
-      this.logger.log(`Serving basemap version ${version}.`);
+      this.current = { version, meta, handle, archive };
+      handle = null;
+      this.logger.log(
+        `Serving basemap version ${version} (${meta.provider}, ${meta.schema}).`,
+      );
       // Requests already reading the old file finish within milliseconds.
       if (previous) {
         setTimeout(() => void previous.handle.close(), 30_000).unref();
       }
     } catch (error) {
+      await handle?.close();
       this.logger.error(
         `Basemap ${version} cannot be opened: ${String(error)}`,
       );

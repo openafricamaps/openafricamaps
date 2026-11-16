@@ -45,11 +45,12 @@ export const JOB_STEPS: Record<
     { key: 'switch', label: 'Switch to the new datasets' },
   ],
   BUILD_TILES: [
+    { key: 'source', label: 'Basemap source' },
     {
       key: 'merge',
       label: 'Extracts of the imported countries (osmium merge)',
     },
-    { key: 'generate', label: 'Basemap (Planetiler → PMTiles)' },
+    { key: 'generate', label: 'Basemap (PMTiles)' },
     { key: 'switch', label: 'Switch to the new basemap' },
   ],
 };

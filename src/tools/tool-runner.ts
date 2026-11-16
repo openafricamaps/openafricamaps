@@ -3,8 +3,8 @@ import { join } from 'path';
 import { dataDir } from './data-dir';
 
 /**
- * Runs the native OSM tools (osmium, osm2pgsql, OSRM, Planetiler) the
- * importer needs.
+ * Runs the native OSM tools (osmium, osm2pgsql, OSRM, Planetiler, pmtiles)
+ * the importer needs.
  *
  * Two modes, chosen by `OAM_TOOLS`:
  *
@@ -24,7 +24,8 @@ export type ToolName =
   | 'osrm-extract'
   | 'osrm-partition'
   | 'osrm-customize'
-  | 'planetiler';
+  | 'planetiler'
+  | 'pmtiles';
 
 export type ToolMode = 'local' | 'docker';
 
@@ -39,12 +40,17 @@ export const TOOL_IMAGES: Record<ToolName, string> = {
   planetiler:
     process.env.OAM_PLANETILER_IMAGE?.trim() ||
     'ghcr.io/onthegomap/planetiler:0.10.2',
+  // Same version as the worker image (docker/worker.Dockerfile).
+  pmtiles:
+    process.env.OAM_PMTILES_IMAGE?.trim() ||
+    'protomaps/go-pmtiles:v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3',
 };
 
 /** Tools whose image has the tool itself as entrypoint (no executable name). */
 const ENTRYPOINT_IMAGES: ReadonlySet<ToolName> = new Set([
   'osmium',
   'planetiler',
+  'pmtiles',
 ]);
 
 /** Java heap for Planetiler (OAM_PLANETILER_MEMORY, default 2g). */
@@ -230,7 +236,9 @@ export function toolAvailable(tool: ToolName): Promise<boolean> {
             tool,
             tool === 'osm2pgsql' || tool === 'osmium'
               ? ['--version']
-              : ['--help'],
+              : tool === 'pmtiles'
+                ? ['version']
+                : ['--help'],
           ];
   return new Promise((resolve) => {
     const child = spawn(executable, args, {

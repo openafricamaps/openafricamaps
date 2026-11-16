@@ -91,6 +91,10 @@ services:
       OAM_PROFILES: ${OAM_PROFILES:-}
       OAM_UPDATE_SCHEDULE: ${OAM_UPDATE_SCHEDULE:-weekly}
       OAM_UPDATE_WINDOW: ${OAM_UPDATE_WINDOW:-02:00-05:00}
+      # Basemap provider: "oam" (Planetiler, default) or "protomaps" (daily extract).
+      OAM_BASEMAP_PROVIDER: ${OAM_BASEMAP_PROVIDER:-oam}
+      OAM_PROTOMAPS_BUILDS_URL: ${OAM_PROTOMAPS_BUILDS_URL:-}
+      OAM_PROTOMAPS_FILES_URL: ${OAM_PROTOMAPS_FILES_URL:-}
       # Java heap for Planetiler (basemap build).
       OAM_PLANETILER_MEMORY: ${OAM_PLANETILER_MEMORY:-2g}
       TZ: ${TZ:-UTC}
@@ -120,6 +124,7 @@ services:
       OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-}
       # The API serves the basemap built by the worker.
       OAM_DATA_DIR: /data
+      OAM_BASEMAP_PROVIDER: ${OAM_BASEMAP_PROVIDER:-oam}
       OSRM_BASE_URL: http://osrm-car:5000
       OSRM_MOTO_URL: http://osrm-moto:5000
       OSRM_TRICYCLE_URL: http://osrm-tricycle:5000

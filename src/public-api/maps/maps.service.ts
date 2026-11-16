@@ -1,16 +1,27 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  configuredProvider,
+  type BasemapMeta,
+  type BasemapProvider,
+} from '../../tools/basemap-meta';
+import { PublicApiError } from '../public-api.errors';
 import { PublicGeoService } from '../public-geo.service';
 import { BasemapReader } from './basemap.reader';
 import { buildStyle, type StyleTheme } from './basemap-style';
+import {
+  buildProtomapsStyle,
+  PROTOMAPS_THEMES,
+  type ProtomapsTheme,
+} from './protomaps-style';
 
 export interface MapStyleDescriptor {
-  id: StyleTheme;
+  id: string;
   name: string;
   description: string;
 }
 
-export const MAP_STYLES: MapStyleDescriptor[] = [
+export const OAM_STYLES: MapStyleDescriptor[] = [
   {
     id: 'light',
     name: 'Light',
@@ -23,16 +34,68 @@ export const MAP_STYLES: MapStyleDescriptor[] = [
   },
 ];
 
-/** Former style ids, still accepted. */
-const STYLE_ALIASES: Record<string, StyleTheme> = {
+export const PROTOMAPS_STYLES: MapStyleDescriptor[] = [
+  {
+    id: 'light',
+    name: 'Light',
+    description: 'Protomaps light basemap.',
+  },
+  {
+    id: 'dark',
+    name: 'Dark',
+    description: 'Protomaps dark basemap, for night use.',
+  },
+  {
+    id: 'white',
+    name: 'White',
+    description: 'Clean white canvas for data overlays.',
+  },
+  {
+    id: 'grayscale',
+    name: 'Grayscale',
+    description: 'Neutral monochrome basemap for overlays.',
+  },
+  {
+    id: 'black',
+    name: 'Black',
+    description: 'High-contrast black basemap for night overlays.',
+  },
+];
+
+/** Former OpenAfricaMaps style ids, still accepted for OAM basemaps. */
+const OAM_STYLE_ALIASES: Record<string, StyleTheme> = {
   standard: 'light',
   black: 'dark',
 };
 
-export function resolveStyleId(raw: string): StyleTheme | null {
+export function stylesForProvider(
+  provider: BasemapProvider,
+): MapStyleDescriptor[] {
+  return provider === 'protomaps' ? PROTOMAPS_STYLES : OAM_STYLES;
+}
+
+export function resolveStyleId(
+  raw: string,
+  provider: BasemapProvider = 'oam',
+): string | null {
   const id = raw.replace(/\.json$/i, '').toLowerCase();
+  if (provider === 'protomaps') {
+    return (PROTOMAPS_THEMES as readonly string[]).includes(id) ? id : null;
+  }
   if (id === 'light' || id === 'dark') return id;
-  return STYLE_ALIASES[id] ?? null;
+  return OAM_STYLE_ALIASES[id] ?? null;
+}
+
+function fallbackMeta(): Pick<BasemapMeta, 'provider' | 'schema' | 'maxzoom'> {
+  let provider: BasemapProvider = 'oam';
+  try {
+    provider = configuredProvider();
+  } catch {
+    provider = 'oam';
+  }
+  return provider === 'protomaps'
+    ? { provider: 'protomaps', schema: 'protomaps-v4', maxzoom: 15 }
+    : { provider: 'oam', schema: 'openmaptiles', maxzoom: 14 };
 }
 
 /** Map styles and tiles: the basemap (PMTiles) and the boundaries overlay (PostGIS). */
@@ -44,22 +107,46 @@ export class MapsService {
     private readonly prisma: PrismaService,
   ) {}
 
-  catalogue(baseUrl: string) {
-    return MAP_STYLES.map((style) => ({
+  async activeProvider(): Promise<BasemapProvider> {
+    const basemap = await this.basemap.basemap();
+    return basemap?.meta.provider ?? fallbackMeta().provider;
+  }
+
+  async catalogue(baseUrl: string) {
+    const provider = await this.activeProvider();
+    return stylesForProvider(provider).map((style) => ({
       ...style,
       url: `${baseUrl}/maps/styles/${style.id}`,
     }));
   }
 
-  style(
-    theme: StyleTheme,
+  async style(
+    rawId: string,
     baseUrl: string,
     options: { lang?: string | null; key?: string | null },
-  ): Record<string, unknown> {
+  ): Promise<Record<string, unknown>> {
+    const provider = await this.activeProvider();
+    const theme = resolveStyleId(rawId, provider);
+    if (!theme) {
+      const available = stylesForProvider(provider).map((s) => s.id);
+      throw PublicApiError.notFound(
+        `Style "${rawId}" is not available for the active ${provider} basemap. Available styles: ${available.join(', ')}.`,
+      );
+    }
+    const assetsUrl = new URL(baseUrl).origin;
+    if (provider === 'protomaps') {
+      return buildProtomapsStyle({
+        theme: theme as ProtomapsTheme,
+        baseUrl,
+        assetsUrl,
+        lang: options.lang,
+        key: options.key,
+      });
+    }
     return buildStyle({
-      theme,
+      theme: theme as StyleTheme,
       baseUrl,
-      assetsUrl: new URL(baseUrl).origin,
+      assetsUrl,
       lang: options.lang,
       key: options.key,
     });
@@ -70,19 +157,26 @@ export class MapsService {
       this.geo.listCountries(),
       this.basemap.basemap(),
     ]);
+    const meta = basemap?.meta ?? fallbackMeta();
+    const origin = new URL(baseUrl).origin;
     return {
       stylesUrl: `${baseUrl}/maps/styles`,
       basemap: {
         tiles: `${baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`,
-        schema: 'openmaptiles',
-        maxzoom: 14,
+        provider: meta.provider,
+        schema: meta.schema,
+        maxzoom: meta.maxzoom,
         version: basemap?.version ?? null,
+        ...(basemap?.meta.bbox ? { bbox: basemap.meta.bbox } : {}),
       },
       overlay: {
         tiles: `${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`,
         layers: ['admin_area'],
       },
-      glyphs: `${new URL(baseUrl).origin}/static/maps/fonts/{fontstack}/{range}.pbf`,
+      glyphs: `${origin}/static/maps/fonts/{fontstack}/{range}.pbf`,
+      ...(meta.provider === 'protomaps'
+        ? { sprites: `${origin}/static/maps/sprites/protomaps/{flavor}` }
+        : {}),
       coverage: { countries: countries.map((c) => c.code) },
     };
   }
