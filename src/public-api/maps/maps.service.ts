@@ -1,108 +1,97 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 import { PublicGeoService } from '../public-geo.service';
-import {
-  mapSourceConfigFromEnv,
-  martinTilesUrl,
-  reachableFrom,
-  type MapSourceConfig,
-} from './map-sources';
-import { dynamicStyle, styleFromTemplate } from './style-builder';
-import { StyleTemplates } from './style-templates';
-import {
-  MAP_STYLES,
-  type MapStyleDescriptor,
-  type MapStyleId,
-} from './styles/map-style-catalog';
+import { BasemapReader } from './basemap.reader';
+import { buildStyle, type StyleTheme } from './basemap-style';
 
-/**
- * Assemble les `style.json` servis par l'API.
- *
- * OpenAfricaMaps LOCAL MAP PIPELINE (voir docker-compose.yml) : la source vectorielle
- * est désormais TOUJOURS Martin, un serveur de tuiles auto-hébergé branché
- * directement sur PostGIS — plus de choix de fournisseur, plus de repli, plus
- * de circuit breaker : il n'y a qu'UNE source, locale, toujours disponible en
- * développement.
- *
- * `MARTIN_URL` pointe le conteneur `martin` (voir docker-compose.yml) —
- * `http://localhost:3001` en local, `http://martin:3000` depuis un autre
- * conteneur Docker. Les COUCHES (segments/waterways/water_bodies/green_areas/
- * admin_area) sont combinées en UNE tuile par la « composite source » de
- * Martin — une requête, un GET, toutes les couches en un seul document MVT.
- *
- * Ce service reste le SEUL point d'entrée HTTP (`/maps/styles`,
- * `/maps/metadata`, `/maps/styles/:id`).
- */
+export interface MapStyleDescriptor {
+  id: StyleTheme;
+  name: string;
+  description: string;
+}
 
+export const MAP_STYLES: MapStyleDescriptor[] = [
+  {
+    id: 'light',
+    name: 'Light',
+    description: 'Light basemap, readable in full sun.',
+  },
+  {
+    id: 'dark',
+    name: 'Dark',
+    description: 'Same map on a dark palette, for night use.',
+  },
+];
+
+/** Former style ids, still accepted. */
+const STYLE_ALIASES: Record<string, StyleTheme> = {
+  standard: 'light',
+  black: 'dark',
+};
+
+export function resolveStyleId(raw: string): StyleTheme | null {
+  const id = raw.replace(/\.json$/i, '').toLowerCase();
+  if (id === 'light' || id === 'dark') return id;
+  return STYLE_ALIASES[id] ?? null;
+}
+
+/** Map styles and tiles: the basemap (PMTiles) and the boundaries overlay (PostGIS). */
 @Injectable()
 export class MapsService {
-  private readonly logger = new Logger(MapsService.name);
-  private readonly config: MapSourceConfig = mapSourceConfigFromEnv();
-  private readonly templates = new StyleTemplates();
+  constructor(
+    private readonly geo: PublicGeoService,
+    private readonly basemap: BasemapReader,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  constructor(private readonly geo: PublicGeoService) {}
-
-  /** Le catalogue, tel que le renvoie `/maps/styles`. */
-  catalogue(baseUrl: string): Array<MapStyleDescriptor & { url: string }> {
+  catalogue(baseUrl: string) {
     return MAP_STYLES.map((style) => ({
       ...style,
       url: `${baseUrl}/maps/styles/${style.id}`,
     }));
   }
 
-  /** Toujours vrai désormais : Martin est le seul fournisseur, et il est local. */
-  selfHosted(): boolean {
-    return true;
+  style(
+    theme: StyleTheme,
+    baseUrl: string,
+    options: { lang?: string | null; key?: string | null },
+  ): Record<string, unknown> {
+    return buildStyle({
+      theme,
+      baseUrl,
+      assetsUrl: new URL(baseUrl).origin,
+      lang: options.lang,
+      key: options.key,
+    });
   }
 
-  /**
-   * Ce qu'il faut à un SDK pour configurer MapLibre sans appeler `/maps/styles`
-   * en premier — la config de bas niveau, pas le catalogue.
-   */
-  async metadata(
-    baseUrl: string,
-    requestHost?: string,
-    proto?: string,
-  ): Promise<Record<string, unknown>> {
-    const config = reachableFrom(this.config, requestHost, proto);
-    const countries = await this.geo.listCountries();
+  async metadata(baseUrl: string): Promise<Record<string, unknown>> {
+    const [countries, basemap] = await Promise.all([
+      this.geo.listCountries(),
+      this.basemap.basemap(),
+    ]);
     return {
-      primaryStyleUrl: `${baseUrl}/maps/styles/standard`,
       stylesUrl: `${baseUrl}/maps/styles`,
-      vectorSource: {
-        type: 'xyz',
-        url: martinTilesUrl(config),
-        format: 'pbf',
+      basemap: {
+        tiles: `${baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`,
+        schema: 'openmaptiles',
+        maxzoom: 14,
+        version: basemap?.version ?? null,
       },
-      glyphs: config.glyphsUrl ?? null,
-      sprite: config.spriteUrl ?? null,
-      selfHosted: true,
+      overlay: {
+        tiles: `${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`,
+        layers: ['admin_area'],
+      },
+      glyphs: `${new URL(baseUrl).origin}/static/maps/fonts/{fontstack}/{range}.pbf`,
       coverage: { countries: countries.map((c) => c.code) },
     };
   }
 
-  /**
-   * `style.json` complet, prêt pour MapLibre : gabarit de `assets/styles/` s'il
-   * existe, sinon composition dynamique. Synchrone, mais le contrat reste une
-   * `Promise` pour les appelants.
-   */
-  style(
-    id: MapStyleId,
-    requestHost?: string,
-    proto?: string,
-  ): Promise<Record<string, unknown>> {
-    const config = reachableFrom(this.config, requestHost, proto);
-    const template = this.templates.load(id);
-    return Promise.resolve(
-      template
-        ? styleFromTemplate(id, template, config)
-        : dynamicStyle(id, config),
-    );
-  }
-
-  /** Journalise la provenance des tuiles au démarrage — pas dans chaque réponse. */
-  onModuleInit(): void {
-    this.logger.log(
-      `Tuiles servies par Martin (local) — ${this.config.martinUrl}`,
-    );
+  /** Administrative boundaries of READY countries as a vector tile, or null when empty. */
+  async adminTile(z: number, x: number, y: number): Promise<Buffer | null> {
+    const rows = await this.prisma.$queryRaw<Array<{ tile: Buffer | null }>>`
+      SELECT admin_area_tiles(${z}::int, ${x}::int, ${y}::int) AS tile`;
+    const tile = rows[0]?.tile;
+    return tile && tile.length > 0 ? Buffer.from(tile) : null;
   }
 }

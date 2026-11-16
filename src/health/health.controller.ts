@@ -3,6 +3,8 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { dataPath } from '../tools/data-dir';
+import { currentVersion } from '../tools/versioned-dir';
 
 @ApiTags('Health')
 @Controller('health')
@@ -13,9 +15,8 @@ export class HealthController {
   ) {}
 
   /**
-   * Sonde de vie de l'hébergeur (Render) : répond sans toucher à rien.
-   * `GET /health` appelle Martin et OSRM ; sondé toutes les quelques secondes,
-   * il tiendrait éveillés ces services gratuits et brûlerait leurs heures.
+   * Liveness probe for orchestrators: answers without touching anything.
+   * `GET /health` checks the database, Redis, OSRM and the basemap.
    */
   @Get('live')
   @Public()
@@ -38,8 +39,8 @@ export class HealthController {
     const redisHealthy = await this.redis.healthCheck();
     const redisStatus = redisHealthy ? 'ok' : 'disconnected';
 
-    const [martinStatus, osrmStatus] = await Promise.all([
-      this.checkMartin(),
+    const [basemap, osrmStatus] = await Promise.all([
+      currentVersion(dataPath('tiles')),
       this.checkOsrm(),
     ]);
 
@@ -49,30 +50,15 @@ export class HealthController {
       services: {
         database: dbStatus,
         redis: redisStatus,
-        martin: martinStatus,
+        basemap: basemap ? `version ${basemap}` : 'not built',
         osrm: osrmStatus,
       },
     };
   }
 
-  /** Martin sert les tuiles hors du process Node — un simple GET /catalog suffit à prouver qu'il répond. */
-  private async checkMartin(): Promise<'ok' | 'error'> {
-    const martinUrl = (
-      process.env.MARTIN_URL?.trim() || 'http://localhost:3300'
-    ).replace(/\/+$/, '');
-    try {
-      const res = await fetch(`${martinUrl}/catalog`, {
-        signal: AbortSignal.timeout(3000),
-      });
-      return res.ok ? 'ok' : 'error';
-    } catch {
-      return 'error';
-    }
-  }
-
   /**
-   * OSRM est un service externe au process Node — un itinéraire réel court
-   * prouve qu'il route. `OSRM_BASE_URL` peut porter plusieurs URL séparées
+   * OSRM runs outside Node: a `nearest` query proves it answers, wherever
+   * the installed countries are. `OSRM_BASE_URL` peut porter plusieurs URL séparées
    * par des virgules (repli en cascade, voir `osrm.provider.ts`) : on ne
    * vérifie que la première, l'instance réellement utilisée en premier.
    */
@@ -82,10 +68,9 @@ export class HealthController {
       ?.trim();
     const osrmUrl = (first || 'http://localhost:5001').replace(/\/+$/, '');
     try {
-      const res = await fetch(
-        `${osrmUrl}/route/v1/driving/-8.0028,12.6392;-8.0018,12.6392`,
-        { signal: AbortSignal.timeout(3000) },
-      );
+      const res = await fetch(`${osrmUrl}/nearest/v1/driving/0,0`, {
+        signal: AbortSignal.timeout(3000),
+      });
       if (!res.ok) return 'error';
       const body = (await res.json()) as { code?: string };
       return body.code === 'Ok' ? 'ok' : 'error';

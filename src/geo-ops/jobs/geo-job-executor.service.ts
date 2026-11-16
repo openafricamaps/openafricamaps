@@ -56,18 +56,26 @@ export class GeoJobExecutorService {
     }
   }
 
-  /** A successful country import changes the road network: rebuild routing. */
+  /**
+   * A successful country import changes the road network and the map:
+   * rebuild routing and the basemap (each can be turned off).
+   */
   private async followUp(jobId: string): Promise<void> {
     const job = await this.prisma.geoJob.findUnique({
       where: { id: jobId },
       select: { type: true, trigger: true },
     });
     if (job?.type !== GeoJobType.IMPORT_COUNTRY) return;
-    if (process.env.OAM_ROUTING_AFTER_IMPORT === 'false') return;
+    const trigger = job.trigger as JobTrigger;
     try {
-      await this.launcher.startRoutingRebuild(job.trigger as JobTrigger);
+      if (process.env.OAM_ROUTING_AFTER_IMPORT !== 'false') {
+        await this.launcher.startRoutingRebuild(trigger);
+      }
+      if (process.env.OAM_TILES_AFTER_IMPORT !== 'false') {
+        await this.launcher.startTilesBuild(trigger);
+      }
     } catch (error) {
-      this.logger.error(`Routing rebuild not queued: ${String(error)}`);
+      this.logger.error(`Follow-up jobs not queued: ${String(error)}`);
     }
   }
 }

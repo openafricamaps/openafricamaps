@@ -8,6 +8,7 @@ import { GeocodeReverseController } from './controllers/geocode/reverse.controll
 import { PublicDirectionsController } from './controllers/directions.controller';
 import { PublicSearchController } from './controllers/search.controller';
 import { PublicMapsController } from './controllers/maps.controller';
+import { PublicTilesController } from './controllers/tiles.controller';
 import { PublicEtaController } from './controllers/routing/eta.controller';
 import { PublicMatrixController } from './controllers/routing/matrix.controller';
 import { PublicMapMatchingController } from './controllers/routing/map-matching.controller';
@@ -27,6 +28,7 @@ export const PUBLIC_API_CONTROLLERS = [
   GeocodeReverseController,
   PublicSearchController,
   PublicMapsController,
+  PublicTilesController,
   PublicDirectionsController,
   PublicEtaController,
   PublicMatrixController,

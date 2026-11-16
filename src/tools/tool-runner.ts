@@ -3,7 +3,8 @@ import { join } from 'path';
 import { dataDir } from './data-dir';
 
 /**
- * Runs the native OSM tools (osmium, osm2pgsql, OSRM) the importer needs.
+ * Runs the native OSM tools (osmium, osm2pgsql, OSRM, Planetiler) the
+ * importer needs.
  *
  * Two modes, chosen by `OAM_TOOLS`:
  *
@@ -18,7 +19,12 @@ import { dataDir } from './data-dir';
  */
 
 export type ToolName =
-  'osmium' | 'osm2pgsql' | 'osrm-extract' | 'osrm-partition' | 'osrm-customize';
+  | 'osmium'
+  | 'osm2pgsql'
+  | 'osrm-extract'
+  | 'osrm-partition'
+  | 'osrm-customize'
+  | 'planetiler';
 
 export type ToolMode = 'local' | 'docker';
 
@@ -30,7 +36,21 @@ export const TOOL_IMAGES: Record<ToolName, string> = {
   'osrm-extract': osrmImage(),
   'osrm-partition': osrmImage(),
   'osrm-customize': osrmImage(),
+  planetiler:
+    process.env.OAM_PLANETILER_IMAGE?.trim() ||
+    'ghcr.io/onthegomap/planetiler:0.10.2',
 };
+
+/** Tools whose image has the tool itself as entrypoint (no executable name). */
+const ENTRYPOINT_IMAGES: ReadonlySet<ToolName> = new Set([
+  'osmium',
+  'planetiler',
+]);
+
+/** Java heap for Planetiler (OAM_PLANETILER_MEMORY, default 2g). */
+function javaOptions(env: NodeJS.ProcessEnv): string {
+  return `-Xmx${env.OAM_PLANETILER_MEMORY?.trim() || '2g'}`;
+}
 
 function osrmImage(): string {
   return (
@@ -101,7 +121,12 @@ export function buildInvocation(
     return {
       executable: command.tool,
       args: command.args(context),
-      env: command.usesDatabase ? { PGPASSWORD: database.password } : {},
+      env: {
+        ...(command.usesDatabase ? { PGPASSWORD: database.password } : {}),
+        ...(command.tool === 'planetiler'
+          ? { JAVA_TOOL_OPTIONS: javaOptions(env) }
+          : {}),
+      },
     };
   }
 
@@ -131,10 +156,11 @@ export function buildInvocation(
       `PGPASSWORD=${database.password}`,
     );
   }
+  if (command.tool === 'planetiler') {
+    args.push('-e', `JAVA_TOOL_OPTIONS=${javaOptions(env)}`);
+  }
   args.push(TOOL_IMAGES[command.tool]);
-  // The osmium image has `osmium` as its entrypoint; the others need the
-  // executable name.
-  if (command.tool !== 'osmium') args.push(command.tool);
+  if (!ENTRYPOINT_IMAGES.has(command.tool)) args.push(command.tool);
   args.push(...command.args(context));
 
   return { executable: 'docker', args, env: {} };
@@ -193,15 +219,19 @@ const AVAILABILITY_TIMEOUT_MS = 15_000;
 
 /** Whether a tool can run here: binary on the PATH, or image present locally. */
 export function toolAvailable(tool: ToolName): Promise<boolean> {
-  const [executable, args] =
-    toolMode() === 'local'
-      ? [
-          tool,
-          tool === 'osm2pgsql' || tool === 'osmium'
-            ? ['--version']
-            : ['--help'],
-        ]
-      : ['docker', ['image', 'inspect', TOOL_IMAGES[tool]]];
+  const [executable, args]: [string, string[]] =
+    toolMode() === 'docker'
+      ? ['docker', ['image', 'inspect', TOOL_IMAGES[tool]]]
+      : // Planetiler has no harmless "--version": an unknown argument would
+        // start a build. Only check that the launcher is on the PATH.
+        tool === 'planetiler'
+        ? ['sh', ['-c', 'command -v planetiler']]
+        : [
+            tool,
+            tool === 'osm2pgsql' || tool === 'osmium'
+              ? ['--version']
+              : ['--help'],
+          ];
   return new Promise((resolve) => {
     const child = spawn(executable, args, {
       stdio: 'ignore',

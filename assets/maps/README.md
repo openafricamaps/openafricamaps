@@ -1,28 +1,21 @@
-# Polices et icônes de la carte
+# Map fonts
 
-Servies par l'API sous `/static/maps/` (voir `serveMapAssets` dans
-`src/bootstrap/http-config.ts`) : ce sont les `glyphs` et le `sprite` des styles.
+Served by the API under `/static/maps/fonts/` (see `serveMapAssets` in
+`src/bootstrap/http-config.ts`): the `glyphs` of the map styles.
 
-## `fonts/` — polices (glyphes PBF)
+Noto Sans (Regular, Italic, Bold), SIL Open Font License 1.1, as MapLibre glyph
+ranges. Only the ranges OpenAfricaMaps needs are kept:
 
-Noto Sans (Regular, Italic, Bold), sous licence SIL Open Font License 1.1, au
-format glyphes de MapLibre. Seules les plages utiles à OpenAfricaMaps sont gardées :
-
-| Plage Unicode | Contenu |
+| Unicode range | Content |
 |---|---|
-| `0-255` | Latin de base et Latin-1 (français) |
-| `256-511` | Latin étendu A et B (bambara : ŋ, ɲ…) |
-| `512-767` | Latin étendu B, alphabet phonétique (ɛ, ɔ) |
-| `768-1023` | Diacritiques combinants |
-| `7680-7935` | Latin étendu additionnel |
-| `8192-8447`, `8448-8703` | Ponctuation générale, symboles |
+| `0-255` | Basic Latin and Latin-1 (French, Portuguese) |
+| `256-511` | Latin Extended A and B (Bambara, Wolof, Hausa: ŋ, ɲ, ɓ, ɗ) |
+| `512-767` | Latin Extended B, IPA extensions (ɛ, ɔ) |
+| `768-1023` | Combining diacritics |
+| `7680-7935` | Latin Extended Additional (Yoruba, Vietnamese-style dots) |
+| `8192-8447`, `8448-8703` | General punctuation, symbols |
 
-Une plage absente donne un 404, que MapLibre tolère : seuls les caractères
-concernés manquent. Pour en ajouter (arabe, par exemple), déposer le fichier
-`<début>-<fin>.pbf` dans le dossier de chaque police.
-
-## `sprites/oam/` — icônes
-
-`sprite.png/json` et `sprite@2x.png/json` : l'icône `park` (un arbre), utilisée
-par le style « réaliste ». Dessinée pour OpenAfricaMaps, sans ressource tierce. Pour en
-ajouter, ajouter l'image au PNG et sa position au JSON, aux deux résolutions.
+A missing range answers 404, which MapLibre tolerates: only those characters
+are missing. Arabic (`1536-1791`) and Ethiopic (`4608-4991`) are not bundled
+yet; the styles fall back to Latin names (`name:latin`) meanwhile. To add a
+range, drop `<start>-<end>.pbf` into each font directory.

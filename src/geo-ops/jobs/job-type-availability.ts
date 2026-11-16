@@ -30,9 +30,8 @@ export const JOB_TYPE_AVAILABILITY: Record<
     label: 'Routing rebuild (all imported countries, every profile)',
   },
   BUILD_TILES: {
-    available: false,
-    label: 'Basemap build',
-    reason: 'Moves to the import worker (refactoring phase 5).',
+    available: true,
+    label: 'Basemap build (all imported countries)',
   },
 };
 

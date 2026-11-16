@@ -37,4 +37,14 @@ export class GeoCountryJobsController {
   startRoutingRebuild() {
     return this.launcher.startRoutingRebuild();
   }
+
+  @Post('tiles-build')
+  @ApiOperation({
+    summary: 'Rebuild the basemap (all imported countries)',
+    description:
+      'Also queued automatically after every successful country import.',
+  })
+  startTilesBuild() {
+    return this.launcher.startTilesBuild();
+  }
 }

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Planetiler launcher. The heap comes from JAVA_TOOL_OPTIONS (OAM_PLANETILER_MEMORY).
+exec /opt/java/openjdk/bin/java -jar /opt/planetiler/planetiler.jar "$@"

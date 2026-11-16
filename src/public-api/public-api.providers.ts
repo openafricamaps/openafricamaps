@@ -2,6 +2,7 @@ import { RateLimitService } from './rate-limit.service';
 import { PublicPlacesService } from './public-places.service';
 import { PublicGeoService } from './public-geo.service';
 import { GeocodingService } from './geocoding/geocoding.service';
+import { BasemapReader } from './maps/basemap.reader';
 import { MapsService } from './maps/maps.service';
 import { GeoSearchService } from './geocoding/geo-search.service';
 import { LocalGeocodingProvider } from './geocoding/local/local.provider';
@@ -15,6 +16,7 @@ export const PUBLIC_API_PROVIDERS = [
   PublicGeoService,
   GeocodingService,
   MapsService,
+  BasemapReader,
   GeoSearchService,
   LocalGeocodingProvider,
   ApiKeyGuard,

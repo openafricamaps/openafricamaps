@@ -1,4 +1,5 @@
-import { enabledProfiles, newVersion, versionsToPrune } from './osrm-datasets';
+import { enabledProfiles } from '../geo-ops/routing/osrm-datasets';
+import { newVersion, versionsToPrune } from './versioned-dir';
 
 describe('enabledProfiles', () => {
   it('builds every profile by default', () => {

@@ -30,10 +30,12 @@ Countries
                                  cron expression, or default (OAM_UPDATE_SCHEDULE)
 
 Data
-  import <code> [--wait]         Import (or re-import) a country; routing follows
+  import <code> [--wait]         Import (or re-import) a country; routing and
+                                 basemap follow
   update [code...] [--force] [--wait]
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
+  tiles [--wait]                 Rebuild the basemap for all imported countries
 
 Jobs
   status                         Installed countries and running jobs
@@ -190,6 +192,10 @@ async function dispatch(
       const job = await launcher.startRoutingRebuild('cli');
       return afterQueue(app, job.id, wait);
     }
+    case 'tiles': {
+      const job = await launcher.startTilesBuild('cli');
+      return afterQueue(app, job.id, wait);
+    }
     case 'status':
       return printStatus(app);
     case 'jobs': {
@@ -213,7 +219,7 @@ async function dispatch(
 
 /**
  * After queueing: without --wait, say how to follow the job. With --wait, run
- * it here, then run the routing rebuild it queues, if any.
+ * it here, then the routing and basemap builds it queues, if any.
  */
 async function afterQueue(
   app: INestApplicationContext,
@@ -241,12 +247,15 @@ async function afterQueue(
       process.exitCode = 1;
       return;
     }
-    const routing = await app.get(PrismaService).geoJob.findFirst({
-      where: { type: 'REBUILD_ROUTING', status: GeoJobStatus.PENDING },
+    const followUp = await app.get(PrismaService).geoJob.findFirst({
+      where: {
+        type: { in: ['REBUILD_ROUTING', 'BUILD_TILES'] },
+        status: GeoJobStatus.PENDING,
+      },
       orderBy: { createdAt: 'asc' },
       select: { id: true },
     });
-    next = routing && routing.id !== next ? routing.id : null;
+    next = followUp && followUp.id !== next ? followUp.id : null;
   }
 }
 

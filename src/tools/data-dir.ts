@@ -8,6 +8,8 @@ import { isAbsolute, join, resolve } from 'path';
  *   <OAM_DATA_DIR>/
  *     extracts/   <region>-latest.osm.pbf (+ .meta.json), working files
  *     osrm/       <profile>/<version>/<profile>.osrm.*  and  <profile>/current
+ *     tiles/      <version>/basemap.pmtiles  and  current
+ *     sources/    Planetiler inputs: water polygons, Natural Earth (downloaded once)
  *     tmp/        merged extracts and other scratch files
  *
  * Defaults to `./data` (next to docker-compose.yml, mounted at /data in the
@@ -20,7 +22,7 @@ export function dataDir(): string {
     : resolve(process.cwd(), configured);
 }
 
-export type DataArea = 'extracts' | 'osrm' | 'tmp';
+export type DataArea = 'extracts' | 'osrm' | 'tiles' | 'sources' | 'tmp';
 
 /** Absolute path of `parts` inside a data area. */
 export function dataPath(area: DataArea, ...parts: string[]): string {
@@ -37,3 +39,6 @@ export async function ensureDataArea(area: DataArea): Promise<string> {
   await mkdir(path, { recursive: true });
   return path;
 }
+
+/** File name of the basemap inside a version of data/tiles. */
+export const BASEMAP_FILE = 'basemap.pmtiles';

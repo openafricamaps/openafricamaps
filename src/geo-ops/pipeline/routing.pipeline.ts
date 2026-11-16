@@ -1,22 +1,17 @@
 import { copyFile, link, mkdir, rm } from 'fs/promises';
-import {
-  ensureExtract,
-  regionOf,
-  type ExtractInfo,
-} from '../../sync/pbf/extract';
-import {
-  dataPath,
-  ensureDataArea,
-  relativeDataPath,
-} from '../../tools/data-dir';
+import { dataPath, relativeDataPath } from '../../tools/data-dir';
 import { runTool, toolAvailable } from '../../tools/tool-runner';
 import {
-  enabledProfiles,
   newVersion,
+  publishVersion,
   pruneVersions,
-  switchVersion,
+} from '../../tools/versioned-dir';
+import {
+  enabledProfiles,
+  profileRoot,
   type OsrmProfile,
 } from '../routing/osrm-datasets';
+import { importedExtract, type ImportedExtract } from './imported-extract';
 import { runStep, type PipelineDeps } from './pipeline.deps';
 
 /**
@@ -24,7 +19,7 @@ import { runStep, type PipelineDeps } from './pipeline.deps';
  * imported country, so that a route can cross a border between two
  * installed countries.
  *
- *   1. merge: the extracts of all imported countries (osmium merge);
+ *   1. merge: the extracts of all imported countries;
  *   2. extract, partition, customize (MLD) for each profile, in a new
  *      version directory;
  *   3. switch: `current` points at the new version; old ones are pruned.
@@ -40,50 +35,18 @@ export async function runRoutingRebuild(
   const profiles = enabledProfiles();
   const version = newVersion();
 
-  const countries = await deps.prisma.country.findMany({
-    where: { status: { not: 'DISABLED' }, lastImportedAt: { not: null } },
-    select: { code: true, osmRegion: true },
-    orderBy: { code: 'asc' },
-  });
-  if (countries.length === 0) {
-    throw new Error('No imported country: import one before building routing.');
-  }
   for (const tool of ['osmium', 'osrm-extract'] as const) {
     if (!(await toolAvailable(tool))) {
       throw new Error(`${tool} is not available (see OAM_TOOLS).`);
     }
   }
 
-  // Regions, not countries: Senegal and The Gambia share one extract.
-  const regions = [...new Set(countries.map((c) => regionOf(c)))];
-  let input = '';
-
+  let input: ImportedExtract | null = null;
   await runStep(deps, jobId, 'merge', async () => {
-    const extracts: ExtractInfo[] = [];
-    for (const region of regions) {
-      extracts.push(await ensureExtract(region, (m) => void log(m)));
-    }
-    if (extracts.length === 1) {
-      input = extracts[0].relativePath;
-      return `1 extract (${regions[0]})`;
-    }
-    await ensureDataArea('tmp');
-    input = relativeDataPath('tmp', 'routing-merged.osm.pbf');
-    await runTool(
-      {
-        tool: 'osmium',
-        args: ({ data }) => [
-          'merge',
-          ...extracts.map((e) => data(e.relativePath)),
-          '-o',
-          data(input),
-          '--overwrite',
-        ],
-      },
-      (line) => void log(line),
-    );
-    return `${extracts.length} extracts merged (${regions.join(', ')})`;
+    input = await importedExtract(deps, 'routing', log);
+    return input.regions.join(', ');
   });
+  const extract = input as unknown as ImportedExtract;
 
   const base = (profile: OsrmProfile) =>
     relativeDataPath('osrm', profile, version, `${profile}.osrm`);
@@ -91,7 +54,7 @@ export async function runRoutingRebuild(
   await runStep(deps, jobId, 'extract', async () => {
     for (const profile of profiles) {
       await log(`osrm-extract (${profile})…`);
-      const pbf = await stageInput(input, profile, version);
+      const pbf = await stageInput(extract.relativePath, profile, version);
       await runTool(
         {
           tool: 'osrm-extract',
@@ -129,15 +92,13 @@ export async function runRoutingRebuild(
 
   await runStep(deps, jobId, 'switch', async () => {
     for (const profile of profiles) {
-      await switchVersion(profile, version);
-      const pruned = await pruneVersions(profile);
+      await publishVersion(profileRoot(profile), version);
+      const pruned = await pruneVersions(profileRoot(profile));
       if (pruned.length > 0) {
         await log(`${profile}: removed old version(s) ${pruned.join(', ')}`);
       }
     }
-    if (regions.length > 1) {
-      await rm(dataPath('tmp', 'routing-merged.osm.pbf'), { force: true });
-    }
+    await extract.cleanup();
     return `version ${version}`;
   });
 }
@@ -153,7 +114,8 @@ async function stageInput(
   version: string,
 ): Promise<string> {
   await mkdir(dataPath('osrm', profile, version), { recursive: true });
-  const source = dataPath(...splitArea(input));
+  const [area, ...rest] = input.split('/');
+  const source = dataPath(area as Parameters<typeof dataPath>[0], ...rest);
   const target = dataPath('osrm', profile, version, `${profile}.osm.pbf`);
   await rm(target, { force: true });
   try {
@@ -162,9 +124,4 @@ async function stageInput(
     await copyFile(source, target);
   }
   return relativeDataPath('osrm', profile, version, `${profile}.osm.pbf`);
-}
-
-function splitArea(relative: string): Parameters<typeof dataPath> {
-  const [area, ...rest] = relative.split('/');
-  return [area as Parameters<typeof dataPath>[0], ...rest];
 }

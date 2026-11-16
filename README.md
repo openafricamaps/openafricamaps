@@ -10,8 +10,8 @@ distance matrices and vector maps.
 
 > **Status: early development (v0.1).** The codebase is being extracted from a
 > production navigation backend. Geocoding, places, the import pipeline,
-> routing builds and scheduled OSM updates are in place; the basemap is in
-> progress. See [the roadmap](#roadmap).
+> routing, the basemap and scheduled OSM updates are in place; installation
+> is being hardened. See [the roadmap](#roadmap).
 
 [Français plus bas](#en-français)
 
@@ -26,7 +26,7 @@ with what African cities need:
 - **Neighbourhood-level reverse geocoding**: where streets have no names or
   numbers, "Hamdallaye, Bamako" is the useful answer.
 - **Runs on a small server**: one country fits on a modest VPS.
-- **No third-party calls at runtime**: fonts, sprites and data are served by
+- **No third-party calls at runtime**: tiles, fonts and data are served by
   your own instance.
 
 ## What it serves
@@ -37,7 +37,7 @@ with what African cities need:
 | Places | `/places`, `/places/{id}`, `/places/categories` | PostGIS |
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS |
 | Routing | `/directions`, `/eta`, `/matrix`, `/isochrone`, `/map-matching`, `/navigation` | OSRM |
-| Maps | `/maps/styles`, `/maps/metadata` | Martin + MapLibre |
+| Maps | `/maps/styles/{light,dark}`, `/maps/metadata`, `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf` | Planetiler (PMTiles) + PostGIS |
 | Admin | `/admin/geo/*` (bearer `OAM_ADMIN_TOKEN`) | import jobs |
 
 Interactive documentation is served at `/v1/docs`.
@@ -61,7 +61,30 @@ docker compose exec worker oam status
 `oam import` downloads the country extract from
 [Geofabrik](https://download.geofabrik.de/africa.html), loads boundaries
 (OCHA COD-AB), neighbourhoods, named streets and places, then rebuilds routing
-for every profile. The OSRM servers pick up the new data on their own.
+for every profile and the basemap. OSRM and the API pick up the new data on
+their own.
+
+The first basemap build also downloads Planetiler's world-wide inputs
+(water polygons, Natural Earth: about 1.5 GB) into `data/sources`, once.
+
+### Showing a map
+
+```html
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<div id="map" style="height: 400px"></div>
+<script>
+  new maplibregl.Map({
+    container: 'map',
+    style: 'http://localhost:3000/v1/maps/styles/light?lang=fr',
+    center: [-8.0, 12.64],
+    zoom: 12,
+  });
+</script>
+```
+
+The basemap follows the [OpenMapTiles](https://openmaptiles.org/schema/)
+schema: any OpenMapTiles-compatible style works with it too.
 
 ### The `oam` command
 
@@ -72,6 +95,7 @@ for every profile. The OSRM servers pick up the new data on their own.
 | `oam import <code> [--wait]` | Import or re-import a country |
 | `oam update [code] [--force]` | Re-import countries whose OSM extract changed |
 | `oam routing` | Rebuild routing for all imported countries |
+| `oam tiles` | Rebuild the basemap for all imported countries |
 | `oam schedule <code> daily` | Update schedule of one country |
 | `oam enable` / `oam disable <code>` | Show or hide a country in the API |
 | `oam status`, `oam jobs`, `oam job <id>` | Follow what runs |
@@ -88,13 +112,14 @@ daily):
 - `OAM_UPDATE_WINDOW`: hours when checks may run, e.g. `02:00-05:00`;
 - per country: `oam schedule <code> <schedule>`.
 
-Each re-import replaces the country's data in place and queues a routing
-rebuild. Routing switches to the new data with a few seconds of downtime.
+Each re-import replaces the country's data in place and queues a routing and
+basemap rebuild. Routing switches to the new data with a few seconds of
+downtime; the basemap switches without any.
 
 ### Development without containers for the API
 
 ```bash
-docker compose up -d postgres redis martin
+docker compose up -d postgres redis
 pnpm install
 pnpm prisma migrate deploy && pnpm seed
 pnpm start:dev                  # API, imports run in-process
@@ -103,6 +128,7 @@ pnpm oam import ml --wait       # tools run in Docker containers (OAM_TOOLS=dock
 
 In this mode, build the osmium image once:
 `docker build -f docker/osmium.Dockerfile -t openafricamaps-osmium .`
+The other tools (osm2pgsql, OSRM, Planetiler) are pulled as public images.
 
 ## Configuration
 
@@ -117,6 +143,8 @@ Everything is configured through environment variables; see
 | `CORS_ORIGIN` | Restricts browser origins. Empty = any. |
 | `OAM_UPDATE_SCHEDULE`, `OAM_UPDATE_WINDOW` | When OSM updates are checked. |
 | `OAM_PROFILES` | Routing profiles to build (car, moto, tricycle, truck). |
+| `OAM_PUBLIC_URL` | Public URL used in style and tile links (behind a proxy). |
+| `OAM_PLANETILER_MEMORY` | Java heap of the basemap build (default 2g). |
 
 ## Roadmap
 
@@ -124,7 +152,8 @@ Everything is configured through environment variables; see
 2. ~~New database schema, single migration~~
 3. ~~Import worker and `oam` CLI, scheduled OSM updates, OSRM built from the
    extracts~~
-4. Basemap with Planetiler (PMTiles, OpenMapTiles schema), light and dark styles
+4. ~~Basemap with Planetiler (PMTiles, OpenMapTiles schema), light and dark
+   styles~~
 5. One-command installation, prebuilt images
 6. Tested on three countries of different sizes
 7. JavaScript SDK, documentation site
@@ -154,9 +183,10 @@ données OSM et sert :
 - les matrices de distances ;
 - les cartes vectorielles.
 
-**État : v0.1 en développement.** Le géocodage, les lieux, l'import, la
-construction du routage et les mises à jour OSM planifiées sont en place. Le
-fond de carte est en cours (voir la feuille de route ci-dessus).
+**État : v0.1 en développement.** Le géocodage, les lieux, l'import, le
+routage, le fond de carte (styles clair et sombre) et les mises à jour OSM
+planifiées sont en place. L'installation reste à durcir (voir la feuille de
+route ci-dessus).
 
 Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
 et `docker compose exec worker oam import ml`. La fréquence de mise à jour se

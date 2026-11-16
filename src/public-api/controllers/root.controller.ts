@@ -28,7 +28,7 @@ export class PublicRootController {
         documentation: '/v1/docs',
         resources: PUBLIC_API_RESOURCES,
         authentication:
-          'En-tête « Authorization: Bearer VOTRE_CLÉ ». Les clés de test acceptent aussi ?key=',
+          'When the installation requires keys: "Authorization: Bearer <key>", or ?key= for URLs loaded by the browser (styles, tiles).',
       },
     };
   }

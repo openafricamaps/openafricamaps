@@ -10,6 +10,7 @@ import { assertJobTypeAvailable } from './jobs/job-type-availability';
 import { countryCounts, type PipelineDeps } from './pipeline/pipeline.deps';
 import { runRoutingRebuild } from './pipeline/routing.pipeline';
 import { runTerritoryImport } from './pipeline/territory.pipeline';
+import { runTilesBuild } from './pipeline/tiles.pipeline';
 
 /**
  * Runs a job step by step. No OpenStreetMap logic lives here: the work belongs
@@ -48,6 +49,9 @@ export class GeoPipelineService {
     }
     if (job.type === GeoJobType.REBUILD_ROUTING) {
       return runRoutingRebuild(this.deps, jobId);
+    }
+    if (job.type === GeoJobType.BUILD_TILES) {
+      return runTilesBuild(this.deps, jobId);
     }
     // Declared but not implemented yet: refuse clearly.
     assertJobTypeAvailable(job.type);

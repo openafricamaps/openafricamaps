@@ -1,12 +1,17 @@
 import type { PublicRequest } from './guards/api-key.guard';
 
 /**
- * URL publique de l'API (`…/v1`), déduite de la requête plutôt que
- * configurée : juste derrière un proxy (Render) comme en local, sans variable
- * de plus à tenir à jour — ni à oublier le jour où le domaine change.
+ * Public URL of the API (`…/v1`), for links the client follows (styles,
+ * tiles). `OAM_PUBLIC_URL` wins when set, e.g. behind a reverse proxy that
+ * rewrites the host; otherwise it is derived from the request.
  */
 export function publicBaseUrl(req: PublicRequest): string {
-  const proto = (req.headers['x-forwarded-proto'] as string) ?? 'http';
+  const configured = process.env.OAM_PUBLIC_URL?.trim().replace(/\/+$/, '');
+  if (configured) return `${configured}/v1`;
+  const forwarded = req.headers['x-forwarded-proto'];
+  const proto =
+    (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
+    'http';
   const host = req.headers.host ?? 'localhost';
   return `${proto}://${host}/v1`;
 }

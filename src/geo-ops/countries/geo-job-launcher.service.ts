@@ -51,15 +51,21 @@ export class GeoJobLauncherService {
    * returned as is: it will read the extracts as they are when it starts.
    */
   async startRoutingRebuild(trigger: JobTrigger = 'api') {
+    return this.enqueueOnce(GeoJobType.REBUILD_ROUTING, trigger);
+  }
+
+  /** Rebuilds the basemap of all imported countries (same rule). */
+  async startTilesBuild(trigger: JobTrigger = 'api') {
+    return this.enqueueOnce(GeoJobType.BUILD_TILES, trigger);
+  }
+
+  /** Queues an installation-wide job, unless one is already PENDING. */
+  private async enqueueOnce(type: GeoJobType, trigger: JobTrigger) {
     const pending = await this.prisma.geoJob.findFirst({
-      where: { type: GeoJobType.REBUILD_ROUTING, status: GeoJobStatus.PENDING },
+      where: { type, status: GeoJobStatus.PENDING },
       orderBy: { createdAt: 'asc' },
     });
     if (pending) return pending;
-    return this.queue.enqueue({
-      type: GeoJobType.REBUILD_ROUTING,
-      countryId: null,
-      trigger,
-    });
+    return this.queue.enqueue({ type, countryId: null, trigger });
   }
 }

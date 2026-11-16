@@ -33,8 +33,8 @@ export function configureHttp(app: NestExpressApplication): void {
 }
 
 /**
- * Map fonts and sprites under `/static/maps/` (outside the prefix, no key):
- * the style's `glyphs` and `sprite`. Self-hosted so a map keeps its labels
+ * Map fonts under `/static/maps/` (outside the prefix, no key):
+ * the style's `glyphs`. Self-hosted so a map keeps its labels
  * when a third-party CDN or the network is down.
  */
 export function serveMapAssets(app: NestExpressApplication): void {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The OpenAfricaMaps command line (see "oam help").
+exec node /app/dist/cli/oam.js "$@"

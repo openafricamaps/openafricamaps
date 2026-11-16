@@ -381,7 +381,7 @@ RETURNS double precision LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT 360.0 / (2 ^ z) / 512
 $$;
 
--- Administrative boundaries as vector tiles (Martin source "admin_area"),
+-- Administrative boundaries as vector tiles (GET /v1/tiles/admin, layer "admin_area"),
 -- simplified at low zooms.
 CREATE OR REPLACE FUNCTION public.admin_area_tiles(z integer, x integer, y integer)
 RETURNS bytea LANGUAGE sql STABLE PARALLEL SAFE AS $$
@@ -400,7 +400,7 @@ RETURNS bytea LANGUAGE sql STABLE PARALLEL SAFE AS $$
   WHERE t.geom IS NOT NULL
 $$;
 
--- Label point of each administrative area (Martin source "admin_area_labels").
+-- Label point of each administrative area.
 CREATE VIEW admin_area_label_points AS
 SELECT a.id, a."countryId", a.name, a.level, a."localType", a.code,
        ST_PointOnSurface(a.boundary) AS point
