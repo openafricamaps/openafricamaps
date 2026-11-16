@@ -1,0 +1,42 @@
+import type { Logger } from '@nestjs/common';
+import type { TransportMode } from '../routing.types';
+import {
+  enginesUnavailable,
+  fetchFromMirrors,
+  type OsrmServiceCall,
+  requireOkCode,
+} from './osrm-client';
+import { PROFILE_BY_MODE } from './osrm.config';
+
+/**
+ * `table` ou `match` sur les miroirs : réponse contrôlée par `requireOkCode`,
+ * indisponibilité journalisée puis signalée si tous les miroirs échouent.
+ */
+export function createServiceCall(
+  /** Miroirs d'un mode (le profil moto a les siens). */
+  baseUrlsFor: (mode: TransportMode) => string[],
+  logger: Logger,
+): OsrmServiceCall {
+  return async <T extends { code?: string }>(
+    service: 'table' | 'match',
+    mode: TransportMode,
+    coords: string,
+    query: URLSearchParams,
+  ): Promise<T> => {
+    const profile = PROFILE_BY_MODE[mode];
+    const call = { service, profile, coords, query };
+    const outcome = await fetchFromMirrors(
+      baseUrlsFor(mode),
+      call,
+      requireOkCode<T>,
+    );
+    if (outcome.ok) return outcome.value;
+
+    logger.error(
+      `Tous les moteurs OSRM ont échoué (${service}): ${String(outcome.lastError)}`,
+    );
+    throw enginesUnavailable(
+      'Le service de calcul est temporairement indisponible.',
+    );
+  };
+}

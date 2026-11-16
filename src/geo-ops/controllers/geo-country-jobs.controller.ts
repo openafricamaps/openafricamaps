@@ -1,0 +1,30 @@
+import { Body, Param, Post } from '@nestjs/common';
+import { ApiOperation } from '@nestjs/swagger';
+import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
+import { StartImportDto } from '../dto/geo-ops.dto';
+import { GeoAdminController } from '../geo-admin-controller.decorator';
+
+/** Starts the import jobs of a country. Each call enqueues and returns at once. */
+@GeoAdminController()
+export class GeoCountryJobsController {
+  constructor(private readonly launcher: GeoJobLauncherService) {}
+
+  @Post('countries/:countryId/import')
+  @ApiOperation({
+    summary: 'Import (or re-import) a country',
+    description:
+      'Boundaries, localities and places from the OSM extract. Re-running it updates the country to the latest OSM data.',
+  })
+  startImport(
+    @Param('countryId') countryId: string,
+    @Body() dto: StartImportDto,
+  ) {
+    return this.launcher.startImport(countryId, dto.datasets);
+  }
+
+  @Post('countries/:countryId/boundaries')
+  @ApiOperation({ summary: 'Re-import administrative boundaries only' })
+  startBoundaries(@Param('countryId') countryId: string) {
+    return this.launcher.startBoundaries(countryId);
+  }
+}

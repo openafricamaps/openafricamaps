@@ -1,0 +1,128 @@
+# OpenAfricaMaps — local stack.
+#
+#   docker compose up -d                      # database, cache, tiles, API
+#   docker compose --profile routing up -d    # + OSRM, once ./data/osrm is built
+#
+# The project name fixes the Docker network name (openafricamaps_default),
+# which the importer uses to reach the database from tool containers.
+name: openafricamaps
+
+x-osrm: &osrm
+  # Pinned: osrm-routed must match the osrm-extract version that built the data.
+  image: ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc938412f15f9b5b32d794c4ec6bf4a85dfbbabfa0a014b70b187edb53b
+  restart: unless-stopped
+  profiles: ['routing']
+  volumes:
+    - ./data/osrm:/data:ro
+  healthcheck:
+    test: ['CMD-SHELL', "bash -c 'exec 3<>/dev/tcp/127.0.0.1/5000'"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 30s
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-oam}
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-oam}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  martin:
+    image: ghcr.io/maplibre/martin@sha256:59902019bf9038926ff0c71174237d6852e64c457830a6349abe7090be8818ca
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}
+    command: ['--config', '/config/config.yaml']
+    volumes:
+      - ./docker/martin/config.yaml:/config/config.yaml:ro
+    ports:
+      - '127.0.0.1:3300:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  osrm-car:
+    <<: *osrm
+    command: ['osrm-routed', '--algorithm', 'mld', '/data/car.osrm']
+    ports:
+      - '127.0.0.1:5001:5000'
+
+  osrm-moto:
+    <<: *osrm
+    command: ['osrm-routed', '--algorithm', 'mld', '/data/moto.osrm']
+    ports:
+      - '127.0.0.1:5003:5000'
+
+  osrm-tricycle:
+    <<: *osrm
+    command: ['osrm-routed', '--algorithm', 'mld', '/data/tricycle.osrm']
+    ports:
+      - '127.0.0.1:5004:5000'
+
+  osrm-truck:
+    <<: *osrm
+    command: ['osrm-routed', '--algorithm', 'mld', '/data/truck.osrm']
+    ports:
+      - '127.0.0.1:5005:5000'
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      OAM_API_KEYS: ${OAM_API_KEYS:-}
+      OAM_ADMIN_TOKEN: ${OAM_ADMIN_TOKEN:-}
+      MARTIN_URL: http://martin:3000
+      OSRM_BASE_URL: http://osrm-car:5000
+      OSRM_MOTO_URL: http://osrm-moto:5000
+      OSRM_TRICYCLE_URL: http://osrm-tricycle:5000
+      OSRM_TRUCK_URL: http://osrm-truck:5000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      martin:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:

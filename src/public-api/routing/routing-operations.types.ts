@@ -1,0 +1,92 @@
+import { RoutePoint, TransportMode } from './routing.types';
+
+// ─── Matrice ───────────────────────────────────────────────────────────────
+
+export interface MatrixRequest {
+  origins: RoutePoint[];
+  destinations: RoutePoint[];
+  mode: TransportMode;
+}
+
+export interface MatrixResult {
+  /**
+   * `durations[i][j]` : secondes pour aller de `origins[i]` à `destinations[j]`.
+   * `null` quand le moteur ne trouve aucun chemin — à ne jamais confondre
+   * avec zéro, qui signifie « même point ».
+   */
+  durations: Array<Array<number | null>>;
+  /** Mêmes indices, en mètres. */
+  distances: Array<Array<number | null>>;
+  engine: string;
+}
+
+// ─── Recalage sur le réseau ────────────────────────────────────────────────
+
+export interface MapMatchPoint extends RoutePoint {
+  /** Horodatage UNIX en secondes, quand la trace en porte un. */
+  timestamp?: number;
+  /** Précision GPS en mètres — aide le moteur à pondérer le point. */
+  accuracyMeters?: number;
+}
+
+export interface MapMatchRequest {
+  path: MapMatchPoint[];
+  mode: TransportMode;
+}
+
+export interface MatchedPoint {
+  /** Position recalée sur la route. */
+  location: RoutePoint;
+  /** Distance entre le point brut et sa projection, en mètres. */
+  offsetMeters: number | null;
+  /** Nom de la voie sur laquelle le point a été recalé. */
+  streetName: string | null;
+  /** Indice du point d'origine dans `path` — un point peut être écarté. */
+  sourceIndex: number;
+}
+
+export interface MapMatchResult {
+  points: MatchedPoint[];
+  /** Tracé recalé, prêt à être affiché. */
+  geometry: { type: 'LineString'; coordinates: [number, number][] };
+  distanceMeters: number;
+  /**
+   * Confiance du moteur, 0 à 1. Une trace bruitée ou trop espacée descend
+   * vite : au-dessous de 0,5, mieux vaut afficher la trace brute.
+   */
+  confidence: number | null;
+  engine: string;
+}
+
+// ─── Isochrone ─────────────────────────────────────────────────────────────
+
+export interface IsochroneRequest {
+  center: RoutePoint;
+  /**
+   * Contours demandés, en MINUTES, ordre indifférent. Plusieurs contours dans
+   * une seule requête : ils partagent le même calcul, et les facturer
+   * séparément ferait payer trois fois le même travail.
+   */
+  contourMinutes: number[];
+  mode: TransportMode;
+}
+
+export interface IsochroneContour {
+  minutes: number;
+  /**
+   * `false` quand rien n'est atteignable dans ce budget de temps — un point
+   * posé hors du réseau routier, ou un contour trop court pour rejoindre la
+   * première route. `polygon` vaut alors `null`.
+   */
+  reachable: boolean;
+  /** GeoJSON Polygon — coordonnées en [longitude, latitude], norme oblige. */
+  polygon: { type: 'Polygon'; coordinates: [number, number][][] } | null;
+}
+
+export interface IsochroneResult {
+  center: RoutePoint;
+  mode: TransportMode;
+  /** Toujours trié par durée croissante, quel que soit l'ordre demandé. */
+  contours: IsochroneContour[];
+  engine: string;
+}

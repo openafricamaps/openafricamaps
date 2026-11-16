@@ -1,0 +1,438 @@
+// OpenAfricaMaps — PostgreSQL + PostGIS
+//
+// Everything here is DERIVED from OpenStreetMap (and administrative boundary
+// datasets) by the import pipeline. Nothing is edited by hand: a full re-import
+// rebuilds every row. Raw osm2pgsql output lives in a separate schema that
+// Prisma does not manage.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  // postgis    : geometries and geographies
+  // ltree      : materialized path of the administrative hierarchy (AdminArea.path)
+  // pg_trgm    : fuzzy search on names
+  // unaccent   : accent-insensitive search (Ségou == Segou)
+  // btree_gist : composite indexes mixing scalar and spatial columns
+  extensions = [postgis, ltree, pg_trgm, unaccent, btree_gist]
+}
+
+// ─────────────────────────────────────────────────
+// COUNTRIES & ADMINISTRATIVE GEOGRAPHY
+// ─────────────────────────────────────────────────
+
+/// Lifecycle of an installed country.
+enum CountryStatus {
+  /// Added to the installation, never imported successfully. Not served.
+  PENDING
+  /// Data imported: served by the API.
+  READY
+  /// Kept in the database but hidden from the API.
+  DISABLED
+}
+
+/// Populated places. Distinct from administrative areas: they overlap and do
+/// not tile the territory.
+enum LocalityKind {
+  CITY
+  TOWN
+  VILLAGE
+  SUBURB
+  NEIGHBOURHOOD
+  HAMLET
+  QUARTER
+}
+
+enum GeoEntityType {
+  COUNTRY
+  ADMIN_AREA
+  LOCALITY
+}
+
+enum GeoNameKind {
+  OFFICIAL
+  COMMON
+  ALIAS
+  ABBREVIATION
+  HISTORICAL
+  EXONYM
+}
+
+/// An installed country: its geography (ADM0) and its import settings.
+model Country {
+  id   String  @id @default(cuid())
+  name String
+  /// ISO 3166-1 alpha-2, uppercase ("ML"). The public API accepts any case.
+  code String  @unique
+  /// ISO 3166-1 alpha-3: join key of boundary datasets (MLI, SEN…).
+  iso3 String? @unique
+
+  /// IANA time zone, e.g. "Africa/Bamako".
+  timezone      String?
+  defaultLocale String?
+
+  status CountryStatus @default(PENDING)
+
+  bbox        Unsupported("geometry(Polygon,4326)")?
+  centroid    Unsupported("geography(Point,4326)")?
+  defaultZoom Int?
+  /// ADM0 polygon: resolves the country of a point outside any finer area.
+  boundary    Unsupported("geometry(MultiPolygon,4326)")?
+
+  // ── OpenStreetMap source and updates ──
+
+  /// Geofabrik extract path, e.g. "africa/mali". Explicit because it does not
+  /// follow the ISO code (Côte d'Ivoire is "africa/ivory-coast", Senegal ships
+  /// with The Gambia).
+  osmRegion        String?
+  /// Update schedule for this country: "manual", "daily", "weekly", "monthly"
+  /// or a cron expression. Null = the installation default
+  /// (OAM_UPDATE_SCHEDULE).
+  updateSchedule   String?
+  /// Replication timestamp of the OSM extract currently served.
+  osmDataTimestamp DateTime?
+  /// End of the last successful import.
+  lastImportedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  adminAreas  AdminArea[]
+  localities  Locality[]
+  levelLabels AdminLevelLabel[]
+  places      Place[]
+  streets     Street[]
+  jobs        GeoJob[]
+
+  @@map("countries")
+}
+
+/// Default name of each administrative level, per country ("Région",
+/// "Cercle", "Commune"…). `AdminArea.localType` can override it row by row.
+model AdminLevelLabel {
+  countryId    String
+  level        Int
+  nameSingular String
+  namePlural   String
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@id([countryId, level])
+  @@map("admin_level_labels")
+}
+
+/// The official administrative partition: exhaustive and non-overlapping.
+/// Used for filtering, aggregation and reverse geocoding. Generic by design:
+/// every country fits in the same table, whatever its levels are called.
+model AdminArea {
+  id        String  @id @default(cuid())
+  countryId String
+  parentId  String?
+  /// 1..4 (ADM1..ADM4). ADM0 lives on Country. Levels may be skipped.
+  level     Int
+  /// Local name of the level when it differs from AdminLevelLabel.
+  localType String?
+
+  name           String
+  /// lower(immutable_unaccent(name)), maintained by the importer.
+  nameNormalized String
+  slug           String
+  /// Materialized path, e.g. "ml.bamako.commune_vi": indexable ancestry.
+  path           Unsupported("ltree")
+  /// National administrative code, when one exists.
+  code           String?
+
+  boundary   Unsupported("geometry(MultiPolygon,4326)")?
+  centroid   Unsupported("geography(Point,4326)")?
+  areaKm2    Float?
+  population Int?
+
+  /// "geoBoundaries" | "COD-AB" | "OSM"
+  source    String
+  sourceRef String?
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  country  Country     @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  parent   AdminArea?  @relation("AdminAreaChildren", fields: [parentId], references: [id])
+  children AdminArea[] @relation("AdminAreaChildren")
+
+  parts      AdminAreaPart[]
+  localities Locality[]
+  places     Place[]
+
+  @@unique([countryId, slug])
+  @@index([parentId])
+  @@index([countryId, level])
+  @@index([path], type: Gist, name: "admin_area_path_gist")
+  @@index([boundary], type: Gist, name: "admin_area_boundary_gist")
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "admin_area_name_trgm")
+  @@map("admin_area")
+}
+
+/// AdminArea polygons cut by ST_Subdivide (≤ 256 vertices).
+///
+/// A region polygon can exceed 10,000 vertices and its bounding box covers
+/// almost every point inside it, so the GiST prefilter eliminates nothing.
+/// On the pieces, boxes are tight and the exact test is short: point-in-polygon
+/// runs 10 to 100 times faster. Fully rebuildable from AdminArea.boundary.
+model AdminAreaPart {
+  id     String                                @id @default(cuid())
+  areaId String
+  geom   Unsupported("geometry(Polygon,4326)")
+
+  area AdminArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@index([areaId])
+  @@index([geom], type: Gist, name: "admin_area_parts_geom_gist")
+  @@map("admin_area_parts")
+}
+
+/// Named populated places (cities, neighbourhoods, villages) from OSM `place=*`.
+/// Their Voronoi cells give reverse geocoding a neighbourhood-level answer where
+/// streets have no names or numbers.
+model Locality {
+  id               String  @id @default(cuid())
+  countryId        String
+  /// Deepest administrative area containing `center`.
+  adminAreaId      String?
+  /// Informative only: a neighbourhood may straddle two areas.
+  parentLocalityId String?
+
+  kind           LocalityKind
+  name           String
+  nameNormalized String
+  slug           String
+
+  center     Unsupported("geography(Point,4326)")
+  boundary   Unsupported("geometry(MultiPolygon,4326)")?
+  population Int?
+
+  /// "OSM", with `sourceRef` = "node/123"
+  source    String
+  sourceRef String?
+  isActive  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  country         Country    @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  adminArea       AdminArea? @relation(fields: [adminAreaId], references: [id])
+  parentLocality  Locality?  @relation("LocalityChildren", fields: [parentLocalityId], references: [id])
+  childLocalities Locality[] @relation("LocalityChildren")
+  places          Place[]
+
+  @@unique([countryId, slug])
+  @@index([countryId, kind])
+  @@index([adminAreaId])
+  @@index([parentLocalityId])
+  @@index([center], type: Gist, name: "localities_center_gist")
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "localities_name_trgm")
+  @@map("localities")
+}
+
+/// Alternative names of a geographic entity (OSM `name:xx`, `alt_name`,
+/// `old_name`, `short_name`…).
+///
+/// A table rather than a JSONB column because the need is SEARCH: one trigram
+/// index covers every alias in a single pass.
+model GeoName {
+  id             String        @id @default(cuid())
+  entityType     GeoEntityType
+  entityId       String
+  lang           String        @default("und")
+  name           String
+  nameNormalized String
+  kind           GeoNameKind   @default(COMMON)
+  isPreferred    Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+
+  @@unique([entityType, entityId, lang, name])
+  @@index([entityType, entityId])
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "geo_names_name_trgm")
+  @@map("geo_names")
+}
+
+// ─────────────────────────────────────────────────
+// PLACES (points of interest)
+// ─────────────────────────────────────────────────
+
+/// Place categories, seeded from the versioned catalogue in the code
+/// (`src/sync/places/`), which maps OSM tags to categories.
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String?
+  parentId    String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent   Category?  @relation("CategoryChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children Category[] @relation("CategoryChildren")
+  places   Place[]
+
+  @@map("categories")
+}
+
+/// How the administrative attachment of a place was obtained.
+enum GeoResolutionSource {
+  /// Locality resolved by point-in-polygon. Most precise.
+  POLYGON
+  /// Exact administrative area, approximate or missing locality.
+  AREA_ONLY
+  /// Proximity approximation only.
+  NEAREST
+}
+
+/// A point of interest, read-only, imported from OpenStreetMap.
+model Place {
+  /// OSM identity: "n123" (node), "w456" (way), "r789" (relation). Stable
+  /// across imports, so a re-import is a plain upsert.
+  id             String  @id
+  name           String
+  /// lower(immutable_unaccent(name)): accent-insensitive search.
+  nameNormalized String
+  categoryId     String?
+  /// Primary OSM tag, e.g. "amenity=pharmacy". Lets a search for a TYPE
+  /// ("pharmacy") find places whose name does not contain the word.
+  osmKey         String?
+
+  location  Unsupported("geography(Point,4326)")
+  latitude  Float
+  longitude Float
+
+  address      String?
+  phone        String?
+  website      String?
+  /// Raw OSM `opening_hours` value, e.g. "Mo-Fr 08:00-18:00".
+  openingHours String?
+  /// Every OSM tag of the element.
+  tags         Json    @default("{}")
+
+  countryId           String
+  adminAreaId         String?
+  localityId          String?
+  geoResolutionSource GeoResolutionSource?
+
+  /// Import run that last wrote the row. Rows not touched by a full import
+  /// were deleted from OSM and are removed at the end of the run.
+  syncedAt DateTime
+
+  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  country   Country    @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  adminArea AdminArea? @relation(fields: [adminAreaId], references: [id], onDelete: SetNull)
+  locality  Locality?  @relation(fields: [localityId], references: [id], onDelete: SetNull)
+
+  @@index([countryId, categoryId])
+  @@index([countryId, syncedAt])
+  @@index([osmKey])
+  @@index([adminAreaId])
+  @@index([localityId])
+  @@index([location], type: Gist, name: "places_location_gist_idx")
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "places_name_trgm")
+  @@map("places")
+}
+
+// ─────────────────────────────────────────────────
+// STREETS
+// ─────────────────────────────────────────────────
+
+/// A named OSM road (one row per way), for street geocoding ("rue 14",
+/// "avenue de l'OUA") and for naming the road in reverse geocoding.
+/// Routing does not use this table: OSRM reads the extract directly.
+model Street {
+  /// OSM way identity: "w123".
+  id             String @id
+  countryId      String
+  name           String
+  /// lower(immutable_unaccent(name))
+  nameNormalized String
+  /// OSM highway=* value: "primary", "residential"…
+  roadClass      String
+  geom           Unsupported("geometry(MultiLineString,4326)")
+  lengthM        Float
+
+  syncedAt DateTime
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@index([countryId, syncedAt])
+  @@index([geom], type: Gist, name: "streets_geom_gist")
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "streets_name_trgm")
+  @@map("streets")
+}
+
+// ─────────────────────────────────────────────────
+// IMPORT JOBS
+// ─────────────────────────────────────────────────
+
+enum GeoJobType {
+  /// Full import of a country: boundaries, localities, streets, places.
+  IMPORT_COUNTRY
+  /// Refresh of administrative boundaries only.
+  UPDATE_BOUNDARIES
+  REBUILD_SEARCH_INDEX
+  VALIDATE_DATA
+  /// OSM extract → OSRM datasets for every enabled profile.
+  REBUILD_ROUTING
+  /// OSM extract → PMTiles basemap.
+  BUILD_TILES
+}
+
+enum GeoJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+/// A background import job. Persisted so an operator can follow a long import
+/// across restarts; the worker claims PENDING jobs with SKIP LOCKED.
+model GeoJob {
+  id        String     @id @default(cuid())
+  type      GeoJobType
+  /// Null for installation-wide jobs.
+  countryId String?
+
+  status   GeoJobStatus @default(PENDING)
+  /// 0 to 100, computed from the steps.
+  progress Int          @default(0)
+
+  currentStep String?
+  /// State of each step: [{ key, label, status, startedAt, endedAt }].
+  steps       Json?
+  /// Counters: processed, created, updated, deleted, errors…
+  stats       Json?
+  /// Datasets requested for an import (catalogue keys).
+  datasets    String[]
+  /// Human-readable log, oldest first.
+  logs        Json?
+  params      Json?
+  /// Error message for the operator. Stack traces go to the server logs.
+  error       String?
+
+  /// "api" | "cli" | "schedule"
+  trigger String @default("api")
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  country Country? @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([countryId, type])
+  @@index([countryId, status])
+  @@map("geo_jobs")
+}

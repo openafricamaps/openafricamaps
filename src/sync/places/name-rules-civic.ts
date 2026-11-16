@@ -1,0 +1,78 @@
+import type { NameKeywordRule } from './name-keyword-rule';
+
+/** Éducation, électronique, administration, loisirs, boutiques. */
+export const CIVIC_NAME_RULES: NameKeywordRule[] = [
+  [
+    'education-ecole',
+    [
+      'ecole',
+      'école',
+      'lycee',
+      'lycée',
+      'college',
+      'collège',
+      'universite',
+      'université',
+      'institut',
+      'medersa',
+      'madrasa',
+      'bibliotheque',
+      'bibliothèque',
+    ],
+  ],
+  [
+    'telephonie-electronique',
+    [
+      'smartphone',
+      'telephone',
+      'téléphone',
+      'informatique',
+      'ordinateur',
+      'accessoires',
+      'quincaillerie',
+      'electronique',
+      'électronique',
+    ],
+  ],
+  [
+    'services-administration',
+    [
+      'mairie',
+      'commissariat',
+      'police',
+      'gendarmerie',
+      'prefecture',
+      'préfecture',
+      'tribunal',
+      'poste',
+      'cyber',
+      'pressing',
+      'blanchisserie',
+    ],
+  ],
+  [
+    'sport-loisirs',
+    [
+      'stade',
+      'terrain',
+      'fitness',
+      'gym',
+      'musee',
+      'musée',
+      'cinema',
+      'cinéma',
+      'parc',
+    ],
+  ],
+  [
+    'boutique-kiosque',
+    [
+      'boutique',
+      'kiosque',
+      'alimentation generale',
+      'alimentation générale',
+      'epicerie',
+      'épicerie',
+    ],
+  ],
+];

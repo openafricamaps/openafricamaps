@@ -1,0 +1,45 @@
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
+
+import { createPgPool, LOCAL_DATABASE_URL } from './pg-pool.factory';
+
+/**
+ * Client Prisma de l'application (adaptateur `pg`). Infrastructure seulement :
+ * les requêtes PostGIS vivent dans les dépôts de chaque domaine
+ * (`PlaceSpatialRepository`, `TrafficElementSpatialRepository`…).
+ */
+@Injectable()
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  private readonly logger = new Logger(PrismaService.name);
+
+  constructor() {
+    const pool = createPgPool(process.env.DATABASE_URL ?? LOCAL_DATABASE_URL);
+    super({
+      adapter: new PrismaPg(pool),
+      log:
+        process.env.NODE_ENV === 'development'
+          ? ['query', 'info', 'warn', 'error']
+          : ['error'],
+    });
+  }
+
+  async onModuleInit() {
+    await this.$connect();
+    this.logger.log('Database connected');
+  }
+
+  async onModuleDestroy() {
+    await this.$disconnect();
+    this.logger.log('Database disconnected');
+  }
+}

@@ -1,0 +1,133 @@
+import { basename } from 'path';
+import { CountryStatus } from '@prisma/client';
+import { ensureExtract } from '../../sync/pbf/extract';
+import { emptyOutcome } from '../engines/import-engine.types';
+import { importLocalities } from '../engines/osm2pgsql/staging-localities.import';
+import { loadIntoStaging } from '../engines/osm2pgsql/staging-loader';
+import { importStreets } from '../engines/osm2pgsql/staging-streets.import';
+import { buildContext } from './import-context';
+import { countryCounts, runStep, type PipelineDeps } from './pipeline.deps';
+
+/** `geo_jobs.params` of an IMPORT_COUNTRY job. */
+export interface TerritoryImportParams {
+  /** Re-import boundaries even if they already exist. */
+  forceBoundaries: boolean;
+}
+
+export function territoryImportParams(raw: unknown): TerritoryImportParams {
+  const value = (raw ?? {}) as Partial<TerritoryImportParams>;
+  return { forceBoundaries: value.forceBoundaries === true };
+}
+
+/**
+ * IMPORT_COUNTRY: everything the API serves for a country, always the whole
+ * country.
+ *
+ *   1. administrative boundaries (they give the country its extent);
+ *   2. OSM extract of the country (Geofabrik) → osm2pgsql (osm_staging);
+ *   3. cities, villages and neighbourhoods, then named streets;
+ *   4. places (points of interest);
+ *   5. statistics, then a PENDING country becomes READY.
+ *
+ * Groups not requested (`job.datasets`) are marked "not requested".
+ */
+export async function runTerritoryImport(
+  deps: PipelineDeps,
+  jobId: string,
+): Promise<void> {
+  const job = await deps.jobs.findOne(jobId);
+  if (!job.countryId) throw new Error('Country import without a country.');
+  const countryId = job.countryId;
+  const params = territoryImportParams(job.params);
+  const wants = (prefix: string) =>
+    job.datasets.some((key) => key.startsWith(prefix));
+  const skip = (step: string) =>
+    deps.progress.setStep(jobId, step, 'skipped', 'Not requested');
+
+  // Boundaries first: later steps need the extent and the border.
+  if (wants('boundaries.')) {
+    await runStep(deps, jobId, 'boundaries', async () => {
+      const result = await deps.boundaries.importBoundariesForCountry(
+        countryId,
+        {
+          force: params.forceBoundaries,
+          onProgress: (message) => deps.logs.log(jobId, message, 'info'),
+        },
+      );
+      return result.message;
+    });
+  } else {
+    await skip('boundaries');
+  }
+
+  const context = await buildContext(deps, jobId, countryId, job.datasets);
+
+  if (wants('localities.')) {
+    let extract = '';
+    await runStep(deps, jobId, 'download', async () => {
+      const path = await ensureExtract(
+        context.countryCode,
+        undefined,
+        (message) => void context.log(message),
+      );
+      extract = basename(path);
+      return extract;
+    });
+    await runStep(deps, jobId, 'staging', async () => {
+      await loadIntoStaging(deps.prisma, extract, (m) => context.log(m));
+      return `${extract} loaded (whole country)`;
+    });
+    await runStep(deps, jobId, 'localities', async () => {
+      const outcome = emptyOutcome();
+      await importLocalities(deps.prisma, context, outcome);
+      return outcome.detail;
+    });
+    await runStep(deps, jobId, 'streets', async () => {
+      const outcome = emptyOutcome();
+      await importStreets(deps.prisma, context, outcome);
+      return outcome.detail;
+    });
+  } else {
+    for (const step of ['download', 'staging', 'localities', 'streets']) {
+      await skip(step);
+    }
+  }
+
+  const placeDatasets = context.datasets.filter((d) =>
+    d.key.startsWith('places.'),
+  );
+  if (placeDatasets.length > 0) {
+    await runStep(deps, jobId, 'places', async () => {
+      const engine = deps.engines.find((e) => e.supports('places.'));
+      if (!engine) throw new Error('No engine can import places.');
+      if (engine.isAvailable && !(await engine.isAvailable())) {
+        throw new Error(`Engine ${engine.name} is not available.`);
+      }
+      const outcome = await engine.run(context, placeDatasets);
+      await deps.progress.mergeStats(jobId, {
+        placesCreated: outcome.created,
+        placesUpdated: outcome.updated,
+        placesDeleted: outcome.deleted,
+        placesFailed: outcome.failed,
+      });
+      return outcome.detail;
+    });
+  } else {
+    await skip('places');
+  }
+
+  await runStep(deps, jobId, 'stats', async () => {
+    const counts = await countryCounts(deps.prisma, countryId);
+    await deps.progress.mergeStats(jobId, counts);
+    // A country is served once it has data; a DISABLED country stays hidden.
+    await deps.prisma.country.updateMany({
+      where: { id: countryId, status: CountryStatus.PENDING },
+      data: { status: CountryStatus.READY },
+    });
+    await deps.prisma.country.update({
+      where: { id: countryId },
+      data: { lastImportedAt: new Date() },
+    });
+    return `${counts.adminAreas} area(s), ${counts.localities} locality(ies), ${counts.streets} street(s), ${counts.places} place(s)`;
+  });
+}

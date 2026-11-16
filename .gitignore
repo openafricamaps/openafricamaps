@@ -1,0 +1,38 @@
+# Build output
+/dist
+/dist-ops
+/build
+*.tsbuildinfo
+
+# Dependencies
+/node_modules
+
+# Tests
+/coverage
+/.nyc_output
+
+# Logs
+logs
+*.log
+
+# OS and editors
+.DS_Store
+/.idea
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Environment (copy .env.example)
+.env
+.env.*
+!.env.example
+
+# Generated data: OSM extracts, OSRM datasets, tiles. Large and rebuildable.
+/data/
+.osm-cache/
+dump.rdb
+
+# Local working notes and agent instructions (not part of the project)
+/docs/internal/
+/AGENTS.md
+/.claude/

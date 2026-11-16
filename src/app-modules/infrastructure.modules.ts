@@ -1,0 +1,20 @@
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from '../prisma/prisma.module';
+import { RedisModule } from '../redis/redis.module';
+
+/** Configuration, global IP throttling, database and cache. */
+export const INFRASTRUCTURE_MODULES = [
+  ConfigModule.forRoot({
+    isGlobal: true,
+    envFilePath: ['.env', '.env.local'],
+  }),
+  ThrottlerModule.forRoot([
+    {
+      ttl: parseInt(process.env.THROTTLE_TTL ?? '60', 10) * 1000,
+      limit: parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
+    },
+  ]),
+  PrismaModule,
+  RedisModule,
+];

@@ -1,0 +1,117 @@
+import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { RoutingService } from '../routing/routing.service';
+import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { parseLatLng } from '../coordinates';
+import type { PublicRequest } from '../guards/api-key.guard';
+import {
+  MAX_WAYPOINTS,
+  parseDirectionsMode,
+  parseWaypoints,
+} from '../routing/directions-request';
+
+/**
+ * Itinéraires.
+ *
+ * DEUX FORMES, DÉLIBÉRÉMENT
+ *
+ * `GET` couvre le cas courant — deux points — et doit être testable depuis la
+ * barre d'adresse d'un navigateur. C'est ce qui permet à un développeur de
+ * vérifier l'API en dix secondes, sans écrire une ligne de code. Les grandes
+ * plateformes imposent des formats bien plus lourds pour ce même cas.
+ *
+ * `POST` prend le relais dès qu'il y a des étapes intermédiaires, où une URL
+ * deviendrait illisible et se heurterait aux limites de longueur.
+ *
+ * La validation du mode et des points vit dans `routing/directions-request.ts`.
+ */
+@ApiTags('Public · Directions')
+@Controller('directions')
+@PublicApiEndpoint()
+export class PublicDirectionsController {
+  constructor(private readonly routing: RoutingService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Calculer un itinéraire entre deux points',
+    description:
+      "Les manœuvres sont NORMALISÉES : rond-points regroupés avec leur numéro de sortie, micro-segments absorbés, virages rapprochés combinés. Le texte des instructions reste au client, qui seul connaît la langue et le temps disponible.\n\nChaque manœuvre porte, quand le moteur les fournit : `bearingBefore`/`bearingAfter` (cap en degrés, 0 = nord — 0 est une valeur réelle, pas une absence), et `intersections` (les carrefours traversés en l'exécutant, avec `lanes` quand la voirie signale un marquage au sol). Absent plutôt que vide quand la donnée ne l'accompagne pas.",
+  })
+  @ApiQuery({
+    name: 'from',
+    required: true,
+    example: '12.6392,-8.0028',
+    description: 'latitude,longitude',
+  })
+  @ApiQuery({
+    name: 'to',
+    required: true,
+    example: '12.6500,-7.9800',
+    description: 'latitude,longitude',
+  })
+  @ApiQuery({ name: 'mode', required: false, example: 'driving' })
+  @ApiQuery({ name: 'alternatives', required: false, example: false })
+  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+    const from = parseLatLng(query.from, 'from');
+    const to = parseLatLng(query.to, 'to');
+    const mode = parseDirectionsMode(query.mode);
+    const alternatives = query.alternatives === 'true';
+
+    const result = await this.routing.route({
+      waypoints: [from, to],
+      mode,
+      alternatives,
+    });
+
+    // Un itinéraire coûte plus qu'une lecture : le coût est explicité dès
+    // maintenant pour que la tarification future n'exige aucune reprise des
+    // données d'usage historiques.
+
+    return { data: { routes: result.routes, engine: result.engine } };
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: 'Calculer un itinéraire à étapes',
+    description: `Jusqu'à ${MAX_WAYPOINTS} points. Utiliser GET pour le cas simple à deux points.`,
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['waypoints'],
+      properties: {
+        waypoints: {
+          type: 'array',
+          minItems: 2,
+          example: [
+            { latitude: 12.6392, longitude: -8.0028 },
+            { latitude: 12.65, longitude: -7.98 },
+          ],
+        },
+        mode: { type: 'string', example: 'driving' },
+        alternatives: { type: 'boolean', example: false },
+      },
+    },
+  })
+  async post(
+    @Req() req: PublicRequest,
+    @Body()
+    body: {
+      waypoints?: Array<{ latitude?: number; longitude?: number }>;
+      mode?: string;
+      alternatives?: boolean;
+    },
+  ) {
+    const waypoints = parseWaypoints(body?.waypoints);
+
+    const result = await this.routing.route({
+      waypoints,
+      mode: parseDirectionsMode(body.mode),
+      alternatives: body.alternatives === true,
+    });
+
+    // Le coût croît avec le nombre de segments à calculer.
+
+    return { data: { routes: result.routes, engine: result.engine } };
+  }
+}

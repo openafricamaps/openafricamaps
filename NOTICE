@@ -1,0 +1,25 @@
+OpenAfricaMaps
+Copyright 2026 The OpenAfricaMaps contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Map data
+--------
+OpenAfricaMaps does not ship map data. Every installation downloads data from
+OpenStreetMap (https://www.openstreetmap.org), which is made available under
+the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/
+
+Any service built with OpenAfricaMaps must display the attribution
+"© OpenStreetMap contributors". The API includes it in every response and the
+map styles include it in their sources.
+
+Third-party components
+----------------------
+Fonts: Noto Sans, SIL Open Font License 1.1.
+
+Administrative boundaries
+-------------------------
+Boundaries (ADM0 to ADM3) are downloaded at import time from the OCHA Common
+Operational Datasets (COD-AB) on the Humanitarian Data Exchange
+(https://data.humdata.org). Licences vary by country (most are CC BY-IGO
+3.0); check the dataset page of each country you import.

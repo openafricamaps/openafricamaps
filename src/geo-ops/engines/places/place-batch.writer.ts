@@ -1,0 +1,41 @@
+import type { Logger } from '@nestjs/common';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { upsertPlaceBatch } from '../../../sync/places/place-batch-upsert';
+import { resolveGeoBatch } from '../../../sync/places/place-geo-batch';
+import { type PreparedPlace } from '../../../sync/places/prepared-place';
+import type { ImportContext, ImportOutcome } from '../import-engine.types';
+
+/** Writes one batch of places, with the administrative attachment of the whole batch resolved in one query. */
+export async function writeBatch(
+  prisma: PrismaService,
+  logger: Logger,
+  batch: PreparedPlace[],
+  categories: Map<string, string>,
+  context: ImportContext,
+  outcome: ImportOutcome,
+): Promise<void> {
+  try {
+    const geo = await resolveGeoBatch(prisma, batch);
+    const written = await upsertPlaceBatch(prisma, {
+      places: batch,
+      geo,
+      categoryIds: batch.map((p) => categories.get(p.categorySlug) ?? null),
+      countryId: context.countryId,
+      syncedAt: context.runStartedAt,
+    });
+    outcome.created += written.inserted;
+    outcome.updated += written.updated;
+  } catch (error) {
+    outcome.failed += batch.length;
+    logger.warn(`Batch of ${batch.length} place(s) skipped: ${String(error)}`);
+  }
+}
+
+export async function categoryIdsBySlug(
+  prisma: PrismaService,
+): Promise<Map<string, string>> {
+  const rows = await prisma.category.findMany({
+    select: { id: true, slug: true },
+  });
+  return new Map(rows.map((r) => [r.slug, r.id]));
+}

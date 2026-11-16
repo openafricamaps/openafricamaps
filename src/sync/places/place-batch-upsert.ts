@@ -1,0 +1,93 @@
+import { Prisma } from '@prisma/client';
+import { type SyncDb } from '../sync-db';
+import type { ResolvedGeo } from './place-geo-batch';
+import type { PreparedPlace } from './prepared-place';
+
+/**
+ * Writes a whole batch of places in one statement.
+ *
+ * OpenStreetMap is the only source, so a re-import simply overwrites every
+ * column. The id is the OSM identity, which makes the upsert idempotent: the
+ * same extract imported twice yields the same rows.
+ *
+ * Returns how many rows were inserted (the rest were updates).
+ */
+export async function upsertPlaceBatch(
+  db: SyncDb,
+  params: {
+    places: PreparedPlace[];
+    /** Administrative attachment by index, from `resolveGeoBatch`. */
+    geo: ResolvedGeo[];
+    /** Category id by index. */
+    categoryIds: Array<string | null>;
+    countryId: string;
+    syncedAt: Date;
+  },
+): Promise<{ inserted: number; updated: number }> {
+  const { places } = params;
+  if (places.length === 0) return { inserted: 0, updated: 0 };
+
+  const rows = Prisma.join(
+    places.map((place, i) => {
+      const geo = params.geo[i] ?? { adminAreaId: null, localityId: null };
+      const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${place.longitude}, ${place.latitude}), 4326)::geography`;
+      const resolution = geo.adminAreaId ? 'AREA_ONLY' : 'NEAREST';
+      return Prisma.sql`(
+        ${place.id}, ${place.name}, lower(immutable_unaccent(${place.name})),
+        ${params.categoryIds[i] ?? null}, ${place.osmKey}, ${point},
+        ${place.latitude}, ${place.longitude},
+        ${place.address}, ${place.phone}, ${place.website}, ${place.openingHours},
+        ${JSON.stringify(place.tags)}::jsonb,
+        ${params.countryId}, ${geo.adminAreaId}, ${geo.localityId},
+        ${resolution}::"GeoResolutionSource", ${params.syncedAt}
+      )`;
+    }),
+  );
+
+  const written = await db.$queryRaw<Array<{ inserted: boolean }>>`
+    INSERT INTO places (
+      id, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
+      address, phone, website, "openingHours", tags,
+      "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
+    )
+    VALUES ${rows}
+    ON CONFLICT (id) DO UPDATE SET
+      name = EXCLUDED.name,
+      "nameNormalized" = EXCLUDED."nameNormalized",
+      "categoryId" = EXCLUDED."categoryId",
+      "osmKey" = EXCLUDED."osmKey",
+      location = EXCLUDED.location,
+      latitude = EXCLUDED.latitude,
+      longitude = EXCLUDED.longitude,
+      address = EXCLUDED.address,
+      phone = EXCLUDED.phone,
+      website = EXCLUDED.website,
+      "openingHours" = EXCLUDED."openingHours",
+      tags = EXCLUDED.tags,
+      "countryId" = EXCLUDED."countryId",
+      "adminAreaId" = EXCLUDED."adminAreaId",
+      "localityId" = EXCLUDED."localityId",
+      "geoResolutionSource" = EXCLUDED."geoResolutionSource",
+      "syncedAt" = EXCLUDED."syncedAt"
+    RETURNING (xmax = 0) AS inserted
+  `;
+
+  const inserted = written.filter((row) => row.inserted).length;
+  return { inserted, updated: written.length - inserted };
+}
+
+/**
+ * Deletes the places of a country that the last full import did not write:
+ * they were removed from OpenStreetMap or no longer match the catalogue.
+ * Call only after an import that read the WHOLE extract without failures.
+ */
+export async function deleteStalePlaces(
+  db: SyncDb,
+  countryId: string,
+  runStartedAt: Date,
+): Promise<number> {
+  return db.$executeRaw`
+    DELETE FROM places
+    WHERE "countryId" = ${countryId} AND "syncedAt" < ${runStartedAt}
+  `;
+}

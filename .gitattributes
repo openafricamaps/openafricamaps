@@ -1,0 +1,4 @@
+# Normalize line endings: LF in the repository and in containers.
+* text=auto eol=lf
+*.png binary
+*.pbf binary
