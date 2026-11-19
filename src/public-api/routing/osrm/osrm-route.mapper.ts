@@ -1,28 +1,32 @@
 import { trimAndCleanRouteCoordinates } from '../route-trim';
 import type { Route, RoutePoint, TransportMode } from '../routing.types';
+import { resolveDurationSeconds } from './duration';
 import { normalizeManeuvers } from './maneuver-normalizer';
-import { SPEED_KMH } from './osrm.config';
 import type { OsrmRoute } from './osrm.types';
 
-/** Itinéraire OSRM vers le contrat public, durées corrigées pour la région. */
+/** Itinéraire OSRM vers le contrat public, utilisant les durées calibrées du profil. */
 export function toRoute(
   raw: OsrmRoute,
   mode: TransportMode,
   waypoints?: RoutePoint[],
+  congestion = 1,
 ): Route {
   const distanceMeters = Math.round(raw.distance ?? 0);
-  const durationSeconds = Math.max(
-    30,
-    Math.round((distanceMeters / 1000 / SPEED_KMH[mode]) * 3600),
+  const durationSeconds = resolveDurationSeconds(
+    raw.duration,
+    distanceMeters,
+    mode,
+    { congestion },
   );
 
   const legs = (raw.legs ?? []).map((leg) => {
-    const maneuvers = normalizeManeuvers(leg.steps ?? [], mode);
+    const legMeters = Math.round(leg.distance ?? 0);
+    const maneuvers = normalizeManeuvers(leg.steps ?? [], mode, congestion);
     return {
-      distanceMeters: Math.round(leg.distance ?? 0),
-      durationSeconds: Math.round(
-        ((leg.distance ?? 0) / 1000 / SPEED_KMH[mode]) * 3600,
-      ),
+      distanceMeters: legMeters,
+      durationSeconds: resolveDurationSeconds(leg.duration, legMeters, mode, {
+        congestion,
+      }),
       maneuvers,
     };
   });

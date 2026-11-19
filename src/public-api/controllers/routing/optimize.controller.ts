@@ -1,0 +1,183 @@
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
+import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
+import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
+import { RoutingService } from '../../routing/routing.service';
+import type { RoutePoint } from '../../routing/routing.types';
+import { parseMode, parsePointList } from './routing-params';
+
+const MAX_OPTIMIZE_WAYPOINTS = 50;
+
+@ApiTags('Public · Routing Optimization')
+@Controller('optimize')
+@PublicApiEndpoint()
+@EndpointScope('routing')
+@RateLimitCost(5)
+export class PublicOptimizeController {
+  constructor(private readonly routing: RoutingService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Optimize stop order for a delivery / pickup tour (TSP)',
+    description: `Up to ${MAX_OPTIMIZE_WAYPOINTS} waypoints separated by \`;\`.`,
+  })
+  @ApiQuery({
+    name: 'waypoints',
+    required: true,
+    example: '12.6392,-8.0028;12.6500,-7.9800;12.6200,-8.0100',
+  })
+  @ApiQuery({ name: 'mode', required: false, example: 'motorcycle' })
+  @ApiQuery({ name: 'roundtrip', required: false, example: 'true' })
+  @ApiQuery({ name: 'source', required: false, enum: ['any', 'first'] })
+  @ApiQuery({ name: 'destination', required: false, enum: ['any', 'last'] })
+  async get(@Query() query: Record<string, string>) {
+    const waypoints = parsePointList(
+      query.waypoints,
+      'waypoints',
+      MAX_OPTIMIZE_WAYPOINTS,
+    );
+    return this.execute(waypoints, {
+      mode: query.mode,
+      roundtrip: query.roundtrip !== 'false',
+      source: parseEndpointFlag(query.source, 'source', ['any', 'first']),
+      destination: parseEndpointFlag(query.destination, 'destination', [
+        'any',
+        'last',
+      ]),
+    });
+  }
+
+  @Post()
+  @ApiOperation({
+    summary: 'Optimize stop order for a multi-stop tour (POST)',
+    description: `Up to ${MAX_OPTIMIZE_WAYPOINTS} waypoints.`,
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['waypoints'],
+      properties: {
+        waypoints: {
+          type: 'array',
+          minItems: 2,
+          maxItems: MAX_OPTIMIZE_WAYPOINTS,
+          example: [
+            { latitude: 12.6392, longitude: -8.0028 },
+            { latitude: 12.65, longitude: -7.98 },
+            { latitude: 12.62, longitude: -8.01 },
+          ],
+        },
+        mode: { type: 'string', example: 'motorcycle' },
+        roundtrip: { type: 'boolean', example: true },
+        source: { type: 'string', enum: ['any', 'first'] },
+        destination: { type: 'string', enum: ['any', 'last'] },
+      },
+    },
+  })
+  async post(
+    @Body()
+    body: {
+      waypoints?: Array<{ latitude?: number; longitude?: number }>;
+      mode?: string;
+      roundtrip?: boolean;
+      source?: string;
+      destination?: string;
+    },
+  ) {
+    const raw = body?.waypoints;
+    if (!Array.isArray(raw) || raw.length < 2) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.MISSING_PARAMETER,
+        '`waypoints` must contain at least two points.',
+        'waypoints',
+      );
+    }
+    if (raw.length > MAX_OPTIMIZE_WAYPOINTS) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        `\`waypoints\` is limited to ${MAX_OPTIMIZE_WAYPOINTS} points.`,
+        'waypoints',
+      );
+    }
+
+    const waypoints: RoutePoint[] = raw.map((pt, idx) => {
+      const lat = Number(pt?.latitude);
+      const lng = Number(pt?.longitude);
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180
+      ) {
+        throw PublicApiError.badRequest(
+          PublicErrorCode.INVALID_COORDINATES,
+          `Invalid waypoint at index ${idx}.`,
+          'waypoints',
+        );
+      }
+      return { latitude: lat, longitude: lng };
+    });
+
+    return this.execute(waypoints, {
+      mode: body.mode,
+      roundtrip: body.roundtrip !== false,
+      source: parseEndpointFlag(body.source, 'source', ['any', 'first']),
+      destination: parseEndpointFlag(body.destination, 'destination', [
+        'any',
+        'last',
+      ]),
+    });
+  }
+
+  private async execute(
+    waypoints: RoutePoint[],
+    opts: {
+      mode?: string;
+      roundtrip: boolean;
+      source?: 'any' | 'first';
+      destination?: 'any' | 'last';
+    },
+  ) {
+    if (waypoints.length < 2) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        '`waypoints` must contain at least two points.',
+        'waypoints',
+      );
+    }
+
+    const result = await this.routing.optimize({
+      waypoints,
+      mode: parseMode(opts.mode),
+      roundtrip: opts.roundtrip,
+      source: opts.source,
+      destination: opts.destination,
+    });
+
+    return {
+      data: result,
+      meta: { stops: waypoints.length, roundtrip: opts.roundtrip },
+    };
+  }
+}
+
+function parseEndpointFlag<T extends string>(
+  raw: string | undefined,
+  field: string,
+  allowed: readonly T[],
+): T | undefined {
+  if (!raw) return undefined;
+  const val = raw.trim().toLowerCase() as T;
+  if (!allowed.includes(val)) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      `\`${field}\` must be one of: ${allowed.join(', ')}.`,
+      field,
+    );
+  }
+  return val;
+}

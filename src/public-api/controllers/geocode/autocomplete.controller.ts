@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { normalizeLimit } from '../../pagination';
 import { parseOptionalLatLng } from '../../coordinates';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
@@ -13,6 +14,7 @@ import { parseFlag } from './query-flags';
 @ApiTags('Public · Geocoding')
 @Controller('geocode/autocomplete')
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class GeocodeAutocompleteController {
   constructor(private readonly search: GeoSearchService) {}
 
@@ -30,6 +32,7 @@ export class GeocodeAutocompleteController {
     description: 'Position de l’utilisateur — privilégie les résultats proches',
   })
   @ApiQuery({ name: 'country', required: false, example: 'ml' })
+  @ApiQuery({ name: 'lang', required: false, example: 'en' })
   @ApiQuery({ name: 'worldwide', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async autocomplete(@Query() query: Record<string, string>) {
@@ -44,6 +47,7 @@ export class GeocodeAutocompleteController {
     const data = await this.search.autocomplete({
       query: query.q,
       countryCode: query.country,
+      lang: query.lang,
       limit,
       bias: parseOptionalLatLng(query.at, 'at'),
       worldwide: parseFlag(query.worldwide),

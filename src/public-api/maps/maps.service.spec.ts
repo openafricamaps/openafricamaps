@@ -70,7 +70,9 @@ describe('MapsService style selection by active basemap meta.json', () => {
     expect(meta.basemap.provider).toBe('oam');
     expect(meta.basemap.schema).toBe('openmaptiles');
     expect(meta.basemap.maxzoom).toBe(14);
-    expect(meta.sprites).toBeUndefined();
+    expect(meta.sprites).toBe(
+      'https://maps.example.org/static/maps/sprites/oam/{flavor}',
+    );
   });
 
   it('refuses Protomaps-only styles when oam is served, listing valid styles', async () => {

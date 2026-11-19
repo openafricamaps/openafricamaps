@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 
 import { PrismaModule } from '../prisma/prisma.module';
 import { RedisModule } from '../redis/redis.module';
+import { TransitModule } from '../transit/transit.module';
 import { RoutingModule } from './routing/routing.module';
 import { RequestIdMiddleware } from '../common/middleware/request-id.middleware';
 import { PUBLIC_API_CONTROLLERS } from './public-api.controllers';
@@ -18,7 +19,7 @@ import {
  * keep their own access rules.
  */
 @Module({
-  imports: [PrismaModule, RedisModule, RoutingModule],
+  imports: [PrismaModule, RedisModule, RoutingModule, TransitModule],
   controllers: [...PUBLIC_API_CONTROLLERS],
   providers: [...PUBLIC_API_PROVIDERS],
   exports: [...PUBLIC_API_EXPORTS],

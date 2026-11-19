@@ -10,8 +10,18 @@ export interface PlaceQuery {
   near?: LatLng | null;
   radiusMeters?: number;
   bbox?: BoundingBox | null;
+  openNow?: boolean;
   limit: number;
   cursor?: string;
+}
+
+export interface AlongRoutePlaceQuery {
+  coordinates: [number, number][];
+  bufferMeters: number;
+  categorySlug?: string;
+  query?: string;
+  openNow?: boolean;
+  limit: number;
 }
 
 export interface PlacePage {

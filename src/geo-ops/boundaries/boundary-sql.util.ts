@@ -1,4 +1,6 @@
-export const SOURCE = 'COD-AB';
+export type BoundarySource = 'COD-AB' | 'geoBoundaries' | 'OSM';
+
+export const SOURCE: BoundarySource = 'COD-AB';
 export const SUBDIVIDE_MAX_VERTICES = 256;
 export const BATCH_SIZE = 25;
 

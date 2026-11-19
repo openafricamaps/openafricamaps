@@ -45,6 +45,7 @@ export async function runTerritoryImport(
     deps.progress.setStep(jobId, step, 'skipped', 'Not requested');
 
   // Boundaries first: later steps need the extent and the border.
+  let boundariesDeferredToOsm = false;
   if (wants('boundaries.')) {
     await runStep(deps, jobId, 'boundaries', async () => {
       const result = await deps.boundaries.importBoundariesForCountry(
@@ -54,6 +55,7 @@ export async function runTerritoryImport(
           onProgress: (message) => deps.logs.log(jobId, message, 'info'),
         },
       );
+      boundariesDeferredToOsm = result.deferredToOsm === true;
       return result.message;
     });
   } else {
@@ -91,6 +93,18 @@ export async function runTerritoryImport(
         downloaded.extract!.relativePath,
         (m) => context.log(m),
       );
+      if (boundariesDeferredToOsm) {
+        const osmBoundaries =
+          await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
+            onProgress: (message) => deps.logs.log(jobId, message, 'info'),
+          });
+        await deps.progress.setStep(
+          jobId,
+          'boundaries',
+          'done',
+          osmBoundaries.message,
+        );
+      }
       return `${downloaded.extract!.region} loaded`;
     });
     await runStep(deps, jobId, 'localities', async () => {

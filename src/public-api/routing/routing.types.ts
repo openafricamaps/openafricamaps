@@ -16,17 +16,20 @@ export type { RoutePoint } from './route-point.types';
  */
 
 /**
- * Modes servis par le moteur OpenAfricaMaps, un profil OSRM chacun (voiture, moto,
- * tricycle, camion). `walking` et `cycling` ont été retirés le 20 octobre
- * 2026 : sans profil piéton ni vélo, ils routaient sur le réseau de la voiture.
+ * Modes served by OpenAfricaMaps routing providers.
  */
-export type TransportMode = 'driving' | 'motorcycle' | 'tricycle' | 'truck';
+export type TransportMode =
+  'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling';
+
+export type AvoidFeature = 'tolls' | 'ferries' | 'highways' | 'unpaved';
 
 export interface RouteRequest {
   waypoints: RoutePoint[];
   mode: TransportMode;
   alternatives?: boolean;
   language?: string;
+  avoid?: AvoidFeature[];
+  departureTime?: Date;
 }
 
 export interface RouteLeg {

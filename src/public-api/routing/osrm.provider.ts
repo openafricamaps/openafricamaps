@@ -3,7 +3,9 @@ import { osrmBaseUrlsFor, PROFILE_BY_MODE } from './osrm/osrm.config';
 import { osrmIsochrone } from './osrm/osrm-isochrone';
 import { osrmMatch } from './osrm/osrm-match';
 import { osrmMatrix } from './osrm/osrm-matrix';
+import { osrmNearest } from './osrm/osrm-nearest';
 import { osrmRoute } from './osrm/osrm-route';
+import { osrmTrip } from './osrm/osrm-trip';
 import { createServiceCall } from './osrm/osrm-service-call';
 import type {
   IsochroneRequest,
@@ -12,6 +14,10 @@ import type {
   MapMatchResult,
   MatrixRequest,
   MatrixResult,
+  NearestRequest,
+  NearestResult,
+  OptimizeRequest,
+  OptimizeResult,
 } from './routing-operations.types';
 import type { RouteRequest, RouteResult, TransportMode } from './routing.types';
 import type { RoutingProvider } from './routing-provider';
@@ -53,5 +59,13 @@ export class OsrmRoutingProvider implements RoutingProvider {
 
   isochrone(request: IsochroneRequest): Promise<IsochroneResult> {
     return osrmIsochrone(request, this.callOsrm, this.name);
+  }
+
+  optimize(request: OptimizeRequest): Promise<OptimizeResult> {
+    return osrmTrip(request, this.callOsrm, this.name);
+  }
+
+  nearest(request: NearestRequest): Promise<NearestResult> {
+    return osrmNearest(request, this.callOsrm, this.name);
   }
 }

@@ -4,7 +4,7 @@ import { REQUEST_TIMEOUT_MS } from './osrm.config';
 
 /** Un appel OSRM : service, profil, coordonnées `lng,lat;…` et paramètres. */
 export interface OsrmCall {
-  service: 'route' | 'table' | 'match';
+  service: 'route' | 'table' | 'match' | 'trip' | 'nearest';
   profile: string;
   coords: string;
   query: URLSearchParams;
@@ -25,6 +25,7 @@ const OSRM_UNANSWERABLE_CODES = new Set([
   'NoSegment',
   'NoMatch',
   'NoTable',
+  'NoTrips',
 ]);
 
 /**
@@ -107,7 +108,7 @@ export function enginesUnavailable(message: string): PublicApiError {
 
 /** `table` ou `match` sur les miroirs, réponse contrôlée (`requireOkCode`). */
 export type OsrmServiceCall = <T extends { code?: string }>(
-  service: 'table' | 'match',
+  service: 'table' | 'match' | 'trip' | 'nearest',
   mode: TransportMode,
   coords: string,
   query: URLSearchParams,

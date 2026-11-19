@@ -1,6 +1,6 @@
 import type { MatrixRequest, MatrixResult } from '../routing-operations.types';
+import { resolveDurationSeconds } from './duration';
 import type { OsrmServiceCall } from './osrm-client';
-import { correctedSeconds } from './osrm.config';
 
 /**
  * Matrice des distances et durées — service `/table` d'OSRM.
@@ -34,19 +34,16 @@ export async function osrmMatrix(
     distances?: Array<Array<number | null>>;
   }>('table', request.mode, coords, query);
 
-  // OSRM renvoie les durées de son propre modèle de vitesse ; on applique la
-  // même correction que sur les itinéraires, sinon une matrice et un
-  // itinéraire entre les deux mêmes points ne s'accorderaient pas.
   const distances = payload.distances ?? [];
   const durations = (payload.durations ?? []).map((row, i) =>
     row.map((value, j) => {
       if (value === null || value === undefined) return null;
       const meters = distances[i]?.[j];
+      const safeMeters = typeof meters === 'number' ? meters : 0;
       if (typeof meters !== 'number') return Math.round(value);
-      // Le plancher de 30 s vaut pour un TRAJET, pas pour la diagonale :
-      // annoncer « 30 secondes » pour aller d'un point à lui-même fausserait
-      // tout calcul de proximité bâti sur la matrice.
-      return meters === 0 ? 0 : correctedSeconds(meters, request.mode);
+      return resolveDurationSeconds(value, safeMeters, request.mode, {
+        allowZero: true,
+      });
     }),
   );
 

@@ -18,18 +18,20 @@ export function createServiceCall(
   logger: Logger,
 ): OsrmServiceCall {
   return async <T extends { code?: string }>(
-    service: 'table' | 'match',
+    service: 'table' | 'match' | 'trip' | 'nearest',
     mode: TransportMode,
     coords: string,
     query: URLSearchParams,
   ): Promise<T> => {
+    const baseUrls = baseUrlsFor(mode);
+    if (baseUrls.length === 0) {
+      throw enginesUnavailable(
+        `No routing engine configured for mode "${mode}".`,
+      );
+    }
     const profile = PROFILE_BY_MODE[mode];
     const call = { service, profile, coords, query };
-    const outcome = await fetchFromMirrors(
-      baseUrlsFor(mode),
-      call,
-      requireOkCode<T>,
-    );
+    const outcome = await fetchFromMirrors(baseUrls, call, requireOkCode<T>);
     if (outcome.ok) return outcome.value;
 
     logger.error(

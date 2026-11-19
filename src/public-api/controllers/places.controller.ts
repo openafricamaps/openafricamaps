@@ -1,9 +1,12 @@
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
-import { ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
 import { PublicPlacesService } from '../public-places.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { serializeCategory } from '../serializers/category.serializer';
 import type { PublicRequest } from '../guards/api-key.guard';
+import { normalizeLimit } from '../pagination';
+import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { parsePlacesListQuery } from '../places/place-list-request';
 
 /**
@@ -18,6 +21,7 @@ import { parsePlacesListQuery } from '../places/place-list-request';
 @ApiTags('Public · Places')
 @Controller('places')
 @PublicApiEndpoint()
+@EndpointScope('places')
 export class PublicPlacesController {
   constructor(private readonly places: PublicPlacesService) {}
 
@@ -64,6 +68,7 @@ export class PublicPlacesController {
     description: 'ouest,sud,est,nord',
   })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
+  @ApiQuery({ name: 'openNow', required: false, example: 'true' })
   @ApiQuery({
     name: 'cursor',
     required: false,
@@ -83,6 +88,102 @@ export class PublicPlacesController {
         limit: params.limit,
         nextCursor: page.nextCursor,
       },
+    };
+  }
+
+  @Post('along-route')
+  @ApiOperation({
+    summary: 'Search places along a route corridor',
+    description:
+      'Finds places within `bufferMeters` (default 300 m, max 5000 m) of a GeoJSON LineString.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['route'],
+      properties: {
+        route: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', example: 'LineString' },
+            coordinates: {
+              type: 'array',
+              example: [
+                [-8.0028, 12.6392],
+                [-7.98, 12.65],
+              ],
+            },
+          },
+        },
+        bufferMeters: { type: 'number', example: 300 },
+        category: { type: 'string', example: 'station-service' },
+        q: { type: 'string' },
+        openNow: { type: 'boolean' },
+        limit: { type: 'number', example: 20 },
+      },
+    },
+  })
+  async alongRoute(
+    @Body()
+    body: {
+      route?: { type?: string; coordinates?: unknown };
+      bufferMeters?: number;
+      category?: string;
+      q?: string;
+      openNow?: boolean;
+      limit?: number;
+    },
+  ) {
+    const rawCoords = body?.route?.coordinates;
+    if (
+      body?.route?.type !== 'LineString' ||
+      !Array.isArray(rawCoords) ||
+      rawCoords.length < 2 ||
+      rawCoords.length > 1000
+    ) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        '`route` must be a GeoJSON LineString with 2 to 1000 [lng, lat] points.',
+        'route',
+      );
+    }
+
+    const coordinates = rawCoords.map((pair, idx) => {
+      if (
+        !Array.isArray(pair) ||
+        pair.length < 2 ||
+        !Number.isFinite(Number(pair[0])) ||
+        !Number.isFinite(Number(pair[1]))
+      ) {
+        throw PublicApiError.badRequest(
+          PublicErrorCode.INVALID_COORDINATES,
+          `Invalid coordinate at route.coordinates[${idx}].`,
+          'route',
+        );
+      }
+      return [Number(pair[0]), Number(pair[1])] as [number, number];
+    });
+
+    const bufferMeters = Math.min(
+      5000,
+      Math.max(25, Number(body.bufferMeters) || 300),
+    );
+    const limit = normalizeLimit(
+      body.limit !== undefined ? String(body.limit) : undefined,
+    );
+
+    const page = await this.places.listAlongRoute({
+      coordinates,
+      bufferMeters,
+      categorySlug: body.category?.trim() || undefined,
+      query: body.q?.trim() || undefined,
+      openNow: body.openNow === true,
+      limit,
+    });
+
+    return {
+      data: page.places,
+      meta: { count: page.places.length, limit, bufferMeters },
     };
   }
 

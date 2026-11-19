@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GeoOpsModule } from './geo-ops/geo-ops.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { TransitModule } from './transit/transit.module';
 
 /**
  * The import worker: job runner and update scheduler, no HTTP server.
@@ -15,6 +16,7 @@ import { PrismaModule } from './prisma/prisma.module';
     }),
     PrismaModule,
     GeoOpsModule,
+    TransitModule,
   ],
 })
 export class WorkerModule {}

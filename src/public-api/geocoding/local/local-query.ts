@@ -1,14 +1,19 @@
 /**
- * La logique de la recherche OpenAfricaMaps qui n'a pas besoin de base : normaliser ce
- * que tape l'utilisateur, reconnaître « pharmacie », classer les résultats.
- * Le fournisseur (`local.provider.ts`) n'y ajoute que le SQL.
+ * Multilingual search normalization, category detection, ranking and
+ * accent-insensitive substring highlighting for OpenAfricaMaps.
  */
 
-/** Comme `graph.segments.search_text` : minuscules, sans accents, espaces simples. */
+const ARABIC_DIACRITICS_RE = /[\u064B-\u065F\u0670]/g;
+
+/** Normalizes Latin accents, Arabic variants/diacritics, case and punctuation. */
 export function normalizeQuery(raw: string): string {
   return raw
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
+    .replace(ARABIC_DIACRITICS_RE, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
     .toLowerCase()
     .replace(/[’`´]/g, "'")
     .replace(/[^\p{L}\p{N}' -]/gu, ' ')
@@ -16,7 +21,7 @@ export function normalizeQuery(raw: string): string {
     .trim();
 }
 
-/** Les mots du texte ; les articles d'une lettre (« l' », « d' ») ne cherchent rien. */
+/** Query tokens; drops single-letter French/English elisions (`l'`, `d'`). */
 export function queryTokens(normalized: string): string[] {
   return normalized
     .split(/[\s']+/)
@@ -24,11 +29,11 @@ export function queryTokens(normalized: string): string[] {
 }
 
 /**
- * Ce que l'on dit pour désigner un type de lieu → les catégories de
- * `graph.pois`. « pharmacie » trouve les pharmacies même quand leur nom n'en
- * contient pas le mot (« Santé Plus »).
+ * Multilingual category terms -> OSM primary tag values (`places.osmKey` suffix).
+ * Covers French, English, Portuguese, Swahili and Arabic.
  */
 const CATEGORY_WORDS: Record<string, string[]> = {
+  // French
   pharmacie: ['pharmacy'],
   hopital: ['hospital'],
   clinique: ['clinic', 'community_health_center'],
@@ -63,16 +68,99 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   poste: ['post_office'],
   coiffeur: ['hairdresser'],
   gare: ['bus_station'],
+
+  // English
+  pharmacy: ['pharmacy'],
+  chemist: ['pharmacy'],
+  hospital: ['hospital'],
+  clinic: ['clinic', 'community_health_center'],
+  doctor: ['doctors'],
+  school: ['school', 'kindergarten'],
+  university: ['university'],
+  market: ['marketplace'],
+  marketplace: ['marketplace'],
+  bank: ['bank'],
+  atm: ['atm'],
+  fuel: ['fuel'],
+  gas: ['fuel'],
+  petrol: ['fuel'],
+  mosque: ['place_of_worship'],
+  church: ['place_of_worship'],
+  supermarket: ['supermarket'],
+  bakery: ['bakery'],
+  butcher: ['butcher'],
+  hardware: ['hardware'],
+  mechanic: ['car_repair'],
+  post: ['post_office'],
+  barber: ['hairdresser'],
+  hairdresser: ['hairdresser'],
+
+  // Portuguese
+  farmacia: ['pharmacy'],
+  clinica: ['clinic', 'community_health_center'],
+  escola: ['school', 'kindergarten'],
+  universidade: ['university'],
+  mercado: ['marketplace'],
+  banco: ['bank'],
+  posto: ['fuel'],
+  combustivel: ['fuel'],
+  mesquita: ['place_of_worship'],
+  igreja: ['place_of_worship'],
+  supermercado: ['supermarket'],
+  padaria: ['bakery'],
+  talho: ['butcher'],
+  oficina: ['car_repair'],
+
+  // Swahili
+  duka: ['convenience', 'supermarket', 'shop'],
+  hospitali: ['hospital'],
+  kliniki: ['clinic', 'community_health_center'],
+  shule: ['school', 'kindergarten'],
+  chuo: ['university', 'college'],
+  soko: ['marketplace'],
+  benki: ['bank'],
+  mafuta: ['fuel'],
+  msikiti: ['place_of_worship'],
+  kanisa: ['place_of_worship'],
+  polisi: ['police'],
+  hoteli: ['hotel', 'restaurant'],
+  mgahawa: ['restaurant'],
+
+  // Arabic (normalized)
+  صيدليه: ['pharmacy'],
+  مستشفي: ['hospital'],
+  عياده: ['clinic', 'community_health_center'],
+  مدرسه: ['school', 'kindergarten'],
+  جامعه: ['university'],
+  سوق: ['marketplace'],
+  بنك: ['bank'],
+  صراف: ['atm'],
+  وقود: ['fuel'],
+  بنزين: ['fuel'],
+  مطعم: ['restaurant', 'fast_food'],
+  مقهي: ['cafe'],
+  فندق: ['hotel', 'guest_house', 'hostel'],
+  مسجد: ['place_of_worship'],
+  جامع: ['place_of_worship'],
+  كنيسه: ['place_of_worship'],
+  شرطه: ['police'],
+  مخبز: ['bakery'],
 };
 
-/** Catégories visées quand la requête EST un nom de type (au singulier ou pluriel). */
+/** Target categories when the query word is a place type (singular or plural). */
 export function categoriesFor(normalized: string): string[] {
-  const word = normalized.replace(/s$/, '');
-  return CATEGORY_WORDS[word] ?? CATEGORY_WORDS[normalized] ?? [];
+  const word = normalized.replace(/(ies)$/i, 'y').replace(/s$/, '');
+  return (
+    CATEGORY_WORDS[normalized] ??
+    CATEGORY_WORDS[normalized.replace(/s$/, '')] ??
+    CATEGORY_WORDS[word] ??
+    []
+  );
 }
 
-/** Mots qui ne désignent rien : « hôpital DU point g » cherche « point g ». */
+/** Multilingual stopwords ignored during type extraction and token coverage. */
 const STOPWORDS = new Set([
+  // French
   'de',
   'du',
   'des',
@@ -89,17 +177,43 @@ const STOPWORDS = new Set([
   'pres',
   'sur',
   'dans',
+  // English
+  'the',
+  'of',
+  'in',
+  'at',
+  'on',
+  'near',
+  'by',
+  'and',
+  'for',
+  'to',
+  // Portuguese
+  'da',
+  'do',
+  'dos',
+  'das',
+  'na',
+  'no',
+  'nas',
+  'nos',
+  'em',
+  'e',
+  'para',
+  // Swahili
+  'ya',
+  'wa',
+  'kwa',
+  'na',
+  'katika',
+  // Arabic
+  'في',
+  'من',
+  'علي',
+  'الي',
+  'و',
 ]);
 
-/**
- * Une requête qui NOMME un type de lieu, seul ou avec un nom : « pharmacie »,
- * « hôpital point g ». `categories` : les catégories visées ; `rest` : ce qu'il
- * reste à chercher dans le NOM (vide pour « pharmacie » seul).
- *
- * `null` quand aucun mot n'est un type (« avenue de l'oua », « sotuba »).
- * Un seul type est reconnu, le premier : « hôtel restaurant » est ambigu, et on
- * préfère le traiter comme un nom plutôt que de deviner.
- */
 export function typeQuery(
   normalized: string,
 ): { categories: string[]; rest: string[] } | null {
@@ -107,16 +221,10 @@ export function typeQuery(
   const typeIndex = tokens.findIndex((t) => categoriesFor(t).length > 0);
   if (typeIndex === -1) return null;
   const rest = tokens.filter((t, i) => i !== typeIndex && !STOPWORDS.has(t));
-  // Un autre mot de type (« hôtel restaurant ») : ambigu, c'est un nom.
   if (rest.some((t) => categoriesFor(t).length > 0)) return null;
   return { categories: categoriesFor(tokens[typeIndex]), rest };
 }
 
-/**
- * La part des mots de la requête que le nom contient (0 → 1). « aéroport bamako
- * sénou » trouve « Aéroport International … Senou » à 2 mots sur 3 : le nom
- * officiel ne répète pas « bamako ». Les mots-outils (« de », « du »…) ne comptent pas.
- */
 export function tokenCoverage(nameSearch: string, normalized: string): number {
   const tokens = queryTokens(normalized).filter((t) => !STOPWORDS.has(t));
   if (tokens.length === 0) return 1;
@@ -126,7 +234,6 @@ export function tokenCoverage(nameSearch: string, normalized: string): number {
 
 export type MatchKind = 'exact' | 'prefix' | 'word' | 'contains' | 'fuzzy';
 
-/** Comment le nom (déjà normalisé) répond à la requête. */
 export function matchKind(nameSearch: string, normalized: string): MatchKind {
   const name = nameSearch.trim();
   if (name === normalized) return 'exact';
@@ -144,7 +251,6 @@ const KIND_SCORE: Record<MatchKind, number> = {
   fuzzy: 20,
 };
 
-/** Les grandes routes passent avant les ruelles à correspondance égale. */
 const ROAD_CLASS_BONUS: Record<string, number> = {
   motorway: 6,
   trunk: 6,
@@ -156,25 +262,14 @@ const ROAD_CLASS_BONUS: Record<string, number> = {
 
 export interface ScoreInput {
   kind: MatchKind;
-  /** Similarité trigramme (0 → 1) : départage les fautes de frappe. */
   similarity: number;
   roadClass?: string;
-  /** Distance en mètres à la position de l'appelant, si elle est connue. */
   distanceMeters?: number | null;
-  /** Le lieu est de la catégorie demandée (« pharmacie » → une pharmacie). */
   categoryHit?: boolean;
-  /** Part des mots de la requête présents dans le nom (0 → 1) ; 1 si inconnue. */
   coverage?: number;
 }
 
-/**
- * Plus c'est haut, mieux c'est. La correspondance du texte pèse le plus ; la
- * proximité départage — elle ne remonte jamais un mauvais résultat devant un
- * bon (au plus +15, contre 15 points d'écart entre deux types de correspondance).
- */
 export function score(input: ScoreInput): number {
-  // La proximité départage, elle ne rachète pas un résultat qui ne dit presque rien
-  // de ce qu'on a tapé : elle pèse comme la part des mots trouvés.
   const proximity =
     input.distanceMeters == null
       ? 0
@@ -187,4 +282,80 @@ export function score(input: ScoreInput): number {
     (input.coverage ?? 1) * 25 +
     proximity
   );
+}
+
+/**
+ * Computes accent- and case-insensitive match spans `{ offset, length }` in
+ * the original `text` for autocomplete UI highlighting.
+ */
+export function computeMatchedSubstrings(
+  text: string,
+  query: string,
+): Array<{ offset: number; length: number }> {
+  const normalizedQuery = normalizeQuery(query);
+  if (!text || !normalizedQuery) return [];
+
+  let normText = '';
+  const starts: number[] = [];
+  const ends: number[] = [];
+
+  for (let i = 0; i < text.length;) {
+    const cp = text.codePointAt(i)!;
+    const chLen = cp > 0xffff ? 2 : 1;
+    const rawChar = text.slice(i, i + chLen);
+    const normChar = rawChar
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(ARABIC_DIACRITICS_RE, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .toLowerCase()
+      .replace(/[’`´]/g, "'");
+
+    for (let k = 0; k < normChar.length; k++) {
+      normText += normChar[k];
+      starts.push(i);
+      ends.push(i + chLen);
+    }
+    i += chLen;
+  }
+
+  const tokens = [
+    normalizedQuery,
+    ...queryTokens(normalizedQuery).filter((t) => !STOPWORDS.has(t)),
+  ];
+  const rawSpans: Array<{ offset: number; length: number }> = [];
+
+  const fullIdx = normText.indexOf(normalizedQuery);
+  if (fullIdx !== -1) {
+    const start = starts[fullIdx];
+    const end = ends[fullIdx + normalizedQuery.length - 1];
+    rawSpans.push({ offset: start, length: end - start });
+  } else {
+    for (const token of tokens.slice(1)) {
+      const idx = normText.indexOf(token);
+      if (idx !== -1) {
+        const start = starts[idx];
+        const end = ends[idx + token.length - 1];
+        rawSpans.push({ offset: start, length: end - start });
+      }
+    }
+  }
+
+  if (rawSpans.length === 0) return [];
+  rawSpans.sort((a, b) => a.offset - b.offset);
+
+  const merged: Array<{ offset: number; length: number }> = [rawSpans[0]];
+  for (let i = 1; i < rawSpans.length; i++) {
+    const prev = merged[merged.length - 1];
+    const cur = rawSpans[i];
+    if (cur.offset <= prev.offset + prev.length) {
+      const end = Math.max(prev.offset + prev.length, cur.offset + cur.length);
+      prev.length = end - prev.offset;
+    } else {
+      merged.push(cur);
+    }
+  }
+  return merged;
 }

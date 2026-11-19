@@ -1,0 +1,50 @@
+# Production stack with Caddy automatic TLS + optional Valhalla engine.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Enable Valhalla sidecar via profile:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile valhalla up -d
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      OAM_DOMAIN: ${OAM_DOMAIN:-localhost}
+      OAM_TLS_EMAIL: ${OAM_TLS_EMAIL:-admin@example.org}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  api:
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: '1'
+      LOG_FORMAT: json
+    ports: !override
+      - '127.0.0.1:3000:3000'
+
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    profiles: ['valhalla']
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8002:8002'
+    environment:
+      build_elevation: 'False'
+      build_admins: 'True'
+      build_time_zones: 'True'
+      serve_tiles: 'True'
+    volumes:
+      - ./data/extracts:/custom_files
+      - valhalla_tiles:/gtfs_tiles
+
+volumes:
+  caddy_data:
+  caddy_config:
+  valhalla_tiles:

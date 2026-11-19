@@ -1,4 +1,4 @@
-import { RoutePoint, TransportMode } from './routing.types';
+import { Route, RoutePoint, TransportMode } from './routing.types';
 
 // ─── Matrice ───────────────────────────────────────────────────────────────
 
@@ -88,5 +88,48 @@ export interface IsochroneResult {
   mode: TransportMode;
   /** Toujours trié par durée croissante, quel que soit l'ordre demandé. */
   contours: IsochroneContour[];
+  engine: string;
+}
+
+// ─── Route optimization (TSP / multi-stop) ─────────────────────────────────
+
+export interface OptimizeRequest {
+  waypoints: RoutePoint[];
+  mode: TransportMode;
+  roundtrip?: boolean;
+  source?: 'any' | 'first';
+  destination?: 'any' | 'last';
+}
+
+export interface OptimizedWaypoint {
+  inputIndex: number;
+  tripIndex: number;
+  location: RoutePoint;
+  name: string | null;
+}
+
+export interface OptimizeResult {
+  route: Route;
+  waypointOrder: number[];
+  waypoints: OptimizedWaypoint[];
+  engine: string;
+}
+
+// ─── Snap to road (Nearest) ────────────────────────────────────────────────
+
+export interface NearestRequest {
+  point: RoutePoint;
+  mode: TransportMode;
+  number?: number;
+}
+
+export interface NearestRoad {
+  location: RoutePoint;
+  distanceMeters: number;
+  name: string | null;
+}
+
+export interface NearestResult {
+  points: NearestRoad[];
   engine: string;
 }

@@ -7,6 +7,8 @@ export const ISOCHRONE_MODES: TransportMode[] = [
   'motorcycle',
   'tricycle',
   'truck',
+  'walking',
+  'cycling',
 ];
 
 /**

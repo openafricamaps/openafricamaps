@@ -1,16 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { RedisService } from '../../redis/redis.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { OsrmRoutingProvider } from './osrm.provider';
+import { ValhallaRoutingProvider } from './valhalla/valhalla.provider';
+import { configuredRoutingEngine } from './valhalla/valhalla.config';
 import {
   routeCacheKey,
   matrixCacheKey,
   isochroneCacheKey,
+  optimizeCacheKey,
 } from './route-cache-keys';
 import {
   supportsIsochrone,
   supportsMatch,
   supportsMatrix,
+  supportsNearest,
+  supportsOptimize,
 } from './routing-provider';
 import type {
   IsochroneRequest,
@@ -19,6 +24,10 @@ import type {
   MapMatchResult,
   MatrixRequest,
   MatrixResult,
+  NearestRequest,
+  NearestResult,
+  OptimizeRequest,
+  OptimizeResult,
 } from './routing-operations.types';
 import type { RouteRequest, RouteResult } from './routing.types';
 import type { RoutingProvider } from './routing-provider';
@@ -44,14 +53,11 @@ const ISOCHRONE_CACHE_TTL_SECONDS = 3600;
 
 @Injectable()
 export class RoutingService {
-  private readonly providers: RoutingProvider[];
-
   constructor(
     private readonly redis: RedisService,
-    osrm: OsrmRoutingProvider,
-  ) {
-    this.providers = [osrm];
-  }
+    private readonly osrm: OsrmRoutingProvider,
+    @Optional() private readonly valhalla?: ValhallaRoutingProvider,
+  ) {}
 
   async route(request: RouteRequest): Promise<RouteResult> {
     // La garde vit dans `providerFor` : un mode non pris en charge est une
@@ -131,8 +137,41 @@ export class RoutingService {
     );
   }
 
+  async optimize(request: OptimizeRequest): Promise<OptimizeResult> {
+    const provider = this.providerFor(request.mode);
+    if (!supportsOptimize(provider)) {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.ROUTING_ENGINE_UNAVAILABLE,
+        'The current routing engine does not support route optimization.',
+      );
+    }
+    return this.redis.remember(
+      optimizeCacheKey(request, provider.name),
+      ROUTE_CACHE_TTL_SECONDS,
+      () => provider.optimize(request),
+    );
+  }
+
+  nearest(request: NearestRequest): Promise<NearestResult> {
+    const provider = this.providerFor(request.mode);
+    if (!supportsNearest(provider)) {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.ROUTING_ENGINE_UNAVAILABLE,
+        'The current routing engine does not support snap-to-road nearest lookup.',
+      );
+    }
+    return provider.nearest(request);
+  }
+
   private providerFor(mode: RouteRequest['mode']): RoutingProvider {
-    const provider = this.providers.find((p) => p.supports(mode));
+    const engine = configuredRoutingEngine();
+    const candidates: RoutingProvider[] =
+      engine === 'valhalla' && this.valhalla
+        ? [this.valhalla, this.osrm]
+        : engine === 'auto' && this.valhalla
+          ? [this.osrm, this.valhalla]
+          : [this.osrm];
+    const provider = candidates.find((p) => p.supports(mode));
     if (!provider) {
       throw new Error(`Aucun moteur ne prend en charge le mode ${mode}`);
     }

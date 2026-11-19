@@ -16,6 +16,8 @@ import type { PreparedPlace } from './prepared-place';
  *
  * Returns how many rows were inserted, updated and left out.
  */
+export type PlaceDataSource = 'OSM' | 'OVERTURE' | 'CUSTOM';
+
 export async function upsertPlaceBatch(
   db: SyncDb,
   params: {
@@ -26,9 +28,11 @@ export async function upsertPlaceBatch(
     categoryIds: Array<string | null>;
     countryId: string;
     syncedAt: Date;
+    source?: PlaceDataSource;
   },
 ): Promise<{ inserted: number; updated: number; outside: number }> {
   const { places } = params;
+  const source: PlaceDataSource = params.source ?? 'OSM';
   if (places.length === 0) return { inserted: 0, updated: 0, outside: 0 };
 
   const rows = Prisma.join(
@@ -37,7 +41,7 @@ export async function upsertPlaceBatch(
       const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${place.longitude}, ${place.latitude}), 4326)::geography`;
       const resolution = geo.adminAreaId ? 'AREA_ONLY' : 'NEAREST';
       return Prisma.sql`(
-        ${place.id}::text, ${place.name}::text, lower(immutable_unaccent(${place.name}::text)),
+        ${place.id}::text, ${source}::text, ${place.name}::text, lower(immutable_unaccent(${place.name}::text)),
         ${params.categoryIds[i] ?? null}::text, ${place.osmKey}::text, ${point},
         ${place.latitude}::float8, ${place.longitude}::float8,
         ${place.address}::text, ${place.phone}::text, ${place.website}::text,
@@ -50,19 +54,20 @@ export async function upsertPlaceBatch(
 
   const written = await db.$queryRaw<Array<{ inserted: boolean }>>`
     INSERT INTO places (
-      id, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
+      id, source, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
       address, phone, website, "openingHours", tags,
       "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
     )
     SELECT v.*
       FROM (VALUES ${rows}) AS v(
-        id, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
+        id, source, name, "nameNormalized", "categoryId", "osmKey", location, latitude, longitude,
         address, phone, website, "openingHours", tags,
         "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
       )
       JOIN countries c ON c.id = v."countryId"
      WHERE c.boundary IS NULL OR ST_Covers(c.boundary, v.location::geometry)
     ON CONFLICT (id) DO UPDATE SET
+      source = EXCLUDED.source,
       name = EXCLUDED.name,
       "nameNormalized" = EXCLUDED."nameNormalized",
       "categoryId" = EXCLUDED."categoryId",
@@ -92,17 +97,19 @@ export async function upsertPlaceBatch(
 }
 
 /**
- * Deletes the places of a country that the last full import did not write:
- * they were removed from OpenStreetMap or no longer match the catalogue.
- * Call only after an import that read the WHOLE extract without failures.
+ * Deletes the places of a country from a given source that the last full
+ * import did not write, preserving CUSTOM / OVERTURE rows across OSM syncs.
  */
 export async function deleteStalePlaces(
   db: SyncDb,
   countryId: string,
   runStartedAt: Date,
+  source: PlaceDataSource = 'OSM',
 ): Promise<number> {
   return db.$executeRaw`
     DELETE FROM places
-    WHERE "countryId" = ${countryId} AND "syncedAt" < ${runStartedAt}
+    WHERE "countryId" = ${countryId}
+      AND source = ${source}
+      AND "syncedAt" < ${runStartedAt}
   `;
 }

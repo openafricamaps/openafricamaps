@@ -34,7 +34,7 @@ function setup()
       u_turn_penalty                 = 20, -- comme car.lua
       continue_straight_at_waypoint  = true,
       use_turn_restrictions          = true,
-      left_hand_driving              = false,
+      left_hand_driving              = (os.getenv("OAM_LEFT_HAND_DRIVING") == "true"),
     },
 
     default_mode              = mode.driving,
@@ -150,14 +150,15 @@ function setup()
     },
 
     classes = Sequence {
-        'toll', 'motorway', 'ferry', 'restricted', 'tunnel'
+        'toll', 'motorway', 'ferry', 'restricted', 'tunnel', 'unpaved'
     },
 
     -- classes to support for exclude flags
     excludable = Sequence {
         Set {'toll'},
         Set {'motorway'},
-        Set {'ferry'}
+        Set {'ferry'},
+        Set {'unpaved'}
     },
 
     avoid = Set {
@@ -173,22 +174,22 @@ function setup()
 
     speeds = Sequence {
       highway = {
-        motorway        = 50,
-        motorway_link   = 30,
-        trunk           = 45,
-        trunk_link      = 30,
-        primary         = 40,
-        primary_link    = 25,
-        secondary       = 35,
-        secondary_link  = 20,
-        tertiary        = 30,
-        tertiary_link   = 18,
+        motorway        = 45,
+        motorway_link   = 28,
+        trunk           = 42,
+        trunk_link      = 28,
+        primary         = 32,
+        primary_link    = 22,
+        secondary       = 28,
+        secondary_link  = 18,
+        tertiary        = 24,
+        tertiary_link   = 16,
         unclassified    = 20,
-        residential     = 20,
+        residential     = 22,
         living_street   = 8,
         service         = 12,
         -- Tricycle : pistes praticables ; sentiers (path) trop étroits, exclus.
-        track           = 12,
+        track           = 16,
         -- winter highway types (OSM highway=winter_road / highway=ice_road)
         winter_road     = 20,
         ice_road        = 15
@@ -534,6 +535,15 @@ function process_way(profile, way, result, relations)
   }
 
   WayHandlers.run(profile, way, result, data, handlers, relations)
+
+  local surface = way:get_value_by_key('surface')
+  if data.highway == 'track'
+     or surface == 'unpaved' or surface == 'dirt' or surface == 'earth'
+     or surface == 'sand' or surface == 'gravel' or surface == 'laterite'
+     or surface == 'mud' or surface == 'ground' or surface == 'clay' then
+    result.forward_classes["unpaved"] = true
+    result.backward_classes["unpaved"] = true
+  end
 
   if profile.cardinal_directions then
       Relations.process_way_refs(way, relations, result)

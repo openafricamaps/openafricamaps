@@ -3,6 +3,7 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { GeoSearchService } from '../geocoding/geo-search.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../guards/api-key.guard';
 import { parseUnifiedSearchQuery } from '../search-request';
 
@@ -28,6 +29,7 @@ import { parseUnifiedSearchQuery } from '../search-request';
 @ApiTags('Public · Search')
 @Controller('search')
 @PublicApiEndpoint()
+@EndpointScope('places')
 export class PublicSearchController {
   constructor(private readonly geoSearch: GeoSearchService) {}
 

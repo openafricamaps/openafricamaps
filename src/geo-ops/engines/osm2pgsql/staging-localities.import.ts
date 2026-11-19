@@ -1,28 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { ImportContext, ImportOutcome } from '../import-engine.types';
+import { buildLocalityVoronoi } from './locality-voronoi.sql';
 
 /**
- * Lieux habités NOMMÉS — villes, villages, quartiers — depuis `osm_staging`,
- * vers `localities` (+ leurs alias dans `geo_names`).
- *
- * Même extrait et même chargement osm2pgsql que l'eau et la verdure : plus de
- * requête Overpass (limitée, par rectangle, souvent indisponible). Reprend
- * les règles de l'ancien script `import-osm-localities.ts` (retiré) :
- *   - un point OSM donne un centre seul ; un polygone donne centre ET contour ;
- *   - clé de reprise `sourceRef` ('node/…' | 'way/…' | 'relation/…'), quelle
- *     que soit la source : un nouvel import MET À JOUR, y compris les
- *     localités du script et celles dont le contour a été dérivé
- *     (DERIVED_VORONOI, qui gardent leur référence OSM) ;
- *   - pas de doublon recréé : une localité n'est pas créée si le pays en a
- *     déjà une de même nom, même genre, dans la même aire administrative —
- *     la clé de `scripts/dedupe-localities.ts`. OSM décrit souvent un
- *     quartier deux fois (un point ET un polygone) : le polygone l'emporte ;
- *   - slug unique par pays, homonymes départagés par le genre puis un
- *     compteur (« Missira » désigne des dizaines de quartiers) ;
- *   - un contour acquis (OSM ou dérivé) n'est jamais effacé par un point ;
- *   - localités hors des frontières du pays supprimées, puis rattachement
- *     à l'aire administrative (COD-AB) la plus fine qui contient leur centre.
+ * Named populated places (cities, towns, villages, neighbourhoods) imported
+ * from `osm_staging` into `localities` (+ multilingual aliases in `geo_names`),
+ * followed by clipped Voronoi cells for urban neighbourhoods lacking polygons.
  */
 
 /** `place=*` OSM → `LocalityKind`. */
@@ -36,22 +20,34 @@ const PLACE_TO_KIND: Record<string, string> = {
   neighbourhood: 'NEIGHBOURHOOD',
 };
 
-/** 200 lignes × ~9 paramètres : loin de la limite de 65 535. */
+const ALIAS_LANG_KEYS: Array<{ tag: string; lang: string }> = [
+  { tag: 'name:fr', lang: 'fr' },
+  { tag: 'name:en', lang: 'en' },
+  { tag: 'name:ar', lang: 'ar' },
+  { tag: 'name:pt', lang: 'pt' },
+  { tag: 'name:sw', lang: 'sw' },
+  { tag: 'alt_name', lang: 'und' },
+  { tag: 'official_name', lang: 'und' },
+  { tag: 'old_name', lang: 'und' },
+  { tag: 'short_name', lang: 'und' },
+];
+
+/** 200 rows × ~9 params: well under PostgreSQL's 65,535 bind limit. */
 const BATCH_SIZE = 200;
 
 interface StagingLocality {
   sourceRef: string;
   name: string;
   nameNormalized: string;
-  /** Aire administrative la plus fine contenant le centre (COD-AB). */
+  /** Finest administrative area containing the centre (ADM1..ADM4). */
   areaId: string | null;
   place: string;
   lng: number;
   lat: number;
-  /** MultiPolygon GeoJSON, pour un way / une relation fermés. */
+  /** MultiPolygon GeoJSON, for a closed way / relation. */
   boundary: string | null;
   population: string | null;
-  altNames: string[];
+  altNames: Array<{ lang: string; name: string }>;
 }
 
 export async function importLocalities(
@@ -59,8 +55,13 @@ export async function importLocalities(
   context: ImportContext,
   outcome: ImportOutcome,
 ): Promise<void> {
-  await context.log('Villes, villages et quartiers…');
-  const rows = await readStaging(prisma, context.countryId);
+  await context.log('Cities, villages and neighbourhoods…');
+  const country = await prisma.country.findUnique({
+    where: { id: context.countryId },
+    select: { defaultLocale: true },
+  });
+  const locale = country?.defaultLocale || 'en';
+  const rows = await readStaging(prisma, context.countryId, locale);
   outcome.processed += rows.length;
 
   const bySourceRef = await osmLocalityIds(prisma, context.countryId);
@@ -77,8 +78,7 @@ export async function importLocalities(
   const toCreate: Array<StagingLocality & { slug: string; kind: string }> = [];
   const toUpdate: Array<StagingLocality & { id: string; kind: string }> = [];
   let duplicates = 0;
-  // Polygones d'abord : entre un point et un polygone du même quartier,
-  // c'est le polygone qui est créé.
+  // Polygons first: when OSM has both a point and polygon for the same area, polygon wins.
   const ordered = [...rows].sort(
     (a, b) => Number(b.boundary !== null) - Number(a.boundary !== null),
   );
@@ -118,23 +118,39 @@ export async function importLocalities(
   const aliases = await writeAliases(prisma, context.countryId, rows);
   const pruned = await pruneOutsideCountry(prisma, context);
   const linked = await resolveAdminAreas(prisma, context.countryId);
+  const voronoi = await buildLocalityVoronoi(prisma, context.countryId);
   outcome.detail =
-    `${toCreate.length} créée(s), ${toUpdate.length} mise(s) à jour, ` +
-    `${duplicates} doublon(s) écarté(s), ` +
-    `${aliases} alias, ${pruned} hors frontières supprimée(s), ` +
-    `${linked} rattachement(s) administratif(s) modifié(s)`;
+    `${toCreate.length} created, ${toUpdate.length} updated, ` +
+    `${duplicates} duplicate(s) skipped, ` +
+    `${aliases} alias(es), ${pruned} outside-border removed, ` +
+    `${linked} admin link(s), ${voronoi} Voronoi cell(s)`;
 }
 
 /**
- * Points et polygones `place=*` nommés. osm2pgsql : point → id du node ;
- * polygone → id du way (positif) ou de la relation (négatif).
+ * Points and polygons `place=*` with names. Uses country `defaultLocale`
+ * (`name:<locale>`, falling back to OSM `name`, `name:en`, `name:fr`).
  */
 async function readStaging(
   prisma: PrismaService,
   countryId: string,
+  locale: string,
 ): Promise<StagingLocality[]> {
   const places = Object.keys(PLACE_TO_KIND);
-  return prisma.$queryRaw<StagingLocality[]>(Prisma.sql`
+  const localeKey = `name:${locale}`;
+  const rawRows = await prisma.$queryRaw<
+    Array<{
+      sourceRef: string;
+      name: string;
+      nameNormalized: string;
+      areaId: string | null;
+      place: string;
+      lng: number;
+      lat: number;
+      boundary: string | null;
+      population: string | null;
+      altNamesJson: Array<{ lang: string; name: string }> | null;
+    }>
+  >(Prisma.sql`
     WITH src AS (
       SELECT 'node/' || osm_id AS "sourceRef", place, name, tags, way,
              NULL::geometry AS area
@@ -146,7 +162,15 @@ async function readStaging(
         FROM osm_staging.planet_osm_polygon
        WHERE place = ANY (${places}::text[])
     ), named AS (
-      SELECT *, btrim(coalesce(tags -> 'name:fr', name, '')) AS label FROM src
+      SELECT *,
+             btrim(coalesce(
+               tags -> ${localeKey},
+               name,
+               tags -> 'name:en',
+               tags -> 'name:fr',
+               ''
+             )) AS label
+        FROM src
     )
     SELECT "sourceRef", label AS name, place,
            lower(immutable_unaccent(label)) AS "nameNormalized",
@@ -160,12 +184,36 @@ async function readStaging(
            ST_X(way) AS lng, ST_Y(way) AS lat,
            CASE WHEN area IS NOT NULL THEN ST_AsGeoJSON(ST_Multi(area)) END AS boundary,
            tags -> 'population' AS population,
-           ARRAY(SELECT DISTINCT btrim(n)
-                   FROM unnest(ARRAY[tags -> 'name:fr', tags -> 'name:en', tags -> 'alt_name',
-                                     tags -> 'official_name', tags -> 'old_name']) n
-                  WHERE btrim(coalesce(n, '')) NOT IN ('', label)) AS "altNames"
+           (
+             SELECT jsonb_agg(DISTINCT jsonb_build_object('lang', entry.lang, 'name', btrim(entry.val)))
+               FROM (
+                 SELECT v.lang, v.val
+                   FROM (VALUES ${Prisma.join(
+                     ALIAS_LANG_KEYS.map(
+                       (k) => Prisma.sql`(${k.lang}, tags -> ${k.tag})`,
+                     ),
+                   )}) AS v(lang, val)
+                  WHERE btrim(coalesce(v.val, '')) NOT IN ('', label)
+                 UNION ALL
+                 SELECT 'und', btrim(name)
+                   WHERE name IS NOT NULL AND btrim(name) NOT IN ('', label)
+               ) entry
+           ) AS "altNamesJson"
       FROM named
      WHERE label <> ''`);
+
+  return rawRows.map((row) => ({
+    sourceRef: row.sourceRef,
+    name: row.name,
+    nameNormalized: row.nameNormalized,
+    areaId: row.areaId,
+    place: row.place,
+    lng: row.lng,
+    lat: row.lat,
+    boundary: row.boundary,
+    population: row.population,
+    altNames: Array.isArray(row.altNamesJson) ? row.altNamesJson : [],
+  }));
 }
 
 async function insertBatch(
@@ -189,7 +237,7 @@ async function insertBatch(
     ON CONFLICT ("countryId", slug) DO NOTHING`;
 }
 
-/** Un contour n'est remplacé que par un vrai contour : un point n'efface rien. */
+/** A real OSM polygon overwrites a derived boundary; a point never deletes a polygon. */
 async function updateBatch(
   prisma: PrismaService,
   batch: Array<StagingLocality & { id: string; kind: string }>,
@@ -210,14 +258,13 @@ async function updateBatch(
                               THEN ST_CollectionExtract(ST_MakeValid(ST_GeomFromGeoJSON(v.boundary)), 3)
                               ELSE l.boundary END,
       population       = COALESCE(v.population, l.population),
-      -- Un vrai contour OSM remplace un contour dérivé : la source suit.
       source           = CASE WHEN v.boundary IS NOT NULL THEN 'OSM' ELSE l.source END,
       "updatedAt"      = now()
     FROM (VALUES ${Prisma.join(values)}) AS v(id, name, kind, lng, lat, boundary, population)
     WHERE l.id = v.id`;
 }
 
-/** Alias (`name:fr`, `alt_name`…) → `geo_names`, pour la recherche tolérante. */
+/** Multilingual aliases (`name:fr`, `name:en`, `name:ar`, `alt_name`…) → `geo_names`. */
 async function writeAliases(
   prisma: PrismaService,
   countryId: string,
@@ -228,13 +275,15 @@ async function writeAliases(
   const byRef = await osmLocalityIds(prisma, countryId);
   const entries = withAliases.flatMap((r) => {
     const id = byRef.get(r.sourceRef);
-    return id ? r.altNames.map((name) => ({ id, name })) : [];
+    return id
+      ? r.altNames.map((alias) => ({ id, lang: alias.lang, name: alias.name }))
+      : [];
   });
   for (const batch of chunk(entries, BATCH_SIZE)) {
     const values = batch.map(
       (
         e,
-      ) => Prisma.sql`(gen_random_uuid()::text, 'LOCALITY', ${e.id}, 'fr', ${e.name},
+      ) => Prisma.sql`(gen_random_uuid()::text, 'LOCALITY', ${e.id}, ${e.lang}, ${e.name},
                          lower(immutable_unaccent(${e.name})), 'ALIAS', false, now())`,
     );
     await prisma.$executeRaw`
@@ -246,12 +295,6 @@ async function writeAliases(
   return entries.length;
 }
 
-/**
- * Supprime les localités dont le centre tombe hors de la frontière du pays
- * (l'extrait Geofabrik déborde sur les voisins). Sans frontière ADM0 en base,
- * rien n'est supprimé : une purge sur une emprise rectangulaire effacerait
- * de vraies localités frontalières.
- */
 async function pruneOutsideCountry(
   prisma: PrismaService,
   context: ImportContext,
@@ -260,12 +303,11 @@ async function pruneOutsideCountry(
     SELECT boundary IS NOT NULL AS has FROM countries WHERE id = ${context.countryId}`;
   if (!country?.has) {
     await context.log(
-      'Pas de frontière nationale (ADM0) en base : localités hors frontières conservées.',
+      'No national ADM0 boundary in database: cross-border localities kept.',
       'warn',
     );
     return 0;
   }
-  // Un lieu rattaché à une localité étrangère est détaché d'abord (clé étrangère).
   await prisma.$executeRaw`
     UPDATE places SET "localityId" = NULL, "updatedAt" = now()
      WHERE "localityId" IN (
@@ -278,7 +320,6 @@ async function pruneOutsideCountry(
        AND NOT ST_Contains(c.boundary, l.center::geometry)`;
 }
 
-/** Aire administrative la plus fine contenant le centre de chaque localité. */
 async function resolveAdminAreas(
   prisma: PrismaService,
   countryId: string,
@@ -304,7 +345,6 @@ async function resolveAdminAreas(
        AND l."adminAreaId" IS DISTINCT FROM r.area_id`;
 }
 
-/** Localités du pays portant une référence OSM, par référence. */
 async function osmLocalityIds(
   prisma: PrismaService,
   countryId: string,

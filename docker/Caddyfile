@@ -1,0 +1,23 @@
+{
+	email {$OAM_TLS_EMAIL:admin@example.org}
+}
+
+{$OAM_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# Vector tiles, styles and offline PMTiles benefit from edge caching
+	@cacheable {
+		path /v1/tiles/* /v1/maps/styles* /v1/maps/static* /v1/offline/packs/*/download /static/maps/*
+	}
+	header @cacheable Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	reverse_proxy api:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

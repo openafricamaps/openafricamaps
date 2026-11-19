@@ -1,4 +1,5 @@
 import { serializeLatLng } from '../coordinates';
+import { evaluateOpeningHours } from '../places/opening-hours';
 import { PublicCategoryRef } from './category.serializer';
 import type { PublicPlaceRow } from './place-select';
 
@@ -24,6 +25,8 @@ export interface PublicPlace {
   };
   /** Raw OSM `opening_hours` value. */
   openingHours: string | null;
+  /** Whether the place is open right now according to `openingHours` and country timezone. */
+  isOpenNow: boolean | null;
   geo: {
     country: { code: string; name: string } | null;
     area: {
@@ -65,6 +68,9 @@ export function serializePlace(
       website: row.website ?? null,
     },
     openingHours: row.openingHours ?? null,
+    isOpenNow: evaluateOpeningHours(row.openingHours, {
+      timezone: row.country?.timezone ?? null,
+    }),
     geo: {
       country: row.country
         ? { code: row.country.code, name: row.country.name }

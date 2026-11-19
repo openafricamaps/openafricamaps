@@ -1,5 +1,10 @@
-import { copyFile, link, mkdir, rm } from 'fs/promises';
-import { dataPath, relativeDataPath } from '../../tools/data-dir';
+import { access, copyFile, link, mkdir, rm } from 'fs/promises';
+import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
+import {
+  dataPath,
+  ensureDataArea,
+  relativeDataPath,
+} from '../../tools/data-dir';
 import { runTool, toolAvailable } from '../../tools/tool-runner';
 import {
   newVersion,
@@ -11,21 +16,17 @@ import {
   profileRoot,
   type OsrmProfile,
 } from '../routing/osrm-datasets';
-import { importedExtract, type ImportedExtract } from './imported-extract';
+import { buildShardGroups, routingShardMode } from '../routing/regional-shards';
 import { runStep, type PipelineDeps } from './pipeline.deps';
 
 /**
- * REBUILD_ROUTING: one OSRM dataset per enabled profile, covering EVERY
- * imported country, so that a route can cross a border between two
- * installed countries.
+ * REBUILD_ROUTING: builds OSRM MLD datasets per enabled profile across all
+ * imported countries (either as a single cross-border merge or grouped by
+ * African sub-region when `OAM_ROUTING_SHARDS=regional`).
  *
- *   1. merge: the extracts of all imported countries;
- *   2. extract, partition, customize (MLD) for each profile, in a new
- *      version directory;
- *   3. switch: `current` points at the new version; old ones are pruned.
- *
- * When one country changes, the whole merge is rebuilt: fine for a few
- * countries. Larger installations will group countries by region.
+ * Also supports `data/osrm/traffic-overrides.csv` via `--segment-speed-file`
+ * during `osrm-customize` when fleet probe overrides have been uploaded, and
+ * passes `OAM_LEFT_HAND_DRIVING=true` for left-hand driving shards.
  */
 export async function runRoutingRebuild(
   deps: PipelineDeps,
@@ -41,87 +42,199 @@ export async function runRoutingRebuild(
     }
   }
 
-  let input: ImportedExtract | null = null;
-  await runStep(deps, jobId, 'merge', async () => {
-    input = await importedExtract(deps, 'routing', log);
-    return input.regions.join(', ');
+  const countries = await deps.prisma.country.findMany({
+    where: { status: { not: 'DISABLED' }, lastImportedAt: { not: null } },
+    select: { code: true, osmRegion: true },
+    orderBy: { code: 'asc' },
   });
-  const extract = input as unknown as ImportedExtract;
+  if (countries.length === 0) {
+    throw new Error('No imported country: import one first.');
+  }
 
-  const base = (profile: OsrmProfile) =>
-    relativeDataPath('osrm', profile, version, `${profile}.osrm`);
+  const shardMode = routingShardMode();
+  const shards = buildShardGroups(countries, shardMode);
+  const shardExtracts: Array<{
+    name: string;
+    relativePath: string;
+    leftHandDriving: boolean;
+    cleanup: () => Promise<void>;
+  }> = [];
+
+  await runStep(deps, jobId, 'merge', async () => {
+    for (const shard of shards) {
+      const extracts: ExtractInfo[] = [];
+      for (const region of shard.regions) {
+        extracts.push(await ensureExtract(region, (m) => void log(m)));
+      }
+      if (extracts.length === 1) {
+        shardExtracts.push({
+          name: shard.name,
+          relativePath: extracts[0].relativePath,
+          leftHandDriving: shard.leftHandDriving,
+          cleanup: () => Promise.resolve(),
+        });
+      } else {
+        await ensureDataArea('tmp');
+        const fileName = `routing-${shard.name}-merged.osm.pbf`;
+        const merged = relativeDataPath('tmp', fileName);
+        await runTool(
+          {
+            tool: 'osmium',
+            args: ({ data }) => [
+              'merge',
+              ...extracts.map((e) => data(e.relativePath)),
+              '-o',
+              data(merged),
+              '--overwrite',
+            ],
+          },
+          (line) => void log(line),
+        );
+        shardExtracts.push({
+          name: shard.name,
+          relativePath: merged,
+          leftHandDriving: shard.leftHandDriving,
+          cleanup: () => rm(dataPath('tmp', fileName), { force: true }),
+        });
+      }
+    }
+    return shards.map((s) => `${s.name}(${s.regions.join(',')})`).join(' ');
+  });
+
+  const base = (shardName: string, profile: OsrmProfile) =>
+    shardName === 'all'
+      ? relativeDataPath('osrm', profile, version, `${profile}.osrm`)
+      : relativeDataPath(
+          'osrm',
+          shardName,
+          profile,
+          version,
+          `${profile}.osrm`,
+        );
 
   await runStep(deps, jobId, 'extract', async () => {
-    for (const profile of profiles) {
-      await log(`osrm-extract (${profile})…`);
-      const pbf = await stageInput(extract.relativePath, profile, version);
-      await runTool(
-        {
-          tool: 'osrm-extract',
-          profiles: [profile],
-          args: ({ data, profile: lua }) => ['-p', lua(profile), data(pbf)],
-        },
-        (line) => void log(line),
-      );
-      await rm(dataPath('osrm', profile, version, `${profile}.osm.pbf`), {
-        force: true,
-      });
+    for (const shard of shardExtracts) {
+      for (const profile of profiles) {
+        await log(`osrm-extract (${shard.name}/${profile})…`);
+        const pbf = await stageInput(
+          shard.relativePath,
+          shard.name,
+          profile,
+          version,
+        );
+        await runTool(
+          {
+            tool: 'osrm-extract',
+            profiles: [profile],
+            env: shard.leftHandDriving
+              ? { OAM_LEFT_HAND_DRIVING: 'true' }
+              : undefined,
+            args: ({ data, profile: lua }) => ['-p', lua(profile), data(pbf)],
+          },
+          (line) => void log(line),
+        );
+        const rmPath =
+          shard.name === 'all'
+            ? dataPath('osrm', profile, version, `${profile}.osm.pbf`)
+            : dataPath(
+                'osrm',
+                shard.name,
+                profile,
+                version,
+                `${profile}.osm.pbf`,
+              );
+        await rm(rmPath, { force: true });
+      }
     }
     return profiles.join(', ');
   });
 
   await runStep(deps, jobId, 'partition', async () => {
-    for (const profile of profiles) {
-      await runTool(
-        { tool: 'osrm-partition', args: ({ data }) => [data(base(profile))] },
-        (line) => void log(line),
-      );
+    for (const shard of shardExtracts) {
+      for (const profile of profiles) {
+        await runTool(
+          {
+            tool: 'osrm-partition',
+            args: ({ data }) => [data(base(shard.name, profile))],
+          },
+          (line) => void log(line),
+        );
+      }
     }
     return profiles.join(', ');
   });
 
+  const hasSpeedOverrides = await fileExists(
+    dataPath('osrm', 'traffic-overrides.csv'),
+  );
+
   await runStep(deps, jobId, 'customize', async () => {
-    for (const profile of profiles) {
-      await runTool(
-        { tool: 'osrm-customize', args: ({ data }) => [data(base(profile))] },
-        (line) => void log(line),
-      );
+    for (const shard of shardExtracts) {
+      for (const profile of profiles) {
+        await runTool(
+          {
+            tool: 'osrm-customize',
+            args: ({ data }) => [
+              data(base(shard.name, profile)),
+              ...(hasSpeedOverrides
+                ? [
+                    '--segment-speed-file',
+                    data(relativeDataPath('osrm', 'traffic-overrides.csv')),
+                  ]
+                : []),
+            ],
+          },
+          (line) => void log(line),
+        );
+      }
     }
     return profiles.join(', ');
   });
 
   await runStep(deps, jobId, 'switch', async () => {
-    for (const profile of profiles) {
-      await publishVersion(profileRoot(profile), version);
-      const pruned = await pruneVersions(profileRoot(profile));
-      if (pruned.length > 0) {
-        await log(`${profile}: removed old version(s) ${pruned.join(', ')}`);
+    for (const shard of shardExtracts) {
+      for (const profile of profiles) {
+        const root = profileRoot(profile, shard.name);
+        await publishVersion(root, version);
+        const pruned = await pruneVersions(root);
+        if (pruned.length > 0) {
+          await log(
+            `${shard.name}/${profile}: removed old version(s) ${pruned.join(', ')}`,
+          );
+        }
       }
+      await shard.cleanup();
     }
-    await extract.cleanup();
     return `version ${version}`;
   });
 }
 
-/**
- * osrm-extract names its output after its input, so each profile gets the
- * input as `<profile>.osm.pbf` in its version directory: a hard link when
- * possible (same filesystem, no copy), a copy otherwise.
- */
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function stageInput(
   input: string,
+  shardName: string,
   profile: OsrmProfile,
   version: string,
 ): Promise<string> {
-  await mkdir(dataPath('osrm', profile, version), { recursive: true });
+  const dirParts =
+    shardName === 'all' ? [profile, version] : [shardName, profile, version];
+  await mkdir(dataPath('osrm', ...dirParts), { recursive: true });
   const [area, ...rest] = input.split('/');
   const source = dataPath(area as Parameters<typeof dataPath>[0], ...rest);
-  const target = dataPath('osrm', profile, version, `${profile}.osm.pbf`);
+  const target = dataPath('osrm', ...dirParts, `${profile}.osm.pbf`);
   await rm(target, { force: true });
   try {
     await link(source, target);
   } catch {
     await copyFile(source, target);
   }
-  return relativeDataPath('osrm', profile, version, `${profile}.osm.pbf`);
+  return relativeDataPath('osrm', ...dirParts, `${profile}.osm.pbf`);
 }

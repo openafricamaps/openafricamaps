@@ -70,3 +70,33 @@ export async function reconstruirePaths(
     );
   }
 }
+
+/**
+ * Resolves `parentId` spatially for levels > 1 when the upstream source
+ * (geoBoundaries, OSM) lacks explicit parent codes.
+ */
+export async function attachParentsSpatially(
+  client: PoolClient,
+  countryId: string,
+  profondeur: number,
+): Promise<void> {
+  for (let level = 2; level <= profondeur; level++) {
+    await client.query(
+      `UPDATE admin_area a
+          SET "parentId" = (
+            SELECT p.id
+              FROM admin_area p
+             WHERE p."countryId" = $1
+               AND p.level = $2
+               AND p.boundary IS NOT NULL
+               AND a.centroid IS NOT NULL
+               AND ST_Contains(p.boundary, a.centroid::geometry)
+             ORDER BY p."areaKm2" ASC NULLS LAST
+             LIMIT 1
+          ),
+          "updatedAt" = now()
+        WHERE a."countryId" = $1 AND a.level = $3 AND a."parentId" IS NULL`,
+      [countryId, level - 1, level],
+    );
+  }
+}

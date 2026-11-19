@@ -71,8 +71,10 @@ model Country {
   iso3 String? @unique
 
   /// IANA time zone, e.g. "Africa/Bamako".
-  timezone      String?
-  defaultLocale String?
+  timezone       String?
+  defaultLocale  String?
+  region         String?
+  boundarySource String?
 
   status CountryStatus @default(PENDING)
 
@@ -103,12 +105,15 @@ model Country {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  adminAreas  AdminArea[]
-  localities  Locality[]
-  levelLabels AdminLevelLabel[]
-  places      Place[]
-  streets     Street[]
-  jobs        GeoJob[]
+  adminAreas   AdminArea[]
+  localities   Locality[]
+  levelLabels  AdminLevelLabel[]
+  places       Place[]
+  streets      Street[]
+  jobs         GeoJob[]
+  transitFeeds TransitFeed[]
+  transitStops TransitStop[]
+  transitRoutes TransitRoute[]
 
   @@map("countries")
 }
@@ -298,9 +303,11 @@ enum GeoResolutionSource {
 
 /// A point of interest, read-only, imported from OpenStreetMap.
 model Place {
-  /// OSM identity: "n123" (node), "w456" (way), "r789" (relation). Stable
-  /// across imports, so a re-import is a plain upsert.
+  /// OSM identity: "n123" (node), "w456" (way), "r789" (relation),
+  /// or "ov:<id>" (Overture) / "custom:<externalId>" (Custom Places).
   id             String  @id
+  /// "OSM" | "OVERTURE" | "CUSTOM"
+  source         String  @default("OSM")
   name           String
   /// lower(immutable_unaccent(name)): accent-insensitive search.
   nameNormalized String
@@ -337,6 +344,7 @@ model Place {
 
   @@index([countryId, categoryId])
   @@index([countryId, syncedAt])
+  @@index([countryId, source])
   @@index([osmKey])
   @@index([adminAreaId])
   @@index([localityId])
@@ -438,4 +446,102 @@ model GeoJob {
   @@index([countryId, type])
   @@index([countryId, status])
   @@map("geo_jobs")
+}
+
+// ─────────────────────────────────────────────────
+// PUBLIC TRANSIT (GTFS)
+// ─────────────────────────────────────────────────
+
+model TransitFeed {
+  id         String   @id @default(cuid())
+  countryId  String
+  name       String
+  agencyName String?
+  feedUrl    String?
+  importedAt DateTime @default(now())
+
+  country Country        @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  stops   TransitStop[]
+  routes  TransitRoute[]
+  trips   TransitTrip[]
+
+  @@index([countryId])
+  @@map("transit_feeds")
+}
+
+model TransitStop {
+  /// Composite key: "<feedId>:<stopId>"
+  id             String                                @id
+  feedId         String
+  countryId      String
+  stopCode       String?
+  name           String
+  nameNormalized String
+  latitude       Float
+  longitude      Float
+  location       Unsupported("geography(Point,4326)")
+
+  feed      TransitFeed       @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  country   Country           @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  stopTimes TransitStopTime[]
+
+  @@index([countryId])
+  @@index([feedId])
+  @@index([location], type: Gist, name: "transit_stops_location_gist")
+  @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "transit_stops_name_trgm")
+  @@map("transit_stops")
+}
+
+model TransitRoute {
+  /// Composite key: "<feedId>:<routeId>"
+  id        String  @id
+  feedId    String
+  countryId String
+  shortName String?
+  longName  String
+  routeType Int     @default(3)
+  color     String?
+  textColor String?
+
+  feed    TransitFeed   @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  country Country       @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  trips   TransitTrip[]
+
+  @@index([countryId])
+  @@index([feedId])
+  @@map("transit_routes")
+}
+
+model TransitTrip {
+  /// Composite key: "<feedId>:<tripId>"
+  id          String  @id
+  feedId      String
+  routeId     String
+  serviceId   String
+  headsign    String?
+  directionId Int?
+
+  feed      TransitFeed       @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  route     TransitRoute      @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  stopTimes TransitStopTime[]
+
+  @@index([feedId])
+  @@index([routeId])
+  @@map("transit_trips")
+}
+
+model TransitStopTime {
+  id               String @id @default(cuid())
+  tripId           String
+  stopId           String
+  stopSequence     Int
+  arrivalSeconds   Int
+  departureSeconds Int
+
+  trip TransitTrip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stop TransitStop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, stopSequence])
+  @@index([stopId, departureSeconds])
+  @@map("transit_stop_times")
 }

@@ -1,0 +1,87 @@
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { BadRequestException, Body, Post } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { dataPath } from '../../tools/data-dir';
+import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
+import { GeoAdminController } from '../geo-admin-controller.decorator';
+
+const MAX_TRAFFIC_SEGMENTS = 100_000;
+
+export interface TrafficSpeedSegment {
+  fromOsmNodeId: number | string;
+  toOsmNodeId: number | string;
+  speedKmh: number;
+}
+
+export interface TrafficSpeedsPayload {
+  segments: TrafficSpeedSegment[];
+  rebuild?: boolean;
+}
+
+@ApiTags('Admin · Geo Routing')
+@GeoAdminController()
+export class GeoRoutingController {
+  constructor(private readonly launcher: GeoJobLauncherService) {}
+
+  @Post('routing/traffic-speeds')
+  @ApiOperation({
+    summary: 'Upload segment traffic speed overrides for OSRM customization',
+    description:
+      'Atomically writes data/osrm/traffic-overrides.csv and optionally queues a routing rebuild.',
+  })
+  async updateTrafficSpeeds(@Body() body: TrafficSpeedsPayload) {
+    if (!body || !Array.isArray(body.segments)) {
+      throw new BadRequestException('`segments` array is required.');
+    }
+    if (body.segments.length > MAX_TRAFFIC_SEGMENTS) {
+      throw new BadRequestException(
+        `Too many segments (max ${MAX_TRAFFIC_SEGMENTS}).`,
+      );
+    }
+
+    const lines: string[] = [];
+    for (let i = 0; i < body.segments.length; i++) {
+      const seg = body.segments[i];
+      const fromId = Number(seg?.fromOsmNodeId);
+      const toId = Number(seg?.toOsmNodeId);
+      const speed = Number(seg?.speedKmh);
+      if (
+        !Number.isSafeInteger(fromId) ||
+        fromId <= 0 ||
+        !Number.isSafeInteger(toId) ||
+        toId <= 0
+      ) {
+        throw new BadRequestException(
+          `Segment #${i} has invalid OSM node IDs.`,
+        );
+      }
+      if (!Number.isFinite(speed) || speed < 1 || speed > 150) {
+        throw new BadRequestException(
+          `Segment #${i} speedKmh must be between 1 and 150.`,
+        );
+      }
+      lines.push(`${fromId},${toId},${Math.round(speed)}`);
+    }
+
+    const csvPath = dataPath('osrm', 'traffic-overrides.csv');
+    await mkdir(dirname(csvPath), { recursive: true });
+    const tmpPath = `${csvPath}.tmp.${process.pid}`;
+    await writeFile(
+      tmpPath,
+      lines.length > 0 ? `${lines.join('\n')}\n` : '',
+      'utf8',
+    );
+    await rename(tmpPath, csvPath);
+
+    const job = body.rebuild
+      ? await this.launcher.startRoutingRebuild('api')
+      : null;
+
+    return {
+      updatedSegments: lines.length,
+      filePath: 'osrm/traffic-overrides.csv',
+      ...(job ? { jobId: job.id } : {}),
+    };
+  }
+}

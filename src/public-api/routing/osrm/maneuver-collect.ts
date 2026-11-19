@@ -1,12 +1,13 @@
 import type { RouteManeuver } from '../route-maneuver.types';
 import type { TransportMode } from '../routing.types';
+import { resolveDurationSeconds } from './duration';
 import {
   importanceOf,
   mapModifier,
   mapType,
   normalizeBearing,
 } from './maneuver-mapping';
-import { MICRO_MANEUVER_MAX_METERS, SPEED_KMH } from './osrm.config';
+import { MICRO_MANEUVER_MAX_METERS } from './osrm.config';
 import { normalizeIntersections } from './osrm-intersections';
 import type { OsrmStep } from './osrm.types';
 
@@ -20,6 +21,7 @@ import type { OsrmStep } from './osrm.types';
 export function collectManeuvers(
   steps: OsrmStep[],
   mode: TransportMode,
+  congestion = 1,
 ): RouteManeuver[] {
   const raw: RouteManeuver[] = [];
 
@@ -29,7 +31,8 @@ export function collectManeuvers(
     const modifier = mapModifier(step.maneuver?.modifier);
 
     // Distance à parcourir AVANT la manœuvre = longueur de l'étape précédente.
-    const distanceBefore = i > 0 ? Math.round(steps[i - 1].distance ?? 0) : 0;
+    const prevStep = i > 0 ? steps[i - 1] : undefined;
+    const distanceBefore = prevStep ? Math.round(prevStep.distance ?? 0) : 0;
 
     const isContinuity =
       (type === 'continue' ||
@@ -61,8 +64,11 @@ export function collectManeuvers(
       streetName:
         step.name && step.name.trim().length > 0 ? step.name.trim() : null,
       distanceMeters: distanceBefore,
-      durationSeconds: Math.round(
-        (distanceBefore / 1000 / SPEED_KMH[mode]) * 3600,
+      durationSeconds: resolveDurationSeconds(
+        prevStep?.duration,
+        distanceBefore,
+        mode,
+        { congestion, allowZero: true },
       ),
       location: location
         ? { latitude: location[1], longitude: location[0] }

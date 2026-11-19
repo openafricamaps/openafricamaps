@@ -43,12 +43,54 @@ export function deepestAreaAt(
   `;
 }
 
+/** Exact locality polygon or Voronoi cell containing the point (most specific kind first). */
+export function localityCovering(
+  prisma: PrismaService,
+  geom: Prisma.Sql,
+  countryId: string,
+): Promise<
+  Array<{
+    id: string;
+    name: string;
+    kind: string;
+    source: string;
+    distance: number;
+  }>
+> {
+  return prisma.$queryRaw<
+    Array<{
+      id: string;
+      name: string;
+      kind: string;
+      source: string;
+      distance: number;
+    }>
+  >`
+    SELECT l.id, l.name, l.kind::text AS kind, l.source,
+           ST_Distance(l.center, ${geom}::geography) AS distance
+      FROM localities l
+     WHERE l."countryId" = ${countryId}
+       AND l."isActive" = true
+       AND l.boundary IS NOT NULL
+       AND ST_Covers(l.boundary, ${geom})
+     ORDER BY
+       CASE l.kind::text
+         WHEN 'NEIGHBOURHOOD' THEN 0
+         WHEN 'QUARTER'       THEN 0
+         WHEN 'SUBURB'        THEN 1
+         WHEN 'VILLAGE'       THEN 2
+         WHEN 'HAMLET'        THEN 2
+         WHEN 'TOWN'          THEN 3
+         ELSE 4
+       END ASC,
+       (l.source = 'OSM') DESC,
+       l.center <-> ${geom}::geography ASC
+     LIMIT 1
+  `;
+}
+
 /**
  * Localité la PLUS SPÉCIFIQUE à moins de 5 km, pas simplement la plus proche.
- *
- * Un quartier renseigne davantage qu'une ville : répondre « Bamako » quand
- * « Badalabougou » est à portée dégrade l'information sans raison. La ville
- * ne l'emporte que si aucun quartier n'est raisonnablement proche.
  */
 export function specificLocalityNear(
   prisma: PrismaService,
@@ -77,5 +119,33 @@ export function specificLocalityNear(
       END ASC,
       l.center <-> ${geom}::geography ASC
     LIMIT 1
+  `;
+}
+
+/** Nearest named Place within 500m, useful as an informal African landmark reference. */
+export function nearestLandmarkNear(
+  prisma: PrismaService,
+  geom: Prisma.Sql,
+  countryId: string,
+): Promise<
+  Array<{ id: string; name: string; category: string | null; distance: number }>
+> {
+  return prisma.$queryRaw<
+    Array<{
+      id: string;
+      name: string;
+      category: string | null;
+      distance: number;
+    }>
+  >`
+    SELECT p.id, p.name, c.slug AS category,
+           ST_Distance(p.location, ${geom}::geography) AS distance
+      FROM places p
+      LEFT JOIN categories c ON c.id = p."categoryId"
+     WHERE p."countryId" = ${countryId}
+       AND ST_DWithin(p.location, ${geom}::geography, 500)
+       AND btrim(p.name) <> ''
+     ORDER BY p.location <-> ${geom}::geography ASC
+     LIMIT 1
   `;
 }

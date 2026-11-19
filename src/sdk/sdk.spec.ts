@@ -1,0 +1,214 @@
+import {
+  createMapLibreOptions,
+  GoogleMapsAdapter,
+  MapboxAdapter,
+  OamApiError,
+  OamClient,
+} from '../../packages/sdk/src';
+
+describe('@openafricamaps/sdk', () => {
+  it('calls geocoding endpoints with Bearer auth and retries transient 503', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        headers: new Headers(),
+        json: () =>
+          Promise.resolve({ error: { code: 'BUSY', message: 'wait' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: () =>
+          Promise.resolve({
+            data: [
+              {
+                name: 'Badalabougou',
+                location: { latitude: 12.6392, longitude: -8.0028 },
+                source: 'local',
+                plusCode: { global: '7C4HJXQ9+22' },
+              },
+            ],
+          }),
+      });
+
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      apiKey: 'oam_test_key',
+      maxRetries: 2,
+      fetch: fetchMock,
+    });
+
+    const res = await client.geocode({ q: 'Badalabougou', country: 'ml' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(res.data[0].plusCode?.global).toBe('7C4HJXQ9+22');
+    expect(client.styleUrl('dark', { lang: 'fr' })).toBe(
+      'https://maps.example.org/v1/maps/styles/dark?lang=fr&key=oam_test_key',
+    );
+    expect(
+      client.staticMapUrl({
+        center: [12.6392, -8.0028],
+        zoom: 13,
+        markers: ['12.6392,-8.0028,#E63946,A'],
+      }),
+    ).toContain('/v1/maps/static?');
+  });
+
+  it('throws typed OamApiError on non-retriable HTTP errors', async () => {
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org/v1',
+      maxRetries: 0,
+      fetch: jest.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        headers: new Headers(),
+        json: () =>
+          Promise.resolve({
+            error: {
+              code: 'INVALID_COORDINATES',
+              message: 'Bad lat,lng',
+              field: 'at',
+              requestId: 'req-9',
+            },
+          }),
+      }),
+    });
+
+    await expect(client.reverse('bad')).rejects.toBeInstanceOf(OamApiError);
+  });
+
+  it('builds MapLibre transformRequest options and adapts Google Maps & Mapbox contracts', async () => {
+    const fetchMock = jest.fn((url: string) => {
+      if (url.includes('/geocode?')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: [
+                {
+                  name: 'Bamako',
+                  location: { latitude: 12.6392, longitude: -8.0028 },
+                  source: 'local',
+                  plusCode: { global: '7C4HJXQ9+22', local: 'JXQ9+22' },
+                },
+              ],
+            }),
+        });
+      }
+      if (url.includes('/navigation?')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: {
+                engine: 'osrm',
+                routes: [
+                  {
+                    distanceMeters: 2500,
+                    durationSeconds: 300,
+                    geometry: {
+                      type: 'LineString',
+                      coordinates: [
+                        [-8.0028, 12.6392],
+                        [-7.99, 12.65],
+                      ],
+                    },
+                    legs: [
+                      {
+                        distanceMeters: 2500,
+                        durationSeconds: 300,
+                        maneuvers: [
+                          {
+                            type: 'depart',
+                            streetName: 'Rue 14',
+                            distanceMeters: 2500,
+                            durationSeconds: 300,
+                            location: {
+                              latitude: 12.6392,
+                              longitude: -8.0028,
+                            },
+                            instruction: 'Head north on Rue 14',
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            data: {
+              center: { latitude: 12.6392, longitude: -8.0028 },
+              mode: 'driving',
+              contours: [
+                {
+                  minutes: 10,
+                  reachable: true,
+                  polygon: {
+                    type: 'Polygon',
+                    coordinates: [
+                      [
+                        [-8.01, 12.63],
+                        [-7.99, 12.63],
+                        [-8.0, 12.65],
+                        [-8.01, 12.63],
+                      ],
+                    ],
+                  },
+                },
+              ],
+              engine: 'osrm',
+            },
+          }),
+      });
+    });
+
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org/v1',
+      apiKey: 'pk_123',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+
+    const ml = createMapLibreOptions(client, { style: 'light', lang: 'en' });
+    expect(ml.style).toContain('/maps/styles/light?lang=en');
+    expect(
+      ml.transformRequest(
+        'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
+      ),
+    ).toEqual({
+      url: 'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
+      headers: { Authorization: 'Bearer pk_123' },
+    });
+
+    const gmaps = new GoogleMapsAdapter(client);
+    const gGeo = await gmaps.geocode({ address: 'Bamako', region: 'ml' });
+    expect(gGeo.status).toBe('OK');
+    expect(gGeo.results[0].geometry.location).toEqual({
+      lat: 12.6392,
+      lng: -8.0028,
+    });
+    const gDir = await gmaps.directions({
+      origin: { lat: 12.6392, lng: -8.0028 },
+      destination: { lat: 12.65, lng: -7.99 },
+      mode: 'motorcycle',
+    });
+    expect(gDir.routes[0].legs[0].distance.value).toBe(2500);
+
+    const mb = new MapboxAdapter(client);
+    const mbGeo = await mb.forwardGeocode({ query: 'Bamako' });
+    expect(mbGeo.features[0].center).toEqual([-8.0028, 12.6392]);
+    const mbIso = await mb.getIsochrone({
+      coordinates: [-8.0028, 12.6392],
+      contoursMinutes: [10],
+    });
+    expect(mbIso.features).toHaveLength(1);
+    expect(mbIso.features[0].properties.contour).toBe(10);
+  });
+});

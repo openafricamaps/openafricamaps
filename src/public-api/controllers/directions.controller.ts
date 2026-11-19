@@ -2,10 +2,13 @@ import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { RoutingService } from '../routing/routing.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { parseLatLng } from '../coordinates';
 import type { PublicRequest } from '../guards/api-key.guard';
 import {
   MAX_WAYPOINTS,
+  parseAvoid,
+  parseDepartureTime,
   parseDirectionsMode,
   parseWaypoints,
 } from '../routing/directions-request';
@@ -28,6 +31,7 @@ import {
 @ApiTags('Public · Directions')
 @Controller('directions')
 @PublicApiEndpoint()
+@EndpointScope('routing')
 export class PublicDirectionsController {
   constructor(private readonly routing: RoutingService) {}
 
@@ -51,21 +55,35 @@ export class PublicDirectionsController {
   })
   @ApiQuery({ name: 'mode', required: false, example: 'driving' })
   @ApiQuery({ name: 'alternatives', required: false, example: false })
+  @ApiQuery({
+    name: 'avoid',
+    required: false,
+    example: 'tolls,unpaved',
+    description:
+      'Comma-separated features to avoid: tolls, ferries, highways, unpaved',
+  })
+  @ApiQuery({
+    name: 'departure_time',
+    required: false,
+    example: '2026-11-19T08:00:00Z',
+    description:
+      'ISO 8601 departure timestamp for historical congestion profile',
+  })
   async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseDirectionsMode(query.mode);
     const alternatives = query.alternatives === 'true';
+    const avoid = parseAvoid(query.avoid);
+    const departureTime = parseDepartureTime(query.departure_time);
 
     const result = await this.routing.route({
       waypoints: [from, to],
       mode,
       alternatives,
+      avoid,
+      departureTime,
     });
-
-    // Un itinéraire coûte plus qu'une lecture : le coût est explicité dès
-    // maintenant pour que la tarification future n'exige aucune reprise des
-    // données d'usage historiques.
 
     return { data: { routes: result.routes, engine: result.engine } };
   }
@@ -90,6 +108,15 @@ export class PublicDirectionsController {
         },
         mode: { type: 'string', example: 'driving' },
         alternatives: { type: 'boolean', example: false },
+        avoid: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['tolls', 'unpaved'],
+        },
+        departure_time: {
+          type: 'string',
+          example: '2026-11-19T08:00:00Z',
+        },
       },
     },
   })
@@ -100,6 +127,8 @@ export class PublicDirectionsController {
       waypoints?: Array<{ latitude?: number; longitude?: number }>;
       mode?: string;
       alternatives?: boolean;
+      avoid?: string[] | string;
+      departure_time?: string;
     },
   ) {
     const waypoints = parseWaypoints(body?.waypoints);
@@ -108,6 +137,8 @@ export class PublicDirectionsController {
       waypoints,
       mode: parseDirectionsMode(body.mode),
       alternatives: body.alternatives === true,
+      avoid: parseAvoid(body.avoid),
+      departureTime: parseDepartureTime(body.departure_time),
     });
 
     // Le coût croît avec le nombre de segments à calculer.

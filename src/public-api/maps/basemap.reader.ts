@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { open, type FileHandle } from 'fs/promises';
+import { open, stat, type FileHandle } from 'fs/promises';
 import { PMTiles, type RangeResponse, type Source } from 'pmtiles';
 import { readBasemapMeta, type BasemapMeta } from '../../tools/basemap-meta';
 import { BASEMAP_FILE, dataPath } from '../../tools/data-dir';
@@ -73,6 +73,23 @@ export class BasemapReader implements OnModuleDestroy {
     const response = await basemap.archive.getZxy(z, x, y);
     if (!response) return null;
     return { data: Buffer.from(response.data), version: basemap.version };
+  }
+
+  /** Returns path, version and byte size of the active basemap PMTiles archive. */
+  async fileInfo(): Promise<{
+    path: string;
+    version: string;
+    size: number;
+  } | null> {
+    const active = await this.basemap();
+    if (!active) return null;
+    const path = dataPath('tiles', active.version, BASEMAP_FILE);
+    try {
+      const info = await stat(path);
+      return { path, version: active.version, size: info.size };
+    } catch {
+      return null;
+    }
   }
 
   async onModuleDestroy(): Promise<void> {

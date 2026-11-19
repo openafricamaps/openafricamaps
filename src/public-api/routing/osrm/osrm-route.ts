@@ -1,11 +1,19 @@
 import type { Logger } from '@nestjs/common';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { dropFoldedAlternatives } from '../route-shape';
-import type { RouteRequest, RouteResult } from '../routing.types';
+import { congestionMultiplier } from '../traffic-profile';
+import type { AvoidFeature, RouteRequest, RouteResult } from '../routing.types';
 import { enginesUnavailable, fetchFromMirrors } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
 import { PROFILE_BY_MODE } from './osrm.config';
 import type { OsrmRoute } from './osrm.types';
+
+const OSRM_EXCLUDE_BY_AVOID: Record<AvoidFeature, string> = {
+  tolls: 'toll',
+  ferries: 'ferry',
+  highways: 'motorway',
+  unpaved: 'unpaved',
+};
 
 /** Itinéraire(s) — service `/route` d'OSRM, alternatives repliées écartées. */
 export async function osrmRoute(
@@ -14,6 +22,11 @@ export async function osrmRoute(
   engine: string,
   logger: Logger,
 ): Promise<RouteResult> {
+  if (baseUrls.length === 0) {
+    throw enginesUnavailable(
+      `No routing engine configured for mode "${request.mode}".`,
+    );
+  }
   const coords = request.waypoints
     .map((w) => `${w.longitude},${w.latitude}`)
     .join(';');
@@ -23,7 +36,20 @@ export async function osrmRoute(
     steps: 'true',
     alternatives: request.alternatives ? 'true' : 'false',
   });
+  if (request.avoid && request.avoid.length > 0) {
+    const exclude = request.avoid
+      .map((item) => OSRM_EXCLUDE_BY_AVOID[item])
+      .filter(Boolean)
+      .join(',');
+    if (exclude) query.set('exclude', exclude);
+  }
+
   const profile = PROFILE_BY_MODE[request.mode];
+  const congestion = congestionMultiplier(
+    request.departureTime,
+    undefined,
+    request.mode,
+  );
 
   const outcome = await fetchFromMirrors(
     baseUrls,
@@ -37,12 +63,9 @@ export async function osrmRoute(
       }
       return {
         engine,
-        // Une alternative qui se replie sur elle-meme se dessine comme une
-        // impasse : aller et retour se superposent, et le client affiche un
-        // trait qui s arrete en pleine carte. Voir `route-shape.ts`.
         routes: dropFoldedAlternatives(
           payload.routes.map((r) =>
-            toRoute(r, request.mode, request.waypoints),
+            toRoute(r, request.mode, request.waypoints, congestion),
           ),
         ),
       };

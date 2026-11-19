@@ -1,0 +1,372 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { configureHttp } from '../src/bootstrap/http-config';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { encodePlusCode } from '../src/public-api/geocoding/plus-code';
+import { BasemapReader } from '../src/public-api/maps/basemap.reader';
+import { OsrmRoutingProvider } from '../src/public-api/routing/osrm.provider';
+import { RedisConnection } from '../src/redis/redis-connection';
+
+interface Envelope<T> {
+  data: T;
+}
+
+// Must disable worker loops before importing AppModule
+process.env.GEO_WORKER_ENABLED = 'false';
+
+import { AppModule } from '../src/app.module';
+
+describe('OpenAfricaMaps Public API (E2E)', () => {
+  let app: INestApplication;
+  let dataTmpDir: string;
+  const savedEnv = { ...process.env };
+
+  beforeAll(async () => {
+    dataTmpDir = mkdtempSync(join(tmpdir(), 'oam-e2e-'));
+    const offlineDir = join(dataTmpDir, 'offline');
+    mkdirSync(offlineDir, { recursive: true });
+    writeFileSync(
+      join(offlineDir, 'bamako.pmtiles'),
+      Buffer.from('PMTiles-Sample-Archive-Data-123456'),
+    );
+    writeFileSync(
+      join(offlineDir, 'bamako.meta.json'),
+      JSON.stringify({
+        id: 'bamako',
+        name: 'Bamako Metro',
+        countryCode: 'ML',
+        bbox: [-8.1, 12.5, -7.9, 12.7],
+        maxzoom: 14,
+        sizeBytes: 34,
+        sha256: 'abc123def456',
+        createdAt: '2026-11-19T00:00:00.000Z',
+        fileName: 'bamako.pmtiles',
+      }),
+    );
+
+    process.env.OAM_DATA_DIR = dataTmpDir;
+    process.env.OAM_API_KEYS = '';
+    process.env.OAM_PUBLIC_KEYS = '';
+
+    const prismaMock = {
+      $connect: jest.fn().mockResolvedValue(undefined),
+      $disconnect: jest.fn().mockResolvedValue(undefined),
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb(prismaMock),
+      ),
+      country: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      place: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      category: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      transitRoute: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'f1:R1',
+            shortName: '10',
+            longName: 'Petersen - Plateau',
+            routeType: 3,
+            color: '0B6E4F',
+            textColor: 'FFFFFF',
+            feed: { agencyName: 'DDD' },
+          },
+        ]),
+      },
+      adminArea: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      locality: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+
+    const redisConnectionMock = {
+      onModuleInit: jest.fn().mockResolvedValue(undefined),
+      onModuleDestroy: jest.fn().mockResolvedValue(undefined),
+      connectedClient: jest.fn().mockReturnValue(null),
+      healthCheck: jest.fn().mockResolvedValue(false),
+    };
+
+    const osrmMock: Partial<OsrmRoutingProvider> = {
+      name: 'osrm',
+      supports: jest.fn().mockReturnValue(true),
+      route: jest.fn().mockResolvedValue({
+        engine: 'osrm',
+        routes: [
+          {
+            distanceMeters: 1850,
+            durationSeconds: 210,
+            geometry: {
+              type: 'LineString',
+              coordinates: [
+                [-8.0028, 12.6392],
+                [-7.99, 12.65],
+              ],
+            },
+            legs: [
+              {
+                distanceMeters: 1850,
+                durationSeconds: 210,
+                maneuvers: [],
+              },
+            ],
+          },
+        ],
+      }),
+      matrix: jest.fn().mockResolvedValue({
+        engine: 'osrm',
+        durations: [[210]],
+        distances: [[1850]],
+      }),
+      match: jest.fn().mockResolvedValue({
+        engine: 'osrm',
+        points: [],
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [-8.0028, 12.6392],
+            [-7.99, 12.65],
+          ],
+        },
+        distanceMeters: 1850,
+        confidence: 0.9,
+      }),
+      isochrone: jest.fn().mockResolvedValue({
+        center: { latitude: 12.6392, longitude: -8.0028 },
+        mode: 'driving',
+        contours: [],
+        engine: 'osrm',
+      }),
+      optimize: jest.fn().mockResolvedValue({
+        engine: 'osrm',
+        waypointOrder: [0, 1, 2],
+        waypoints: [],
+        route: {
+          distanceMeters: 3400,
+          durationSeconds: 420,
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [-8.0028, 12.6392],
+              [-7.99, 12.65],
+              [-8.01, 12.62],
+            ],
+          },
+          legs: [],
+        },
+      }),
+      nearest: jest.fn().mockResolvedValue({
+        engine: 'osrm',
+        points: [
+          {
+            location: { latitude: 12.6392, longitude: -8.0028 },
+            distanceMeters: 3.1,
+            name: 'Avenue de la Nation',
+          },
+        ],
+      }),
+    };
+
+    const basemapMock: Partial<BasemapReader> = {
+      basemap: jest.fn().mockResolvedValue({
+        version: '20261119T000000Z',
+        meta: {
+          provider: 'oam',
+          schema: 'openmaptiles',
+          maxzoom: 14,
+          countries: ['ML'],
+          builtAt: '2026-11-19T00:00:00.000Z',
+        },
+      }),
+      tile: jest.fn().mockResolvedValue(null),
+      fileInfo: jest.fn().mockResolvedValue(null),
+    };
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prismaMock)
+      .overrideProvider(RedisConnection)
+      .useValue(redisConnectionMock)
+      .overrideProvider(OsrmRoutingProvider)
+      .useValue(osrmMock)
+      .overrideProvider(BasemapReader)
+      .useValue(basemapMock)
+      .compile();
+
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    configureHttp(app as NestExpressApplication);
+    await app.init();
+  });
+
+  afterEach(() => {
+    delete process.env.OAM_API_KEYS;
+    delete process.env.OAM_PUBLIC_KEYS;
+    delete process.env.OAM_KEY_ALLOWED_ORIGINS;
+  });
+
+  afterAll(async () => {
+    process.env = { ...savedEnv };
+    await app?.close();
+    rmSync(dataTmpDir, { recursive: true, force: true });
+  });
+
+  it('serves /health/live, /v1, /v1/capabilities and Prometheus /metrics', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    await request(server).get('/health/live').expect(200, { status: 'ok' });
+
+    const root = await request(server).get('/v1').expect(200);
+    const rootBody = root.body as Envelope<{
+      resources: Record<string, string>;
+    }>;
+    expect(rootBody.data.resources.staticMap).toContain('/v1/maps/static');
+    expect(rootBody.data.resources.offlinePacks).toBe('/v1/offline/packs');
+    expect(rootBody.data.resources.transitPlan).toContain('/v1/transit/plan');
+
+    const caps = await request(server).get('/v1/capabilities').expect(200);
+    const capsBody = caps.body as Envelope<{
+      features: Record<string, boolean>;
+    }>;
+    expect(capsBody.data.features).toMatchObject({
+      offlineMaps: true,
+      staticMaps: true,
+      routeOptimization: true,
+      nearest: true,
+      plusCodes: true,
+      transit: true,
+    });
+
+    const metrics = await request(server).get('/metrics').expect(200);
+    expect(metrics.text).toContain('oam_http_requests_total');
+    expect(metrics.text).toContain('oam_process_uptime_seconds');
+  });
+
+  it('resolves Plus Codes in GET /v1/geocode and POST /v1/geocode/batch', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const bamakoCode = encodePlusCode(12.6392, -8.0028);
+
+    const single = await request(server)
+      .get(`/v1/geocode?q=${encodeURIComponent(bamakoCode)}`)
+      .expect(200);
+    const singleBody = single.body as Envelope<
+      Array<{ location: { latitude: number; longitude: number } }>
+    >;
+    expect(singleBody.data[0].location.latitude).toBeCloseTo(12.6392, 2);
+    expect(singleBody.data[0].location.longitude).toBeCloseTo(-8.0028, 2);
+
+    const batch = await request(server)
+      .post('/v1/geocode/batch')
+      .send({ items: [{ q: bamakoCode }] })
+      .expect(201);
+    const batchBody = batch.body as Envelope<
+      Array<{ results: Array<{ location: { longitude: number } }> }>
+    >;
+    expect(batchBody.data[0].results[0].location.longitude).toBeCloseTo(
+      -8.0028,
+      2,
+    );
+  });
+
+  it('renders SVG static maps, routing optimize/nearest, offline pack range & transit routes', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+
+    const svgRes = await request(server)
+      .get(
+        '/v1/maps/static?center=12.6392,-8.0028&zoom=13&size=320x200&markers=12.6392,-8.0028,%23E63946,A',
+      )
+      .expect(200);
+    expect(svgRes.headers['content-type']).toContain('image/svg+xml');
+    const svgBody = Buffer.isBuffer(svgRes.body)
+      ? svgRes.body.toString('utf8')
+      : svgRes.text;
+    expect(svgBody).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+
+    const opt = await request(server)
+      .post('/v1/optimize')
+      .send({
+        waypoints: [
+          { latitude: 12.6392, longitude: -8.0028 },
+          { latitude: 12.65, longitude: -7.99 },
+          { latitude: 12.62, longitude: -8.01 },
+        ],
+        mode: 'motorcycle',
+      })
+      .expect(201);
+    const optBody = opt.body as Envelope<{ waypointOrder: number[] }>;
+    expect(optBody.data.waypointOrder).toEqual([0, 1, 2]);
+
+    const near = await request(server)
+      .get('/v1/nearest?at=12.6392,-8.0028')
+      .expect(200);
+    const nearBody = near.body as Envelope<{ points: Array<{ name: string }> }>;
+    expect(nearBody.data.points[0].name).toBe('Avenue de la Nation');
+
+    const packs = await request(server).get('/v1/offline/packs').expect(200);
+    const packsBody = packs.body as Envelope<Array<{ id: string }>>;
+    expect(packsBody.data[0].id).toBe('bamako');
+
+    const partial = await request(server)
+      .get('/v1/offline/packs/bamako/download')
+      .set('Range', 'bytes=0-6')
+      .expect(206);
+    expect(partial.headers['content-range']).toMatch(/^bytes 0-6\//);
+
+    const routes = await request(server).get('/v1/transit/routes').expect(200);
+    const routesBody = routes.body as Envelope<Array<{ shortName: string }>>;
+    expect(routesBody.data[0].shortName).toBe('10');
+  });
+
+  it('enforces scoped API keys, browser origins, and rate limits end-to-end', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    process.env.OAM_PUBLIC_KEYS = 'pk_e2e|rpm=2';
+    process.env.OAM_KEY_ALLOWED_ORIGINS = 'maps.mali.org';
+
+    await request(server).get('/v1/geocode?q=7C4HJXQ9%2B22').expect(401);
+
+    // Wrong Origin -> 403
+    await request(server)
+      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .set('Authorization', 'Bearer pk_e2e')
+      .set('Origin', 'https://evil.example')
+      .expect(403);
+
+    // Public key lacks routing scope -> 403
+    await request(server)
+      .get('/v1/nearest?at=12.6392,-8.0028')
+      .set('Authorization', 'Bearer pk_e2e')
+      .set('Origin', 'https://maps.mali.org')
+      .expect(403);
+
+    // Authorized origin & scope succeeds (1st & 2nd pass, 3rd rate-limited 429)
+    await request(server)
+      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .set('Authorization', 'Bearer pk_e2e')
+      .set('Origin', 'https://maps.mali.org')
+      .expect(200);
+    await request(server)
+      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .set('Authorization', 'Bearer pk_e2e')
+      .set('Origin', 'https://maps.mali.org')
+      .expect(200);
+    await request(server)
+      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .set('Authorization', 'Bearer pk_e2e')
+      .set('Origin', 'https://maps.mali.org')
+      .expect(429);
+  });
+});

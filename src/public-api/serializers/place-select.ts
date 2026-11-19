@@ -13,7 +13,7 @@ export const PUBLIC_PLACE_SELECT = {
   tags: true,
   syncedAt: true,
   category: { select: { id: true, name: true, slug: true, icon: true } },
-  country: { select: { code: true, name: true } },
+  country: { select: { code: true, name: true, timezone: true } },
   adminArea: { select: { id: true, name: true, level: true, localType: true } },
   locality: { select: { id: true, name: true, kind: true } },
 } as const;

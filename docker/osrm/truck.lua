@@ -33,7 +33,7 @@ function setup()
       u_turn_penalty                 = 120, -- un camion ne fait presque jamais demi-tour
       continue_straight_at_waypoint  = true,
       use_turn_restrictions          = true,
-      left_hand_driving              = false,
+      left_hand_driving              = (os.getenv("OAM_LEFT_HAND_DRIVING") == "true"),
     },
 
     default_mode              = mode.driving,
@@ -154,14 +154,15 @@ function setup()
     },
 
     classes = Sequence {
-        'toll', 'motorway', 'ferry', 'restricted', 'tunnel'
+        'toll', 'motorway', 'ferry', 'restricted', 'tunnel', 'unpaved'
     },
 
     -- classes to support for exclude flags
     excludable = Sequence {
         Set {'toll'},
         Set {'motorway'},
-        Set {'ferry'}
+        Set {'ferry'},
+        Set {'unpaved'}
     },
 
     avoid = Set {
@@ -179,17 +180,17 @@ function setup()
       highway = {
         motorway        = 70,
         motorway_link   = 35,
-        trunk           = 60,
+        trunk           = 55,
         trunk_link      = 30,
-        primary         = 50,
-        primary_link    = 25,
-        secondary       = 40,
-        secondary_link  = 20,
-        tertiary        = 30,
+        primary         = 40,
+        primary_link    = 22,
+        secondary       = 32,
+        secondary_link  = 18,
+        tertiary        = 25,
         tertiary_link   = 15,
-        unclassified    = 20,
+        unclassified    = 18,
         -- Camion : les quartiers restent possibles, mais lents.
-        residential     = 15,
+        residential     = 18,
         living_street   = 5,
         service         = 10,
         -- winter highway types (OSM highway=winter_road / highway=ice_road)
@@ -537,6 +538,15 @@ function process_way(profile, way, result, relations)
   }
 
   WayHandlers.run(profile, way, result, data, handlers, relations)
+
+  local surface = way:get_value_by_key('surface')
+  if data.highway == 'track'
+     or surface == 'unpaved' or surface == 'dirt' or surface == 'earth'
+     or surface == 'sand' or surface == 'gravel' or surface == 'laterite'
+     or surface == 'mud' or surface == 'ground' or surface == 'clay' then
+    result.forward_classes["unpaved"] = true
+    result.backward_classes["unpaved"] = true
+  end
 
   if profile.cardinal_directions then
       Relations.process_way_refs(way, relations, result)

@@ -2,12 +2,14 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { parseLatLng } from '../../coordinates';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
 
 @ApiTags('Public · Geocoding')
 @Controller('geocode/reverse')
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class GeocodeReverseController {
   constructor(
     private readonly geo: PublicGeoService,

@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { localityLimit } from './locality-limit';
 
 /**
@@ -12,6 +13,7 @@ import { localityLimit } from './locality-limit';
 @ApiTags('Public · Geography')
 @Controller('localities')
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class LocalitiesController {
   constructor(private readonly geo: PublicGeoService) {}
 

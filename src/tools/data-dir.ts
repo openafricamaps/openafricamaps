@@ -22,7 +22,8 @@ export function dataDir(): string {
     : resolve(process.cwd(), configured);
 }
 
-export type DataArea = 'extracts' | 'osrm' | 'tiles' | 'sources' | 'tmp';
+export type DataArea =
+  'extracts' | 'osrm' | 'tiles' | 'offline' | 'sources' | 'tmp';
 
 /** Absolute path of `parts` inside a data area. */
 export function dataPath(area: DataArea, ...parts: string[]): string {

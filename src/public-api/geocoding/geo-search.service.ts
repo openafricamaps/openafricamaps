@@ -9,6 +9,7 @@ import {
   type UnifiedSearchParams,
 } from './geo-search-unified';
 import { MIN_AUTOCOMPLETE_LENGTH, type GeoMatch } from './geo-match.types';
+import { computeMatchedSubstrings } from './local/local-query';
 import type { LatLng } from '../coordinates';
 
 export type { GeoMatch } from './geo-match.types';
@@ -51,11 +52,16 @@ export class GeoSearchService {
    * trois caractères et le cache du service font le reste — c'est ce qui rend
    * l'autocomplétion tenable sur un moteur limité à une requête par seconde.
    */
-  autocomplete(params: GeocodeParams): Promise<GeoMatch[]> {
+  async autocomplete(params: GeocodeParams): Promise<GeoMatch[]> {
     if (params.query.trim().length < MIN_AUTOCOMPLETE_LENGTH) {
-      return Promise.resolve([]);
+      return [];
     }
-    return this.geocode(params);
+    const results = await this.geocode(params);
+    return results.map((match) => {
+      const target = match.displayName ?? match.name;
+      const spans = computeMatchedSubstrings(target, params.query);
+      return spans.length > 0 ? { ...match, matchedSubstrings: spans } : match;
+    });
   }
 
   search(params: UnifiedSearchParams) {

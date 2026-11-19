@@ -28,7 +28,7 @@ function setup()
       u_turn_penalty                 = 20,
       continue_straight_at_waypoint  = true,
       use_turn_restrictions          = true,
-      left_hand_driving              = false,
+      left_hand_driving              = (os.getenv("OAM_LEFT_HAND_DRIVING") == "true"),
     },
 
     default_mode              = mode.driving,
@@ -146,14 +146,15 @@ function setup()
     },
 
     classes = Sequence {
-        'toll', 'motorway', 'ferry', 'restricted', 'tunnel'
+        'toll', 'motorway', 'ferry', 'restricted', 'tunnel', 'unpaved'
     },
 
     -- classes to support for exclude flags
     excludable = Sequence {
         Set {'toll'},
         Set {'motorway'},
-        Set {'ferry'}
+        Set {'ferry'},
+        Set {'unpaved'}
     },
 
     avoid = Set {
@@ -169,20 +170,20 @@ function setup()
 
     speeds = Sequence {
       highway = {
-        motorway        = 90,
-        motorway_link   = 45,
-        trunk           = 85,
-        trunk_link      = 40,
-        primary         = 65,
-        primary_link    = 30,
-        secondary       = 55,
-        secondary_link  = 25,
-        tertiary        = 40,
-        tertiary_link   = 20,
-        unclassified    = 25,
-        residential     = 25,
+        motorway        = 85,
+        motorway_link   = 40,
+        trunk           = 70,
+        trunk_link      = 35,
+        primary         = 48,
+        primary_link    = 25,
+        secondary       = 38,
+        secondary_link  = 22,
+        tertiary        = 30,
+        tertiary_link   = 18,
+        unclassified    = 22,
+        residential     = 20,
         living_street   = 10,
-        service         = 15,
+        service         = 12,
         -- winter highway types (OSM highway=winter_road / highway=ice_road)
         winter_road     = 20,
         ice_road        = 15
@@ -256,28 +257,28 @@ function setup()
       metal = 60,
       bricks = 60,
 
-      grass = 40,
-      wood = 40,
-      sett = 40,
-      grass_paver = 40,
-      gravel = 40,
-      unpaved = 40,
-      ground = 40,
-      dirt = 40,
-      pebblestone = 40,
-      tartan = 40,
+      grass = 18,
+      wood = 20,
+      sett = 25,
+      grass_paver = 20,
+      gravel = 22,
+      unpaved = 18,
+      ground = 18,
+      dirt = 16,
+      pebblestone = 22,
+      tartan = 25,
 
-      cobblestone = 30,
-      clay = 30,
+      cobblestone = 22,
+      clay = 15,
 
-      earth = 20,
-      stone = 20,
-      rocky = 20,
-      sand = 20,
+      earth = 15,
+      stone = 15,
+      rocky = 14,
+      sand = 14,
 
       laterite = 15,
 
-      mud = 10,
+      mud = 8,
 
       -- winter surfaces (OSM surface=ice / surface=snow)
       ice  = 20,
@@ -528,6 +529,15 @@ function process_way(profile, way, result, relations)
   }
 
   WayHandlers.run(profile, way, result, data, handlers, relations)
+
+  local surface = way:get_value_by_key('surface')
+  if data.highway == 'track'
+     or surface == 'unpaved' or surface == 'dirt' or surface == 'earth'
+     or surface == 'sand' or surface == 'gravel' or surface == 'laterite'
+     or surface == 'mud' or surface == 'ground' or surface == 'clay' then
+    result.forward_classes["unpaved"] = true
+    result.backward_classes["unpaved"] = true
+  end
 
   if profile.cardinal_directions then
       Relations.process_way_refs(way, relations, result)

@@ -3,8 +3,10 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { parseLatLng } from '../../coordinates';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
+import { parseAvoid } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
 import { parseMode } from './routing-params';
 
@@ -21,6 +23,7 @@ import { parseMode } from './routing-params';
 @ApiTags('Public · ETA')
 @Controller('eta')
 @PublicApiEndpoint()
+@EndpointScope('routing')
 export class PublicEtaController {
   constructor(private readonly routing: RoutingService) {}
 
@@ -33,6 +36,7 @@ export class PublicEtaController {
   @ApiQuery({ name: 'from', required: true, example: '12.6392,-8.0028' })
   @ApiQuery({ name: 'to', required: true, example: '12.6500,-7.9800' })
   @ApiQuery({ name: 'mode', required: false, example: 'driving' })
+  @ApiQuery({ name: 'avoid', required: false, example: 'tolls,unpaved' })
   @ApiQuery({
     name: 'depart_at',
     required: false,
@@ -43,6 +47,7 @@ export class PublicEtaController {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseMode(query.mode);
+    const avoid = parseAvoid(query.avoid);
 
     let departAt = new Date();
     if (query.depart_at) {
@@ -61,6 +66,8 @@ export class PublicEtaController {
       waypoints: [from, to],
       mode,
       alternatives: false,
+      avoid,
+      departureTime: departAt,
     });
 
     const route = result.routes[0];

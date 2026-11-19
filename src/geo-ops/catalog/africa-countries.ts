@@ -7,6 +7,12 @@
  * file. Countries sharing an extract download it once (see `extract.ts`); each
  * import keeps only what lies inside its own boundary.
  */
+
+export type CountryLocale = 'fr' | 'en' | 'ar' | 'pt' | 'sw';
+export type DriveSide = 'left' | 'right';
+export type AfricaSubRegion =
+  'north' | 'west' | 'central' | 'east' | 'southern';
+
 export interface AfricanCountry {
   /** ISO 3166-1 alpha-2. */
   code: string;
@@ -15,6 +21,10 @@ export interface AfricanCountry {
   name: string;
   nameFr: string;
   geofabrik: string;
+  defaultLocale: CountryLocale;
+  driveSide: DriveSide;
+  region: AfricaSubRegion;
+  timezone: string;
 }
 
 export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
@@ -24,6 +34,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Algeria',
     nameFr: 'Algérie',
     geofabrik: 'africa/algeria',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Algiers',
   },
   {
     code: 'AO',
@@ -31,6 +45,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Angola',
     nameFr: 'Angola',
     geofabrik: 'africa/angola',
+    defaultLocale: 'pt',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Luanda',
   },
   {
     code: 'BJ',
@@ -38,6 +56,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Benin',
     nameFr: 'Bénin',
     geofabrik: 'africa/benin',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Porto-Novo',
   },
   {
     code: 'BW',
@@ -45,6 +67,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Botswana',
     nameFr: 'Botswana',
     geofabrik: 'africa/botswana',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Gaborone',
   },
   {
     code: 'BF',
@@ -52,6 +78,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Burkina Faso',
     nameFr: 'Burkina Faso',
     geofabrik: 'africa/burkina-faso',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Ouagadougou',
   },
   {
     code: 'BI',
@@ -59,6 +89,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Burundi',
     nameFr: 'Burundi',
     geofabrik: 'africa/burundi',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Bujumbura',
   },
   {
     code: 'CV',
@@ -66,6 +100,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Cabo Verde',
     nameFr: 'Cap-Vert',
     geofabrik: 'africa/cape-verde',
+    defaultLocale: 'pt',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Atlantic/Cape_Verde',
   },
   {
     code: 'CM',
@@ -73,6 +111,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Cameroon',
     nameFr: 'Cameroun',
     geofabrik: 'africa/cameroon',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Douala',
   },
   {
     code: 'CF',
@@ -80,6 +122,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Central African Republic',
     nameFr: 'République centrafricaine',
     geofabrik: 'africa/central-african-republic',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Bangui',
   },
   {
     code: 'TD',
@@ -87,6 +133,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Chad',
     nameFr: 'Tchad',
     geofabrik: 'africa/chad',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Ndjamena',
   },
   {
     code: 'KM',
@@ -94,6 +144,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Comoros',
     nameFr: 'Comores',
     geofabrik: 'africa/comores',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Indian/Comoro',
   },
   {
     code: 'CG',
@@ -101,6 +155,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Congo',
     nameFr: 'Congo',
     geofabrik: 'africa/congo-brazzaville',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Brazzaville',
   },
   {
     code: 'CD',
@@ -108,6 +166,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'DR Congo',
     nameFr: 'RD Congo',
     geofabrik: 'africa/congo-democratic-republic',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Kinshasa',
   },
   {
     code: 'CI',
@@ -115,6 +177,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: "Côte d'Ivoire",
     nameFr: "Côte d'Ivoire",
     geofabrik: 'africa/ivory-coast',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Abidjan',
   },
   {
     code: 'DJ',
@@ -122,6 +188,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Djibouti',
     nameFr: 'Djibouti',
     geofabrik: 'africa/djibouti',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Djibouti',
   },
   {
     code: 'EG',
@@ -129,6 +199,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Egypt',
     nameFr: 'Égypte',
     geofabrik: 'africa/egypt',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Cairo',
   },
   {
     code: 'GQ',
@@ -136,6 +210,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Equatorial Guinea',
     nameFr: 'Guinée équatoriale',
     geofabrik: 'africa/equatorial-guinea',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Malabo',
   },
   {
     code: 'ER',
@@ -143,6 +221,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Eritrea',
     nameFr: 'Érythrée',
     geofabrik: 'africa/eritrea',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Asmara',
   },
   {
     code: 'SZ',
@@ -150,6 +232,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Eswatini',
     nameFr: 'Eswatini',
     geofabrik: 'africa/swaziland',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Mbabane',
   },
   {
     code: 'ET',
@@ -157,6 +243,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Ethiopia',
     nameFr: 'Éthiopie',
     geofabrik: 'africa/ethiopia',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Addis_Ababa',
   },
   {
     code: 'GA',
@@ -164,6 +254,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Gabon',
     nameFr: 'Gabon',
     geofabrik: 'africa/gabon',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Libreville',
   },
   {
     code: 'GM',
@@ -171,6 +265,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'The Gambia',
     nameFr: 'Gambie',
     geofabrik: 'africa/senegal-and-gambia',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Banjul',
   },
   {
     code: 'GH',
@@ -178,6 +276,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Ghana',
     nameFr: 'Ghana',
     geofabrik: 'africa/ghana',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Accra',
   },
   {
     code: 'GN',
@@ -185,6 +287,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Guinea',
     nameFr: 'Guinée',
     geofabrik: 'africa/guinea',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Conakry',
   },
   {
     code: 'GW',
@@ -192,6 +298,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Guinea-Bissau',
     nameFr: 'Guinée-Bissau',
     geofabrik: 'africa/guinea-bissau',
+    defaultLocale: 'pt',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Bissau',
   },
   {
     code: 'KE',
@@ -199,6 +309,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Kenya',
     nameFr: 'Kenya',
     geofabrik: 'africa/kenya',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'east',
+    timezone: 'Africa/Nairobi',
   },
   {
     code: 'LS',
@@ -206,6 +320,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Lesotho',
     nameFr: 'Lesotho',
     geofabrik: 'africa/lesotho',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Maseru',
   },
   {
     code: 'LR',
@@ -213,6 +331,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Liberia',
     nameFr: 'Liberia',
     geofabrik: 'africa/liberia',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Monrovia',
   },
   {
     code: 'LY',
@@ -220,6 +342,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Libya',
     nameFr: 'Libye',
     geofabrik: 'africa/libya',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Tripoli',
   },
   {
     code: 'MG',
@@ -227,6 +353,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Madagascar',
     nameFr: 'Madagascar',
     geofabrik: 'africa/madagascar',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Indian/Antananarivo',
   },
   {
     code: 'MW',
@@ -234,6 +364,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Malawi',
     nameFr: 'Malawi',
     geofabrik: 'africa/malawi',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Blantyre',
   },
   {
     code: 'ML',
@@ -241,6 +375,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Mali',
     nameFr: 'Mali',
     geofabrik: 'africa/mali',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Bamako',
   },
   {
     code: 'MR',
@@ -248,6 +386,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Mauritania',
     nameFr: 'Mauritanie',
     geofabrik: 'africa/mauritania',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Nouakchott',
   },
   {
     code: 'MU',
@@ -255,6 +397,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Mauritius',
     nameFr: 'Maurice',
     geofabrik: 'africa/mauritius',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'east',
+    timezone: 'Indian/Mauritius',
   },
   {
     code: 'MA',
@@ -262,6 +408,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Morocco',
     nameFr: 'Maroc',
     geofabrik: 'africa/morocco',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Casablanca',
   },
   {
     code: 'MZ',
@@ -269,6 +419,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Mozambique',
     nameFr: 'Mozambique',
     geofabrik: 'africa/mozambique',
+    defaultLocale: 'pt',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Maputo',
   },
   {
     code: 'NA',
@@ -276,6 +430,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Namibia',
     nameFr: 'Namibie',
     geofabrik: 'africa/namibia',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Windhoek',
   },
   {
     code: 'NE',
@@ -283,6 +441,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Niger',
     nameFr: 'Niger',
     geofabrik: 'africa/niger',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Niamey',
   },
   {
     code: 'NG',
@@ -290,6 +452,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Nigeria',
     nameFr: 'Nigeria',
     geofabrik: 'africa/nigeria',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Lagos',
   },
   {
     code: 'RW',
@@ -297,6 +463,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Rwanda',
     nameFr: 'Rwanda',
     geofabrik: 'africa/rwanda',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Kigali',
   },
   {
     code: 'ST',
@@ -304,6 +474,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'São Tomé and Príncipe',
     nameFr: 'Sao Tomé-et-Principe',
     geofabrik: 'africa/sao-tome-and-principe',
+    defaultLocale: 'pt',
+    driveSide: 'right',
+    region: 'central',
+    timezone: 'Africa/Sao_Tome',
   },
   {
     code: 'SN',
@@ -311,6 +485,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Senegal',
     nameFr: 'Sénégal',
     geofabrik: 'africa/senegal-and-gambia',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Dakar',
   },
   {
     code: 'SC',
@@ -318,6 +496,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Seychelles',
     nameFr: 'Seychelles',
     geofabrik: 'africa/seychelles',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'east',
+    timezone: 'Indian/Mahe',
   },
   {
     code: 'SL',
@@ -325,6 +507,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Sierra Leone',
     nameFr: 'Sierra Leone',
     geofabrik: 'africa/sierra-leone',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Freetown',
   },
   {
     code: 'SO',
@@ -332,6 +518,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Somalia',
     nameFr: 'Somalie',
     geofabrik: 'africa/somalia',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Mogadishu',
   },
   {
     code: 'ZA',
@@ -339,6 +529,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'South Africa',
     nameFr: 'Afrique du Sud',
     geofabrik: 'africa/south-africa',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Johannesburg',
   },
   {
     code: 'SS',
@@ -346,6 +540,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'South Sudan',
     nameFr: 'Soudan du Sud',
     geofabrik: 'africa/south-sudan',
+    defaultLocale: 'en',
+    driveSide: 'right',
+    region: 'east',
+    timezone: 'Africa/Juba',
   },
   {
     code: 'SD',
@@ -353,6 +551,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Sudan',
     nameFr: 'Soudan',
     geofabrik: 'africa/sudan',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Khartoum',
   },
   {
     code: 'TZ',
@@ -360,6 +562,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Tanzania',
     nameFr: 'Tanzanie',
     geofabrik: 'africa/tanzania',
+    defaultLocale: 'sw',
+    driveSide: 'left',
+    region: 'east',
+    timezone: 'Africa/Dar_es_Salaam',
   },
   {
     code: 'TG',
@@ -367,6 +573,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Togo',
     nameFr: 'Togo',
     geofabrik: 'africa/togo',
+    defaultLocale: 'fr',
+    driveSide: 'right',
+    region: 'west',
+    timezone: 'Africa/Lome',
   },
   {
     code: 'TN',
@@ -374,6 +584,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Tunisia',
     nameFr: 'Tunisie',
     geofabrik: 'africa/tunisia',
+    defaultLocale: 'ar',
+    driveSide: 'right',
+    region: 'north',
+    timezone: 'Africa/Tunis',
   },
   {
     code: 'UG',
@@ -381,6 +595,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Uganda',
     nameFr: 'Ouganda',
     geofabrik: 'africa/uganda',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'east',
+    timezone: 'Africa/Kampala',
   },
   {
     code: 'ZM',
@@ -388,6 +606,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Zambia',
     nameFr: 'Zambie',
     geofabrik: 'africa/zambia',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Lusaka',
   },
   {
     code: 'ZW',
@@ -395,6 +617,10 @@ export const AFRICAN_COUNTRIES: readonly AfricanCountry[] = [
     name: 'Zimbabwe',
     nameFr: 'Zimbabwe',
     geofabrik: 'africa/zimbabwe',
+    defaultLocale: 'en',
+    driveSide: 'left',
+    region: 'southern',
+    timezone: 'Africa/Harare',
   },
 ];
 

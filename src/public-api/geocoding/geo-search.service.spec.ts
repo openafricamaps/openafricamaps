@@ -36,17 +36,18 @@ function build(overrides: {
 }) {
   const forwardGeocode = jest.fn().mockResolvedValue(overrides.own ?? []);
   const searchOrEmpty = jest.fn().mockResolvedValue(overrides.addresses ?? []);
+  const reverseGeocode = jest.fn().mockRejectedValue(new Error('not covered'));
   const list = jest
     .fn()
     .mockResolvedValue({ places: overrides.places ?? [], nextCursor: null });
 
   const service = new GeoSearchService(
-    { forwardGeocode } as unknown as PublicGeoService,
+    { forwardGeocode, reverseGeocode } as unknown as PublicGeoService,
     { list } as unknown as PublicPlacesService,
     { searchOrEmpty } as unknown as GeocodingService,
   );
 
-  return { service, forwardGeocode, searchOrEmpty, list };
+  return { service, forwardGeocode, reverseGeocode, searchOrEmpty, list };
 }
 
 describe('geocode — composition des deux sources', () => {
@@ -135,11 +136,35 @@ describe('autocomplete', () => {
     expect(searchOrEmpty).not.toHaveBeenCalled();
   });
 
-  it('cherche dès le troisième caractère', async () => {
+  it('cherche dès le troisième caractère et ajoute matchedSubstrings', async () => {
     const { service, forwardGeocode } = build({ own: [BADALABOUGOU] });
 
-    await service.autocomplete({ query: 'bad', limit: 5 });
+    const suggestions = await service.autocomplete({ query: 'bad', limit: 5 });
     expect(forwardGeocode).toHaveBeenCalled();
+    expect(suggestions[0].matchedSubstrings).toEqual([
+      { offset: 0, length: 3 },
+    ]);
+  });
+
+  it('decodes full and biased short Plus Codes directly', async () => {
+    const { service, forwardGeocode } = build({});
+
+    const [fullMatch] = await service.geocode({
+      query: '7C4HJXQ9+22',
+      limit: 5,
+    });
+    expect(fullMatch.type).toBe('plus_code');
+    expect(fullMatch.confidence).toBe(1);
+    expect(fullMatch.location).not.toBeNull();
+    expect(forwardGeocode).not.toHaveBeenCalled();
+
+    const [shortMatch] = await service.geocode({
+      query: 'JXQ9+22',
+      bias: { latitude: 12.6392, longitude: -8.0028 },
+      limit: 5,
+    });
+    expect(shortMatch.type).toBe('plus_code');
+    expect(shortMatch.name).toBe('7C4HJXQ9+22');
   });
 });
 

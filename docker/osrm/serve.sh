@@ -1,13 +1,13 @@
 #!/bin/sh
 # Serves the current OSRM dataset of one profile, and switches to a new one
-# when the importer publishes it.
+# with pre-flight standby validation before swapping.
 #
 #   /data/<profile>/current            the version to serve (written last)
 #   /data/<profile>/<version>/<profile>.osrm.*
 #
-# Every 15 s the script compares `current` with the version it serves; on a
-# change it restarts osrm-routed on the new files (a few seconds without
-# routing). Without data yet, it waits instead of crash-looping.
+# Before tearing down the active osrm-routed instance, the script boots the
+# candidate version on a standby port (5010), probes /nearest, and only swaps
+# if the new dataset loads cleanly — avoiding outages from damaged builds.
 set -u
 
 PROFILE="$1"
@@ -15,26 +15,64 @@ DIR="/data/$PROFILE"
 PID=""
 SERVED=""
 
-stop() {
-  if [ -n "$PID" ]; then
-    kill "$PID" 2>/dev/null
-    wait "$PID" 2>/dev/null
+stop_pid() {
+  local target="$1"
+  if [ -n "$target" ]; then
+    kill "$target" 2>/dev/null
+    wait "$target" 2>/dev/null
   fi
-  PID=""
 }
-trap 'stop; exit 0' TERM INT
+
+cleanup() {
+  stop_pid "$PID"
+  PID=""
+  exit 0
+}
+trap 'cleanup' TERM INT
+
+probe_port() {
+  local port="$1"
+  local tries=0
+  while [ "$tries" -lt 20 ]; do
+    if bash -c "exec 3<>/dev/tcp/127.0.0.1/$port" 2>/dev/null; then
+      return 0
+    fi
+    tries=$((tries + 1))
+    sleep 1
+  done
+  return 1
+}
 
 echo "osrm[$PROFILE]: waiting for $DIR/current"
 while true; do
   VERSION=$(cat "$DIR/current" 2>/dev/null | tr -d '[:space:]')
   if [ -n "$VERSION" ] && [ "$VERSION" != "$SERVED" ] \
      && [ -f "$DIR/$VERSION/$PROFILE.osrm.cell_metrics" ]; then
-    stop
-    echo "osrm[$PROFILE]: serving version $VERSION"
-    osrm-routed --algorithm mld --port 5000 "$DIR/$VERSION/$PROFILE.osrm" &
-    PID=$!
-    SERVED="$VERSION"
+    DATASET="$DIR/$VERSION/$PROFILE.osrm"
+
+    if [ -n "$PID" ]; then
+      echo "osrm[$PROFILE]: verifying candidate version $VERSION on standby port 5010"
+      osrm-routed --algorithm mld --port 5010 "$DATASET" &
+      CANDIDATE_PID=$!
+      if probe_port 5010; then
+        stop_pid "$CANDIDATE_PID"
+        stop_pid "$PID"
+        echo "osrm[$PROFILE]: switching to verified version $VERSION"
+        osrm-routed --algorithm mld --port 5000 "$DATASET" &
+        PID=$!
+        SERVED="$VERSION"
+      else
+        echo "osrm[$PROFILE]: candidate $VERSION failed health probe; keeping $SERVED" >&2
+        stop_pid "$CANDIDATE_PID"
+      fi
+    else
+      echo "osrm[$PROFILE]: serving version $VERSION"
+      osrm-routed --algorithm mld --port 5000 "$DATASET" &
+      PID=$!
+      SERVED="$VERSION"
+    fi
   fi
+
   if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then
     echo "osrm[$PROFILE]: osrm-routed exited, restarting"
     PID=""

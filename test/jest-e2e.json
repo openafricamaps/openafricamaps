@@ -1,6 +1,7 @@
 {
   "moduleFileExtensions": [
     "js",
+    "mjs",
     "json",
     "ts"
   ],
@@ -8,7 +9,16 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": "ts-jest",
+    "^.+\\.mjs$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "allowJs": true,
+          "module": "commonjs"
+        }
+      }
+    ]
   },
   "testTimeout": 30000
 }

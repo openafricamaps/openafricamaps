@@ -1,5 +1,6 @@
 import {
   categoriesFor,
+  computeMatchedSubstrings,
   matchKind,
   normalizeQuery,
   queryTokens,
@@ -137,5 +138,33 @@ describe('score', () => {
     const main = score({ kind: 'exact', similarity: 1, roadClass: 'primary' });
     const alley = score({ kind: 'exact', similarity: 1, roadClass: 'service' });
     expect(main).toBeGreaterThan(alley);
+  });
+});
+
+describe('multilingual normalization, categories & highlighting', () => {
+  it('normalizes Arabic letter variants and strips tashkeel', () => {
+    expect(normalizeQuery('مُسْتَشْفَى القاهرة')).toBe('مستشفي القاهره');
+    expect(normalizeQuery('صيدلية')).toBe('صيدليه');
+    expect(categoriesFor(normalizeQuery('صيدلية'))).toEqual(['pharmacy']);
+  });
+
+  it('recognizes English, Portuguese and Swahili category queries', () => {
+    expect(categoriesFor('pharmacy')).toEqual(['pharmacy']);
+    expect(categoriesFor('pharmacies')).toEqual(['pharmacy']);
+    expect(categoriesFor('farmacia')).toEqual(['pharmacy']);
+    expect(categoriesFor('hospitali')).toEqual(['hospital']);
+    expect(typeQuery(normalizeQuery('hospital in lagos'))).toEqual({
+      categories: ['hospital'],
+      rest: ['lagos'],
+    });
+  });
+
+  it('computes accent-insensitive substring highlight offsets', () => {
+    expect(computeMatchedSubstrings('Ségou Coura', 'seg')).toEqual([
+      { offset: 0, length: 3 },
+    ]);
+    expect(computeMatchedSubstrings('Avenue Modibo Keïta', 'keita')).toEqual([
+      { offset: 14, length: 5 },
+    ]);
   });
 });

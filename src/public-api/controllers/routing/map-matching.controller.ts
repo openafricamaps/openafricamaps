@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
@@ -25,6 +26,7 @@ import { MAX_MATCH_POINTS, parseMode, parsePointList } from './routing-params';
 @ApiTags('Public · Map Matching')
 @Controller('map-matching')
 @PublicApiEndpoint()
+@EndpointScope('routing')
 export class PublicMapMatchingController {
   constructor(private readonly routing: RoutingService) {}
 

@@ -3,8 +3,10 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { parseLatLng } from '../../coordinates';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../../guards/api-key.guard';
 import { SUPPORTED_LANGUAGES } from '../../routing/instructions';
+import { parseAvoid } from '../../routing/directions-request';
 import { withInstructions } from '../../routing/route-instructions-enrich';
 import { RoutingService } from '../../routing/routing.service';
 import { parseLanguage, parseMode } from './routing-params';
@@ -24,6 +26,7 @@ import { parseLanguage, parseMode } from './routing-params';
 @ApiTags('Public · Navigation')
 @Controller('navigation')
 @PublicApiEndpoint()
+@EndpointScope('routing')
 export class PublicNavigationController {
   constructor(private readonly routing: RoutingService) {}
 
@@ -48,16 +51,23 @@ export class PublicNavigationController {
     example: 'Pharmacie du Point G',
     description: "Nommé dans l'annonce d'arrivée, quand il est fourni",
   })
+  @ApiQuery({
+    name: 'avoid',
+    required: false,
+    example: 'tolls,unpaved',
+  })
   async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseMode(query.mode);
     const language = parseLanguage(query.language);
+    const avoid = parseAvoid(query.avoid);
 
     const result = await this.routing.route({
       waypoints: [from, to],
       mode,
       alternatives: false,
+      avoid,
     });
 
     return {

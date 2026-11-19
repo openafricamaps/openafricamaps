@@ -3,13 +3,22 @@ import { ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
 import { MapsService } from '../maps/maps.service';
+import type { StyleTheme } from '../maps/basemap-style';
+import {
+  sanitizeMarkerColor,
+  type StaticMarker,
+} from '../maps/static-map.renderer';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../guards/api-key.guard';
 import { publicBaseUrl } from '../public-base-url';
+import { parseLatLng } from '../coordinates';
+import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
 @ApiTags('Public · Maps')
 @Controller('maps')
 @PublicApiEndpoint()
+@EndpointScope('styles')
 export class PublicMapsController {
   constructor(private readonly maps: MapsService) {}
 
@@ -66,4 +75,154 @@ export class PublicMapsController {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.json(styleJson);
   }
+
+  @Get('static')
+  @ApiOperation({
+    summary: 'Render a static SVG map',
+    description:
+      'Server-side SVG snapshot rendered directly from the active PMTiles basemap, with optional markers and route polyline overlays.',
+  })
+  @ApiQuery({ name: 'center', required: true, example: '12.6392,-8.0028' })
+  @ApiQuery({ name: 'zoom', required: false, example: '13' })
+  @ApiQuery({ name: 'size', required: false, example: '600x400' })
+  @ApiQuery({ name: 'theme', required: false, enum: ['light', 'dark'] })
+  @ApiQuery({
+    name: 'markers',
+    required: false,
+    example: '12.6392,-8.0028,#E63946,A',
+  })
+  @ApiQuery({
+    name: 'path',
+    required: false,
+    example: '12.6392,-8.0028;12.65,-7.99',
+  })
+  async staticMap(
+    @Query('center') centerRaw: string | undefined,
+    @Query('zoom') zoomRaw: string | undefined,
+    @Query('size') sizeRaw: string | undefined,
+    @Query('theme') themeRaw: string | undefined,
+    @Query('markers') markersRaw: string | undefined,
+    @Query('path') pathRaw: string | undefined,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!centerRaw || centerRaw.trim() === '') {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.MISSING_PARAMETER,
+        'Query parameter "center" (lat,lng) is required.',
+        'center',
+      );
+    }
+    const center = parseLatLng(centerRaw, 'center');
+    const zoom = parseZoom(zoomRaw);
+    const { width, height } = parseSize(sizeRaw);
+    const theme = parseTheme(themeRaw);
+    const markers = parseMarkers(markersRaw);
+    const path = parsePath(pathRaw);
+
+    const svg = await this.maps.renderStaticMap({
+      centerLat: center.latitude,
+      centerLng: center.longitude,
+      zoom,
+      width,
+      height,
+      theme,
+      markers,
+      path,
+    });
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(svg);
+  }
+}
+
+function parseZoom(raw: string | undefined): number {
+  if (!raw || raw.trim() === '') return 13;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || value > 18) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Parameter "zoom" must be a number between 0 and 18.',
+      'zoom',
+    );
+  }
+  return value;
+}
+
+function parseSize(raw: string | undefined): { width: number; height: number } {
+  if (!raw || raw.trim() === '') return { width: 600, height: 400 };
+  const match = /^(\d{2,4})x(\d{2,4})$/i.exec(raw.trim());
+  if (!match) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Parameter "size" must be formatted as <width>x<height> (e.g. 600x400).',
+      'size',
+    );
+  }
+  const width = Math.max(64, Math.min(1280, Number.parseInt(match[1], 10)));
+  const height = Math.max(64, Math.min(1280, Number.parseInt(match[2], 10)));
+  return { width, height };
+}
+
+function parseTheme(raw: string | undefined): StyleTheme {
+  if (!raw || raw.trim() === '') return 'light';
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'light' || normalized === 'dark') return normalized;
+  throw PublicApiError.badRequest(
+    PublicErrorCode.INVALID_PARAMETER,
+    'Parameter "theme" must be "light" or "dark".',
+    'theme',
+  );
+}
+
+function parseMarkers(raw: string | undefined): StaticMarker[] {
+  if (!raw || raw.trim() === '') return [];
+  const entries = raw
+    .split('|')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (entries.length > 50) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Too many markers (maximum 50).',
+      'markers',
+    );
+  }
+  return entries.map((entry) => {
+    const parts = entry.split(',');
+    if (parts.length < 2) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        `Invalid marker "${entry}". Expected lat,lng[,color[,label]].`,
+        'markers',
+      );
+    }
+    const point = parseLatLng(`${parts[0]},${parts[1]}`, 'markers');
+    const color = sanitizeMarkerColor(parts[2]);
+    const label = parts.slice(3).join(',').trim() || undefined;
+    return {
+      lat: point.latitude,
+      lng: point.longitude,
+      color,
+      ...(label ? { label } : {}),
+    };
+  });
+}
+
+function parsePath(raw: string | undefined): Array<readonly [number, number]> {
+  if (!raw || raw.trim() === '') return [];
+  const points = raw
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (points.length > 200) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Too many path vertices (maximum 200).',
+      'path',
+    );
+  }
+  return points.map((pair) => {
+    const pt = parseLatLng(pair, 'path');
+    return [pt.latitude, pt.longitude] as const;
+  });
 }

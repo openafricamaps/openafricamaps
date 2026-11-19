@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { normalizeLimit } from '../../pagination';
 import { parseOptionalLatLng } from '../../coordinates';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
@@ -18,6 +19,7 @@ import { parseFlag } from './query-flags';
 @ApiTags('Public · Geocoding')
 @Controller('geocode')
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class GeocodeForwardController {
   constructor(private readonly search: GeoSearchService) {}
 
@@ -29,6 +31,7 @@ export class GeocodeForwardController {
   })
   @ApiQuery({ name: 'q', required: true, example: 'Badalabougou' })
   @ApiQuery({ name: 'country', required: false, example: 'ml' })
+  @ApiQuery({ name: 'lang', required: false, example: 'en' })
   @ApiQuery({
     name: 'at',
     required: false,
@@ -53,6 +56,7 @@ export class GeocodeForwardController {
     const data = await this.search.geocode({
       query: query.q,
       countryCode: query.country,
+      lang: query.lang,
       limit,
       bias: parseOptionalLatLng(query.at, 'at'),
       worldwide: parseFlag(query.worldwide),

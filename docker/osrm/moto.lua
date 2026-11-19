@@ -31,7 +31,7 @@ function setup()
       u_turn_penalty                 = 8,
       continue_straight_at_waypoint  = true,
       use_turn_restrictions          = true,
-      left_hand_driving              = false,
+      left_hand_driving              = (os.getenv("OAM_LEFT_HAND_DRIVING") == "true"),
     },
 
     default_mode              = mode.driving,
@@ -150,14 +150,15 @@ function setup()
     },
 
     classes = Sequence {
-        'toll', 'motorway', 'ferry', 'restricted', 'tunnel'
+        'toll', 'motorway', 'ferry', 'restricted', 'tunnel', 'unpaved'
     },
 
     -- classes to support for exclude flags
     excludable = Sequence {
         Set {'toll'},
         Set {'motorway'},
-        Set {'ferry'}
+        Set {'ferry'},
+        Set {'unpaved'}
     },
 
     avoid = Set {
@@ -173,23 +174,23 @@ function setup()
 
     speeds = Sequence {
       highway = {
-        motorway        = 90,
-        motorway_link   = 45,
-        trunk           = 85,
-        trunk_link      = 40,
-        primary         = 65,
-        primary_link    = 30,
-        secondary       = 55,
+        motorway        = 75,
+        motorway_link   = 40,
+        trunk           = 65,
+        trunk_link      = 35,
+        primary         = 45,
+        primary_link    = 28,
+        secondary       = 40,
         secondary_link  = 25,
-        tertiary        = 40,
-        tertiary_link   = 20,
-        unclassified    = 25,
-        residential     = 25,
-        living_street   = 10,
-        service         = 15,
-        -- Moto : pistes et sentiers praticables (Bamako, périphérie).
-        track           = 15,
-        path            = 10,
+        tertiary        = 35,
+        tertiary_link   = 22,
+        unclassified    = 28,
+        residential     = 28,
+        living_street   = 15,
+        service         = 18,
+        -- Moto : pistes et sentiers praticables (Afrique urbaine & péri-urbaine).
+        track           = 22,
+        path            = 15,
         -- winter highway types (OSM highway=winter_road / highway=ice_road)
         winter_road     = 20,
         ice_road        = 15
@@ -263,26 +264,26 @@ function setup()
       metal = 60,
       bricks = 60,
 
-      grass = 40,
-      wood = 40,
-      sett = 40,
-      grass_paver = 40,
-      gravel = 40,
-      unpaved = 40,
-      ground = 40,
-      dirt = 40,
-      pebblestone = 40,
-      tartan = 40,
+      grass = 20,
+      wood = 22,
+      sett = 28,
+      grass_paver = 25,
+      gravel = 24,
+      unpaved = 22,
+      ground = 22,
+      dirt = 20,
+      pebblestone = 24,
+      tartan = 28,
 
-      cobblestone = 30,
-      clay = 30,
+      cobblestone = 25,
+      clay = 18,
 
-      earth = 20,
-      stone = 20,
-      rocky = 20,
-      sand = 20,
+      earth = 18,
+      stone = 18,
+      rocky = 15,
+      sand = 15,
 
-      laterite = 15,
+      laterite = 18,
 
       mud = 10,
 
@@ -535,6 +536,15 @@ function process_way(profile, way, result, relations)
   }
 
   WayHandlers.run(profile, way, result, data, handlers, relations)
+
+  local surface = way:get_value_by_key('surface')
+  if data.highway == 'track'
+     or surface == 'unpaved' or surface == 'dirt' or surface == 'earth'
+     or surface == 'sand' or surface == 'gravel' or surface == 'laterite'
+     or surface == 'mud' or surface == 'ground' or surface == 'clay' then
+    result.forward_classes["unpaved"] = true
+    result.backward_classes["unpaved"] = true
+  end
 
   if profile.cardinal_directions then
       Relations.process_way_refs(way, relations, result)

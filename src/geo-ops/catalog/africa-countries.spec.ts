@@ -15,6 +15,19 @@ describe('African catalogue', () => {
     }
   });
 
+  it('provides valid locale, driveSide, region and timezone for every country', () => {
+    const lhd = AFRICAN_COUNTRIES.filter((c) => c.driveSide === 'left');
+    expect(lhd).toHaveLength(14);
+    for (const country of AFRICAN_COUNTRIES) {
+      expect(['fr', 'en', 'ar', 'pt', 'sw']).toContain(country.defaultLocale);
+      expect(['left', 'right']).toContain(country.driveSide);
+      expect(['north', 'west', 'central', 'east', 'southern']).toContain(
+        country.region,
+      );
+      expect(country.timezone).toMatch(/^[A-Za-z]+\/[A-Za-z_-]+$/);
+    }
+  });
+
   it('finds a country by code, in any case', () => {
     expect(africanCountry('ci')?.geofabrik).toBe('africa/ivory-coast');
     expect(africanCountry('XX')).toBeNull();

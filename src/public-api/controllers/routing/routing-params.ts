@@ -16,7 +16,14 @@ import type { RoutePoint, TransportMode } from '../../routing/routing.types';
  * servir.
  */
 
-const MODES: TransportMode[] = ['driving', 'motorcycle', 'tricycle', 'truck'];
+const MODES: TransportMode[] = [
+  'driving',
+  'motorcycle',
+  'tricycle',
+  'truck',
+  'walking',
+  'cycling',
+];
 
 /** Au-delà, une matrice devient une facture surprise plutôt qu'une requête. */
 export const MAX_MATRIX_SIDE = 25;

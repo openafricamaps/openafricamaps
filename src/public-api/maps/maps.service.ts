@@ -1,14 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
 import {
   configuredProvider,
   type BasemapMeta,
   type BasemapProvider,
 } from '../../tools/basemap-meta';
-import { PublicApiError } from '../public-api.errors';
+import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PublicGeoService } from '../public-geo.service';
 import { BasemapReader } from './basemap.reader';
 import { buildStyle, type StyleTheme } from './basemap-style';
+import {
+  renderStaticMapSvg,
+  type StaticMapRequest,
+} from './static-map.renderer';
 import {
   buildProtomapsStyle,
   PROTOMAPS_THEMES,
@@ -98,13 +103,19 @@ function fallbackMeta(): Pick<BasemapMeta, 'provider' | 'schema' | 'maxzoom'> {
     : { provider: 'oam', schema: 'openmaptiles', maxzoom: 14 };
 }
 
+const ADMIN_TILE_TTL_SECONDS = 3600;
+const ADMIN_TILE_LRU_LIMIT = 500;
+
 /** Map styles and tiles: the basemap (PMTiles) and the boundaries overlay (PostGIS). */
 @Injectable()
 export class MapsService {
+  private readonly adminTileLru = new Map<string, Buffer | null>();
+
   constructor(
     private readonly geo: PublicGeoService,
     private readonly basemap: BasemapReader,
     private readonly prisma: PrismaService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   async activeProvider(): Promise<BasemapProvider> {
@@ -174,18 +185,68 @@ export class MapsService {
         layers: ['admin_area'],
       },
       glyphs: `${origin}/static/maps/fonts/{fontstack}/{range}.pbf`,
-      ...(meta.provider === 'protomaps'
-        ? { sprites: `${origin}/static/maps/sprites/protomaps/{flavor}` }
-        : {}),
+      sprites:
+        meta.provider === 'protomaps'
+          ? `${origin}/static/maps/sprites/protomaps/{flavor}`
+          : `${origin}/static/maps/sprites/oam/{flavor}`,
       coverage: { countries: countries.map((c) => c.code) },
     };
   }
 
-  /** Administrative boundaries of READY countries as a vector tile, or null when empty. */
+  /** Administrative boundaries of READY countries as a vector tile (Redis + LRU cached). */
   async adminTile(z: number, x: number, y: number): Promise<Buffer | null> {
+    const key = `oam:tiles:admin:${z}:${x}:${y}`;
+    if (this.adminTileLru.has(key)) {
+      const hit = this.adminTileLru.get(key) ?? null;
+      // Refresh LRU position
+      this.adminTileLru.delete(key);
+      this.adminTileLru.set(key, hit);
+      return hit;
+    }
+
+    if (this.redis) {
+      const cached = await this.redis.get<string>(key);
+      if (typeof cached === 'string') {
+        const buf = cached === '' ? null : Buffer.from(cached, 'base64');
+        this.rememberAdminTile(key, buf);
+        return buf;
+      }
+    }
+
     const rows = await this.prisma.$queryRaw<Array<{ tile: Buffer | null }>>`
       SELECT admin_area_tiles(${z}::int, ${x}::int, ${y}::int) AS tile`;
-    const tile = rows[0]?.tile;
-    return tile && tile.length > 0 ? Buffer.from(tile) : null;
+    const raw = rows[0]?.tile;
+    const tile = raw && raw.length > 0 ? Buffer.from(raw) : null;
+    this.rememberAdminTile(key, tile);
+    if (this.redis) {
+      this.redis
+        .set(key, tile ? tile.toString('base64') : '', ADMIN_TILE_TTL_SECONDS)
+        .catch(() => {});
+    }
+    return tile;
+  }
+
+  /** Renders an SVG static map from the active basemap PMTiles plus optional overlays. */
+  async renderStaticMap(req: StaticMapRequest): Promise<string> {
+    const basemap = await this.basemap.basemap();
+    if (!basemap) {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.TILES_NOT_READY,
+        'Basemap tiles are not ready yet.',
+      );
+    }
+    return renderStaticMapSvg(
+      req,
+      async (z, x, y) => (await this.basemap.tile(z, x, y))?.data ?? null,
+      basemap.meta.maxzoom,
+    );
+  }
+
+  private rememberAdminTile(key: string, value: Buffer | null): void {
+    if (this.adminTileLru.size >= ADMIN_TILE_LRU_LIMIT) {
+      const oldest = this.adminTileLru.keys().next();
+      if (!oldest.done) this.adminTileLru.delete(oldest.value);
+    }
+    this.adminTileLru.set(key, value);
   }
 }

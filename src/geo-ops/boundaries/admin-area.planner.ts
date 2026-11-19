@@ -1,13 +1,14 @@
 import type { PoolClient } from 'pg';
 import { toSlug } from '../../common/utils/slug.util';
-import { SOURCE } from './boundary-sql.util';
+import { type BoundarySource, SOURCE } from './boundary-sql.util';
 import type { AreaRow } from './cod-ab.parser';
 
-/** Sépare les aires à créer (slug libre attribué) de celles déjà importées (par P-code). */
+/** Sépare les aires à créer (slug libre attribué) de celles déjà importées (par sourceRef). */
 export async function planifier(
   client: PoolClient,
   countryId: string,
   rows: AreaRow[],
+  source: BoundarySource = SOURCE,
 ): Promise<{
   aCreer: Array<AreaRow & { slug: string }>;
   aMettreAJour: Array<AreaRow & { id: string }>;
@@ -18,7 +19,7 @@ export async function planifier(
   }>(
     `SELECT "sourceRef", id FROM admin_area
      WHERE "countryId" = $1 AND source = $2 AND "sourceRef" IS NOT NULL`,
-    [countryId, SOURCE],
+    [countryId, source],
   );
   const parPcode = new Map<string, string>(
     existantes.map((r) => [r.sourceRef, r.id] as [string, string]),
@@ -40,7 +41,7 @@ export async function planifier(
       continue;
     }
 
-    const base = toSlug(row.name, 100);
+    const base = toSlug(row.name, 100) || `adm${row.level}`;
     let slug = base;
     if (pris.has(slug)) slug = `${base}-adm${row.level}`;
     for (let n = 2; pris.has(slug); n++) slug = `${base}-adm${row.level}-${n}`;

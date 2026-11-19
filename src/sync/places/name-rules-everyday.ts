@@ -1,20 +1,42 @@
 import type { NameKeywordRule } from './name-keyword-rule';
 
-/** Santé, alimentation et courses. */
+/** Santé, alimentation et courses (multilingue : FR, EN, PT, SW). */
 export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
-  ['pharmacie', ['pharmacie', 'pharma', 'officine']],
+  [
+    'pharmacie',
+    [
+      'pharmacie',
+      'pharma',
+      'officine',
+      'pharmacy',
+      'chemist',
+      'farmacia',
+      'farmácia',
+      'duka la dawa',
+    ],
+  ],
   [
     'sante-clinique',
     [
       'cscom',
       'clinique',
+      'clinic',
+      'clinica',
+      'clínica',
       'hopital',
       'hôpital',
+      'hospital',
+      'hospitali',
       'dispensaire',
+      'dispensary',
+      'health center',
+      'health centre',
       'maternite',
       'maternité',
+      'maternity',
       'cabinet medical',
       'cabinet médical',
+      'medical center',
       'laboratoire',
     ],
   ],
@@ -22,6 +44,8 @@ export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
     'boulangerie-patisserie',
     [
       'boulangerie',
+      'bakery',
+      'padaria',
       'patisserie',
       'pâtisserie',
       'croissant',
@@ -34,6 +58,8 @@ export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
     'restaurant-alimentation',
     [
       'restaurant',
+      'restaurante',
+      'mgahawa',
       'fast food',
       'fast-food',
       'maquis',
@@ -43,6 +69,8 @@ export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
       'glacier',
       'cafeteria',
       'cafétéria',
+      'buka',
+      'chop bar',
     ],
   ],
   [
@@ -50,10 +78,14 @@ export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
     [
       'supermarche',
       'supermarché',
+      'supermarket',
+      'supermercado',
       'hypermarche',
       'hypermarché',
       'libre service',
       'libre-service',
+      'mini mart',
+      'minimart',
     ],
   ],
   [
@@ -63,7 +95,11 @@ export const EVERYDAY_NAME_RULES: NameKeywordRule[] = [
       'grand marché',
       'marche de',
       'marché de',
+      'market',
+      'mercado',
+      'soko',
       'boucherie',
+      'butcher',
       'poissonnerie',
     ],
   ],

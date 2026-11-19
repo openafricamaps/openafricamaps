@@ -3,6 +3,8 @@ import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { RoutingService } from '../routing/routing.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../decorators/endpoint-scope.decorator';
+import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import { parseLatLng } from '../coordinates';
 import type { PublicRequest } from '../guards/api-key.guard';
 import {
@@ -33,6 +35,8 @@ import { toIsochroneResponse } from '../routing/isochrone-response';
 @ApiTags('Public · Isochrone')
 @Controller('isochrone')
 @PublicApiEndpoint()
+@EndpointScope('routing')
+@RateLimitCost(5)
 export class PublicIsochroneController {
   constructor(private readonly routing: RoutingService) {}
 

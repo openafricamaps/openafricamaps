@@ -158,4 +158,30 @@ describe('enrichissement d’un itinéraire', () => {
     expect(enriched.language).toBe('fr');
     expect(enriched.routes[0].geometry.coordinates).toHaveLength(1);
   });
+
+  describe.each(['en', 'ar', 'pt', 'sw'] as const)(
+    'multilingual guidance (%s)',
+    (lang) => {
+      it('produces non-empty display and shorter voice instructions without undefined', () => {
+        const cases: RouteManeuver[] = [
+          maneuver({ type: 'depart', modifier: undefined }),
+          maneuver(),
+          maneuver({ type: 'roundabout', modifier: undefined, exit: 2 }),
+          maneuver({
+            secondary: { type: 'turn', modifier: 'left', streetName: null },
+          }),
+          maneuver({ type: 'arrive', modifier: undefined }),
+        ];
+
+        for (const m of cases) {
+          const { text, voice } = phraseManeuver(m, lang, 'Central Market');
+          expect(text.length).toBeGreaterThan(0);
+          expect(voice.length).toBeGreaterThan(0);
+          expect(text).not.toContain('undefined');
+          expect(voice).not.toContain('undefined');
+          expect(voice.length).toBeLessThanOrEqual(text.length);
+        }
+      });
+    },
+  );
 });

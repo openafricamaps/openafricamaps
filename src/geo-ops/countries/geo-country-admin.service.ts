@@ -66,7 +66,9 @@ export class GeoCountryAdminService {
         iso3:
           input.iso3?.trim().toUpperCase() || known?.iso3 || resolveIso3(code),
         osmRegion,
-        timezone: input.timezone?.trim() || null,
+        timezone: input.timezone?.trim() || known?.timezone || null,
+        defaultLocale: known?.defaultLocale || null,
+        region: known?.region || null,
         updateSchedule: validSchedule(input.updateSchedule),
         status: CountryStatus.PENDING,
       },

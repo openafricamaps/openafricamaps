@@ -4,6 +4,7 @@ import { PublicGeoService } from './public-geo.service';
 import { GeocodingService } from './geocoding/geocoding.service';
 import { BasemapReader } from './maps/basemap.reader';
 import { MapsService } from './maps/maps.service';
+import { OfflinePacksService } from './offline/offline-packs.service';
 import { GeoSearchService } from './geocoding/geo-search.service';
 import { LocalGeocodingProvider } from './geocoding/local/local.provider';
 import { ApiKeyGuard } from './guards/api-key.guard';
@@ -17,6 +18,7 @@ export const PUBLIC_API_PROVIDERS = [
   GeocodingService,
   MapsService,
   BasemapReader,
+  OfflinePacksService,
   GeoSearchService,
   LocalGeocodingProvider,
   ApiKeyGuard,

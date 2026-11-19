@@ -50,3 +50,23 @@ describe('osrmBaseUrlsFor — camion', () => {
     expect(osrmBaseUrlsFor('truck')).toEqual(['http://car:5000']);
   });
 });
+
+describe('osrmBaseUrlsFor — walking and cycling isolation', () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it('never falls back to car OSRM for walking or cycling', () => {
+    process.env.OSRM_BASE_URL = 'http://car:5000';
+    delete process.env.OSRM_FOOT_URL;
+    delete process.env.OSRM_BIKE_URL;
+    expect(osrmBaseUrlsFor('walking')).toEqual([]);
+    expect(osrmBaseUrlsFor('cycling')).toEqual([]);
+
+    process.env.OSRM_FOOT_URL = 'http://foot:5000';
+    process.env.OSRM_BIKE_URL = 'http://bike:5000';
+    expect(osrmBaseUrlsFor('walking')).toEqual(['http://foot:5000']);
+    expect(osrmBaseUrlsFor('cycling')).toEqual(['http://bike:5000']);
+  });
+});

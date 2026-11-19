@@ -1,0 +1,193 @@
+import { gzipSync } from 'node:zlib';
+import { decodeMvt } from './mvt-decoder';
+import {
+  renderStaticMapSvg,
+  visibleTilesForViewport,
+} from './static-map.renderer';
+
+function encodeVarint(value: number): Buffer {
+  const out: number[] = [];
+  let v = value >>> 0;
+  while (v >= 0x80) {
+    out.push((v & 0x7f) | 0x80);
+    v >>>= 7;
+  }
+  out.push(v);
+  return Buffer.from(out);
+}
+
+function encodeZigzag32(n: number): number {
+  return ((n << 1) ^ (n >> 31)) >>> 0;
+}
+
+function cmd(id: number, count: number): number {
+  return (id & 0x7) | (count << 3);
+}
+
+function fieldBytes(fieldNum: number, payload: Buffer): Buffer {
+  return Buffer.concat([
+    encodeVarint((fieldNum << 3) | 2),
+    encodeVarint(payload.length),
+    payload,
+  ]);
+}
+
+function fieldVarint(fieldNum: number, value: number): Buffer {
+  return Buffer.concat([
+    encodeVarint((fieldNum << 3) | 0),
+    encodeVarint(value),
+  ]);
+}
+
+function packVarints(values: number[]): Buffer {
+  return Buffer.concat(values.map(encodeVarint));
+}
+
+function buildSyntheticMvtTile(): Buffer {
+  // Value 0: "Bamako" (string_value = field 1)
+  const valBamako = fieldBytes(1, Buffer.from('Bamako', 'utf8'));
+  // Value 1: "primary"
+  const valPrimary = fieldBytes(1, Buffer.from('primary', 'utf8'));
+
+  // Feature 1: Polygon in water (MoveTo(100,100), LineTo(500,100), LineTo(500,500), ClosePath)
+  const polyGeom = packVarints([
+    cmd(1, 1),
+    encodeZigzag32(100),
+    encodeZigzag32(100),
+    cmd(2, 2),
+    encodeZigzag32(400),
+    encodeZigzag32(0),
+    encodeZigzag32(0),
+    encodeZigzag32(400),
+    cmd(7, 1),
+  ]);
+  const waterFeat = Buffer.concat([
+    fieldVarint(3, 3), // POLYGON
+    fieldBytes(4, polyGeom),
+  ]);
+  const waterLayer = Buffer.concat([
+    fieldVarint(15, 2),
+    fieldBytes(1, Buffer.from('water', 'utf8')),
+    fieldBytes(2, waterFeat),
+    fieldVarint(5, 4096),
+  ]);
+
+  // Feature 2: Road LineString with kind="primary"
+  const roadGeom = packVarints([
+    cmd(1, 1),
+    encodeZigzag32(200),
+    encodeZigzag32(2048),
+    cmd(2, 1),
+    encodeZigzag32(3600),
+    encodeZigzag32(0),
+  ]);
+  const roadFeat = Buffer.concat([
+    fieldBytes(2, packVarints([0, 0])), // tag key[0]="kind" val[0]="primary"
+    fieldVarint(3, 2), // LINESTRING
+    fieldBytes(4, roadGeom),
+  ]);
+  const roadsLayer = Buffer.concat([
+    fieldVarint(15, 2),
+    fieldBytes(1, Buffer.from('roads', 'utf8')),
+    fieldBytes(2, roadFeat),
+    fieldBytes(3, Buffer.from('kind', 'utf8')),
+    fieldBytes(4, valPrimary),
+    fieldVarint(5, 4096),
+  ]);
+
+  // Feature 3: Place Point with name="Bamako"
+  const pointGeom = packVarints([
+    cmd(1, 1),
+    encodeZigzag32(2048),
+    encodeZigzag32(2048),
+  ]);
+  const placeFeat = Buffer.concat([
+    fieldBytes(2, packVarints([0, 0])),
+    fieldVarint(3, 1), // POINT
+    fieldBytes(4, pointGeom),
+  ]);
+  const placesLayer = Buffer.concat([
+    fieldVarint(15, 2),
+    fieldBytes(1, Buffer.from('places', 'utf8')),
+    fieldBytes(2, placeFeat),
+    fieldBytes(3, Buffer.from('name', 'utf8')),
+    fieldBytes(4, valBamako),
+    fieldVarint(5, 4096),
+  ]);
+
+  return Buffer.concat([
+    fieldBytes(3, waterLayer),
+    fieldBytes(3, roadsLayer),
+    fieldBytes(3, placesLayer),
+  ]);
+}
+
+describe('MVT decoder & Static Map SVG renderer', () => {
+  it('decodes raw and gzipped MVT layers with polygons, lines, points and tags', async () => {
+    const raw = buildSyntheticMvtTile();
+    for (const payload of [raw, gzipSync(raw)]) {
+      const decoded = await decodeMvt(payload);
+      expect(decoded.layers.map((l) => l.name)).toEqual([
+        'water',
+        'roads',
+        'places',
+      ]);
+
+      const water = decoded.layers[0].features[0];
+      expect(water.type).toBe('POLYGON');
+      expect(water.geometry[0][0]).toEqual([100, 100]);
+      expect(water.geometry[0][water.geometry[0].length - 1]).toEqual([
+        100, 100,
+      ]);
+
+      const road = decoded.layers[1].features[0];
+      expect(road.type).toBe('LINESTRING');
+      expect(road.tags).toEqual({ kind: 'primary' });
+
+      const place = decoded.layers[2].features[0];
+      expect(place.type).toBe('POINT');
+      expect(place.tags).toEqual({ name: 'Bamako' });
+      expect(place.geometry).toEqual([[[2048, 2048]]]);
+    }
+  });
+
+  it('renders an SVG static map with basemap layers, markers, path and XML escaping', async () => {
+    const tileBuf = buildSyntheticMvtTile();
+    const { tiles } = visibleTilesForViewport(12.6392, -8.0028, 13, 600, 400);
+    expect(tiles.length).toBeGreaterThan(0);
+
+    const svg = await renderStaticMapSvg(
+      {
+        centerLat: 12.6392,
+        centerLng: -8.0028,
+        zoom: 13,
+        width: 600,
+        height: 400,
+        theme: 'dark',
+        markers: [
+          {
+            lat: 12.6392,
+            lng: -8.0028,
+            color: '#E63946',
+            label: 'A<B',
+          },
+        ],
+        path: [
+          [12.6392, -8.0028],
+          [12.65, -7.99],
+        ],
+      },
+      () => Promise.resolve(tileBuf),
+    );
+
+    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(
+      true,
+    );
+    expect(svg).toContain('width="600" height="400"');
+    expect(svg).toContain('Bamako');
+    expect(svg).toContain('<polyline');
+    expect(svg).toContain('#E63946');
+    expect(svg).toContain('A&lt;B');
+    expect(svg).toContain('OpenStreetMap');
+  });
+});

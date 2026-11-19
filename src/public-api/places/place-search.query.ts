@@ -13,6 +13,7 @@ import { hydratePlacePage } from './place-hydrate';
 import {
   DEFAULT_RADIUS_METERS,
   MAX_RADIUS_METERS,
+  type AlongRoutePlaceQuery,
   type PlacePage,
   type PlaceQuery,
 } from './place-query.types';
@@ -94,4 +95,39 @@ export async function listPlacesByFilters(
   `;
 
   return hydratePlacePage(prisma, rows, query.limit, () => undefined);
+}
+
+/** Places within `bufferMeters` of a GeoJSON LineString route, ordered by route distance. */
+export async function listPlacesAlongRoute(
+  prisma: PrismaService,
+  query: AlongRoutePlaceQuery,
+): Promise<PlacePage> {
+  const lineGeoJson = JSON.stringify({
+    type: 'LineString',
+    coordinates: query.coordinates,
+  });
+
+  const rows = await prisma.$queryRaw<Array<{ id: string; distance: number }>>`
+    WITH route AS (
+      SELECT ST_SetSRID(ST_GeomFromGeoJSON(${lineGeoJson}), 4326)::geography AS geog
+    )
+    SELECT p.id,
+           ST_Distance(p.location, route.geog) AS distance
+      FROM places p
+      CROSS JOIN route
+      JOIN countries co ON co.id = p."countryId" AND co.status = 'READY'
+      LEFT JOIN categories c ON c.id = p."categoryId"
+     WHERE ST_DWithin(p.location, route.geog, ${query.bufferMeters})
+       ${categoryFilter({ categorySlug: query.categorySlug, limit: query.limit })}
+       ${textFilter({ query: query.query, limit: query.limit })}
+     ORDER BY distance ASC, p.id ASC
+     LIMIT ${query.limit + 1}
+  `;
+
+  return hydratePlacePage(
+    prisma,
+    rows,
+    query.limit,
+    (row) => row.distance ?? undefined,
+  );
 }

@@ -2,6 +2,8 @@ import { Controller, Get, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
+import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
 import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
@@ -23,6 +25,8 @@ import {
 @ApiTags('Public · Matrix')
 @Controller('matrix')
 @PublicApiEndpoint()
+@EndpointScope('routing')
+@RateLimitCost(5)
 export class PublicMatrixController {
   constructor(private readonly routing: RoutingService) {}
 

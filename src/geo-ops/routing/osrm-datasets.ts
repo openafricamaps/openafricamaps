@@ -1,25 +1,35 @@
 import { dataPath } from '../../tools/data-dir';
 
 /**
- * OSRM datasets: one versioned directory per profile (see
- * `tools/versioned-dir.ts`):
+ * OSRM datasets: one versioned directory per profile (and optional shard).
  *
  *   data/osrm/<profile>/<version>/<profile>.osrm.*
- *   data/osrm/<profile>/current
- *
- * `docker/osrm/serve.sh` watches `current` and restarts osrm-routed on the
- * new files: a few seconds without routing, during which the API answers 503.
+ *   data/osrm/<region>/<profile>/<version>/<profile>.osrm.*
  */
 
 /** Profiles with a Lua file in docker/osrm/. */
-export const KNOWN_PROFILES = ['car', 'moto', 'tricycle', 'truck'] as const;
+export const KNOWN_PROFILES = [
+  'car',
+  'moto',
+  'tricycle',
+  'truck',
+  'foot',
+  'bicycle',
+] as const;
 export type OsrmProfile = (typeof KNOWN_PROFILES)[number];
 
-/** Profiles to build, from OAM_PROFILES (comma-separated). Default: all. */
+export const DEFAULT_PROFILES: readonly OsrmProfile[] = [
+  'car',
+  'moto',
+  'tricycle',
+  'truck',
+];
+
+/** Profiles to build, from OAM_PROFILES (comma-separated). Default: motorized profiles. */
 export function enabledProfiles(
   raw: string | undefined = process.env.OAM_PROFILES,
 ): OsrmProfile[] {
-  if (!raw?.trim()) return [...KNOWN_PROFILES];
+  if (!raw?.trim()) return [...DEFAULT_PROFILES];
   const wanted = raw
     .split(',')
     .map((p) => p.trim().toLowerCase())
@@ -36,7 +46,9 @@ export function enabledProfiles(
   return wanted as OsrmProfile[];
 }
 
-/** Root of the versioned datasets of a profile. */
-export function profileRoot(profile: OsrmProfile): string {
-  return dataPath('osrm', profile);
+/** Root of the versioned datasets of a profile (or regional shard). */
+export function profileRoot(profile: OsrmProfile, shard?: string): string {
+  return shard && shard !== 'all'
+    ? dataPath('osrm', shard, profile)
+    : dataPath('osrm', profile);
 }

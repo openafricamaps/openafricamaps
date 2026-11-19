@@ -1,8 +1,10 @@
 import type {
   IsochroneRequest,
   MatrixRequest,
+  OptimizeRequest,
 } from './routing-operations.types';
 import type { RouteRequest } from './routing.types';
+import { congestionMultiplier } from './traffic-profile';
 
 /**
  * Coordonnées arrondies à 5 décimales (~1 m) dans la clé de cache : deux
@@ -13,7 +15,16 @@ export function routeCacheKey(request: RouteRequest, engine: string): string {
   const points = request.waypoints
     .map((w) => `${w.latitude.toFixed(5)},${w.longitude.toFixed(5)}`)
     .join('|');
-  return `oam:public:route:${engine}:${request.mode}:${request.alternatives ? 'alt' : 'single'}:${points}`;
+  const avoid = request.avoid?.length
+    ? `:avoid=${[...request.avoid].sort().join(',')}`
+    : '';
+  const congestion = congestionMultiplier(
+    request.departureTime,
+    undefined,
+    request.mode,
+  );
+  const traffic = congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';
+  return `oam:public:route:${engine}:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}:${points}`;
 }
 
 /**
@@ -41,4 +52,19 @@ export function isochroneCacheKey(
     .join(',');
   const center = `${request.center.latitude.toFixed(5)},${request.center.longitude.toFixed(5)}`;
   return `oam:public:isochrone:${engine}:${request.mode}:${center}:${contours}`;
+}
+
+export function optimizeCacheKey(
+  request: OptimizeRequest,
+  engine: string,
+): string {
+  const points = request.waypoints
+    .map((w) => `${w.latitude.toFixed(5)},${w.longitude.toFixed(5)}`)
+    .join('|');
+  const flags = [
+    request.roundtrip === false ? 'open' : 'round',
+    request.source ?? 'any',
+    request.destination ?? 'any',
+  ].join(':');
+  return `oam:public:optimize:${engine}:${request.mode}:${flags}:${points}`;
 }

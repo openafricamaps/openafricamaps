@@ -68,22 +68,41 @@ describe('OsrmRoutingProvider — matrice et recalage', () => {
       expect(url.searchParams.get('annotations')).toBe('duration,distance');
     });
 
-    it('recalcule les durées avec la vitesse d’Afrique de l’Ouest', async () => {
-      // 10 km. OSRM annonce 300 s (120 km/h), ce qui n'a aucun sens à Bamako.
-      fetchMock.mockResolvedValue(
+    it('preserves calibrated OSRM duration and falls back when missing', async () => {
+      // 10 km on an urban road (1286 s) vs expressway (300 s) must stay distinct!
+      fetchMock.mockResolvedValueOnce(
         jsonResponse({ code: 'Ok', durations: [[300]], distances: [[10000]] }),
       );
-
-      const result = await provider.matrix({
+      const highway = await provider.matrix({
         origins: [BAMAKO],
         destinations: [KALABAN],
         mode: 'driving',
       });
+      expect(highway.durations[0][0]).toBe(300);
+      expect(highway.distances[0][0]).toBe(10000);
 
-      // 10 km à 28 km/h ≈ 1286 s. Une matrice et un itinéraire entre les deux
-      // mêmes points doivent s'accorder.
-      expect(result.durations[0][0]).toBe(1286);
-      expect(result.distances[0][0]).toBe(10000);
+      // Missing/zero duration for a non-zero distance falls back to West-African average speed.
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ code: 'Ok', durations: [[0]], distances: [[10000]] }),
+      );
+      const fallback = await provider.matrix({
+        origins: [BAMAKO],
+        destinations: [KALABAN],
+        mode: 'driving',
+      });
+      expect(fallback.durations[0][0]).toBe(1286);
+
+      // OAM_ETA_FACTOR scales OSRM duration cleanly.
+      process.env.OAM_ETA_FACTOR = '1.2';
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ code: 'Ok', durations: [[1000]], distances: [[10000]] }),
+      );
+      const scaled = await provider.matrix({
+        origins: [BAMAKO],
+        destinations: [KALABAN],
+        mode: 'driving',
+      });
+      expect(scaled.durations[0][0]).toBe(1200);
     });
 
     it('distingue « aucun chemin » de « même point »', async () => {
@@ -447,5 +466,91 @@ describe('OsrmRoutingProvider — manœuvres enrichies', () => {
 
     const [, turn] = result.routes[0].legs[0].maneuvers;
     expect(turn.intersections![0].lanes).toBeUndefined();
+  });
+
+  it('forwards exclude query parameters when avoid features are requested', async () => {
+    fetchMock.mockResolvedValue(routeResponse(STEPS));
+
+    await provider.route({
+      waypoints: [BAMAKO, KALABAN],
+      mode: 'driving',
+      avoid: ['tolls', 'unpaved'],
+    });
+
+    const url = new URL((fetchMock.mock.calls[0] as [string])[0]);
+    expect(url.searchParams.get('exclude')).toBe('toll,unpaved');
+  });
+
+  it('fails cleanly when walking is requested without OSRM_FOOT_URL (no car fallback)', async () => {
+    delete process.env.OSRM_FOOT_URL;
+    await expect(
+      provider.route({
+        waypoints: [BAMAKO, KALABAN],
+        mode: 'walking',
+      }),
+    ).rejects.toMatchObject({
+      code: PublicErrorCode.ROUTING_ENGINE_UNAVAILABLE,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('optimizes waypoint order via /trip and snaps coordinates via /nearest', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        code: 'Ok',
+        trips: [
+          {
+            distance: 2400,
+            duration: 320,
+            geometry: {
+              coordinates: [
+                [-8.0028, 12.6392],
+                [-7.99, 12.645],
+                [-7.9592, 12.5906],
+              ],
+            },
+            legs: [],
+          },
+        ],
+        waypoints: [
+          { waypoint_index: 0, location: [-8.0028, 12.6392], name: 'Start' },
+          { waypoint_index: 2, location: [-7.9592, 12.5906], name: 'Last' },
+          { waypoint_index: 1, location: [-7.99, 12.645], name: 'Middle' },
+        ],
+      }),
+    );
+
+    const opt = await provider.optimize({
+      waypoints: [BAMAKO, KALABAN, { latitude: 12.645, longitude: -7.99 }],
+      mode: 'motorcycle',
+      roundtrip: false,
+      source: 'first',
+    });
+    expect(opt.waypointOrder).toEqual([0, 2, 1]);
+    expect(opt.route.distanceMeters).toBe(2400);
+    expect(opt.route.durationSeconds).toBe(320);
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        code: 'Ok',
+        waypoints: [
+          {
+            location: [-8.0027, 12.6391],
+            distance: 14.3,
+            name: 'Avenue Modibo Keïta',
+          },
+        ],
+      }),
+    );
+    const snap = await provider.nearest({
+      point: BAMAKO,
+      mode: 'driving',
+      number: 1,
+    });
+    expect(snap.points[0]).toEqual({
+      location: { latitude: 12.6391, longitude: -8.0027 },
+      distanceMeters: 14.3,
+      name: 'Avenue Modibo Keïta',
+    });
   });
 });

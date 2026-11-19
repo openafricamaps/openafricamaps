@@ -107,6 +107,15 @@ describe('OpenAfricaMaps basemap styles', () => {
       }
     }
   });
+
+  it('bundles the OAM sprite files for light and dark themes', () => {
+    const spritesDir = join(process.cwd(), 'assets', 'maps', 'sprites', 'oam');
+    for (const theme of ['light', 'dark']) {
+      for (const suffix of ['.json', '.png', '@2x.json', '@2x.png']) {
+        expect(existsSync(join(spritesDir, `${theme}${suffix}`))).toBe(true);
+      }
+    }
+  });
 });
 
 describe('Protomaps basemap styles', () => {

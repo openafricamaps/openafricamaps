@@ -3,7 +3,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 import { GeoCountriesController } from './controllers/geo-countries.controller';
 import { GeoCountryJobsController } from './controllers/geo-country-jobs.controller';
+import { GeoCustomPlacesController } from './controllers/geo-custom-places.controller';
+import { GeoRoutingController } from './controllers/geo-routing.controller';
 import { GeoJobsController } from './controllers/geo-jobs.controller';
+import { CustomPlacesService } from './places/custom-places.service';
+import { OfflinePackBuilder } from './offline/offline-pack.builder';
+import { OverturePlacesEngine } from './engines/overture-places.engine';
 import { GeoCountryAdminService } from './countries/geo-country-admin.service';
 import { GeoCountryQueryService } from './countries/geo-country-query.service';
 import { GeoJobLauncherService } from './countries/geo-job-launcher.service';
@@ -35,6 +40,8 @@ import { UpdateCheckService } from './schedule/update-check.service';
   controllers: [
     GeoCountriesController,
     GeoCountryJobsController,
+    GeoCustomPlacesController,
+    GeoRoutingController,
     GeoJobsController,
   ],
   providers: [
@@ -53,6 +60,9 @@ import { UpdateCheckService } from './schedule/update-check.service';
     CountryBoundariesService,
     UpdateCheckService,
     PbfPlacesEngine,
+    OverturePlacesEngine,
+    CustomPlacesService,
+    OfflinePackBuilder,
   ],
   exports: [
     GeoJobsService,
@@ -64,6 +74,9 @@ import { UpdateCheckService } from './schedule/update-check.service';
     GeoCountryQueryService,
     UpdateCheckService,
     GeoJobExecutorService,
+    OverturePlacesEngine,
+    CustomPlacesService,
+    OfflinePackBuilder,
   ],
 })
 export class GeoOpsModule {}

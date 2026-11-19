@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { normalizeLimit } from '../../pagination';
 import { parseAreaLevel } from './area-level';
 
@@ -17,6 +18,7 @@ import { parseAreaLevel } from './area-level';
 @ApiTags('Public · Geography')
 @Controller()
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class AreasController {
   constructor(private readonly geo: PublicGeoService) {}
 

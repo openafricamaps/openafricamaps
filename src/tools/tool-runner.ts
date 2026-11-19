@@ -89,6 +89,8 @@ export interface ToolCommand {
   usesDatabase?: boolean;
   /** OSRM profiles the tool reads (mounted in docker mode). */
   profiles?: string[];
+  /** Optional environment variables forwarded to the tool process/container. */
+  env?: Record<string, string>;
 }
 
 export interface ToolInvocation {
@@ -128,6 +130,7 @@ export function buildInvocation(
       executable: command.tool,
       args: command.args(context),
       env: {
+        ...(command.env ?? {}),
         ...(command.usesDatabase ? { PGPASSWORD: database.password } : {}),
         ...(command.tool === 'planetiler'
           ? { JAVA_TOOL_OPTIONS: javaOptions(env) }
@@ -164,6 +167,9 @@ export function buildInvocation(
   }
   if (command.tool === 'planetiler') {
     args.push('-e', `JAVA_TOOL_OPTIONS=${javaOptions(env)}`);
+  }
+  for (const [key, val] of Object.entries(command.env ?? {})) {
+    args.push('-e', `${key}=${val}`);
   }
   args.push(TOOL_IMAGES[command.tool]);
   if (!ENTRYPOINT_IMAGES.has(command.tool)) args.push(command.tool);

@@ -35,8 +35,12 @@ export async function importCodAb(
   await log(
     `Insertion des ${total} zones administratives (${levels.map((n) => `ADM${n.level}: ${n.rows.length}`).join(', ')})...`,
   );
-  const count = await writeAdminAreas(client, country, levels);
+  const count = await writeAdminAreas(client, country, levels, 'COD-AB');
   await refreshCountryExtent(client, country.id);
+  await client.query(
+    `UPDATE countries SET "boundarySource" = 'COD-AB' WHERE id = $1`,
+    [country.id],
+  );
   await log(
     `Succès COD-AB : ${count} zones administratives et emprise (bbox) enregistrées.`,
   );

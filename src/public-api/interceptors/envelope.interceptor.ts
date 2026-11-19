@@ -48,7 +48,13 @@ export const OSM_ATTRIBUTION: AttributionEntry = {
 export const COD_AB_ATTRIBUTION: AttributionEntry = {
   source: 'OCHA — Common Operational Datasets (COD-AB)',
   license: 'CC-BY-IGO',
-  url: 'https://data.humdata.org/dataset/cod-ab-mli',
+  url: 'https://data.humdata.org/dashboards/cod',
+};
+
+export const GEOBOUNDARIES_ATTRIBUTION: AttributionEntry = {
+  source: 'geoBoundaries',
+  license: 'CC-BY-4.0',
+  url: 'https://www.geoboundaries.org',
 };
 
 /**

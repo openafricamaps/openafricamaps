@@ -9,8 +9,11 @@ import { GeoJobLauncherService } from '../geo-ops/countries/geo-job-launcher.ser
 import { GeoJobsService } from '../geo-ops/geo-jobs.service';
 import { GeoJobExecutorService } from '../geo-ops/jobs/geo-job-executor.service';
 import type { JobStep } from '../geo-ops/jobs/job-steps';
+import { OverturePlacesEngine } from '../geo-ops/engines/overture-places.engine';
+import { OfflinePackBuilder } from '../geo-ops/offline/offline-pack.builder';
 import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { GtfsImporter } from '../transit/gtfs.importer';
 import { WorkerModule } from '../worker.module';
 import { runDoctor } from './doctor';
 
@@ -36,6 +39,12 @@ Data
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
   tiles [--wait]                 Rebuild the basemap for all imported countries
+  offline-pack <id> --bbox <w,s,e,n> [--maxzoom 14] [--name "..."] [--country XX]
+                                 Extract a bounded PMTiles pack for offline use
+  import-overture <code> --file <path>
+                                 Import Overture Maps Places GeoJSON/GeoJSONSeq
+  import-gtfs <code> <zip-path> [--name <feed>]
+                                 Import a GTFS transit schedule ZIP archive
 
 Jobs
   status                         Installed countries and running jobs
@@ -73,7 +82,15 @@ export function parseArgs(argv: string[]): Parsed {
   return { command, args, flags };
 }
 
-const VALUE_FLAGS = new Set(['schedule', 'limit']);
+const VALUE_FLAGS = new Set([
+  'schedule',
+  'limit',
+  'file',
+  'bbox',
+  'maxzoom',
+  'name',
+  'country',
+]);
 
 async function main(): Promise<void> {
   const { command, args, flags } = parseArgs(process.argv.slice(2));
@@ -195,6 +212,54 @@ async function dispatch(
     case 'tiles': {
       const job = await launcher.startTilesBuild('cli');
       return afterQueue(app, job.id, wait);
+    }
+    case 'import-overture': {
+      requireArgs(args, 1, 'oam import-overture <code> --file <path>');
+      const file = stringFlag(flags, 'file');
+      if (!file) throw new Error('Missing --file <path> argument.');
+      const country = await app.get(PrismaService).country.findFirst({
+        where: { code: args[0].trim().toUpperCase() },
+        select: { id: true, name: true, code: true },
+      });
+      if (!country) throw new Error(`Country ${args[0]} is not installed.`);
+      const res = await app
+        .get(OverturePlacesEngine)
+        .importFile(country.id, file);
+      console.log(
+        `Overture (${country.code}): ${res.created} created, ${res.updated} updated, ${res.deduped} deduped, ${res.skipped} skipped.`,
+      );
+      return;
+    }
+    case 'offline-pack': {
+      requireArgs(args, 1, 'oam offline-pack <id> --bbox <w,s,e,n>');
+      const bboxRaw = stringFlag(flags, 'bbox');
+      if (!bboxRaw) throw new Error('Missing --bbox <west,south,east,north>.');
+      const parts = bboxRaw.split(',').map((n) => Number(n.trim()));
+      if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+        throw new Error(`Invalid --bbox "${bboxRaw}". Expected 4 numbers.`);
+      }
+      const maxzoomRaw = stringFlag(flags, 'maxzoom');
+      const meta = await app.get(OfflinePackBuilder).build({
+        id: args[0],
+        bbox: parts as [number, number, number, number],
+        ...(maxzoomRaw ? { maxzoom: Number.parseInt(maxzoomRaw, 10) } : {}),
+        name: stringFlag(flags, 'name'),
+        countryCode: stringFlag(flags, 'country'),
+      });
+      console.log(
+        `Offline pack "${meta.id}" ready (${meta.sizeBytes} bytes, sha256=${meta.sha256.slice(0, 12)}…).`,
+      );
+      return;
+    }
+    case 'import-gtfs': {
+      requireArgs(args, 2, 'oam import-gtfs <code> <zip-path> [--name <feed>]');
+      const summary = await app
+        .get(GtfsImporter)
+        .importFile(args[0], args[1], stringFlag(flags, 'name'));
+      console.log(
+        `GTFS (${summary.countryCode} / ${summary.name}): ${summary.stops} stops, ${summary.routes} routes, ${summary.trips} trips, ${summary.stopTimes} stop times.`,
+      );
+      return;
     }
     case 'status':
       return printStatus(app);

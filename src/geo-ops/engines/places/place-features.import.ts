@@ -59,6 +59,7 @@ export async function writePlaceFeatures(
       prisma,
       context.countryId,
       context.runStartedAt,
+      'OSM',
     );
   } else {
     await context.log(

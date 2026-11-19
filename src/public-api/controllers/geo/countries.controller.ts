@@ -2,6 +2,7 @@ import { Controller, Get, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
+import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 
 /**
  * Pays couverts par OpenAfricaMaps. Voir `AreasController` pour leurs aires
@@ -11,6 +12,7 @@ import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 @ApiTags('Public · Geography')
 @Controller('countries')
 @PublicApiEndpoint()
+@EndpointScope('geocode')
 export class CountriesController {
   constructor(private readonly geo: PublicGeoService) {}
 

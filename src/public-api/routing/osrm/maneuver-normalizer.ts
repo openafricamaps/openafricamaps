@@ -24,7 +24,8 @@ import type { OsrmStep } from './osrm.types';
 export function normalizeManeuvers(
   steps: OsrmStep[],
   mode: TransportMode,
+  congestion = 1,
 ): RouteManeuver[] {
   if (steps.length === 0) return [];
-  return combineOpposingTurns(collectManeuvers(steps, mode));
+  return combineOpposingTurns(collectManeuvers(steps, mode, congestion));
 }

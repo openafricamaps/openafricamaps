@@ -5,6 +5,10 @@ import {
   MapMatchResult,
   MatrixRequest,
   MatrixResult,
+  NearestRequest,
+  NearestResult,
+  OptimizeRequest,
+  OptimizeResult,
 } from './routing-operations.types';
 import { RouteRequest, RouteResult, TransportMode } from './routing.types';
 
@@ -33,6 +37,8 @@ export interface RoutingProvider {
    * moteurs la calculent nativement, d'autres la dérivent, d'autres pas du tout.
    */
   isochrone?(request: IsochroneRequest): Promise<IsochroneResult>;
+  optimize?(request: OptimizeRequest): Promise<OptimizeResult>;
+  nearest?(request: NearestRequest): Promise<NearestResult>;
 }
 
 /**
@@ -77,4 +83,24 @@ export function supportsIsochrone(
   provider: RoutingProvider,
 ): provider is IsochroneCapableProvider {
   return typeof provider.isochrone === 'function';
+}
+
+export interface OptimizeCapableProvider extends RoutingProvider {
+  optimize(request: OptimizeRequest): Promise<OptimizeResult>;
+}
+
+export interface NearestCapableProvider extends RoutingProvider {
+  nearest(request: NearestRequest): Promise<NearestResult>;
+}
+
+export function supportsOptimize(
+  provider: RoutingProvider,
+): provider is OptimizeCapableProvider {
+  return typeof provider.optimize === 'function';
+}
+
+export function supportsNearest(
+  provider: RoutingProvider,
+): provider is NearestCapableProvider {
+  return typeof provider.nearest === 'function';
 }

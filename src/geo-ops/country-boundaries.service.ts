@@ -1,19 +1,29 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { createPgPool, LOCAL_DATABASE_URL } from '../prisma/pg-pool.factory';
+import type { BoundarySource } from './boundaries/boundary-sql.util';
 import { importCodAb } from './boundaries/cod-ab.import';
-import { countAreas, loadCountry } from './boundaries/country-rows';
 import { ensureIso3 } from './boundaries/country-iso3';
+import { countAreas, loadCountry } from './boundaries/country-rows';
+import { importGeoBoundaries } from './boundaries/geoboundaries.import';
+import { importOsmBoundaries } from './boundaries/osm-boundaries.import';
 
 type Log = (msg: string) => Promise<void>;
 
+export interface BoundaryImportOutcome {
+  success: boolean;
+  adminAreasCount: number;
+  message: string;
+  source?: BoundarySource | null;
+  /** True when neither COD-AB nor geoBoundaries had data and OSM staging should supply them. */
+  deferredToOsm?: boolean;
+}
+
 /**
- * Limites administratives officielles — COD-AB d'OCHA, et RIEN D'AUTRE.
- * Renseigne aussi `Country.bbox`, `boundary` et `centroid`.
- *
- * Plus de repli OpenStreetMap : OSM accuse plusieurs réformes de retard
- * (49 cercles au Mali, contre 160 chez COD-AB). COD-AB indisponible = import
- * en échec, avec un message qui le dit — jamais un découpage faux.
+ * Imports official administrative boundaries via a pan-African cascade:
+ *   1. OCHA COD-AB (most granular, P-codes)
+ *   2. geoBoundaries gbOpen (covers all 54 African countries)
+ *   3. OSM staging (`boundary=administrative`, invoked right after osm2pgsql)
  */
 @Injectable()
 export class CountryBoundariesService implements OnModuleDestroy {
@@ -40,7 +50,7 @@ export class CountryBoundariesService implements OnModuleDestroy {
       maxLevel?: number;
       onProgress?: (msg: string) => Promise<void> | void;
     },
-  ): Promise<{ success: boolean; adminAreasCount: number; message: string }> {
+  ): Promise<BoundaryImportOutcome> {
     const client = await this.getPool().connect();
     const log: Log = async (msg) => {
       this.logger.log(`[CountryBoundaries] ${msg}`);
@@ -63,30 +73,86 @@ export class CountryBoundariesService implements OnModuleDestroy {
         }
       }
 
+      const maxLevel = options?.maxLevel ?? 4;
       const iso3 = await ensureIso3(client, country, log);
-      if (!iso3) {
-        throw new Error(
-          `Code ISO3 inconnu pour ${country.name} (${country.code}) : impossible de chercher son découpage COD-AB.`,
+      if (iso3) {
+        const codCount = await importCodAb(
+          client,
+          country,
+          iso3,
+          maxLevel,
+          log,
+          this.logger,
         );
+        if (codCount !== null) {
+          return {
+            success: true,
+            adminAreasCount: codCount,
+            source: 'COD-AB',
+            message: `${codCount} administrative area(s) imported from COD-AB.`,
+          };
+        }
+
+        const gbCount = await importGeoBoundaries(
+          client,
+          country,
+          iso3,
+          maxLevel,
+          log,
+          this.logger,
+        );
+        if (gbCount !== null) {
+          return {
+            success: true,
+            adminAreasCount: gbCount,
+            source: 'geoBoundaries',
+            message: `${gbCount} administrative area(s) imported from geoBoundaries.`,
+          };
+        }
       }
-      const imported = await importCodAb(
+
+      await log(
+        `Neither COD-AB nor geoBoundaries returned sub-national boundaries for ${country.name}; will extract from OSM staging.`,
+      );
+      return {
+        success: false,
+        adminAreasCount: 0,
+        source: null,
+        deferredToOsm: true,
+        message:
+          'Deferred to OSM administrative boundaries after staging load.',
+      };
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Extracts administrative boundaries from `osm_staging` after `loadIntoStaging`. */
+  async importOsmBoundariesFromStaging(
+    countryId: string,
+    options?: {
+      maxLevel?: number;
+      onProgress?: (msg: string) => Promise<void> | void;
+    },
+  ): Promise<BoundaryImportOutcome> {
+    const client = await this.getPool().connect();
+    const log: Log = async (msg) => {
+      this.logger.log(`[CountryBoundaries] ${msg}`);
+      if (options?.onProgress) await options.onProgress(msg);
+    };
+    try {
+      const country = await loadCountry(client, countryId);
+      const count = await importOsmBoundaries(
         client,
         country,
-        iso3,
-        options?.maxLevel ?? 4,
+        options?.maxLevel ?? 3,
         log,
-        this.logger,
       );
-      if (imported === null) {
-        throw new Error(
-          `COD-AB indisponible ou vide pour ${country.name} (${iso3}) : aucune limite importée. ` +
-            'Réessayez plus tard — OpenAfricaMaps ne prend jamais le découpage administratif dans OpenStreetMap.',
-        );
-      }
       return {
         success: true,
-        adminAreasCount: imported,
-        message: `${imported} zone(s) administrative(s) et emprise configurées avec succès.`,
+        adminAreasCount: count,
+        source: 'OSM',
+        message: `${count} administrative area(s) extracted from OpenStreetMap.`,
       };
     } finally {
       client.release();

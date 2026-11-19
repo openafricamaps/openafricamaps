@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import { ltreeLabel, SOURCE } from './boundary-sql.util';
+import { type BoundarySource, ltreeLabel, SOURCE } from './boundary-sql.util';
 import type { AreaRow } from './cod-ab.parser';
 
 export async function insererLot(
@@ -8,8 +8,9 @@ export async function insererLot(
   countryCode: string,
   localTypes: Map<number, string | null>,
   lot: Array<AreaRow & { slug: string }>,
+  source: BoundarySource = SOURCE,
 ): Promise<void> {
-  const params: unknown[] = [countryId];
+  const params: unknown[] = [countryId, source];
   const valeurs = lot.map((row) => {
     const i = params.length;
     params.push(
@@ -26,7 +27,7 @@ export async function insererLot(
              lower(immutable_unaccent($${i + 3})), $${i + 4}, $${i + 5}::ltree, $${i + 6},
              ST_CollectionExtract(ST_MakeValid(ST_GeomFromGeoJSON($${i + 7}::text)), 3),
              ST_PointOnSurface(ST_GeomFromGeoJSON($${i + 7}::text))::geography,
-             $${i + 8}::float8, '${SOURCE}', $${i + 6}, true, now(), now())`;
+             $${i + 8}::float8, $2, $${i + 6}, true, now(), now())`;
   });
 
   await client.query(

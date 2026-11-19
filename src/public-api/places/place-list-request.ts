@@ -40,6 +40,7 @@ export function parsePlacesListQuery(
     near,
     radiusMeters,
     bbox,
+    openNow: query.openNow === 'true' || query.open_now === 'true',
     limit: normalizeLimit(query.limit),
     cursor: query.cursor,
   };
