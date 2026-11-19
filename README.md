@@ -160,6 +160,7 @@ Everything is configured through environment variables; see
 
 ## Documentation
 
+- [Complete Project Wiki (in French)](docs/wiki/README.md)
 - [Error Codes Reference](docs/errors.md)
 - [Migrating from Google Maps & Mapbox](docs/migration-from-google-mapbox.md)
 - [Production Deployment, TLS & CDN Caching](docs/deployment-cdn.md)
@@ -204,3 +205,5 @@ expression cron) et, pays par pays, avec `oam schedule`.
 Le démarrage rapide et la configuration sont décrits plus haut. Les
 corrections de carte se font directement dans OpenStreetMap : chaque
 installation les récupère à sa prochaine mise à jour.
+
+- [Wiki complet du projet (architecture, API, pipeline, SDK, déploiement)](docs/wiki/README.md)
