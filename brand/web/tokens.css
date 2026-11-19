@@ -1,0 +1,22 @@
+/* OpenAfricaMaps · jetons de marque. Source : tokens.json. Noms compatibles avec Tailwind 4. */
+:root {
+  --color-surface: #FBF5F4;
+  --color-on-surface: #241C19;
+  --color-on-surface-variant: #786F6C;
+  --color-primary: #C4502A;
+  --color-on-primary: #FFFFFF;
+  --color-outline-variant: #E3D5D1;
+  --font-titre: "Readex Pro", sans-serif;
+  --font-corps: "Fira Sans", sans-serif;
+  --font-weight-titre-600: 600;
+  --font-weight-corps-400: 400;
+  --font-weight-corps-600: 600;
+  --text-12: 12px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-24: 24px;
+  --text-40: 40px;
+  --text-64: 64px;
+  --radius-carte: 10px;
+  --radius-petit: 4px;
+}

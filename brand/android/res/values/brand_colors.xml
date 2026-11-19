@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OpenAfricaMaps · couleurs de marque. Source : tokens.json. -->
+<resources>
+    <color name="brand_surface">#FBF5F4</color>
+    <color name="brand_on_surface">#241C19</color>
+    <color name="brand_on_surface_variant">#786F6C</color>
+    <color name="brand_primary">#C4502A</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_outline_variant">#E3D5D1</color>
+</resources>
