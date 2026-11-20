@@ -544,6 +544,157 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
   };
 }
 
+export interface SatelliteStyleOptions {
+  assetsUrl: string;
+  satelliteTiles: string[];
+  maxzoom: number;
+  attribution: string;
+}
+
+export interface HybridStyleOptions extends SatelliteStyleOptions {
+  baseUrl: string;
+  lang?: string | null;
+  key?: string | null;
+}
+
+export function buildSatelliteStyle(
+  options: SatelliteStyleOptions,
+): Record<string, unknown> {
+  return {
+    version: 8,
+    name: 'OpenAfricaMaps Satellite',
+    metadata: { 'openafricamaps:theme': 'satellite' },
+    center: [2, 8],
+    zoom: 3,
+    glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,
+    sprite: `${options.assetsUrl}/static/maps/sprites/oam/dark`,
+    sources: {
+      satellite: {
+        type: 'raster',
+        tiles: [options.satelliteTiles[0]],
+        tileSize: 256,
+        maxzoom: options.maxzoom,
+        attribution: options.attribution,
+      },
+    },
+    layers: [
+      {
+        id: 'background',
+        type: 'background',
+        paint: { 'background-color': '#090d14' },
+      },
+      {
+        id: 'satellite-imagery',
+        type: 'raster',
+        source: 'satellite',
+        paint: { 'raster-resampling': 'linear' },
+      },
+    ],
+  };
+}
+
+export function buildHybridStyle(
+  options: HybridStyleOptions,
+): Record<string, unknown> {
+  const name = nameField(options.lang);
+  const vectorAttribution =
+    '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
+  const sources = {
+    satellite: {
+      type: 'raster',
+      tiles: [options.satelliteTiles[0]],
+      tileSize: 256,
+      maxzoom: options.maxzoom,
+      attribution: options.attribution,
+    },
+    ...basemapSources(options.baseUrl, 14, vectorAttribution, options.key),
+  };
+
+  const halo = '#0f172a';
+  const roads: Array<[string[], string, number, number, number]> = [
+    [['motorway'], 'rgba(245, 158, 11, 0.9)', 5, 1.2, 18],
+    [['trunk'], 'rgba(251, 191, 36, 0.85)', 5, 1, 16],
+    [['primary'], 'rgba(253, 224, 71, 0.85)', 7, 0.8, 14],
+    [['secondary', 'tertiary'], 'rgba(255, 255, 255, 0.72)', 9, 0.5, 11],
+    [['minor', 'service'], 'rgba(255, 255, 255, 0.55)', 12, 0.3, 8],
+  ];
+
+  const layers: unknown[] = [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': '#090d14' },
+    },
+    {
+      id: 'satellite-imagery',
+      type: 'raster',
+      source: 'satellite',
+      paint: { 'raster-resampling': 'linear' },
+    },
+    ...roads.map(([classes, color, minzoom, w6, w18]) => ({
+      id: `hybrid-road-${classes[0]}`,
+      type: 'line',
+      source: 'basemap',
+      'source-layer': 'transportation',
+      minzoom,
+      filter: ['in', ['get', 'class'], ['literal', classes]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': color, 'line-width': width(w6, w18) },
+    })),
+    adminAreaLayer('rgba(245, 158, 11, 0.7)'),
+    {
+      id: 'boundary-country',
+      type: 'line',
+      source: 'basemap',
+      'source-layer': 'boundary',
+      filter: [
+        'all',
+        ['==', ['get', 'admin_level'], 2],
+        ['!=', ['get', 'maritime'], 1],
+      ],
+      paint: {
+        'line-color': 'rgba(248, 250, 252, 0.85)',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1, 10, 2.5],
+      },
+    },
+    {
+      id: 'road-name',
+      type: 'symbol',
+      source: 'basemap',
+      'source-layer': 'transportation_name',
+      minzoom: 13,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': name,
+        'text-font': FONT_REGULAR,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 18, 14],
+      },
+      paint: {
+        'text-color': '#f1f5f9',
+        'text-halo-color': halo,
+        'text-halo-width': 1.8,
+      },
+    },
+    placeLabel('place-neighbourhood', ['suburb', 'neighbourhood', 'quarter'], 12, FONT_REGULAR, 11, 14, '#e2e8f0', halo, name),
+    placeLabel('place-village', ['village', 'hamlet'], 11, FONT_REGULAR, 11, 14, '#f8fafc', halo, name),
+    placeLabel('place-town', ['town'], 8, FONT_REGULAR, 12, 17, '#ffffff', halo, name),
+    placeLabel('place-city', ['city'], 4, FONT_MEDIUM, 13, 22, '#ffffff', halo, name),
+    placeLabel('place-country', ['country'], 2, FONT_MEDIUM, 11, 16, '#f8fafc', halo, name, 8),
+  ];
+
+  return {
+    version: 8,
+    name: 'OpenAfricaMaps Hybrid',
+    metadata: { 'openafricamaps:theme': 'hybrid' },
+    center: [2, 8],
+    zoom: 3,
+    glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,
+    sprite: `${options.assetsUrl}/static/maps/sprites/oam/dark`,
+    sources,
+    layers,
+  };
+}
+
 function landcover(id: string, classes: string[], color: string): unknown {
   return {
     id,

@@ -68,8 +68,26 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       place: {
         findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
       },
       category: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      apiKey: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      apiKeyUsageDaily: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      geofence: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      trackedAsset: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      geoJob: {
         findMany: jest.fn().mockResolvedValue([]),
       },
       transitRoute: {
@@ -245,10 +263,16 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(capsBody.data.features).toMatchObject({
       offlineMaps: true,
       staticMaps: true,
+      staticMapsRaster: true,
       routeOptimization: true,
       nearest: true,
       plusCodes: true,
       transit: true,
+      elevation: true,
+      satelliteImagery: true,
+      streetView: true,
+      geofencing: true,
+      tracking: true,
     });
 
     const metrics = await request(server).get('/metrics').expect(200);
@@ -329,6 +353,43 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     const routes = await request(server).get('/v1/transit/routes').expect(200);
     const routesBody = routes.body as Envelope<Array<{ shortName: string }>>;
     expect(routesBody.data[0].shortName).toBe('10');
+
+    const pngRes = await request(server)
+      .get('/v1/maps/static?center=12.6392,-8.0028&size=200x120&format=png&scale=2')
+      .expect(200);
+    expect(pngRes.headers['content-type']).toContain('image/png');
+    expect(Buffer.from(pngRes.body).subarray(0, 4)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    );
+
+    const webpRes = await request(server)
+      .get('/v1/maps/static?center=12.6392,-8.0028&size=200x120&format=webp')
+      .expect(200);
+    expect(webpRes.headers['content-type']).toContain('image/webp');
+    expect(Buffer.from(webpRes.body).subarray(0, 4).toString('ascii')).toBe(
+      'RIFF',
+    );
+  });
+
+  it('serves geofence point checks and protected console overview endpoint', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    process.env.OAM_ADMIN_TOKEN = 'adm_e2e_secret';
+
+    await request(server).get('/v1/admin/console/overview').expect(401);
+
+    const overview = await request(server)
+      .get('/v1/admin/console/overview')
+      .set('Authorization', 'Bearer adm_e2e_secret')
+      .expect(200);
+    expect(overview.body.kpis.countriesCatalog).toBe(54);
+    expect(overview.body.capabilities.geofencing).toBe(true);
+
+    const check = await request(server)
+      .get('/v1/geofences/check?at=12.6392,-8.0028')
+      .expect(200);
+    expect(Array.isArray(check.body.data)).toBe(true);
+
+    delete process.env.OAM_ADMIN_TOKEN;
   });
 
   it('enforces scoped API keys, browser origins, and rate limits end-to-end', async () => {

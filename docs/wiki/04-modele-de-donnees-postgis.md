@@ -20,7 +20,7 @@ Déclarées dans [`prisma/schema.prisma#L13-L21`](../../prisma/schema.prisma#L13
 
 ---
 
-## 2. Diagramme Entité-Relation complet (15 modèles)
+## 2. Diagramme Entité-Relation complet (21 modèles)
 
 ```mermaid
 erDiagram
@@ -51,9 +51,14 @@ erDiagram
   TransitRoute ||--o{ TransitTrip : "opère"
   TransitTrip ||--o{ TransitStopTime : "horaires"
   TransitStop ||--o{ TransitStopTime : "dessertes"
+
+  ApiKey ||--o{ ApiKeyUsageDaily : "agrège par jour UTC"
+  Geofence ||--o{ GeofenceEvent : "déclenche"
+  TrackedAsset ||--o{ AssetPosition : "historise pings"
+  TrackedAsset ||--o{ GeofenceEvent : "émet"
 ```
 
-*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`.)*
+*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`. Les 6 derniers modèles ci-dessus ont été ajoutés par [`0003_v2_geofencing_console/migration.sql`](../../prisma/migrations/0003_v2_geofencing_console/migration.sql).)*
 
 ---
 
@@ -67,6 +72,9 @@ erDiagram
 - `GeoResolutionSource` : `POLYGON`, `AREA_ONLY`, `NEAREST`.
 - `GeoJobType` : `IMPORT_COUNTRY`, `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`, `REBUILD_ROUTING`, `BUILD_TILES`.
 - `GeoJobStatus` : `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `CANCELLED`.
+- `ApiKeyKind` : `SECRET` (`oam_live_*`), `PUBLIC` (`oam_pk_*`).
+- `GeofenceEventType` : `ENTER`, `EXIT`, `DWELL`.
+- `WebhookDeliveryStatus` : `NONE`, `PENDING`, `DELIVERED`, `FAILED`.
 
 ### A. Géographie administrative & noms
 
@@ -113,6 +121,18 @@ erDiagram
 13. **`transit_routes`** (`TransitRoute`) : clé `"<feedId>:<routeId>"`, `shortName`, `longName`, `routeType` (défaut `3` = bus), `color`, `textColor`.
 14. **`transit_trips`** (`TransitTrip`) : clé `"<feedId>:<tripId>"`, `routeId`, `serviceId`, `headsign`, `directionId`.
 15. **`transit_stop_times`** (`TransitStopTime`) : `tripId`, `stopId`, `stopSequence`, `arrivalSeconds`, `departureSeconds` (entiers depuis minuit, gère > 86400 pour les services après minuit), indexés sur `[tripId, stopSequence]` et `[stopId, departureSeconds]`.
+
+### E. Portail Développeur & Facturation (`0003_v2_geofencing_console`)
+
+16. **`api_keys`** (`ApiKey`, [`schema.prisma#L558-L579`](../../prisma/schema.prisma#L558-L579)) : clés gérées via la Console Web (`id`, `name`, `prefix` 14 car. + `…`, `keyHash` SHA-256 unique, `kind`: `SECRET` | `PUBLIC`, `scopes`, `allowedOrigins`, `rpm` défaut `600`, `dailyQuota` optionnel, `ownerEmail`, `planName` défaut `'free'`, `revokedAt`, `lastUsedAt`), index sur `[revokedAt]`.
+17. **`api_key_usage_daily`** (`ApiKeyUsageDaily`, [`schema.prisma#L581-L595`](../../prisma/schema.prisma#L581-L595)) : compteur journalier UTC (`[apiKeyId, date]` unique) stockant `requests`, `units` pondérées, `errors` et `routeCounts` JSON.
+
+### F. Géofencing & Suivi Flotte Temps Réel (`0003_v2_geofencing_console`)
+
+18. **`geofences`** (`Geofence`, [`schema.prisma#L614-L634`](../../prisma/schema.prisma#L614-L634)) : polygones PostGIS `geom` (`geometry(MultiPolygon,4326)`) indexés par GiST `geofences_geom_gist`, `externalId`, `name`, `description`, `tags`, `active`, `dwellSeconds`, `webhookUrl`, `webhookSecret`, `metadata`.
+19. **`tracked_assets`** (`TrackedAsset`, [`schema.prisma#L636-L661`](../../prisma/schema.prisma#L636-L661)) : dernière position connue de chaque véhicule (`externalId` unique, `name`, `kind`, `latitude`, `longitude`, `speedMps`, `heading`, `accuracyMeters`, `location` `geography(Point,4326)` indexée par `tracked_assets_location_gist`, état géofences `insideGeofenceIds`, `enteredAtMap`, `dwelledIds`, `lastSeenAt`).
+20. **`asset_positions`** (`AssetPosition`, [`schema.prisma#L663-L677`](../../prisma/schema.prisma#L663-L677)) : historique chronologique des pings indexé sur `[assetId, recordedAt(sort: Desc)]`.
+21. **`geofence_events`** (`GeofenceEvent`, [`schema.prisma#L679-L701`](../../prisma/schema.prisma#L679-L701)) : journal des transitions `ENTER` / `EXIT` / `DWELL`, URL cible et statut de livraison webhook (`webhookStatus`: `NONE|PENDING|DELIVERED|FAILED`, `webhookHttpStatus`, `webhookError`, `webhookAttempts`).
 
 ---
 

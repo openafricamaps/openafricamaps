@@ -192,6 +192,39 @@ describe('BasemapReader reading meta.json from data/tiles', () => {
     await reader.onModuleDestroy();
   });
 
+  it('exposes satellite and hybrid styles only when a satellite source is available', async () => {
+    const satReader = {
+      isAvailable: jest.fn().mockResolvedValue(true),
+      descriptor: jest.fn().mockResolvedValue({
+        available: true,
+        tiles: 'https://sat.example/{z}/{x}/{y}.jpg',
+        maxzoom: 14,
+        attribution: '© Sentinel-2',
+      }),
+    };
+    const service = new MapsService(
+      fakeGeo(),
+      fakeReader(metaFor('oam')),
+      {} as PrismaService,
+      undefined,
+      satReader as unknown as import('./satellite.reader').SatelliteReader,
+    );
+
+    const catalogue = await service.catalogue(baseUrl);
+    expect(catalogue.map((s) => s.id)).toEqual([
+      'light',
+      'dark',
+      'satellite',
+      'hybrid',
+    ]);
+    const hybrid = await service.style('hybrid', baseUrl, { lang: 'fr' });
+    expect(hybrid.name).toBe('OpenAfricaMaps Hybrid');
+    const meta = (await service.metadata(baseUrl)) as {
+      satellite: { available: boolean };
+    };
+    expect(meta.satellite.available).toBe(true);
+  });
+
   it('refuses a version whose meta.json is damaged', async () => {
     const tilesRoot = join(dir, 'tiles');
     const bad = '20261116T020000Z';

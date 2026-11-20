@@ -4,6 +4,9 @@ import { PublicGeoService } from './public-geo.service';
 import { GeocodingService } from './geocoding/geocoding.service';
 import { BasemapReader } from './maps/basemap.reader';
 import { MapsService } from './maps/maps.service';
+import { SatelliteReader } from './maps/satellite.reader';
+import { ElevationService } from './elevation/elevation.service';
+import { StreetViewService } from './street-view/street-view.service';
 import { OfflinePacksService } from './offline/offline-packs.service';
 import { GeoSearchService } from './geocoding/geo-search.service';
 import { LocalGeocodingProvider } from './geocoding/local/local.provider';
@@ -18,6 +21,9 @@ export const PUBLIC_API_PROVIDERS = [
   GeocodingService,
   MapsService,
   BasemapReader,
+  SatelliteReader,
+  ElevationService,
+  StreetViewService,
   OfflinePacksService,
   GeoSearchService,
   LocalGeocodingProvider,

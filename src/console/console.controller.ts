@@ -1,0 +1,85 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { AdminTokenGuard } from '../common/guards/admin-token.guard';
+import {
+  ApiKeysService,
+  type CreateApiKeyInput,
+  type UpdateApiKeyInput,
+} from './api-keys.service';
+import { ConsoleOverviewService } from './console-overview.service';
+
+@ApiTags('Admin · Console')
+@ApiBearerAuth()
+@Controller('admin/console')
+@UseGuards(AdminTokenGuard)
+export class ConsoleController {
+  constructor(
+    private readonly overview: ConsoleOverviewService,
+    private readonly keys: ApiKeysService,
+  ) {}
+
+  @Get('overview')
+  @ApiOperation({
+    summary: 'Aggregated KPIs, 30-day usage & system overview for the Web Console',
+  })
+  getOverview() {
+    return this.overview.getOverview();
+  }
+
+  @Get('keys')
+  @ApiOperation({ summary: 'List API keys with scopes, RPM, quotas and 30d usage' })
+  async listKeys() {
+    const items = await this.keys.listKeys();
+    return { data: items, meta: { count: items.length } };
+  }
+
+  @Post('keys')
+  @ApiOperation({
+    summary: 'Create a new scoped API key (secret returned only once)',
+  })
+  createKey(@Body() body: CreateApiKeyInput) {
+    return this.keys.createKey(body);
+  }
+
+  @Patch('keys/:id')
+  @ApiOperation({ summary: 'Update API key scopes, origins, quotas or plan' })
+  updateKey(@Param('id') id: string, @Body() body: UpdateApiKeyInput) {
+    return this.keys.updateKey(id, body);
+  }
+
+  @Post('keys/:id/rotate')
+  @ApiOperation({
+    summary: 'Rotate an API key secret while preserving stats & configuration',
+  })
+  rotateKey(@Param('id') id: string) {
+    return this.keys.rotateKey(id);
+  }
+
+  @Delete('keys/:id')
+  @ApiOperation({ summary: 'Revoke an API key immediately' })
+  revokeKey(@Param('id') id: string) {
+    return this.keys.revokeKey(id);
+  }
+
+  @Get('usage')
+  @ApiOperation({ summary: 'Daily API usage & billing estimates' })
+  @ApiQuery({ name: 'days', required: false, example: '30' })
+  @ApiQuery({ name: 'keyId', required: false })
+  usage(@Query('days') daysRaw?: string, @Query('keyId') keyId?: string) {
+    const days = daysRaw ? Number(daysRaw) : 30;
+    return this.keys.usageReport({
+      days: Number.isFinite(days) ? days : 30,
+      keyId: keyId?.trim() || undefined,
+    });
+  }
+}

@@ -1,8 +1,14 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
+import { ApiKeysService } from '../../console/api-keys.service';
 import { RateLimitService } from '../rate-limit.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { PublicRequest } from './public-request.types';
@@ -32,14 +38,20 @@ const VALID_SCOPES = new Set<ApiKeyScope>([
   'routing',
   'transit',
   'offline',
+  'elevation',
+  'imagery',
+  'tracking',
 ]);
 
 interface ConfiguredKey {
+  readonly dbKeyId?: string;
   readonly secretDigest: Buffer;
   /** `null` means unrestricted (all scopes allowed). */
   readonly scopes: ReadonlySet<ApiKeyScope> | null;
   readonly allowedOrigins: readonly string[];
   readonly rpm: number | null;
+  readonly dailyQuota?: number | null;
+  readonly todayUnits?: number;
 }
 
 interface KeyFileEntry {
@@ -58,6 +70,7 @@ interface KeyFileEntry {
  * - `OAM_PUBLIC_KEYS`: browser/mobile keys defaulting to scopes
  *   `tiles,styles,geocode,places` and optional `OAM_KEY_ALLOWED_ORIGINS`.
  * - `OAM_API_KEYS_FILE`: optional JSON key manifest hot-reloaded on mtime change.
+ * - `ApiKeysService` (PostgreSQL `api_keys`): dynamic keys managed via the Web Console.
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
@@ -71,6 +84,7 @@ export class ApiKeyGuard implements CanActivate {
   constructor(
     private readonly rateLimit: RateLimitService,
     private readonly reflector: Reflector,
+    @Optional() private readonly dbKeys?: ApiKeysService,
   ) {
     this.limitPerMinute = parseLimit(process.env.OAM_RATE_LIMIT_PER_MINUTE);
     this.reloadKeysIfNeeded();
@@ -97,7 +111,9 @@ export class ApiKeyGuard implements CanActivate {
       ]) ?? 1;
 
     const presented = extractApiKey(req);
-    const keys = this.cachedKeys;
+    const dbLoaded = this.dbKeys ? await this.dbKeys.getActiveKeys() : [];
+    const keys: ConfiguredKey[] =
+      dbLoaded.length > 0 ? [...this.cachedKeys, ...dbLoaded] : this.cachedKeys;
     const keyRequired = keys.length > 0 && !isPublicAsset;
 
     if (keyRequired && !presented) {
@@ -138,6 +154,16 @@ export class ApiKeyGuard implements CanActivate {
           );
         }
       }
+      if (
+        matchedKey.dailyQuota != null &&
+        (matchedKey.todayUnits ?? 0) >= matchedKey.dailyQuota
+      ) {
+        throw PublicApiError.tooManyRequests(
+          PublicErrorCode.RATE_LIMIT_EXCEEDED,
+          `Daily quota exceeded (${matchedKey.dailyQuota} units/day).`,
+          secondsUntilUtcMidnight(),
+        );
+      }
     }
 
     const keyAccepted = presented !== null && matchedKey !== null;
@@ -147,6 +173,15 @@ export class ApiKeyGuard implements CanActivate {
 
     const effectiveLimit = matchedKey?.rpm ?? this.limitPerMinute;
     await this.enforceRateLimit(res, callerId, effectiveLimit, rateLimitCost);
+
+    if (matchedKey?.dbKeyId && this.dbKeys) {
+      this.dbKeys.recordUsageAsync(
+        matchedKey.dbKeyId,
+        rateLimitCost,
+        false,
+        requiredScope ?? 'other',
+      );
+    }
 
     req.apiContext = {
       requestId: req.requestId ?? 'unknown',
@@ -451,4 +486,14 @@ function parseLimit(raw: string | undefined): number {
     );
   }
   return value;
+}
+
+function secondsUntilUtcMidnight(): number {
+  const now = new Date();
+  const midnight = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1,
+  );
+  return Math.max(1, Math.ceil((midnight - now.getTime()) / 1000));
 }

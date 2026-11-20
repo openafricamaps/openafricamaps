@@ -1,10 +1,17 @@
 import { OamApiError } from './errors';
 import type {
+  AssetHistoryResult,
   AvoidFeature,
   CoordinateInput,
   DirectionsResult,
+  ElevationPoint,
+  ElevationProfile,
   EtaResult,
   GeocodeResultItem,
+  GeofenceEventItem,
+  GeofenceGeometry,
+  GeofenceItem,
+  GeofenceMatch,
   IsochroneResult,
   MapMatchResult,
   MapStyleDescriptor,
@@ -15,6 +22,9 @@ import type {
   OptimizeResult,
   PlaceItem,
   ReverseGeocodeResult,
+  StaticMapFormat,
+  StreetViewImage,
+  TrackedAssetItem,
   TransitItinerary,
   TransitRoute,
   TransitStop,
@@ -412,6 +422,9 @@ export class OamClient {
     zoom?: number;
     size?: string;
     theme?: 'light' | 'dark';
+    format?: StaticMapFormat;
+    scale?: 1 | 2;
+    quality?: number;
     markers?: string[];
     path?: CoordinateInput[];
   }): string {
@@ -420,6 +433,9 @@ export class OamClient {
       zoom: params.zoom,
       size: params.size,
       theme: params.theme,
+      format: params.format,
+      scale: params.scale,
+      quality: params.quality,
       markers: params.markers?.join('|'),
       path: params.path?.map(formatCoordinate).join(';'),
       key: this.apiKey,
@@ -482,6 +498,185 @@ export class OamClient {
     return this.getJson<OamEnvelope<Record<string, unknown>>>('/capabilities');
   }
 
+  // ── Elevation, Street View, Geofencing & Tracking ─────────────────────────
+
+  elevation(locations: CoordinateInput[]) {
+    return this.getJson<OamEnvelope<ElevationPoint[]>>('/elevation', {
+      locations: locations.map(formatCoordinate).join(';'),
+    });
+  }
+
+  elevationProfile(params: {
+    path: CoordinateInput[];
+    sampleDistanceMeters?: number;
+  }) {
+    return this.postJson<OamEnvelope<ElevationProfile>>('/elevation/profile', {
+      path: params.path.map(toLatLngObject),
+      sampleDistanceMeters: params.sampleDistanceMeters,
+    });
+  }
+
+  streetViewNearby(params: {
+    at: CoordinateInput;
+    radiusMeters?: number;
+    limit?: number;
+    heading?: number;
+    provider?: 'panoramax' | 'mapillary';
+  }) {
+    return this.getJson<OamEnvelope<StreetViewImage[]>>('/street-view/nearby', {
+      at: formatCoordinate(params.at),
+      radius: params.radiusMeters,
+      limit: params.limit,
+      heading: params.heading,
+      provider: params.provider,
+    });
+  }
+
+  streetViewImage(
+    provider: 'panoramax' | 'mapillary',
+    id: string,
+    opts?: { collection?: string },
+  ) {
+    return this.getJson<OamEnvelope<StreetViewImage>>(
+      `/street-view/images/${encodeURIComponent(provider)}/${encodeURIComponent(id)}`,
+      { collection: opts?.collection },
+    );
+  }
+
+  geofences(params?: {
+    active?: boolean;
+    tag?: string;
+    bbox?: string;
+    limit?: number;
+  }) {
+    return this.getJson<OamEnvelope<GeofenceItem[]>>('/geofences', params);
+  }
+
+  createGeofence(params: {
+    externalId?: string;
+    name: string;
+    description?: string;
+    tags?: string[];
+    active?: boolean;
+    dwellSeconds?: number;
+    webhookUrl?: string;
+    webhookSecret?: string;
+    metadata?: Record<string, unknown>;
+    geometry: GeofenceGeometry;
+  }) {
+    return this.postJson<OamEnvelope<GeofenceItem>>('/geofences', params);
+  }
+
+  updateGeofence(
+    id: string,
+    params: Partial<{
+      name: string;
+      description: string | null;
+      tags: string[];
+      active: boolean;
+      dwellSeconds: number;
+      webhookUrl: string | null;
+      webhookSecret: string | null;
+      metadata: Record<string, unknown> | null;
+      geometry: GeofenceGeometry;
+    }>,
+  ) {
+    return this.patchJson<OamEnvelope<GeofenceItem>>(
+      `/geofences/${encodeURIComponent(id)}`,
+      params,
+    );
+  }
+
+  deleteGeofence(id: string) {
+    return this.deleteJson<OamEnvelope<{ deleted: true; id: string }>>(
+      `/geofences/${encodeURIComponent(id)}`,
+    );
+  }
+
+  checkGeofence(at: CoordinateInput, opts?: { tags?: string[] }) {
+    return this.getJson<OamEnvelope<GeofenceMatch[]>>('/geofences/check', {
+      at: formatCoordinate(at),
+      tags: opts?.tags?.join(','),
+    });
+  }
+
+  geofenceEvents(params?: {
+    geofenceId?: string;
+    assetExternalId?: string;
+    eventType?: 'ENTER' | 'EXIT' | 'DWELL';
+    limit?: number;
+  }) {
+    return this.getJson<OamEnvelope<GeofenceEventItem[]>>(
+      '/geofences/events',
+      params,
+    );
+  }
+
+  recordPositions(
+    positions: Array<{
+      externalId: string;
+      name?: string;
+      kind?: string;
+      latitude: number;
+      longitude: number;
+      speedMps?: number;
+      heading?: number;
+      accuracyMeters?: number;
+      metadata?: Record<string, unknown>;
+      recordedAt?: string;
+    }>,
+  ) {
+    return this.postJson<
+      OamEnvelope<
+        Array<{
+          externalId: string;
+          location: { latitude: number; longitude: number };
+          insideGeofenceIds: string[];
+          events: Array<{
+            eventId: string;
+            geofenceId: string;
+            geofenceName: string;
+            eventType: 'ENTER' | 'EXIT' | 'DWELL';
+            occurredAt: string;
+          }>;
+        }>
+      >
+    >('/tracking/positions', { positions });
+  }
+
+  trackedAssets(params?: {
+    externalId?: string;
+    kind?: string;
+    insideGeofenceId?: string;
+    limit?: number;
+  }) {
+    return this.getJson<OamEnvelope<TrackedAssetItem[]>>(
+      '/tracking/assets',
+      params,
+    );
+  }
+
+  assetHistory(
+    externalId: string,
+    params?: { since?: string; until?: string; limit?: number },
+  ) {
+    return this.getJson<OamEnvelope<AssetHistoryResult>>(
+      `/tracking/assets/${encodeURIComponent(externalId)}/history`,
+      params,
+    );
+  }
+
+  trackingStreamUrl(params?: {
+    assetExternalId?: string;
+    geofenceId?: string;
+  }): string {
+    return this.buildUrl('/tracking/stream', {
+      assetExternalId: params?.assetExternalId,
+      geofenceId: params?.geofenceId,
+      key: this.apiKey,
+    });
+  }
+
   // ── Transport ─────────────────────────────────────────────────────────────
 
   private getJson<T>(
@@ -493,6 +688,14 @@ export class OamClient {
 
   private postJson<T>(path: string, body: unknown): Promise<T> {
     return this.request<T>('POST', this.buildUrl(path), body);
+  }
+
+  private patchJson<T>(path: string, body: unknown): Promise<T> {
+    return this.request<T>('PATCH', this.buildUrl(path), body);
+  }
+
+  private deleteJson<T>(path: string): Promise<T> {
+    return this.request<T>('DELETE', this.buildUrl(path));
   }
 
   private buildUrl(
@@ -509,7 +712,7 @@ export class OamClient {
   }
 
   private async request<T>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     url: string,
     body?: unknown,
   ): Promise<T> {

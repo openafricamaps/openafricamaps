@@ -1,5 +1,5 @@
-import { Body, Delete, Param, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation } from '@nestjs/swagger';
+import { Body, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
 import {
   CustomPlacesService,
@@ -9,6 +9,27 @@ import {
 @GeoAdminController()
 export class GeoCustomPlacesController {
   constructor(private readonly customPlaces: CustomPlacesService) {}
+
+  @Get('places')
+  @ApiOperation({ summary: 'List custom (BYO) places managed in this workspace' })
+  @ApiQuery({ name: 'country', required: false })
+  @ApiQuery({ name: 'q', required: false })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async list(
+    @Query('country') country?: string,
+    @Query('q') q?: string,
+    @Query('category') category?: string,
+    @Query('limit') limitRaw?: string,
+  ) {
+    const items = await this.customPlaces.listCustomPlaces({
+      country,
+      q,
+      category,
+      limit: limitRaw ? Number(limitRaw) : undefined,
+    });
+    return { data: items, meta: { count: items.length } };
+  }
 
   @Post('places')
   @ApiOperation({

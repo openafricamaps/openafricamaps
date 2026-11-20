@@ -8,7 +8,7 @@ imports OSM data and serves geocoding, reverse geocoding down to the
 neighbourhood, place search, routing for car, motorbike, tricycle and truck,
 distance matrices and vector maps.
 
-> **Status: v0.2 — full open-source Maps API alternative.** Covers all 54 African countries with boundary cascade (`COD-AB` → `geoBoundaries` → `OSM`), multilingual geocoding & Plus Codes, 6 routing modes (`driving`, `motorcycle`, `tricycle`, `truck`, `walking`, `cycling`) across OSRM & optional Valhalla, TSP route optimization, snap-to-road, Overture Maps + custom places, self-hosted vector & SVG static maps, downloadable offline PMTiles packs, GTFS public transit, scoped API keys, Prometheus metrics, TypeScript SDK (`@openafricamaps/sdk`), and an interactive API playground.
+> **Status: v0.3 — full open-source Maps API & Web Console platform.** Covers all 54 African countries with boundary cascade (`COD-AB` → `geoBoundaries` → `OSM`), multilingual geocoding & Plus Codes, 6 routing modes (`driving`, `motorcycle`, `tricycle`, `truck`, `walking`, `cycling`) across OSRM & optional Valhalla, TSP route optimization, snap-to-road, Overture Maps + custom places, self-hosted vector & **satellite/hybrid** maps, **SVG / PNG / WebP** static maps (`1x`/`2x`), **elevation / slope profiles** (Terrarium DEM / Open-Meteo), **street-level imagery** (Panoramax / Mapillary), **PostGIS geofencing with HMAC webhooks & SSE real-time fleet tracking**, downloadable offline PMTiles packs, GTFS public transit, scoped dynamic API keys, Prometheus metrics, **Next.js 16 Web Console & Developer Portal (`apps/console/`)**, TypeScript SDK (`@openafricamaps/sdk`, 47 methods), and an interactive API playground.
 
 [Français plus bas](#en-français)
 
@@ -18,7 +18,8 @@ Building a location-based app in Africa usually means paying for a commercial ma
 
 - **Motorbike, tricycle, truck, walking & cycling routing** calibrated for African urban and rural speeds, `avoid` rules (`tolls`, `ferries`, `highways`, `unpaved`), left/right driving side per country, and turn-by-turn voice instructions in `fr`, `en`, `ar`, `pt`, and `sw`.
 - **Neighbourhood-level reverse geocoding**: resolves admin areas, 2.5 km Voronoi locality polygons, nearby landmarks, and Google Plus Codes (`7C4HJXQ9+22`) even where streets are unnamed.
-- **No third-party runtime dependencies**: vector tiles, SVG static maps, offline packs, Noto fonts (Latin, Arabic, Ethiopic, Tifinagh, N'Ko, Vai), and POI sprites are all self-hosted.
+- **No third-party runtime dependencies**: vector & satellite tiles, SVG/PNG/WebP static maps, DEM elevation, offline packs, Noto fonts (Latin, Arabic, Ethiopic, Tifinagh, N'Ko, Vai), and POI sprites are all self-hosted.
+- **Geofencing, live fleet tracking & Web Console**: PostGIS polygon geofences (`ENTER`/`EXIT`/`DWELL`), SSE streams, HMAC webhooks, plus a full Next.js 16 Admin & Developer Portal on `:3001`.
 - **Drop-in SDK migration**: `@openafricamaps/sdk` ships Google Maps and Mapbox compatibility adapters plus `MapLibre` helpers.
 
 ## What it serves
@@ -29,11 +30,13 @@ Building a location-based app in Africa usually means paying for a commercial ma
 | Places | `/places`, `/places/along-route`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
 | Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM or Valhalla |
-| Maps & Offline | `/maps/styles`, `/maps/styles/{id}`, `/maps/static`, `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/basemap.pmtiles`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Planetiler / Protomaps + PostGIS |
+| Maps, Satellite & Offline | `/maps/styles` (`light`, `dark`, `satellite`, `hybrid`), `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/satellite/{z}/{x}/{y}`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Planetiler / Protomaps + sharp + PostGIS |
+| Elevation & Street View | `/elevation`, `/elevation/profile`, `/street-view/nearby`, `/street-view/images/{provider}/{id}` | Terrarium DEM / Open-Meteo + Panoramax / Mapillary |
+| Geofencing & Fleet Tracking | `/geofences*`, `/geofences/check`, `/geofences/events`, `/tracking/positions`, `/tracking/assets*`, `/tracking/stream` (SSE) | PostGIS + RxJS SSE + HMAC Webhooks |
 | Public Transit | `/transit/stops`, `/transit/routes`, `/transit/plan` | GTFS in PostGIS |
-| Operations & DX | `/health`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/playground`, `/admin/geo/*` (`OAM_ADMIN_TOKEN`) | NestJS |
+| Operations, Console & DX | `/health`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/playground`, `/admin/geo/*`, `/admin/console/*`, Web Console `:3001` | NestJS + Next.js 16 (`apps/console/`) |
 
-Interactive Swagger docs live at `/v1/docs` and the visual API Explorer lives at `/playground`.
+Interactive Swagger docs live at `/v1/docs`, the visual API Explorer lives at `/playground`, and the Web Console runs at `http://localhost:3001`.
 
 ## Quick start (one command)
 
@@ -191,11 +194,7 @@ données OSM et sert :
 - les matrices de distances ;
 - les cartes vectorielles.
 
-**État : v0.1 en développement.** Le géocodage, les lieux, l'import, le
-routage, le fond de carte (deux fournisseurs au choix via `OAM_BASEMAP_PROVIDER` :
-`oam` par défaut avec Planetiler et nos styles `light`/`dark`, ou `protomaps`
-avec leurs 5 styles et repli automatique) et les mises à jour OSM planifiées
-sont en place. L'installation reste à durcir (voir la feuille de route ci-dessus).
+**État : v0.3 — plateforme API & Console Web complète.** Couvre les 54 pays africains : géocodage multilingue & Plus Codes, 6 profils de routage (`car`, `moto`, `tricycle`, `truck`, `foot`, `bicycle`) sur OSRM + Valhalla optionnel, cartes vectorielles & satellite/hybride, cartes statiques **SVG / PNG / WebP (`1x`/`2x`)**, API d'élévation & profils de dénivelé, imagerie de rue Panoramax/Mapillary, géofencing PostGIS + webhooks HMAC & tracking flotte SSE, transport collectif GTFS, Playground interactif (`/playground`) et **Console Web & Portail Développeur Next.js 16** (`apps/console/`, port `3001`). L'architecture reste évolutive et durcissable pour vos déploiements.
 
 Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
 et `docker compose exec worker oam import ml`. La fréquence de mise à jour se

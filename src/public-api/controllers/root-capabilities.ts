@@ -26,9 +26,14 @@ export const PUBLIC_API_FEATURES = {
   isochrone: true,
   vectorTiles: true,
   staticMaps: true,
+  staticMapsRaster: true,
   offlineMaps: true,
   transit: true,
-  // No reliable real-time traffic source in OpenStreetMap.
+  elevation: true,
+  satelliteImagery: true,
+  streetView: true,
+  geofencing: true,
+  tracking: true,
+  // No reliable real-time traffic flow probe feed in OpenStreetMap.
   trafficFlow: false,
-  tracking: false,
 } as const;

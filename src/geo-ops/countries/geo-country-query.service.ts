@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { GeoJobStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AFRICAN_COUNTRIES } from '../catalog/africa-countries';
 import { deriveOpsStatus } from '../country-ops-status';
 import { GeoJobsService } from '../geo-jobs.service';
 import { GeoPipelineService } from '../geo-pipeline.service';
@@ -17,6 +18,22 @@ export class GeoCountryQueryService {
     private readonly jobs: GeoJobsService,
     private readonly pipeline: GeoPipelineService,
   ) {}
+
+  /** Catalogue complet des 54 pays africains enrichi de l'état installé en base. */
+  async listCatalog() {
+    const installed = await this.listCountries();
+    const byCode = new Map(
+      installed.map((c) => [c.code.toUpperCase(), c]),
+    );
+    return AFRICAN_COUNTRIES.map((entry) => {
+      const row = byCode.get(entry.code.toUpperCase()) ?? null;
+      return {
+        ...entry,
+        installed: row !== null,
+        country: row,
+      };
+    });
+  }
 
   /** Liste des pays, avec leur état de pilotage et leurs compteurs. */
   async listCountries() {

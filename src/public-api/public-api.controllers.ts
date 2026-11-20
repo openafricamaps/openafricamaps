@@ -19,6 +19,10 @@ import { PublicNearestController } from './controllers/routing/nearest.controlle
 import { PublicIsochroneController } from './controllers/isochrone.controller';
 import { PublicOfflineController } from './controllers/offline.controller';
 import { PublicTransitController } from './controllers/transit.controller';
+import { PublicElevationController } from './controllers/elevation.controller';
+import { PublicStreetViewController } from './controllers/street-view.controller';
+import { PublicGeofencesController } from './controllers/tracking/geofences.controller';
+import { PublicTrackingController } from './controllers/tracking/tracking.controller';
 import { PublicRootController } from './controllers/root.controller';
 
 /** Every controller served under `/v1`, in registration order. */
@@ -45,4 +49,8 @@ export const PUBLIC_API_CONTROLLERS = [
   PublicIsochroneController,
   PublicOfflineController,
   PublicTransitController,
+  PublicElevationController,
+  PublicStreetViewController,
+  PublicGeofencesController,
+  PublicTrackingController,
 ] as const;

@@ -157,6 +157,26 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `OAM_PLAYGROUND_ENABLED` | `true` | Mettre `false` pour désactiver `/playground` |
 | `OAM_ERRORS_DOCS_URL` | *(URL GitHub `docs/errors.md`)* | Surcharge l'URL du champ `error.docs` renvoyé par `PublicExceptionFilter` |
 | `OAM_DOMAIN`, `OAM_TLS_EMAIL` | `localhost`, `admin@example.org` | Variables du `docker-compose.prod.yml` et du `Caddyfile` |
+| `OAM_ADMIN_TOKEN` | *(vide = admin bloqué `503`)* | Protège `/v1/admin/geo/*` et `/v1/admin/console/*` |
+
+### Élévation (DEM), Satellite, Vue Rue, Tracking & Console Web
+
+| Variable | Défaut | Rôle & Comportement |
+| :--- | :--- | :--- |
+| `OAM_ELEVATION_PROVIDER` | `auto` | Source altimétrique : `auto` (`local → remote → open-meteo`), `local`, `remote` ou `open-meteo` |
+| `OAM_ELEVATION_TILES_URL` | *(vide)* | Template HTTP de tuiles Terrarium RGB (`{z}/{x}/{y}.png`) pour le mode `remote`/`auto` |
+| `OAM_ELEVATION_ZOOM` | `12` | Niveau de zoom Terrarium échantillonné (`0..15`) |
+| `OAM_OPEN_METEO_ELEVATION_URL` | `https://api.open-meteo.com/v1/elevation` | Point de repli Open-Meteo ; mettre `off` ou `none` sur nœud strictement *air-gapped* |
+| `OAM_SATELLITE_TILES_URL` | *(vide)* | Template tuiles satellite distant ; si vide, lit `data/tiles/satellite/current/satellite.pmtiles` |
+| `OAM_SATELLITE_ATTRIBUTION` | `© Sentinel-2 Cloudless · OpenAfricaMaps` | Attribution injectée dans les styles `satellite` et `hybrid` |
+| `OAM_SATELLITE_MAXZOOM` | `14` | Zoom maximal servi par `/v1/tiles/satellite/{z}/{x}/{y}` (`0..22`) |
+| `OAM_STREET_VIEW_PROVIDER` | `panoramax` | Imagerie de rue : `panoramax`, `mapillary`, `auto` (combiné) ou `off` |
+| `OAM_PANORAMAX_URL` | `https://api.panoramax.xyz/api` | URL STAC Panoramax (API publique ou instance auto-hébergée) |
+| `OAM_MAPILLARY_TOKEN` | *(vide)* | Jeton OAuth Mapillary Graph API (`mapillary` / `auto`) |
+| `OAM_ALLOW_LOCAL_WEBHOOKS` | `false` | Autorise `localhost`/IP privées pour webhooks géofences (dev local uniquement) |
+| `OAM_PRICE_PER_1K_UNITS_USD` | `0.50` | Tarif estimatif par 1 000 unités au-delà du forfait inclus dans la Console Web |
+| `OAM_CONSOLE_PORT` | `3001` | Port hôte du service `console` dans `docker-compose.yml` |
+| `NEXT_PUBLIC_OAM_API_URL` | `http://localhost:3000` | URL publique de l'API NestJS utilisée par défaut dans `apps/console/` |
 
 ---
 

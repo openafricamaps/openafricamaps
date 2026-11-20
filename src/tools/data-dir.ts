@@ -23,7 +23,13 @@ export function dataDir(): string {
 }
 
 export type DataArea =
-  'extracts' | 'osrm' | 'tiles' | 'offline' | 'sources' | 'tmp';
+  | 'extracts'
+  | 'osrm'
+  | 'tiles'
+  | 'offline'
+  | 'sources'
+  | 'tmp'
+  | 'elevation';
 
 /** Absolute path of `parts` inside a data area. */
 export function dataPath(area: DataArea, ...parts: string[]): string {

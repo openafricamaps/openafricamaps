@@ -18,10 +18,12 @@ export function configureCors(app: NestExpressApplication): void {
   app.enableCors({
     origin: origins.length > 0 ? origins : true,
     credentials: false,
-    methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',
       'Authorization',
+      'X-API-Key',
+      'X-Admin-Token',
       'Accept',
       'X-Requested-With',
       'X-Request-Id',

@@ -1,5 +1,7 @@
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
 import { decodeMvt } from './mvt-decoder';
+import { rasterizeStaticSvg } from './static-map.raster';
 import {
   renderStaticMapSvg,
   visibleTilesForViewport,
@@ -189,5 +191,46 @@ describe('MVT decoder & Static Map SVG renderer', () => {
     expect(svg).toContain('#E63946');
     expect(svg).toContain('A&lt;B');
     expect(svg).toContain('OpenStreetMap');
+  });
+
+  it('rasterizes SVG static maps into PNG and WebP buffers with optional retina scaling', async () => {
+    const tileBuf = buildSyntheticMvtTile();
+    const svg = await renderStaticMapSvg(
+      {
+        centerLat: 12.6392,
+        centerLng: -8.0028,
+        zoom: 13,
+        width: 300,
+        height: 200,
+        theme: 'light',
+        markers: [{ lat: 12.6392, lng: -8.0028, color: '#C4502A', label: 'A' }],
+        path: [],
+      },
+      () => Promise.resolve(tileBuf),
+    );
+
+    const pngBuf = await rasterizeStaticSvg(svg, {
+      format: 'png',
+      width: 300,
+      height: 200,
+      scale: 2,
+    });
+    expect(pngBuf.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const pngMeta = await sharp(pngBuf).metadata();
+    expect(pngMeta.width).toBe(600);
+    expect(pngMeta.height).toBe(400);
+
+    const webpBuf = await rasterizeStaticSvg(svg, {
+      format: 'webp',
+      width: 300,
+      height: 200,
+      scale: 1,
+      quality: 80,
+    });
+    expect(webpBuf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(webpBuf.subarray(8, 12).toString('ascii')).toBe('WEBP');
+    const webpMeta = await sharp(webpBuf).metadata();
+    expect(webpMeta.width).toBe(300);
+    expect(webpMeta.height).toBe(200);
   });
 });

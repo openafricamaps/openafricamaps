@@ -72,16 +72,18 @@ flowchart TD
   - Avec `?lang=fr` : `['coalesce', ['get', 'name:fr'], ['get', 'name'], ['get', 'name:latin']]`.
   - Sans `lang` : `['coalesce', ['get', 'name'], ['get', 'name:latin']]`.
   - Utilise exclusivement `Noto Sans Regular` et `Noto Sans Medium` sur les libellés (car `Italic` ne couvre pas l'arabe ni l'éthiopien sur certains glyphes).
-- **Double source dans tous les styles (`basemapSources`)** :
+- **Double source dans les styles vectoriels (`basemapSources`)** :
   - `basemap` → `/v1/tiles/basemap/{z}/{x}/{y}.pbf`
   - `oam` → `/v1/tiles/admin/{z}/{x}/{y}.pbf` (affiche `admin_area` niveau `>= 2` en tirets à partir de `z >= 7`, inséré juste après `boundaries` dans les styles Protomaps).
-- **Injection de clé API (`withKey`)** : si le client s'est authentifié avec une clé, `?key=<clé>` est automatiquement ajouté aux URLs des sources vectorielles afin que MapLibre charge les tuiles directement sans configuration supplémentaire.
+- **Styles Satellite & Hybride ([`SatelliteReader`](../../src/public-api/maps/satellite.reader.ts), [`tiles.controller.ts#L145-L178`](../../src/public-api/controllers/tiles.controller.ts#L145-L178))** :
+  - Lorsque `OAM_SATELLITE_TILES_URL` ou `data/tiles/satellite/current/satellite.pmtiles` est disponible, `GET /v1/tiles/satellite/:z/:x/:y` sert les tuiles raster (PNG/WebP/JPEG avec `ETag` / `304`) et `GET /v1/maps/styles` expose `satellite` (`buildSatelliteStyle`) et `hybrid` (`buildHybridStyle` ou `buildProtomapsHybridStyle`). Voir [17. Géofencing, Tracking, Élévation, Satellite & Vue Rue](./17-geofencing-tracking-elevation-satellite-et-vue-rue.md).
+- **Injection de clé API (`withKey`)** : si le client s'est authentifié avec une clé, `?key=<clé>` est automatiquement ajouté aux URLs des sources vectorielles et satellite afin que MapLibre charge les tuiles directement sans configuration supplémentaire.
 
 ---
 
-## 5. Static Maps SVG & Décodeur MVT pur (`mvt-decoder.ts` & `static-map.renderer.ts`)
+## 5. Static Maps SVG, PNG & WebP ([`mvt-decoder.ts`](../../src/public-api/maps/mvt-decoder.ts), [`static-map.renderer.ts`](../../src/public-api/maps/static-map.renderer.ts) & [`static-map.raster.ts`](../../src/public-api/maps/static-map.raster.ts))
 
-Pour générer une vignette cartographique instantanée (`GET /v1/maps/static`) sans Chrome headless, ni Mapnik, ni dépendance native C++ :
+Pour générer une vignette cartographique instantanée (`GET /v1/maps/static`) sans Chrome headless ni Mapnik, en **SVG** pour le web ou en **PNG / WebP** pour les aperçus WhatsApp / Open Graph, emails et reçus PDF :
 
 1. **Décodeur Protobuf MVT v2 zéro-dépendance ([`mvt-decoder.ts`](../../src/public-api/maps/mvt-decoder.ts))** :
    - Décompresse automatiquement si entête gzip (`0x1f 0x8b`), lit les varints 32/64 bits, décode ZigZag (`unzigzag32`/`unzigzag64`), réinterprète les commandes géométriques MVT (`MoveTo=1`, `LineTo=2`, `ClosePath=7`), résout clés/valeurs des tags et renvoie `{ layers: [{ name, version, extent, features }] }`.
@@ -90,6 +92,9 @@ Pour générer une vignette cartographique instantanée (`GET /v1/maps/static`) 
    - Récupère et décode les tuiles en parallèle depuis `BasemapReader`, puis les empile dans l'ordre cartographique :
      1. Fond (`background`) → `earth` → parcs (`park`/`forest`/`wood`/`grass`) → `water` (`fill-rule="evenodd"`) → `building` → routes (`highway` 3,4 px, `major_road` 2,2 px, `minor` 1,3 px) → jusqu'à **18 labels** `places` avec halo → polyline `path` → marqueurs en goutte avec étiquette 3 car. → cartouche d'attribution `© OpenAfricaMaps · © OpenStreetMap`.
    - **Sécurité anti-XSS SVG** : `sanitizeMarkerColor()` n'accepte que hex `#RGB..#RGBA` ou 9 couleurs nommées sûres ; `escapeXml()` échappe `& < > " '` sur tous les labels et noms de lieux.
+3. **Rasterisation PNG / WebP Haute Densité ([`static-map.raster.ts`](../../src/public-api/maps/static-map.raster.ts), [`maps.service.ts#L323-L404`](../../src/public-api/maps/maps.service.ts#L323-L404))** :
+   - Paramètres de requête : `format=svg|png|webp` (défaut `svg`), `scale=1|2` (rétine HiDPI, dimension maximale plafonnée à **`2560 px`**), `quality=10..100` (défaut **`85`** pour WebP).
+   - Conversion SVG → PNG/WebP exécutée par **`sharp`** (`density: 72 * scale`), accompagnée d'un `ETag: "sm-<sha256>"` (`304 Not Modified`), `Cache-Control: public, max-age=300` et d'une mise en cache Redis (`oam:static-map:<digest>`, TTL **300 s**).
 
 ---
 

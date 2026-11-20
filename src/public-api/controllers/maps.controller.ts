@@ -8,6 +8,7 @@ import {
   sanitizeMarkerColor,
   type StaticMarker,
 } from '../maps/static-map.renderer';
+import type { StaticMapFormat } from '../maps/static-map.raster';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../guards/api-key.guard';
@@ -49,9 +50,9 @@ export class PublicMapsController {
   })
   @ApiParam({
     name: 'id',
-    enum: ['light', 'dark', 'white', 'grayscale', 'black'],
+    enum: ['light', 'dark', 'white', 'grayscale', 'black', 'satellite', 'hybrid'],
     description:
-      'Style identifier from GET /maps/styles (oam: light, dark; protomaps: light, dark, white, grayscale, black).',
+      'Style identifier from GET /maps/styles (oam: light, dark; protomaps: light, dark, white, grayscale, black; satellite/hybrid when configured).',
   })
   @ApiQuery({
     name: 'lang',
@@ -78,14 +79,17 @@ export class PublicMapsController {
 
   @Get('static')
   @ApiOperation({
-    summary: 'Render a static SVG map',
+    summary: 'Render a static map (SVG, PNG or WebP)',
     description:
-      'Server-side SVG snapshot rendered directly from the active PMTiles basemap, with optional markers and route polyline overlays.',
+      'Server-side snapshot rendered directly from the active PMTiles basemap, with optional markers, route polyline overlays, retina scale and PNG/WebP rasterization.',
   })
   @ApiQuery({ name: 'center', required: true, example: '12.6392,-8.0028' })
   @ApiQuery({ name: 'zoom', required: false, example: '13' })
   @ApiQuery({ name: 'size', required: false, example: '600x400' })
   @ApiQuery({ name: 'theme', required: false, enum: ['light', 'dark'] })
+  @ApiQuery({ name: 'format', required: false, enum: ['svg', 'png', 'webp'] })
+  @ApiQuery({ name: 'scale', required: false, enum: ['1', '2'] })
+  @ApiQuery({ name: 'quality', required: false, example: '85' })
   @ApiQuery({
     name: 'markers',
     required: false,
@@ -101,8 +105,12 @@ export class PublicMapsController {
     @Query('zoom') zoomRaw: string | undefined,
     @Query('size') sizeRaw: string | undefined,
     @Query('theme') themeRaw: string | undefined,
+    @Query('format') formatRaw: string | undefined,
+    @Query('scale') scaleRaw: string | undefined,
+    @Query('quality') qualityRaw: string | undefined,
     @Query('markers') markersRaw: string | undefined,
     @Query('path') pathRaw: string | undefined,
+    @Req() req: PublicRequest,
     @Res() res: Response,
   ): Promise<void> {
     if (!centerRaw || centerRaw.trim() === '') {
@@ -116,22 +124,40 @@ export class PublicMapsController {
     const zoom = parseZoom(zoomRaw);
     const { width, height } = parseSize(sizeRaw);
     const theme = parseTheme(themeRaw);
+    const format = parseFormat(formatRaw);
+    const scale = parseScale(scaleRaw);
+    const quality = parseQuality(qualityRaw);
     const markers = parseMarkers(markersRaw);
     const path = parsePath(pathRaw);
 
-    const svg = await this.maps.renderStaticMap({
+    const rendered = await this.maps.renderStaticMapImage({
       centerLat: center.latitude,
       centerLng: center.longitude,
       zoom,
       width,
       height,
       theme,
+      format,
+      scale,
+      quality,
       markers,
       path,
     });
-    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('ETag', rendered.etag);
     res.setHeader('Cache-Control', 'public, max-age=300');
-    res.send(svg);
+    const ifNoneMatch = req.headers['if-none-match'];
+    if (
+      typeof ifNoneMatch === 'string' &&
+      ifNoneMatch
+        .split(',')
+        .map((s) => s.trim().replace(/^W\//, ''))
+        .some((s) => s === '*' || s === rendered.etag)
+    ) {
+      res.status(304).end();
+      return;
+    }
+    res.setHeader('Content-Type', rendered.contentType);
+    res.send(rendered.body);
   }
 }
 
@@ -225,4 +251,41 @@ function parsePath(raw: string | undefined): Array<readonly [number, number]> {
     const pt = parseLatLng(pair, 'path');
     return [pt.latitude, pt.longitude] as const;
   });
+}
+
+function parseFormat(raw: string | undefined): StaticMapFormat {
+  if (!raw || raw.trim() === '') return 'svg';
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'svg' || normalized === 'png' || normalized === 'webp') {
+    return normalized;
+  }
+  throw PublicApiError.badRequest(
+    PublicErrorCode.INVALID_PARAMETER,
+    'Parameter "format" must be "svg", "png" or "webp".',
+    'format',
+  );
+}
+
+function parseScale(raw: string | undefined): 1 | 2 {
+  if (!raw || raw.trim() === '') return 1;
+  const val = Number(raw);
+  if (val === 1 || val === 2) return val;
+  throw PublicApiError.badRequest(
+    PublicErrorCode.INVALID_PARAMETER,
+    'Parameter "scale" must be 1 or 2.',
+    'scale',
+  );
+}
+
+function parseQuality(raw: string | undefined): number {
+  if (!raw || raw.trim() === '') return 85;
+  const val = Number(raw);
+  if (!Number.isFinite(val) || val < 10 || val > 100) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Parameter "quality" must be between 10 and 100.',
+      'quality',
+    );
+  }
+  return Math.round(val);
 }

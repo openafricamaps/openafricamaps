@@ -26,7 +26,7 @@ flowchart LR
 Monté dans [`src/public-api/controllers/root.controller.ts`](../../src/public-api/controllers/root.controller.ts), avec `EnvelopeInterceptor` et `PublicExceptionFilter` mais **sans `ApiKeyGuard`** :
 - `GET /v1` : retourne la carte des ressources ([`root-resources.ts`](../../src/public-api/controllers/root-resources.ts)) et les instructions d'authentification.
 - `GET /v1/health` : état client rapide (`{ status: 'ok', timestamp }`).
-- `GET /v1/capabilities` : matrice booléenne de découverte des fonctionnalités ([`root-capabilities.ts`](../../src/public-api/controllers/root-capabilities.ts)) : `places`, `search`, `geocoding`, `batchGeocoding`, `reverseGeocoding`, `plusCodes`, `routing`, `navigation`, `eta`, `matrix`, `mapMatching`, `routeOptimization`, `nearest`, `isochrone`, `vectorTiles`, `staticMaps`, `offlineMaps`, `transit` à `true` ; `trafficFlow` et `tracking` à `false`.
+- `GET /v1/capabilities` : matrice booléenne de découverte des fonctionnalités ([`root-capabilities.ts`](../../src/public-api/controllers/root-capabilities.ts)) : `places`, `search`, `geocoding`, `batchGeocoding`, `reverseGeocoding`, `plusCodes`, `routing`, `navigation`, `eta`, `matrix`, `mapMatching`, `routeOptimization`, `nearest`, `isochrone`, `vectorTiles`, `staticMaps`, `staticMapsRaster`, `offlineMaps`, `transit`, `elevation`, `satelliteImagery`, `streetView`, `geofencing` et `tracking` à `true` ; seul `trafficFlow` reste à `false`.
 
 ---
 
@@ -63,15 +63,15 @@ Les deux attributions par défaut (`DEFAULT_ATTRIBUTION`) sont incluses systéma
 
 ### A. Surface Publique (`ApiKeyGuard`, [`src/public-api/guards/api-key.guard.ts`](../../src/public-api/guards/api-key.guard.ts))
 1. **Mode ouvert vs Mode protégé** :
-   - Si `OAM_API_KEYS`, `OAM_PUBLIC_KEYS` et `OAM_API_KEYS_FILE` ne chargent aucune clé, l'API est **ouverte** et le rate limiting s'applique par adresse IP client (`ip:<ip>`).
-   - Dès qu'au moins une clé est configurée, toute route non marquée `@PublicAsset()` exige une clé valide via `Authorization: Bearer <key>` ou le paramètre `?key=<key>` ([`api-key-extract.ts`](../../src/public-api/guards/api-key-extract.ts)).
-   - La vérification compare systématiquement les empreintes SHA-256 de **toutes** les clés configurées avec `crypto.timingSafeEqual` sans court-circuit (`api-key.guard.ts:159-170`).
-2. **Trois sources de configuration de clés** :
+   - Si `OAM_API_KEYS`, `OAM_PUBLIC_KEYS`, `OAM_API_KEYS_FILE` et la table PostgreSQL `api_keys` ne contiennent aucune clé active, l'API est **ouverte** et le rate limiting s'applique par adresse IP client (`ip:<ip>`).
+   - Dès qu'au moins une clé est configurée, toute route non marquée `@PublicAsset()` exige une clé valide via `Authorization: Bearer <key>`, `X-API-Key` ou `?key=<key>` ([`api-key-extract.ts`](../../src/public-api/guards/api-key-extract.ts)).
+   - La vérification compare systématiquement les empreintes SHA-256 de **toutes** les clés configurées avec `crypto.timingSafeEqual` sans court-circuit (`api-key.guard.ts`).
+2. **Quatre sources de configuration de clés** :
    - **`OAM_API_KEYS`** : clés serveur (tous scopes autorisés par défaut). Supporte des modificateurs inline séparés par `|` (et les listes par `,`, `;` ou saut de ligne) :
      ```text
      sk_prod_123|scopes=routing,geocode|origins=api.exemple.ml|rpm=1200
      ```
-   - **`OAM_PUBLIC_KEYS`** : clés navigateur/mobile restreintes par défaut aux 4 scopes `tiles,styles,geocode,places` (jamais `routing`, `transit`, `offline` sauf surcharge) et protégées par `OAM_KEY_ALLOWED_ORIGINS`.
+   - **`OAM_PUBLIC_KEYS`** : clés navigateur/mobile restreintes par défaut aux 4 scopes `tiles,styles,geocode,places` (jamais `routing`, `transit`, `offline`, `elevation`, `imagery`, `tracking` sauf surcharge) et protégées par `OAM_KEY_ALLOWED_ORIGINS`.
    - **`OAM_API_KEYS_FILE`** : chemin vers un tableau JSON rechargé automatiquement toutes les **15 s** si `statSync(filePath).mtimeMs` change (rotation zéro-panne) :
      ```json
      [
@@ -79,18 +79,22 @@ Les deux attributions par défaut (`DEFAULT_ATTRIBUTION`) sont incluses systéma
        { "key": "sk_backend_2", "scopes": ["*"], "rpm": 2000 }
      ]
      ```
-3. **Les 7 scopes d'endpoints (`@EndpointScope`)** :
+   - **Table PostgreSQL `api_keys` (`ApiKeysService`, [`src/console/`](../../src/console/api-keys.service.ts))** : clés dynamiques `oam_live_*` / `oam_pk_*` gérées depuis la Console Web, mises en cache 15 s, avec suivi d'usage quotidien (`api_key_usage_daily`) et `dailyQuota`.
+3. **Les 10 scopes d'endpoints (`@EndpointScope`)** :
    - `geocode` : `/countries`, `/countries/:iso2/areas`, `/areas/:idOrSlug`, `/localities`, `/geocode*`
    - `places` : `/places*`, `/search`
    - `routing` : `/directions`, `/navigation`, `/eta`, `/matrix`, `/map-matching`, `/optimize`, `/nearest`, `/isochrone`
    - `styles` : `/maps/styles*`, `/maps/metadata`, `/maps/static`
-   - `tiles` : `/tiles/basemap.pmtiles`, `/tiles/basemap/:z/:x/:y`, `/tiles/admin/:z/:x/:y`
+   - `tiles` : `/tiles/basemap.pmtiles`, `/tiles/basemap/:z/:x/:y`, `/tiles/admin/:z/:x/:y`, `/tiles/satellite/:z/:x/:y`
    - `offline` : `/offline/packs*`
    - `transit` : `/transit/*`
-4. **Contrôle d'`Origin` / `Referer`** (`api-key.guard.ts:129-140, 419-441`) : si la clé possède des `allowedOrigins`, l'hôte extrait de `Origin` (ou à défaut `Referer`) doit correspondre exactement ou à un wildcard `*.domaine.tld`. Sinon : `403 FORBIDDEN`.
+   - `elevation` : `/elevation`, `/elevation/profile`
+   - `imagery` : `/street-view/nearby`, `/street-view/images/:provider/:id`
+   - `tracking` : `/geofences*`, `/tracking/*`
+4. **Contrôle d'`Origin` / `Referer`** (`api-key.guard.ts`) : si la clé possède des `allowedOrigins`, l'hôte extrait de `Origin` (ou à défaut `Referer`) doit correspondre exactement ou à un wildcard `*.domaine.tld`. Sinon : `403 FORBIDDEN`.
 
-### B. Surface d'administration (`/v1/admin/geo/*`, [`AdminTokenGuard`](../../src/common/guards/admin-token.guard.ts))
-- Protégée par un secret unique `OAM_ADMIN_TOKEN` via `Authorization: Bearer <token>` (comparaison SHA-256 + `timingSafeEqual`).
+### B. Surface d'administration (`/v1/admin/geo/*` & `/v1/admin/console/*`, [`AdminTokenGuard`](../../src/common/guards/admin-token.guard.ts))
+- Protégée par un secret unique `OAM_ADMIN_TOKEN` via `Authorization: Bearer <token>` ou `X-Admin-Token` (comparaison SHA-256 + `timingSafeEqual`).
 - **Fail-closed par conception** : si `OAM_ADMIN_TOKEN` est vide ou absent, le guard renvoie **`503 Service Unavailable`** (`The admin API is disabled`). La surface admin n'est jamais ouverte par défaut.
 
 ---
@@ -101,7 +105,9 @@ Implémenté dans [`src/public-api/rate-limit.service.ts`](../../src/public-api/
 - **Pourquoi contourner le `ThrottlerGuard` global ?** Sur les réseaux mobiles/FAI africains, de nombreux utilisateurs partagent une même adresse IP derrière un NAT. Le `ThrottlerGuard` global (100 req / 60 s par IP) bloquerait des clients légitimes. `@PublicApiEndpoint()` inclut donc `@SkipThrottle()` et délègue à `RateLimitService` qui compte **par clé** (`key:<8 premiers hex du sha256>`) lorsque les clés sont actives.
 - **Fenêtre fixe de 60 s** : clé Redis `oam:ratelimit:<callerId>:<windowStart>`.
 - **Coût pondéré (`@RateLimitCost`)** :
-  - **Coût 1** (défaut) : géocodage unitaire, places, tuiles, styles, directions, eta, map-matching, nearest, transit, offline.
+  - **Coût 1** (défaut) : géocodage unitaire, places, tuiles, styles, directions, eta, map-matching, nearest, transit, offline, élévation unitaire, vue rue, lecture/CRUD géofences.
+  - **Coût 2** : `POST /v1/tracking/positions`.
+  - **Coût 3** : `POST /v1/elevation/profile`.
   - **Coût 5** : `/v1/matrix`, `/v1/isochrone`, `/v1/optimize`.
   - **Coût 10** : `/v1/geocode/batch`, `/v1/geocode/reverse/batch`.
 - **Repli en mémoire borné** : si Redis est indisponible (`incrementByWithTtl` retourne `null`), un `Map<string, MemoryBucket>` borné à **10 000 entrées** prend le relais en purgeant les fenêtres expirées puis les plus anciennes.

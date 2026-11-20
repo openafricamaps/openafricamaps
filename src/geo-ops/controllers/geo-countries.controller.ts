@@ -51,6 +51,14 @@ export class GeoCountriesController {
     };
   }
 
+  @Get('catalog')
+  @ApiOperation({
+    summary: 'Catalogue complet des 54 pays africains avec état d’installation',
+  })
+  catalog() {
+    return this.countries.listCatalog();
+  }
+
   @Get('countries')
   @ApiOperation({
     summary: 'Pays configurés, avec état de pilotage et compteurs',

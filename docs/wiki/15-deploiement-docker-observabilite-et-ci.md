@@ -2,7 +2,7 @@
 
 # 15. Déploiement Docker, Observabilité & CI/CD
 
-> **Résumé rapide :** La stack de production repose sur des images Docker multi-étapes durcies ([Dockerfile](../../Dockerfile) et [docker/worker.Dockerfile](../../docker/worker.Dockerfile)), un proxy **Caddy** TLS/HTTP3 avec cache CDN sélectif ([docker/Caddyfile](../../docker/Caddyfile)), des sondes `/health` + métriques Prometheus `/metrics` (anti-explosion de cardinalité à 200 routes) et deux workflows GitHub Actions ([ci.yml](../../.github/workflows/ci.yml), [release.yml](../../.github/workflows/release.yml)) publiant vers GHCR.
+> **Résumé rapide :** La stack de production repose sur des images Docker multi-étapes durcies ([Dockerfile](../../Dockerfile), [docker/worker.Dockerfile](../../docker/worker.Dockerfile) et [docker/console.Dockerfile](../../docker/console.Dockerfile)), un proxy **Caddy** TLS/HTTP3 avec cache CDN sélectif ([docker/Caddyfile](../../docker/Caddyfile)), des sondes `/health` + métriques Prometheus `/metrics` (anti-explosion de cardinalité à 200 routes) et deux workflows GitHub Actions ([ci.yml](../../.github/workflows/ci.yml), [release.yml](../../.github/workflows/release.yml)) publiant vers GHCR.
 
 ---
 
@@ -12,21 +12,24 @@
 flowchart TD
   Client["Clients Mobile / Web / SDK"]
   Caddy["Caddy 2 Alpine (80/443 · TLS · HTTP/3 · gzip/zstd)"]
+  Console["Service console (Next.js 16 standalone · Port 3001:3000)"]
   API["Service api (Node 22 Alpine · 127.0.0.1:3000 · GEO_WORKER_ENABLED=false)"]
   Worker["Service worker (OSRM + Planetiler + go-pmtiles + osmium)"]
   PG["PostGIS 16-3.4 (Port 5432 · 127.0.0.1:5433 dev)"]
   Redis["Redis 7 Alpine (Port 6379 · Cache + Rate Limit)"]
   OSRM["Cluster OSRM MLD (6 profils : ports 5001, 5003-5007)"]
   Valhalla["Valhalla Sidecar optionnel (profile: valhalla · 127.0.0.1:8002)"]
-  Data["Volumes ./data/ (extracts, osrm, tiles, valhalla_tiles)"]
+  Data["Volumes ./data/ (extracts, osrm, tiles, satellite, elevation, offline)"]
 
   Client --> Caddy
   Caddy -- "reverse_proxy api:3000 + X-Real-IP" --> API
+  Caddy -. "console.OAM_DOMAIN optionnel" .-> Console
+  Console -- "REST API + CORS (DELETE, X-API-Key, X-Admin-Token)" --> API
   API --> PG
   API --> Redis
   API --> OSRM
   API -. "ROUTING_ENGINE=valhalla|auto" .-> Valhalla
-  API -- "Lecture tuiles basemap" --> Data
+  API -- "Lecture tuiles basemap & satellite" --> Data
   Worker -- "Import + SKIP LOCKED" --> PG
   Worker -- "Ecriture MLD + PMTiles + basemap" --> Data
   OSRM -- "serve.sh (standby 5010)" --> Data
@@ -64,6 +67,10 @@ Conçue comme un exécuteur autonome de pipelines géographiques (`OAM_TOOLS=loc
 
 Image légère `debian:bookworm-slim` installant uniquement `osmium-tool` avec `WORKDIR /data` et `ENTRYPOINT ["osmium"]`, utilisée en mode `OAM_TOOLS=docker` lorsqu'on exécute le worker directement sur l'hôte.
 
+### 2.4 Image Console Web ([docker/console.Dockerfile](../../docker/console.Dockerfile))
+
+Build multi-étapes `node:22-alpine` générant le bundle Next.js 16 `standalone` d'[`apps/console/`](../../apps/console) (`pnpm build` avec `NEXT_PUBLIC_OAM_API_URL`, port interne `3000`, exécuté par `CMD ["node", "server.js"]`).
+
 ---
 
 ## 3. Orchestration Compose (Dev vs Production)
@@ -76,7 +83,8 @@ Image légère `debian:bookworm-slim` installant uniquement `osmium-tool` avec `
 | `redis` | `redis:7-alpine` | `6379` (cache + rate-limiting) |
 | `osrm-car` … `osrm-bike` (6 services) | OSRM MLD via [docker/osrm/serve.sh](../../docker/osrm/serve.sh) | `5001` (`car`), `5003` (`moto`), `5004` (`tricycle`), `5005` (`truck`), `5006` (`foot`), `5007` (`bike`) partageant `./data/osrm` |
 | `worker` | Worker `geo-ops` + file `SKIP LOCKED` | Lit/écrit `./data/` |
-| `api` | Serveur NestJS HTTP (`GEO_WORKER_ENABLED=false`) | Port interne `3000` |
+| `api` | Serveur NestJS HTTP (`GEO_WORKER_ENABLED=false`) | Port `3000:3000` (CORS autorisant `DELETE`, `X-API-Key`, `X-Admin-Token` dans [src/bootstrap/cors.ts](../../src/bootstrap/cors.ts)) |
+| `console` | Console Web & Portail Développeur ([docker/console.Dockerfile](../../docker/console.Dockerfile)) | `${OAM_CONSOLE_PORT:-3001}:3000` |
 
 > [!TIP]
 > Le script [docker/osrm/serve.sh](../../docker/osrm/serve.sh) déploie les nouveaux graphes OSRM sans coupure de service en démarrant une instance temporaire sur le port de secours **`5010`** avant de basculer le trafic.
@@ -102,8 +110,10 @@ Le `Caddyfile` configure automatiquement HTTPS, **HTTP/3**, la compression **`en
 | Catégorie d'URL | En-tête / Comportement Caddy & API | Pourquoi ? |
 |---|---|---|
 | `/v1/tiles/*`, `/v1/maps/styles*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN |
-| `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*`, `/v1/transit/*` | Pass-through non caché publiquement (cache applicatif Redis côté API) | Préserve la vérification de clé API, les quotas de rate-limiting et l'état en temps réel (`openNow`) |
-| `/v1/admin/geo/*`, `/metrics`, `/health*` | Pass-through strict (+ firewall / token admin/metrics) | Sécurité et fraîcheur immédiate des états |
+| `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*`, `/v1/transit/*`, `/v1/tracking/*` | Pass-through non caché publiquement (cache applicatif Redis ou SSE côté API) | Préserve la vérification de clé API, les quotas de rate-limiting et le flux temps réel |
+| `/v1/admin/geo/*`, `/v1/admin/console/*`, `/metrics`, `/health*` | Pass-through strict (+ firewall / token admin/metrics) | Sécurité et fraîcheur immédiate des états |
+
+*(Le `Caddyfile` contient également un bloc commenté prêt à activer pour servir la Console Web sur `console.{$OAM_DOMAIN}` via `reverse_proxy console:3000`.)*
 
 ---
 

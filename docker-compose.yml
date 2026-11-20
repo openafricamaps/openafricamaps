@@ -160,6 +160,20 @@ services:
       - ./data/offline:/data/offline:ro
       - ./data/osrm:/data/osrm
 
+  console:
+    build:
+      context: .
+      dockerfile: docker/console.Dockerfile
+      args:
+        NEXT_PUBLIC_OAM_API_URL: ${NEXT_PUBLIC_OAM_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    ports:
+      - '${OAM_CONSOLE_PORT:-3001}:3000'
+    environment:
+      NEXT_PUBLIC_OAM_API_URL: ${NEXT_PUBLIC_OAM_API_URL:-http://localhost:3000}
+    depends_on:
+      - api
+
 volumes:
   postgres_data:
   redis_data:

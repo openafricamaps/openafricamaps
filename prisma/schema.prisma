@@ -545,3 +545,157 @@ model TransitStopTime {
   @@index([stopId, departureSeconds])
   @@map("transit_stop_times")
 }
+
+// ─────────────────────────────────────────────────
+// DEVELOPER CONSOLE: API KEYS & DAILY USAGE
+// ─────────────────────────────────────────────────
+
+enum ApiKeyKind {
+  SECRET
+  PUBLIC
+}
+
+model ApiKey {
+  id             String     @id @default(cuid())
+  name           String
+  prefix         String
+  keyHash        String     @unique
+  kind           ApiKeyKind @default(SECRET)
+  scopes         String[]
+  allowedOrigins String[]
+  rpm            Int        @default(600)
+  dailyQuota     Int?
+  ownerEmail     String?
+  planName       String     @default("free")
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  usageDaily ApiKeyUsageDaily[]
+
+  @@index([revokedAt])
+  @@map("api_keys")
+}
+
+model ApiKeyUsageDaily {
+  id          String @id @default(cuid())
+  apiKeyId    String
+  date        String
+  requests    Int    @default(0)
+  units       Int    @default(0)
+  errors      Int    @default(0)
+  routeCounts Json   @default("{}")
+
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@unique([apiKeyId, date])
+  @@index([date])
+  @@map("api_key_usage_daily")
+}
+
+// ─────────────────────────────────────────────────
+// GEOFENCING & REAL-TIME FLEET TRACKING
+// ─────────────────────────────────────────────────
+
+enum GeofenceEventType {
+  ENTER
+  EXIT
+  DWELL
+}
+
+enum WebhookDeliveryStatus {
+  NONE
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+model Geofence {
+  id            String                                  @id @default(cuid())
+  externalId    String?                                 @unique
+  name          String
+  description   String?
+  tags          String[]
+  active        Boolean                                 @default(true)
+  dwellSeconds  Int                                     @default(0)
+  webhookUrl    String?
+  webhookSecret String?
+  metadata      Json?
+  geom          Unsupported("geometry(MultiPolygon,4326)")
+  createdAt     DateTime                                @default(now())
+  updatedAt     DateTime                                @updatedAt
+
+  events GeofenceEvent[]
+
+  @@index([active])
+  @@index([geom], type: Gist, name: "geofences_geom_gist")
+  @@map("geofences")
+}
+
+model TrackedAsset {
+  id                String                                  @id @default(cuid())
+  externalId        String                                  @unique
+  name              String?
+  kind              String                                  @default("vehicle")
+  latitude          Float?
+  longitude         Float?
+  speedMps          Float?
+  heading           Float?
+  accuracyMeters    Float?
+  location          Unsupported("geography(Point,4326)")?
+  insideGeofenceIds String[]
+  enteredAtMap      Json?
+  dwelledIds        String[]
+  metadata          Json?
+  lastSeenAt        DateTime?
+  createdAt         DateTime                                @default(now())
+  updatedAt         DateTime                                @updatedAt
+
+  positions AssetPosition[]
+  events    GeofenceEvent[]
+
+  @@index([lastSeenAt])
+  @@index([location], type: Gist, name: "tracked_assets_location_gist")
+  @@map("tracked_assets")
+}
+
+model AssetPosition {
+  id             String   @id @default(cuid())
+  assetId        String
+  latitude       Float
+  longitude      Float
+  speedMps       Float?
+  heading        Float?
+  accuracyMeters Float?
+  recordedAt     DateTime @default(now())
+
+  asset TrackedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, recordedAt(sort: Desc)])
+  @@map("asset_positions")
+}
+
+model GeofenceEvent {
+  id                String                @id @default(cuid())
+  geofenceId        String
+  assetId           String
+  assetExternalId   String
+  eventType         GeofenceEventType
+  latitude          Float
+  longitude         Float
+  webhookUrl        String?
+  webhookStatus     WebhookDeliveryStatus @default(NONE)
+  webhookHttpStatus Int?
+  webhookError      String?
+  webhookAttempts   Int                   @default(0)
+  occurredAt        DateTime              @default(now())
+
+  geofence Geofence     @relation(fields: [geofenceId], references: [id], onDelete: Cascade)
+  asset    TrackedAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([geofenceId, occurredAt(sort: Desc)])
+  @@index([assetId, occurredAt(sort: Desc)])
+  @@index([occurredAt(sort: Desc)])
+  @@map("geofence_events")
+}

@@ -34,6 +34,50 @@ const MAX_CUSTOM_BATCH = 500;
 export class CustomPlacesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listCustomPlaces(filters?: {
+    country?: string;
+    q?: string;
+    category?: string;
+    limit?: number;
+  }) {
+    const limit = Math.min(500, Math.max(1, filters?.limit ?? 200));
+    const q = filters?.q?.trim();
+    const countryCode = filters?.country?.trim().toUpperCase();
+    const categorySlug = filters?.category?.trim();
+
+    const rows = await this.prisma.place.findMany({
+      where: {
+        source: 'CUSTOM',
+        ...(countryCode ? { country: { code: countryCode } } : {}),
+        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+        ...(q ? { name: { contains: q, mode: 'insensitive' } } : {}),
+      },
+      include: {
+        country: { select: { code: true, name: true } },
+        category: { select: { slug: true, name: true } },
+      },
+      orderBy: { syncedAt: 'desc' },
+      take: limit,
+    });
+
+    return rows.map((p) => ({
+      id: p.id,
+      externalId: p.id.startsWith('custom:') ? p.id.slice('custom:'.length) : p.id,
+      name: p.name,
+      countryCode: p.country.code,
+      categorySlug: p.category?.slug ?? null,
+      categoryName: p.category?.name ?? null,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      address: p.address,
+      phone: p.phone,
+      website: p.website,
+      openingHours: p.openingHours,
+      tags: p.tags,
+      syncedAt: p.syncedAt.toISOString(),
+    }));
+  }
+
   async upsertBatch(
     countryCode: string,
     items: CustomPlaceInput[],

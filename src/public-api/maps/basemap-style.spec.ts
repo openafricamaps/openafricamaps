@@ -2,9 +2,16 @@ import { existsSync } from 'fs';
 import { join } from 'path';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { parseTile } from '../controllers/tiles.controller';
-import { buildStyle, STYLE_FONTS, type StyleTheme } from './basemap-style';
+import {
+  buildHybridStyle,
+  buildSatelliteStyle,
+  buildStyle,
+  STYLE_FONTS,
+  type StyleTheme,
+} from './basemap-style';
 import { resolveStyleId } from './maps.service';
 import {
+  buildProtomapsHybridStyle,
   buildProtomapsStyle,
   PROTOMAPS_THEMES,
   type ProtomapsTheme,
@@ -216,5 +223,45 @@ describe('parseTile', () => {
     expect(parseTile('15', '0', '0.pbf', 15)).toEqual({ z: 15, x: 0, y: 0 });
     expect(() => parseTile('16', '0', '0', 15)).toThrow(/Invalid tile/);
     expect(() => parseTile('a', '0', '0')).toThrow(/Invalid tile/);
+  });
+
+  it('builds valid MapLibre styles for satellite and hybrid modes', () => {
+    const sat = buildSatelliteStyle({
+      assetsUrl: options.assetsUrl,
+      satelliteTiles: ['https://maps.example.org/v1/tiles/satellite/{z}/{x}/{y}'],
+      maxzoom: 14,
+      attribution: '© Sentinel-2',
+    });
+    expect(
+      validateStyleMin(sat as Parameters<typeof validateStyleMin>[0]).map(
+        (e) => e.message,
+      ),
+    ).toEqual([]);
+
+    const hybOam = buildHybridStyle({
+      ...options,
+      satelliteTiles: ['https://maps.example.org/v1/tiles/satellite/{z}/{x}/{y}'],
+      maxzoom: 14,
+      attribution: '© Sentinel-2',
+      lang: 'fr',
+    });
+    expect(
+      validateStyleMin(hybOam as Parameters<typeof validateStyleMin>[0]).map(
+        (e) => e.message,
+      ),
+    ).toEqual([]);
+
+    const hybProto = buildProtomapsHybridStyle({
+      ...options,
+      satelliteTiles: ['https://maps.example.org/v1/tiles/satellite/{z}/{x}/{y}'],
+      satelliteMaxzoom: 14,
+      satelliteAttribution: '© Sentinel-2',
+      lang: 'fr',
+    });
+    expect(
+      validateStyleMin(hybProto as Parameters<typeof validateStyleMin>[0]).map(
+        (e) => e.message,
+      ),
+    ).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Req, Res } from '@nestjs/common';
+import { Controller, Get, Optional, Param, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { createReadStream } from 'fs';
 import type { Request, Response } from 'express';
@@ -8,6 +8,7 @@ import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
+import { SatelliteReader } from '../maps/satellite.reader';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
 const gzipAsync = promisify(gzip);
@@ -28,6 +29,7 @@ export class PublicTilesController {
   constructor(
     private readonly basemap: BasemapReader,
     private readonly maps: MapsService,
+    @Optional() private readonly satellite?: SatelliteReader,
   ) {}
 
   @Get('basemap.pmtiles')
@@ -139,9 +141,44 @@ export class PublicTilesController {
     const tile = await this.maps.adminTile(coords.z, coords.x, coords.y);
     await sendTile(req, res, tile, null);
   }
+
+  @Get('satellite/:z/:x/:y')
+  @ApiOperation({
+    summary: 'Satellite imagery raster tile (from local satellite PMTiles archive)',
+  })
+  async satelliteTile(
+    @Param('z') z: string,
+    @Param('x') x: string,
+    @Param('y') y: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!this.satellite || !(await this.satellite.hasLocalArchive())) {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.TILES_NOT_READY,
+        'No local satellite PMTiles archive is loaded under data/tiles/satellite/current/satellite.pmtiles.',
+      );
+    }
+    const maxZoom = this.satellite.maxZoom();
+    const coords = parseTile(z, x, y, maxZoom);
+    const tile = await this.satellite.tile(coords.z, coords.x, coords.y);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (!tile) {
+      res.status(204).end();
+      return;
+    }
+    const etag = `"sat-${tile.version}"`;
+    res.setHeader('ETag', etag);
+    if (matchesEtag(req.headers['if-none-match'], etag)) {
+      res.status(304).end();
+      return;
+    }
+    res.type(tile.contentType);
+    res.send(tile.data);
+  }
 }
 
-/** Parses z/x/y (y may end with .pbf or .mvt) and checks the tile exists. */
+/** Parses z/x/y (y may end with .pbf, .mvt, .png, .jpg, .jpeg or .webp). */
 export function parseTile(
   zRaw: string,
   xRaw: string,
@@ -150,7 +187,7 @@ export function parseTile(
 ): { z: number; x: number; y: number } {
   const z = Number(zRaw);
   const x = Number(xRaw);
-  const y = Number(yRaw.replace(/\.(pbf|mvt)$/i, ''));
+  const y = Number(yRaw.replace(/\.(pbf|mvt|png|jpe?g|webp)$/i, ''));
   const max = 2 ** z;
   if (
     ![z, x, y].every(Number.isInteger) ||
