@@ -547,7 +547,7 @@ model TransitStopTime {
 }
 
 // ─────────────────────────────────────────────────
-// DEVELOPER CONSOLE: API KEYS & DAILY USAGE
+// ADMIN API: DYNAMIC API KEYS & DAILY USAGE
 // ─────────────────────────────────────────────────
 
 enum ApiKeyKind {

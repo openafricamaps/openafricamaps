@@ -49,17 +49,16 @@ Lors du démarrage de [`src/main.ts`](../../src/main.ts), l'application NestJS e
 1. **Logger** (`src/main.ts:20-24`) : si `LOG_FORMAT=json`, active [`JsonLoggerService`](../../src/observability/json-logger.service.ts) pour émettre du JSON mono-ligne sur stdout/stderr.
 2. **Proxy de confiance** (`configureProxy` dans [`http-config.ts:13-18`](../../src/bootstrap/http-config.ts#L13-L18)) : configure Express `trust proxy` selon `TRUST_PROXY` (`1`, `2`, `true`, etc.) afin que `req.ip` reflète l'IP client réelle derrière Caddy/Nginx/Cloudflare.
 3. **Hooks d'arrêt propre** (`app.enableShutdownHooks()`) : permet la fermeture gracieuse du pool Prisma et de Redis sur `SIGTERM`.
-4. **Sécurité HTTP & Compression** (`src/main.ts:29-45`) :
-   - `helmet` avec `crossOriginResourcePolicy: { policy: 'cross-origin' }` (indispensable pour que MapLibre charge les tuiles, polices et sprites depuis un autre domaine) et CSP autorisant `unpkg.com` + `blob:` workers pour MapLibre dans le Playground.
+4. **Sécurité HTTP & Compression** (`src/main.ts:28-43`) :
+   - `helmet` avec `crossOriginResourcePolicy: { policy: 'cross-origin' }` (indispensable pour que MapLibre charge les tuiles, polices et sprites depuis un autre domaine) et CSP compatible avec Swagger UI (`/v1/docs`).
    - `compression()` pour la compression HTTP Express.
-5. **CORS** (`configureCors` dans [`cors.ts:12-38`](../../src/bootstrap/cors.ts#L12-L38)) : ouvert à toutes origines par défaut (aucun cookie n'est utilisé), ou restreint aux origines listées dans `CORS_ORIGIN`. Méthodes autorisées : `GET`, `POST`, `PATCH`, `OPTIONS`. En-têtes exposés : `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `Retry-After`.
-6. **Filtre, Validation & Préfixe global** (`configureHttp` dans [`http-config.ts:21-41`](../../src/bootstrap/http-config.ts#L21-L41)) :
+5. **CORS** (`configureCors` dans [`cors.ts:12-40`](../../src/bootstrap/cors.ts#L12-L40)) : ouvert à toutes origines par défaut (aucun cookie n'est utilisé), ou restreint aux origines listées dans `CORS_ORIGIN`. Méthodes autorisées : `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`. En-têtes autorisés : `Content-Type`, `Authorization`, `X-API-Key`, `X-Admin-Token`, `Accept`, `X-Requested-With`, `X-Request-Id`. En-têtes exposés : `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `Retry-After`.
+6. **Filtre, Validation & Préfixe global** (`configureHttp` dans [`http-config.ts:20-35`](../../src/bootstrap/http-config.ts#L20-L35)) :
    - `AllExceptionsFilter` global (les contrôleurs publics surchargent ensuite avec `PublicExceptionFilter`).
    - `ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true, transformOptions: { enableImplicitConversion: true } })`.
-   - Préfixe global `/v1`, à l'exclusion de `/health`, `/health/*path`, `/metrics`, `/playground`, `/playground/*path`.
-7. **Assets statiques & Playground** (`http-config.ts:48-67`) :
+   - Préfixe global `/v1`, à l'exclusion de `/health`, `/health/*path` et `/metrics`.
+7. **Assets statiques cartographiques** (`http-config.ts:42-47`) :
    - `/static/maps/` → `assets/maps/` (cache HTTP 30 jours `maxAge: '30d'`).
-   - `/playground` → `assets/playground/index.html` (cache 1 h, désactivable avec `OAM_PLAYGROUND_ENABLED=false`).
 8. **OpenAPI / Swagger** (`setupSwagger` dans [`swagger.ts`](../../src/bootstrap/swagger.ts)) : monté à `/v1/docs` avec deux schémas d'authentification (`ApiKey` et `bearer`).
 9. **Écoute réseau** : `0.0.0.0:${PORT ?? 3000}`.
 
@@ -104,7 +103,7 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `OAM_API_KEYS_FILE` | *(vide)* | Chemin vers un fichier manifeste JSON de clés, rechargé à chaud toutes les 15 s sur changement de `mtimeMs` |
 | `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Quota par minute par clé (ou par IP en mode ouvert). `0` désactive le quota (`api-key.guard.ts:443-454`) |
 | `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Fenêtre (sec) et limite du `ThrottlerGuard` global (hors surface publique `/v1/*` qui utilise `ApiKeyGuard`) (`infrastructure.modules.ts:13-18`) |
-| `OAM_ADMIN_TOKEN` | *(vide = admin fermé)* | **Requis en production pour `/v1/admin/geo/*`.** Sans lui, l'admin répond `503 ServiceUnavailable` |
+| `OAM_ADMIN_TOKEN` | *(vide = admin fermé)* | **Requis en production pour `/v1/admin/geo/*` et `/v1/admin/console/*`.** Sans lui, l'admin répond `503 ServiceUnavailable` |
 | `OAM_METRICS_TOKEN` | *(vide)* | Token Bearer ou `?token=` optionnel pour protéger `GET /metrics` |
 
 ### Routage (OSRM, Valhalla, Trafic & Shards)
@@ -154,12 +153,10 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `GEOCODING_LIMIT` | `6` | Limite par défaut du sous-moteur de géocodage local |
 | `GEOCODING_CACHE_TTL_SECONDS` | `86400` | TTL (24 h) du cache géocodage |
 | `LOG_FORMAT` | *(texte Nest)* | Mettre `json` pour des logs JSON structurés mono-ligne (`JsonLoggerService`) |
-| `OAM_PLAYGROUND_ENABLED` | `true` | Mettre `false` pour désactiver `/playground` |
 | `OAM_ERRORS_DOCS_URL` | *(URL GitHub `docs/errors.md`)* | Surcharge l'URL du champ `error.docs` renvoyé par `PublicExceptionFilter` |
 | `OAM_DOMAIN`, `OAM_TLS_EMAIL` | `localhost`, `admin@example.org` | Variables du `docker-compose.prod.yml` et du `Caddyfile` |
-| `OAM_ADMIN_TOKEN` | *(vide = admin bloqué `503`)* | Protège `/v1/admin/geo/*` et `/v1/admin/console/*` |
 
-### Élévation (DEM), Satellite, Vue Rue, Tracking & Console Web
+### Élévation (DEM), Satellite, Vue Rue, Tracking & API Admin
 
 | Variable | Défaut | Rôle & Comportement |
 | :--- | :--- | :--- |
@@ -174,9 +171,7 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `OAM_PANORAMAX_URL` | `https://api.panoramax.xyz/api` | URL STAC Panoramax (API publique ou instance auto-hébergée) |
 | `OAM_MAPILLARY_TOKEN` | *(vide)* | Jeton OAuth Mapillary Graph API (`mapillary` / `auto`) |
 | `OAM_ALLOW_LOCAL_WEBHOOKS` | `false` | Autorise `localhost`/IP privées pour webhooks géofences (dev local uniquement) |
-| `OAM_PRICE_PER_1K_UNITS_USD` | `0.50` | Tarif estimatif par 1 000 unités au-delà du forfait inclus dans la Console Web |
-| `OAM_CONSOLE_PORT` | `3001` | Port hôte du service `console` dans `docker-compose.yml` |
-| `NEXT_PUBLIC_OAM_API_URL` | `http://localhost:3000` | URL publique de l'API NestJS utilisée par défaut dans `apps/console/` |
+| `OAM_PRICE_PER_1K_UNITS_USD` | `0.50` | Tarif estimatif par 1 000 unités au-delà du forfait inclus (rapports d'usage `/v1/admin/console/*`) |
 
 ---
 

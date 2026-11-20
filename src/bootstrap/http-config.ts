@@ -1,6 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Response } from 'express';
 import { join } from 'path';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 
@@ -28,15 +27,9 @@ export function configureHttp(app: NestExpressApplication): void {
       transformOptions: { enableImplicitConversion: true },
     }),
   );
-  // `/health`, `/metrics` and `/playground` stay outside `/v1`.
+  // `/health` and `/metrics` stay outside `/v1`.
   app.setGlobalPrefix('v1', {
-    exclude: [
-      'health',
-      'health/*path',
-      'metrics',
-      'playground',
-      'playground/*path',
-    ],
+    exclude: ['health', 'health/*path', 'metrics'],
   });
 }
 
@@ -49,19 +42,5 @@ export function serveMapAssets(app: NestExpressApplication): void {
   app.useStaticAssets(join(process.cwd(), 'assets', 'maps'), {
     prefix: '/static/maps/',
     maxAge: '30d',
-  });
-}
-
-/**
- * Interactive API explorer at `/playground` (opt out via OAM_PLAYGROUND_ENABLED=false).
- */
-export function servePlayground(app: NestExpressApplication): void {
-  if (process.env.OAM_PLAYGROUND_ENABLED?.trim().toLowerCase() === 'false') {
-    return;
-  }
-  const dir = join(process.cwd(), 'assets', 'playground');
-  app.useStaticAssets(dir, { prefix: '/playground/', maxAge: '1h' });
-  app.getHttpAdapter().get('/playground', (_req, res: Response) => {
-    res.sendFile(join(dir, 'index.html'));
   });
 }

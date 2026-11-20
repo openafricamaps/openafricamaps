@@ -3,7 +3,7 @@
 > **Mapping Africa. Empowering developers.**
 > Infrastructure géospatiale souveraine, libre et auto-hébergeable construite sur OpenStreetMap pour les **54 pays africains**.
 
-Ce wiki documente **l'intégralité du projet OpenAfricaMaps de A à Z** — architecture, base de données PostgreSQL/PostGIS, pipeline d'importation, API publique REST `/v1`, routage OSRM/Valhalla, tuiles vectorielles/satellite & cartes statiques SVG/PNG/WebP, élévation DEM, vue rue Panoramax/Mapillary, géofencing & tracking SSE, transport collectif GTFS, Console Web Next.js, CLI `oam`, SDK TypeScript, Playground interactif, identité de marque, déploiement production et conformité.
+Ce wiki documente **l'intégralité du backend OpenAfricaMaps de A à Z** — architecture, base de données PostgreSQL/PostGIS, pipeline d'importation, API publique REST `/v1`, routage OSRM/Valhalla, tuiles vectorielles/satellite & cartes statiques SVG/PNG/WebP, élévation DEM, vue rue Panoramax/Mapillary, géofencing & tracking SSE, transport collectif GTFS, API d'administration (`/v1/admin/*` prête pour un frontend séparé), CLI `oam`, SDK TypeScript, Swagger `/v1/docs`, identité de marque, déploiement production et conformité.
 
 ---
 
@@ -13,11 +13,11 @@ OpenAfricaMaps fournit, à partir d'un simple code pays ISO (`ml`, `sn`, `ci`, `
 
 ```mermaid
 flowchart TD
-  subgraph Clients["Clients & Outils Dev"]
-    Console["Console Web Next.js (apps/console :3001)"]
+  subgraph Clients["Clients & Consommateurs Externes"]
+    ExtFrontend["Frontend / Console externe (projet separe)"]
     SDK["SDK TypeScript (@openafricamaps/sdk)"]
     MapLibre["MapLibre GL JS / Native"]
-    Playground["Playground /playground & Swagger /v1/docs"]
+    Swagger["OpenAPI / Swagger (/v1/docs)"]
   end
 
   subgraph Edge["Edge & TLS (Production)"]
@@ -27,7 +27,7 @@ flowchart TD
   subgraph Runtime["API HTTP (NestJS 11 - AppModule)"]
     Guards["Middlewares & Guards (RequestId, ApiKeyGuard, RateLimit)"]
     PubApi["PublicApiModule (/v1/* : geocode, routing, elevation, street-view, tracking)"]
-    AdminApi["GeoOps & Console Admin (/v1/admin/geo/*, /v1/admin/console/*)"]
+    AdminApi["GeoOps & Admin API (/v1/admin/geo/*, /v1/admin/console/*)"]
     Obs["Observabilité (/health, /metrics, JsonLogger)"]
     Assets["Assets statiques (/static/maps: polices Noto & sprites)"]
   end
@@ -53,10 +53,10 @@ flowchart TD
     ImageryUp["Panoramax / Mapillary / Open-Meteo (optionnels runtime)"]
   end
 
-  Console --> Caddy
+  ExtFrontend --> Caddy
   SDK --> Caddy
   MapLibre --> Caddy
-  Playground --> Caddy
+  Swagger --> Caddy
   Caddy --> Guards
   Guards --> PubApi
   Guards --> AdminApi
@@ -107,10 +107,10 @@ flowchart TD
 | Chapitre | Contenu | Public cible |
 | :--- | :--- | :--- |
 | [13 — SDK `@openafricamaps/sdk` & Migration](./13-sdk-officiel-et-migration.md) | `OamClient` (**47 méthodes**, retries, `OamApiError`), MapLibre helper, widgets DOM, adaptateurs `GoogleMapsAdapter` & `MapboxAdapter`, matrice de migration | Développeurs Web & Mobile |
-| [14 — Playground, Swagger & Identité de Marque](./14-playground-et-identite-de-marque.md) | Explorer interactif `/playground` (**10 onglets** + lien Console), Swagger `/v1/docs`, charte graphique « Quartier / Latérite » (`#C4502A`, 3 thèmes, Readex Pro / Fira Sans / Fira Code, tokens, logos, store assets) | Designers, Frontend, DX |
-| [15 — Déploiement Docker, Production, CDN & Observabilité](./15-deploiement-docker-observabilite-et-ci.md) | `Dockerfile`, `worker.Dockerfile`, `console.Dockerfile`, `osmium.Dockerfile`, Compose dev & prod, Caddy TLS/HTTP3, règles CDN Byte-Range, dimensionnement, `/metrics` Prometheus, `JsonLoggerService`, CI/CD GitHub Actions | DevOps, SRE, Infra |
+| [14 — Swagger & Identité de Marque](./14-swagger-et-identite-de-marque.md) | Documentation OpenAPI interactive `/v1/docs`, charte graphique « Quartier / Latérite » (`#C4502A`, 3 thèmes, Readex Pro / Fira Sans / Fira Code, tokens, logos, store assets) | Designers, Frontend, DX |
+| [15 — Déploiement Docker, Production, CDN & Observabilité](./15-deploiement-docker-observabilite-et-ci.md) | `Dockerfile`, `worker.Dockerfile`, `osmium.Dockerfile`, Compose dev & prod, Caddy TLS/HTTP3, règles CDN Byte-Range, dimensionnement, `/metrics` Prometheus, `JsonLoggerService`, CI/CD GitHub Actions | DevOps, SRE, Infra |
 | [16 — Tests, Qualité, Licences & Glossaire A–Z](./16-tests-qualite-licences-et-glossaire.md) | **40 suites unitaires (282 tests)** + E2E Supertest, config TS/ESLint/Prettier, licences Apache-2.0 / ODbL / CC-BY-IGO / OFL, sécurité, annexe arborescence complète et glossaire de 60+ termes | Tous profils |
-| [18 — Console Web & Portail Développeur](./18-console-web-et-portail-developpeur.md) | Interface Next.js 16 / React 19 / Tailwind v4 (`apps/console/`) : 6 pages (KPI, Clés & Billing, 54 Pays, Custom Places sur carte, Géofences SSE, Explorateur), `ConsoleModule` backend & Docker `:3001` | Admins, Product, Développeurs |
+| [18 — API Admin, Clés Dynamiques & Facturation](./18-api-admin-cles-et-facturation.md) | Module backend `ConsoleModule` (`/v1/admin/console/*`), gestion dynamique des clés PostgreSQL (`oam_live_*` / `oam_pk_*`), suivi d'usage & facturation, et intégration avec un projet frontend séparé | Admins, Backend, Développeurs |
 
 ---
 
@@ -119,7 +119,7 @@ flowchart TD
 - **Je veux intégrer l'API dans mon app web ou mobile** :
   [03 — Démarrage](./03-demarrage-rapide-et-configuration.md) → [05 — API & Sécurité](./05-architecture-api-publique-et-securite.md) → [13 — SDK & Migration](./13-sdk-officiel-et-migration.md) → [17 — Géofencing, Élévation, Satellite & Vue Rue](./17-geofencing-tracking-elevation-satellite-et-vue-rue.md).
 - **Je veux déployer et exploiter OpenAfricaMaps en production** :
-  [03 — Démarrage & Env](./03-demarrage-rapide-et-configuration.md) → [18 — Console Web & Portail Développeur](./18-console-web-et-portail-developpeur.md) → [12 — CLI & Runbooks](./12-cli-oam-et-operations.md) → [15 — Production, Caddy & Observabilité](./15-deploiement-docker-observabilite-et-ci.md).
+  [03 — Démarrage & Env](./03-demarrage-rapide-et-configuration.md) → [18 — API Admin, Clés & Facturation](./18-api-admin-cles-et-facturation.md) → [12 — CLI & Runbooks](./12-cli-oam-et-operations.md) → [15 — Production, Caddy & Observabilité](./15-deploiement-docker-observabilite-et-ci.md).
 - **Je veux comprendre le code et contribuer** :
   [01 — Guide Principal](./01-onboarding-principal.md) → [02 — Parcours Zéro-à-Héros](./02-parcours-zero-a-heros.md) → [04 — PostGIS & Prisma](./04-modele-de-donnees-postgis.md) → [11 — Pipeline geo-ops](./11-pipeline-import-geo-ops-et-catalogue-afrique.md) → [16 — Tests & Référence](./16-tests-qualite-licences-et-glossaire.md).
 

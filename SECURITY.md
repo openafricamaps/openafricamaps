@@ -13,4 +13,3 @@ We aim to acknowledge reports within 48 hours and publish fixes promptly.
 - Always set `OAM_ADMIN_TOKEN`, strong `POSTGRES_PASSWORD`, and `OAM_API_KEYS` before exposing OpenAfricaMaps publicly.
 - Use `OAM_PUBLIC_KEYS` + `OAM_KEY_ALLOWED_ORIGINS` for browser MapLibre keys so secrets cannot be abused off-domain or for expensive `/matrix`/`/optimize` routes.
 - Set `OAM_METRICS_TOKEN` before scraping `/metrics` over public networks, or bind `/metrics` behind a firewall/Caddy internal rule.
-- Set `OAM_PLAYGROUND_ENABLED=false` if you prefer disabling `/playground` in strict production environments.

@@ -22,8 +22,8 @@
 
 ## Écosystème, Extensions v2 & Production
 - [13. SDK @openafricamaps/sdk & Migration](./13-sdk-officiel-et-migration.md)
-- [14. Playground, Swagger & Identité de Marque](./14-playground-et-identite-de-marque.md)
+- [14. Swagger & Identité de Marque](./14-swagger-et-identite-de-marque.md)
 - [15. Déploiement Docker, Production & Observabilité](./15-deploiement-docker-observabilite-et-ci.md)
 - [16. Tests, Qualité, Licences & Glossaire A–Z](./16-tests-qualite-licences-et-glossaire.md)
 - [17. Géofencing, Tracking, Élévation, Satellite & Vue Rue](./17-geofencing-tracking-elevation-satellite-et-vue-rue.md)
-- [18. Console Web & Portail Développeur](./18-console-web-et-portail-developpeur.md)
+- [18. API Admin, Clés & Facturation](./18-api-admin-cles-et-facturation.md)

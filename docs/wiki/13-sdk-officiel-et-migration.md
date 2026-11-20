@@ -148,4 +148,4 @@ Prend des paires `MapboxLngLat` (`[longitude, latitude]`, ordre GeoJSON/Mapbox) 
 
 ---
 
-[← 12. CLI `oam` & Opérations](./12-cli-oam-et-operations.md) | [Accueil](./README.md) | [14. Playground & Identité de Marque →](./14-playground-et-identite-de-marque.md)
+[← 12. CLI `oam` & Opérations](./12-cli-oam-et-operations.md) | [Accueil](./README.md) | [14. Swagger & Identité de Marque →](./14-swagger-et-identite-de-marque.md)

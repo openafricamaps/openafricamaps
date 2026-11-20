@@ -21,9 +21,3 @@
 		header_up X-Real-IP {remote_host}
 	}
 }
-
-# Optional Web Console subdomain (uncomment and set host when exposing externally):
-# console.{$OAM_DOMAIN} {
-# 	encode zstd gzip
-# 	reverse_proxy console:3000
-# }

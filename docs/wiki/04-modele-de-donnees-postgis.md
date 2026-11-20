@@ -122,9 +122,9 @@ erDiagram
 14. **`transit_trips`** (`TransitTrip`) : clé `"<feedId>:<tripId>"`, `routeId`, `serviceId`, `headsign`, `directionId`.
 15. **`transit_stop_times`** (`TransitStopTime`) : `tripId`, `stopId`, `stopSequence`, `arrivalSeconds`, `departureSeconds` (entiers depuis minuit, gère > 86400 pour les services après minuit), indexés sur `[tripId, stopSequence]` et `[stopId, departureSeconds]`.
 
-### E. Portail Développeur & Facturation (`0003_v2_geofencing_console`)
+### E. Clés API Dynamiques & Usage Journalier (`0003_v2_geofencing_console`)
 
-16. **`api_keys`** (`ApiKey`, [`schema.prisma#L558-L579`](../../prisma/schema.prisma#L558-L579)) : clés gérées via la Console Web (`id`, `name`, `prefix` 14 car. + `…`, `keyHash` SHA-256 unique, `kind`: `SECRET` | `PUBLIC`, `scopes`, `allowedOrigins`, `rpm` défaut `600`, `dailyQuota` optionnel, `ownerEmail`, `planName` défaut `'free'`, `revokedAt`, `lastUsedAt`), index sur `[revokedAt]`.
+16. **`api_keys`** (`ApiKey`, [`schema.prisma#L558-L579`](../../prisma/schema.prisma#L558-L579)) : clés gérées dynamiquement via l'API Admin (`/v1/admin/console/keys`) (`id`, `name`, `prefix` 14 car. + `…`, `keyHash` SHA-256 unique, `kind`: `SECRET` | `PUBLIC`, `scopes`, `allowedOrigins`, `rpm` défaut `600`, `dailyQuota` optionnel, `ownerEmail`, `planName` défaut `'free'`, `revokedAt`, `lastUsedAt`), index sur `[revokedAt]`.
 17. **`api_key_usage_daily`** (`ApiKeyUsageDaily`, [`schema.prisma#L581-L595`](../../prisma/schema.prisma#L581-L595)) : compteur journalier UTC (`[apiKeyId, date]` unique) stockant `requests`, `units` pondérées, `errors` et `routeCounts` JSON.
 
 ### F. Géofencing & Suivi Flotte Temps Réel (`0003_v2_geofencing_console`)

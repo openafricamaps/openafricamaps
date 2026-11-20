@@ -2,7 +2,7 @@
 
 # 16. Tests, Qualité, Licences & Glossaire
 
-> **Résumé rapide :** La qualité du dépôt est verrouillée par **40 suites de tests unitaires Jest** (`*.spec.ts`, **282 tests**), une **suite de contrat E2E HTTP sans base de données** ([test/public-api.e2e-spec.ts](../../test/public-api.e2e-spec.ts), **5 tests**), la compilation TypeScript du backend/worker (`dist/` + `dist-ops/`), du SDK et de la Console Web Next.js 16 ([`apps/console/`](../../apps/console)), ainsi qu'ESLint/Prettier. Ce chapitre réunit également la matrice des licences, la gouvernance sécurité/communauté, la **cartographie complète de l'arborescence** (Annexe A) et le **glossaire technique A–Z** (Annexe B).
+> **Résumé rapide :** La qualité du dépôt est verrouillée par **40 suites de tests unitaires Jest** (`*.spec.ts`, **282 tests**), une **suite de contrat E2E HTTP sans base de données** ([test/public-api.e2e-spec.ts](../../test/public-api.e2e-spec.ts), **5 tests**), la compilation TypeScript du backend/worker (`dist/` + `dist-ops/`) et du SDK, ainsi qu'ESLint/Prettier. Ce chapitre réunit également la matrice des licences, la gouvernance sécurité/communauté, la **cartographie complète de l'arborescence** (Annexe A) et le **glossaire technique A–Z** (Annexe B).
 
 ---
 
@@ -18,7 +18,7 @@ Toutes les suites unitaires sont exécutées via `pnpm test` (`jest`) et couvren
 | **Lieux / POI & Géométrie** (`3`) | [src/public-api/places/opening-hours.spec.ts](../../src/public-api/places/opening-hours.spec.ts), [src/sync/geometry-wkt.spec.ts](../../src/sync/geometry-wkt.spec.ts), [src/sync/place-classification.spec.ts](../../src/sync/place-classification.spec.ts) | Parseur OSM `opening_hours` (`isOpenNow`), conversion WKT, classificateur à 5 règles (18 catégories) |
 | **Routage OSRM & Valhalla** (`6`) | [src/public-api/routing/instructions.spec.ts](../../src/public-api/routing/instructions.spec.ts), [src/public-api/routing/isochrone.spec.ts](../../src/public-api/routing/isochrone.spec.ts), [src/public-api/routing/osrm.provider.spec.ts](../../src/public-api/routing/osrm.provider.spec.ts), [src/public-api/routing/osrm/osrm.config.spec.ts](../../src/public-api/routing/osrm/osrm.config.spec.ts), [src/public-api/routing/route-shape.spec.ts](../../src/public-api/routing/route-shape.spec.ts), [src/public-api/routing/valhalla/valhalla.provider.spec.ts](../../src/public-api/routing/valhalla/valhalla.provider.spec.ts) | Instructions vocales en 5 langues, isochrones radiales 16×6, non-repli sécurité piéton/vélo, rognage géométrique, adaptateurs OSRM & Valhalla |
 | **Cartes, Styles, PNG/WebP, DEM & Vue Rue** (`5`) | [src/public-api/maps/basemap-style.spec.ts](../../src/public-api/maps/basemap-style.spec.ts), [src/public-api/maps/maps.service.spec.ts](../../src/public-api/maps/maps.service.spec.ts), [src/public-api/maps/static-map.spec.ts](../../src/public-api/maps/static-map.spec.ts), [src/public-api/elevation/elevation.spec.ts](../../src/public-api/elevation/elevation.spec.ts), [src/public-api/street-view/street-view.spec.ts](../../src/public-api/street-view/street-view.spec.ts) | Styles MapLibre (`light`, `dark`, `satellite`, `hybrid`), décodeur MVT zéro dépendance, rendu SVG/PNG/WebP `scale=2`, décodage RGB Terrarium & profil, Panoramax/Mapillary |
-| **Géofencing, Tracking & Console API** (`2`) | [src/tracking/tracking.spec.ts](../../src/tracking/tracking.spec.ts), [src/console/api-keys.service.spec.ts](../../src/console/api-keys.service.spec.ts) | Géométries `Polygon`/`MultiPolygon`, anti-SSRF webhooks, HMAC-SHA256, transitions `ENTER`/`EXIT`/`DWELL`, cycle de vie clés PostgreSQL & facturation |
+| **Géofencing, Tracking & API Admin Clés** (`2`) | [src/tracking/tracking.spec.ts](../../src/tracking/tracking.spec.ts), [src/console/api-keys.service.spec.ts](../../src/console/api-keys.service.spec.ts) | Géométries `Polygon`/`MultiPolygon`, anti-SSRF webhooks, HMAC-SHA256, transitions `ENTER`/`EXIT`/`DWELL`, cycle de vie clés PostgreSQL & facturation |
 | **Transport Public GTFS** (`1`) | [src/transit/gtfs.spec.ts](../../src/transit/gtfs.spec.ts) | Parseur ZIP + CSV RFC-4180 (horaires `>=24:00:00`), planification directe et à 1 correspondance |
 | **Pipeline `geo-ops`, Outils & CLI** (`12`) | [src/geo-ops/boundaries/boundaries-cascade.spec.ts](../../src/geo-ops/boundaries/boundaries-cascade.spec.ts), [src/geo-ops/catalog/africa-countries.spec.ts](../../src/geo-ops/catalog/africa-countries.spec.ts), [src/geo-ops/engines/overture-places.spec.ts](../../src/geo-ops/engines/overture-places.spec.ts), [src/geo-ops/geo-ops-catalog.spec.ts](../../src/geo-ops/geo-ops-catalog.spec.ts), [src/geo-ops/pipeline/protomaps-extract.spec.ts](../../src/geo-ops/pipeline/protomaps-extract.spec.ts), [src/geo-ops/pipeline/tiles.pipeline.spec.ts](../../src/geo-ops/pipeline/tiles.pipeline.spec.ts), [src/geo-ops/pois/poi-feature.spec.ts](../../src/geo-ops/pois/poi-feature.spec.ts), [src/geo-ops/schedule/update-schedule.spec.ts](../../src/geo-ops/schedule/update-schedule.spec.ts), [src/tools/basemap-meta.spec.ts](../../src/tools/basemap-meta.spec.ts), [src/tools/tool-runner.spec.ts](../../src/tools/tool-runner.spec.ts), [src/tools/versioned-dir.spec.ts](../../src/tools/versioned-dir.spec.ts), [src/cli/oam.spec.ts](../../src/cli/oam.spec.ts) | Cascade COD-AB → geoBoundaries → OSM, 54 pays africains, déduplication Overture 50 m / 0,6, sélection des 18 datasets, extract Protomaps, basemap `meta.json`, planificateur, `ToolRunner`, dossiers versionnés atomiques, parseur CLI `oam` |
 | **SDK Officiel** (`1`) | [src/sdk/sdk.spec.ts](../../src/sdk/sdk.spec.ts) | `OamClient` (47 méthodes), retries `429`/`503`, `GoogleMapsAdapter`, `MapboxAdapter`, helpers |
@@ -69,7 +69,7 @@ Conformément à [LICENSE](../../LICENSE) et [NOTICE](../../NOTICE), OpenAfricaM
 
 - **Politique de sécurité ([SECURITY.md](../../SECURITY.md))** :
   - Toute faille (contournement de clé, *path traversal*, injection SQL, vulnérabilité de dépendance) doit être signalée en privé à **`security@openafricamaps.org`** (accusé de réception visé sous **48 h**) sans ouvrir d'issue publique.
-  - Rappelle la checklist de durcissement : `OAM_ADMIN_TOKEN`, `POSTGRES_PASSWORD`, `OAM_API_KEYS`, séparation `OAM_PUBLIC_KEYS` + `OAM_KEY_ALLOWED_ORIGINS`, `OAM_METRICS_TOKEN`, `OAM_PLAYGROUND_ENABLED=false`.
+  - Rappelle la checklist de durcissement : `OAM_ADMIN_TOKEN`, `POSTGRES_PASSWORD`, `OAM_API_KEYS`, séparation `OAM_PUBLIC_KEYS` + `OAM_KEY_ALLOWED_ORIGINS`, `OAM_METRICS_TOKEN`.
 - **Code de conduite ([CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md))** : Contributor Covenant ; signalements à **`conduct@openafricamaps.org`**.
 - **Guide de contribution ([CONTRIBUTING.md](../../CONTRIBUTING.md))** et modèles d'issues GitHub :
   - [bug_report.md](../../.github/ISSUE_TEMPLATE/bug_report.md) (`[bug] `) : endpoint/CLI, payload, code HTTP, basemap provider (`oam` / `protomaps`), moteur (`osrm` / `valhalla`).
@@ -85,10 +85,9 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 |---|---|---|
 | `/` (racine) | Manifestes & configuration projet | `package.json`, `pnpm-workspace.yaml`, `prisma.config.ts`, `tsconfig*.json`, `eslint.config.mjs`, `nest-cli.json`, `Dockerfile`, `docker-compose*.yml`, `.env.example`, `LICENSE`, `NOTICE`, `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` |
 | `.github/` | Automatisation CI/CD & issues | `workflows/ci.yml`, `workflows/release.yml`, `ISSUE_TEMPLATE/{bug_report.md,country_issue.md}` |
-| `apps/console/` | Console Web & Portail Développeur | Next.js 16 App Router, React 19, Tailwind v4, MapLibre GL, Recharts 3, TanStack Table (`/` à `/explorer`) |
-| `assets/` | Ressources statiques servies par l'API | `playground/index.html`, `maps/fonts/` (Noto Sans Italic/Medium/Regular `.pbf` + `OFL.txt`), `maps/sprites/{oam,protomaps}/`, `maps/README.md` |
+| `assets/` | Ressources statiques servies par l'API | `maps/fonts/` (Noto Sans Italic/Medium/Regular `.pbf` + `OFL.txt`), `maps/sprites/{oam,protomaps}/`, `maps/README.md` |
 | `brand/` | Kit d'identité de marque | `BRAND.md`, `DESIGN.md`, `decisions.md`, `tokens.json`, `logos/{svg,png,webp,avif,pdf}/`, `web/`, `ios/`, `android/`, `stores/`, `social/`, `mises-en-situation/`, `charte/` |
-| `docker/` | Recettes conteneurs & profils OSRM | `worker.Dockerfile`, `osmium.Dockerfile`, `console.Dockerfile`, `Caddyfile`, `bin/{oam,planetiler}`, `osrm/{car,moto,tricycle,truck,foot,bicycle}.lua`, `osrm/serve.sh` |
+| `docker/` | Recettes conteneurs & profils OSRM | `worker.Dockerfile`, `osmium.Dockerfile`, `Caddyfile`, `bin/{oam,planetiler}`, `osrm/{car,moto,tricycle,truck,foot,bicycle}.lua`, `osrm/serve.sh` |
 | `docs/` | Documentation officielle & Wiki | `errors.md`, `migration-from-google-mapbox.md`, `deployment-cdn.md`, **`wiki/`** (`README.md`, `_Sidebar.md`, `01`–`18`) |
 | `packages/sdk/` | SDK TypeScript officiel | `package.json`, `tsconfig.json`, `README.md`, `src/{client,errors,index,maplibre,types,widgets}.ts`, `src/adapters/{google-maps,mapbox}.ts` |
 | `prisma/` | Schéma PostGIS & amorçage SQL | `schema.prisma`, `seed.ts`, `migrations/{0001_init,0002_p1_p2_features,0003_v2_geofencing_console}/` |
@@ -96,7 +95,7 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | `src/app-modules/` & `src/bootstrap/` | Câblage NestJS & démarrage HTTP | `domain.modules.ts`, `infrastructure.modules.ts`, `cors.ts`, `http-config.ts`, `swagger.ts` (`main.ts`, `worker.ts`, `app.module.ts`, `worker.module.ts`) |
 | `src/cli/` | Interface ligne de commande `oam` | `oam.ts`, `doctor.ts` (+ `oam.spec.ts`) |
 | `src/common/` | Transverse HTTP & sécurité | `cache-keys.ts`, `decorators/`, `dto/`, `filters/all-exceptions.filter.ts`, `guards/admin-token.guard.ts`, `middleware/request-id.middleware.ts`, `utils/`, `validators/` |
-| `src/console/` | Backend Console Web & Clés | `api-keys.service.ts`, `console-overview.service.ts`, `console.controller.ts`, `console.module.ts` |
+| `src/console/` | API Admin, Clés dynamiques & Usage | `api-keys.service.ts`, `console-overview.service.ts`, `console.controller.ts`, `console.module.ts` |
 | `src/geo-ops/` | Pipelines d'import, catalogue & jobs | `catalog/` (54 pays, 18 datasets), `boundaries/` (COD-AB/geoBoundaries/OSM), `engines/` (`osm2pgsql`, `overture-places`, `pbf-places`, `places/`), `jobs/` (`SKIP LOCKED`), `offline/`, `pipeline/`, `places/` (`custom-places`), `pois/`, `routing/`, `schedule/`, `controllers/` |
 | `src/health/` & `src/observability/` | Exploitation & télémétrie | `health.controller.ts`, `metrics.{controller,interceptor,service}.ts`, `json-logger.service.ts` |
 | `src/prisma/` & `src/redis/` | Accès bases & cache résilient | `pg-pool.factory.ts`, `prisma.service.ts`, `redis-{atomic,client,connection,geo,key-scan,service}.ts` |
@@ -114,8 +113,8 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | Terme | Définition dans le contexte d'OpenAfricaMaps |
 |---|---|
 | **`admin_area_label_points` / `admin_area_tiles`** | Fonctions PL/pgSQL générant dynamiquement les points d'étiquetage et tuiles vectorielles MVT des limites administratives depuis PostGIS ([04. Modèle PostGIS](./04-modele-de-donnees-postgis.md)). |
-| **`AdminTokenGuard`** | Garde protégeant `/v1/admin/geo/*` via `X-Admin-Token` ou `Authorization: Bearer` comparé à `OAM_ADMIN_TOKEN` en temps constant. |
-| **`ApiKeyGuard`** | Garde des endpoints publics validant `OAM_API_KEYS`, `OAM_PUBLIC_KEYS` et `OAM_API_KEYS_FILE` (rechargé toutes les 15 s) avec vérification d'origine et de scope. |
+| **`AdminTokenGuard`** | Garde protégeant `/v1/admin/geo/*` et `/v1/admin/console/*` via `X-Admin-Token` ou `Authorization: Bearer` comparé à `OAM_ADMIN_TOKEN` en temps constant. |
+| **`ApiKeyGuard`** | Garde des endpoints publics validant `OAM_API_KEYS`, `OAM_PUBLIC_KEYS`, `OAM_API_KEYS_FILE` et la table PostgreSQL `api_keys` (`ApiKeysService`, cache 15 s) avec vérification d'origine, de scope et de quota journalier. |
 | **`BasemapReader`** | Service API lisant les archives `.pmtiles` du basemap actif avec *hot-swap* de version et fermeture différée de l'ancien descripteur (30 s). |
 | **BBox (`w,s,e,n`)** | Boîte englobante exprimée en longitude Ouest, latitude Sud, longitude Est, latitude Nord. |
 | **Caddy** | Proxy inverse TLS/HTTP3 de production servant `/v1/tiles/*` avec `Cache-Control` public et compressions `zstd`/`gzip` ([docker/Caddyfile](../../docker/Caddyfile)). |
@@ -141,7 +140,7 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | **`isOpenNow`** | Indicateur booléen calculé en temps réel sur un POI grâce au parseur complet de syntaxe OSM `opening_hours` ([opening-hours.ts](../../src/public-api/places/opening-hours.ts)). |
 | **Latérite (`#C4502A`)** | Couleur primaire officielle du système de marque OpenAfricaMaps ([brand/tokens.json](../../brand/tokens.json)). |
 | **`ltree`** | Extension PostgreSQL matérialisant le chemin hiérarchique d'une zone administrative pour requêter ancêtres et descendants en O(1) via GiST. |
-| **MapLibre GL JS** | Moteur de rendu WebGL open-source utilisé par `/playground` et pris en charge via `createMapLibreOptions` du SDK. |
+| **MapLibre GL JS** | Moteur de rendu WebGL open-source pris en charge via `createMapLibreOptions` du SDK et les styles `/v1/maps/styles/:id`. |
 | **MLD (`osrm-routed --algorithm mld`)** | *Multi-Level Dijkstra*, algorithme OSRM retenu pour permettre personnalisations de profils et rechargements efficaces. |
 | **`moto` / `tricycle`** | Profils Lua OSRM calibrés pour les moto-taxis (zemidjan, boda-boda, okada) et tricycles utilitaires en Afrique. |
 | **MVT (`.mvt` / Mapbox Vector Tiles)** | Tuiles vectorielles Protobuf servies à la volée depuis PMTiles ou PostGIS, et décodées côté serveur pour le rendu SVG statique. |
@@ -158,7 +157,6 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | **PostGIS `geometry` vs `geography`** | `geometry(SRID 4326)` sert aux intersections/indexations vectorielles et tuiles ; `geography` mesure des distances exactes en mètres sur ellipsoïde. |
 | **`pg_trgm`** | Extension PostgreSQL trigramme permettant la recherche floue tolérante aux fautes de frappe (`SIMILARITY` / `%`). |
 | **Planetiler (`0.10.2`)** | Générateur Java de tuiles vectorielles compilant un `.osm.pbf` en `.pmtiles` lorsque `BASEMAP_PROVIDER=oam`. |
-| **Playground (`/playground`)** | Interface web embarquée de test API + carte interactive (10 onglets + générateur `cURL` + lien Console Web). |
 | **Plus Codes (OLC)** | *Open Location Code* : grille alphanumérique remplaçant l'adresse postale classique (code global à 10+ caractères ou local relatif à une localité). |
 | **PMTiles** | Format d'archive mono-fichier de tuiles cartographiques indexées par Hilbert, interrogeable par plages d'octets HTTP `Range`. |
 | **Protomaps (`BASEMAP_PROVIDER=protomaps`)** | Fournisseur alternatif de basemap v4 (zooms z0–z15) extrait par `go-pmtiles` sans passer par Planetiler JVM. |

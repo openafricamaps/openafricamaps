@@ -10,7 +10,6 @@ import {
   configureHttp,
   configureProxy,
   serveMapAssets,
-  servePlayground,
 } from './bootstrap/http-config';
 import { setupSwagger } from './bootstrap/swagger';
 import { JsonLoggerService } from './observability/json-logger.service';
@@ -33,10 +32,9 @@ async function bootstrap() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
-          workerSrc: ["'self'", 'blob:'],
-          imgSrc: ["'self'", 'data:', 'blob:'],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
           connectSrc: ["'self'", '*'],
         },
       },
@@ -47,13 +45,11 @@ async function bootstrap() {
   configureCors(app);
   configureHttp(app);
   serveMapAssets(app);
-  servePlayground(app);
   setupSwagger(app);
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port, '0.0.0.0');
   logger.log(`OpenAfricaMaps API listening on http://localhost:${port}/v1`);
   logger.log(`OpenAPI documentation: http://localhost:${port}/v1/docs`);
-  logger.log(`Interactive Playground: http://localhost:${port}/playground`);
 }
 void bootstrap();

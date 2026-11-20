@@ -9,7 +9,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AdminTokenGuard } from '../common/guards/admin-token.guard';
 import {
   ApiKeysService,
@@ -30,14 +35,17 @@ export class ConsoleController {
 
   @Get('overview')
   @ApiOperation({
-    summary: 'Aggregated KPIs, 30-day usage & system overview for the Web Console',
+    summary:
+      'Aggregated KPIs, 30-day usage & system overview for external admin frontends',
   })
   getOverview() {
     return this.overview.getOverview();
   }
 
   @Get('keys')
-  @ApiOperation({ summary: 'List API keys with scopes, RPM, quotas and 30d usage' })
+  @ApiOperation({
+    summary: 'List API keys with scopes, RPM, quotas and 30d usage',
+  })
   async listKeys() {
     const items = await this.keys.listKeys();
     return { data: items, meta: { count: items.length } };

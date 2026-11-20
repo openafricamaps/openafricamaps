@@ -79,7 +79,7 @@ Les deux attributions par défaut (`DEFAULT_ATTRIBUTION`) sont incluses systéma
        { "key": "sk_backend_2", "scopes": ["*"], "rpm": 2000 }
      ]
      ```
-   - **Table PostgreSQL `api_keys` (`ApiKeysService`, [`src/console/`](../../src/console/api-keys.service.ts))** : clés dynamiques `oam_live_*` / `oam_pk_*` gérées depuis la Console Web, mises en cache 15 s, avec suivi d'usage quotidien (`api_key_usage_daily`) et `dailyQuota`.
+   - **Table PostgreSQL `api_keys` (`ApiKeysService`, [`src/console/`](../../src/console/api-keys.service.ts))** : clés dynamiques `oam_live_*` / `oam_pk_*` gérées via l'API Admin (`/v1/admin/console/keys`), mises en cache 15 s, avec suivi d'usage quotidien (`api_key_usage_daily`) et `dailyQuota`.
 3. **Les 10 scopes d'endpoints (`@EndpointScope`)** :
    - `geocode` : `/countries`, `/countries/:iso2/areas`, `/areas/:idOrSlug`, `/localities`, `/geocode*`
    - `places` : `/places*`, `/search`

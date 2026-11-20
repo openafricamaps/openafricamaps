@@ -128,4 +128,4 @@ Implémentée dans [`StreetViewService`](../../src/public-api/street-view/street
 
 ---
 
-[← 16. Tests, Qualité, Licences & Glossaire](./16-tests-qualite-licences-et-glossaire.md) | [Accueil](./README.md) | [18. Console Web & Portail Développeur →](./18-console-web-et-portail-developpeur.md)
+[← 16. Tests, Qualité, Licences & Glossaire](./16-tests-qualite-licences-et-glossaire.md) | [Accueil](./README.md) | [18. API Admin, Clés & Facturation →](./18-api-admin-cles-et-facturation.md)

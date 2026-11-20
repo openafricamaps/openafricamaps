@@ -137,7 +137,6 @@ services:
       OAM_API_KEYS_FILE: ${OAM_API_KEYS_FILE:-}
       OAM_ADMIN_TOKEN: ${OAM_ADMIN_TOKEN:-}
       OAM_METRICS_TOKEN: ${OAM_METRICS_TOKEN:-}
-      OAM_PLAYGROUND_ENABLED: ${OAM_PLAYGROUND_ENABLED:-true}
       OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-}
       # The API serves the basemap and offline packs built by the worker.
       OAM_DATA_DIR: /data
@@ -159,20 +158,6 @@ services:
       - ./data/tiles:/data/tiles:ro
       - ./data/offline:/data/offline:ro
       - ./data/osrm:/data/osrm
-
-  console:
-    build:
-      context: .
-      dockerfile: docker/console.Dockerfile
-      args:
-        NEXT_PUBLIC_OAM_API_URL: ${NEXT_PUBLIC_OAM_API_URL:-http://localhost:3000}
-    restart: unless-stopped
-    ports:
-      - '${OAM_CONSOLE_PORT:-3001}:3000'
-    environment:
-      NEXT_PUBLIC_OAM_API_URL: ${NEXT_PUBLIC_OAM_API_URL:-http://localhost:3000}
-    depends_on:
-      - api
 
 volumes:
   postgres_data:

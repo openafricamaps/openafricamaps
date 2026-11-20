@@ -70,7 +70,7 @@ interface KeyFileEntry {
  * - `OAM_PUBLIC_KEYS`: browser/mobile keys defaulting to scopes
  *   `tiles,styles,geocode,places` and optional `OAM_KEY_ALLOWED_ORIGINS`.
  * - `OAM_API_KEYS_FILE`: optional JSON key manifest hot-reloaded on mtime change.
- * - `ApiKeysService` (PostgreSQL `api_keys`): dynamic keys managed via the Web Console.
+ * - `ApiKeysService` (PostgreSQL `api_keys`): dynamic keys managed via the Admin API (`/v1/admin/console/keys`).
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
