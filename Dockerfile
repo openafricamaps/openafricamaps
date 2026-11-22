@@ -19,15 +19,20 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-COPY package.json pnpm-workspace.yaml prisma.config.ts ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/dist-ops ./dist-ops
+COPY --chown=node:node package.json pnpm-workspace.yaml prisma.config.ts ./
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/dist-ops ./dist-ops
 # Map style templates, fonts and sprites, read at runtime.
-COPY --from=builder /app/assets ./assets
-COPY --from=builder /app/prisma ./prisma
+COPY --from=builder --chown=node:node /app/assets ./assets
+COPY --from=builder --chown=node:node /app/prisma ./prisma
+
+USER node
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/health/live >/dev/null 2>&1 || exit 1
 
 # Apply migrations and reference data, then start. Both are idempotent.
 CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist-ops/prisma/seed.js && node dist/main"]

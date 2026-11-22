@@ -319,12 +319,18 @@ function parseLayer(buf: Uint8Array, start: number, end: number): MvtLayer {
   return { name, version, extent, features };
 }
 
+const MAX_MVT_DECOMPRESSED_BYTES = 16 * 1024 * 1024; // 16 MiB
+
 /**
  * Decode a raw or gzip-compressed Mapbox Vector Tile v2 protobuf buffer.
  */
 export async function decodeMvt(input: Uint8Array): Promise<DecodedMvtTile> {
   const bytes = isGzipped(input)
-    ? new Uint8Array(await gunzipAsync(input))
+    ? new Uint8Array(
+        await gunzipAsync(input, {
+          maxOutputLength: MAX_MVT_DECOMPRESSED_BYTES,
+        }),
+      )
     : input;
   const reader = new ProtoReader(bytes);
   const layers: MvtLayer[] = [];

@@ -178,6 +178,7 @@ describe('@openafricamaps/sdk', () => {
 
     const ml = createMapLibreOptions(client, { style: 'light', lang: 'en' });
     expect(ml.style).toContain('/maps/styles/light?lang=en');
+    expect(ml.style).not.toContain('key=');
     expect(
       ml.transformRequest(
         'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
@@ -185,6 +186,14 @@ describe('@openafricamaps/sdk', () => {
     ).toEqual({
       url: 'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
       headers: { Authorization: 'Bearer pk_123' },
+    });
+    // Prefix-lookalike origin must NEVER receive the Bearer API key.
+    expect(
+      ml.transformRequest(
+        'https://maps.example.org.attacker.tld/v1/tiles/0/0/0.pbf',
+      ),
+    ).toEqual({
+      url: 'https://maps.example.org.attacker.tld/v1/tiles/0/0/0.pbf',
     });
 
     const gmaps = new GoogleMapsAdapter(client);

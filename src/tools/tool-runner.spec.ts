@@ -50,7 +50,9 @@ describe('buildInvocation', () => {
       expect.arrayContaining(['run', '--rm', '-v', '/srv/oam-data:/data']),
     );
     expect(run.args).toContain('openafricamaps_default');
-    expect(run.args).toContain('PGPASSWORD=s3cret');
+    expect(run.args).toContain('PGPASSWORD');
+    expect(run.args).not.toContain('PGPASSWORD=s3cret');
+    expect(run.env).toEqual({ PGPASSWORD: 's3cret' });
     expect(run.args.slice(-5)).toEqual([
       '-H',
       'postgres',

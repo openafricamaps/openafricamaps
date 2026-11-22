@@ -12,14 +12,14 @@ import type { Request, Response, NextFunction } from 'express';
  * Un identifiant fourni par le client est conservé, pour permettre la
  * corrélation de bout en bout à travers plusieurs services.
  */
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
+
 @Injectable()
 export class RequestIdMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction) {
     const incoming = req.headers['x-request-id'];
     const requestId =
-      typeof incoming === 'string' &&
-      incoming.length > 0 &&
-      incoming.length <= 200
+      typeof incoming === 'string' && SAFE_REQUEST_ID.test(incoming)
         ? incoming
         : `req_${randomUUID().replace(/-/g, '')}`;
 

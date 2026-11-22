@@ -290,6 +290,10 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       )
       .expect(200);
     expect(svgRes.headers['content-type']).toContain('image/svg+xml');
+    expect(svgRes.headers['content-security-policy']).toBe(
+      "default-src 'none'; sandbox",
+    );
+    expect(svgRes.headers['x-content-type-options']).toBe('nosniff');
     const svgBody = Buffer.isBuffer(svgRes.body)
       ? svgRes.body.toString('utf8')
       : svgRes.text;
@@ -401,5 +405,14 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://maps.mali.org')
       .expect(429);
+
+    // Authenticated map style must never be publicly cacheable (CRIT-01)
+    process.env.OAM_API_KEYS = 'sk_style_cache_test';
+    const styleRes = await request(server)
+      .get('/v1/maps/styles/light')
+      .set('Authorization', 'Bearer sk_style_cache_test')
+      .expect(200);
+    expect(styleRes.headers['cache-control']).toBe('private, no-store');
+    expect(styleRes.headers.vary).toContain('Authorization');
   });
 });

@@ -32,4 +32,12 @@ describe('MetricsService', () => {
     const out = svc.renderPrometheus();
     expect(out).toContain('route="other"');
   });
+
+  it('escapes newlines and carriage returns in Prometheus labels', () => {
+    const svc = new MetricsService();
+    svc.recordRequest('GET', '/v1/test\nfake_metric 1\r', 404, 0.01);
+    const out = svc.renderPrometheus();
+    expect(out).toContain('route="/v1/test\\nfake_metric 1"');
+    expect(out).not.toContain('\nfake_metric 1');
+  });
 });

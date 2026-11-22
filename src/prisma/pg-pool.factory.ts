@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Pool, type PoolConfig } from 'pg';
 
 /** Base par défaut du développement local (docker-compose.yml, .env.example). */
@@ -39,6 +40,36 @@ export function requiresSsl(
   );
 }
 
+/**
+ * Builds the `pg` TLS configuration.
+ *
+ * Certificate verification (`rejectUnauthorized: true`) is enforced by default
+ * whenever SSL is enabled. Operators with self-signed certificates should pass
+ * `DATABASE_SSL_CA` (inline PEM or file path) or `NODE_EXTRA_CA_CERTS`, and
+ * only disable verification via explicit `DATABASE_SSL_INSECURE=true`.
+ */
+export function sslConfig(
+  connectionString: string,
+  env: NodeJS.ProcessEnv = process.env,
+): PoolConfig['ssl'] {
+  if (!requiresSsl(connectionString, env)) return undefined;
+
+  const insecure =
+    env.DATABASE_SSL_INSECURE?.trim().toLowerCase() === 'true' ||
+    env.DATABASE_SSL_REJECT_UNAUTHORIZED?.trim().toLowerCase() === 'false';
+  const rawCa = env.DATABASE_SSL_CA?.trim();
+  const ca = rawCa
+    ? rawCa.includes('BEGIN CERTIFICATE')
+      ? rawCa
+      : readFileSync(rawCa, 'utf8')
+    : undefined;
+
+  return {
+    rejectUnauthorized: !insecure,
+    ...(ca ? { ca } : {}),
+  };
+}
+
 /** Pool `pg` pour l'adaptateur Prisma 7 (application, seeds, scripts). */
 export function createPgPool(
   connectionString: string,
@@ -47,8 +78,6 @@ export function createPgPool(
   return new Pool({
     ...options,
     connectionString,
-    ssl: requiresSsl(connectionString)
-      ? { rejectUnauthorized: false }
-      : undefined,
+    ssl: sslConfig(connectionString),
   });
 }

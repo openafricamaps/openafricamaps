@@ -1,10 +1,8 @@
 import { Body, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { UpsertCustomPlacesDto } from '../dto/custom-places.dto';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
-import {
-  CustomPlacesService,
-  type CustomPlaceInput,
-} from '../places/custom-places.service';
+import { CustomPlacesService } from '../places/custom-places.service';
 
 @GeoAdminController()
 export class GeoCustomPlacesController {
@@ -65,11 +63,8 @@ export class GeoCustomPlacesController {
       },
     },
   })
-  upsert(@Body() body: { country?: string; items?: CustomPlaceInput[] }) {
-    return this.customPlaces.upsertBatch(
-      body?.country ?? '',
-      body?.items ?? [],
-    );
+  upsert(@Body() body: UpsertCustomPlacesDto) {
+    return this.customPlaces.upsertBatch(body.country, body.items);
   }
 
   @Delete('places/:externalId')

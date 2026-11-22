@@ -3,6 +3,7 @@ import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
+import { BatchForwardDto, BatchReverseDto } from '../../dto/batch-geocode.dto';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
 import { normalizeLimit } from '../../pagination';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
@@ -45,7 +46,7 @@ export class GeocodeBatchController {
   ) {}
 
   @Post('batch')
-  @RateLimitCost(10)
+  @RateLimitCost(25)
   @ApiOperation({
     summary: 'Batch forward geocoding (up to 100 queries)',
     description:
@@ -73,18 +74,7 @@ export class GeocodeBatchController {
       },
     },
   })
-  async batchForward(
-    @Body()
-    body: {
-      items?: Array<{
-        q?: string;
-        country?: string;
-        lang?: string;
-        at?: { latitude?: number; longitude?: number };
-        limit?: number;
-      }>;
-    },
-  ) {
+  async batchForward(@Body() body: BatchForwardDto) {
     const items = body?.items;
     if (!Array.isArray(items) || items.length === 0) {
       throw PublicApiError.badRequest(
@@ -147,7 +137,7 @@ export class GeocodeBatchController {
   }
 
   @Post('reverse/batch')
-  @RateLimitCost(10)
+  @RateLimitCost(25)
   @ApiOperation({
     summary: 'Batch reverse geocoding (up to 100 coordinates)',
     description:
@@ -174,16 +164,7 @@ export class GeocodeBatchController {
       },
     },
   })
-  async batchReverse(
-    @Body()
-    body: {
-      points?: Array<{
-        latitude?: number;
-        longitude?: number;
-        detail?: string;
-      }>;
-    },
-  ) {
+  async batchReverse(@Body() body: BatchReverseDto) {
     const points = body?.points;
     if (!Array.isArray(points) || points.length === 0) {
       throw PublicApiError.badRequest(

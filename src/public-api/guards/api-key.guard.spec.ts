@@ -210,4 +210,50 @@ describe('ApiKeyGuard', () => {
       ),
     ).rejects.toMatchObject({ code: PublicErrorCode.RATE_LIMIT_EXCEEDED });
   });
+
+  it('fails closed in production when no API keys are configured unless OAM_AUTH_MODE=open', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.OAM_API_KEYS = '';
+    process.env.OAM_PUBLIC_KEYS = '';
+    delete process.env.OAM_API_KEYS_FILE;
+    delete process.env.OAM_AUTH_MODE;
+
+    const { guard } = createGuard();
+    await expect(
+      guard.canActivate(makeContext({ scope: 'geocode' }).ctx),
+    ).rejects.toMatchObject({ code: PublicErrorCode.INTERNAL_ERROR });
+
+    process.env.OAM_AUTH_MODE = 'open';
+    await expect(
+      guard.canActivate(makeContext({ scope: 'geocode' }).ctx),
+    ).resolves.toBe(true);
+  });
+
+  it('fails closed when OAM_API_KEYS_FILE is configured but unreadable', async () => {
+    process.env.OAM_API_KEYS = '';
+    process.env.OAM_PUBLIC_KEYS = '';
+    process.env.OAM_API_KEYS_FILE = '/nonexistent/path/keys.json';
+
+    const { guard } = createGuard();
+    await expect(
+      guard.canActivate(makeContext({ scope: 'tiles' }).ctx),
+    ).rejects.toMatchObject({ code: PublicErrorCode.INTERNAL_ERROR });
+  });
+
+  it('rejects ?key= query auth on non-browser scopes such as geocode and routing', async () => {
+    process.env.OAM_API_KEYS = 'secret-one';
+    const { guard } = createGuard();
+
+    await expect(
+      guard.canActivate(
+        makeContext({ query: { key: 'secret-one' }, scope: 'geocode' }).ctx,
+      ),
+    ).rejects.toMatchObject({ code: PublicErrorCode.FORBIDDEN });
+
+    await expect(
+      guard.canActivate(
+        makeContext({ query: { key: 'secret-one' }, scope: 'tiles' }).ctx,
+      ),
+    ).resolves.toBe(true);
+  });
 });

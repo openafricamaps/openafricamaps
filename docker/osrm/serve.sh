@@ -46,6 +46,11 @@ probe_port() {
 echo "osrm[$PROFILE]: waiting for $DIR/current"
 while true; do
   VERSION=$(cat "$DIR/current" 2>/dev/null | tr -d '[:space:]')
+  case "$VERSION" in
+    ""|*/*|*..*|*[!A-Za-z0-9._-]*)
+      VERSION=""
+      ;;
+  esac
   if [ -n "$VERSION" ] && [ "$VERSION" != "$SERVED" ] \
      && [ -f "$DIR/$VERSION/$PROFILE.osrm.cell_metrics" ]; then
     DATASET="$DIR/$VERSION/$PROFILE.osrm"

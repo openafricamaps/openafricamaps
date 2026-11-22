@@ -465,6 +465,7 @@ model ApiKey {
   allowedOrigins String[]
   rpm            Int        @default(600)
   dailyQuota     Int?
+  expiresAt      DateTime?
   revokedAt      DateTime?
   lastUsedAt     DateTime?
   createdAt      DateTime   @default(now())
@@ -473,6 +474,7 @@ model ApiKey {
   usageDaily ApiKeyUsageDaily[]
 
   @@index([revokedAt])
+  @@index([expiresAt])
   @@map("api_keys")
 }
 

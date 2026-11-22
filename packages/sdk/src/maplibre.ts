@@ -18,15 +18,25 @@ export function createMapLibreOptions(
 ): MapLibreInitOptions {
   const styleId = opts?.style ?? 'light';
   const origin = new URL(client.baseUrl).origin;
+  const styleUrl = new URL(
+    `${client.baseUrl}/maps/styles/${encodeURIComponent(styleId)}`,
+  );
+  if (opts?.lang) styleUrl.searchParams.set('lang', opts.lang);
 
   return {
-    style: client.styleUrl(styleId, { lang: opts?.lang }),
+    style: styleUrl.toString(),
     transformRequest(url: string) {
-      if (client.apiKey && url.startsWith(origin)) {
-        return {
-          url,
-          headers: { Authorization: `Bearer ${client.apiKey}` },
-        };
+      if (client.apiKey) {
+        try {
+          if (new URL(url, origin).origin === origin) {
+            return {
+              url,
+              headers: { Authorization: `Bearer ${client.apiKey}` },
+            };
+          }
+        } catch {
+          // Ignore malformed or non-HTTP URLs without attaching credentials.
+        }
       }
       return { url };
     },

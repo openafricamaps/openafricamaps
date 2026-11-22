@@ -22,18 +22,29 @@ mkdir -p "$DATA_DIR"/{extracts,osrm,tiles,offline,sources,tmp}
 
 if [ ! -f .env ]; then
   echo "==> Creating .env from .env.example with random secrets..."
-  cp .env.example .env
-  if command -v openssl >/dev/null 2>&1; then
-    PG_PASS=$(openssl rand -hex 16)
-    ADMIN_TOK=$(openssl rand -hex 24)
-    API_KEY="oam_live_$(openssl rand -hex 18)"
-    sed -i.bak "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${PG_PASS}/" .env
-    sed -i.bak "s|^DATABASE_URL=.*|DATABASE_URL=postgresql://postgres:${PG_PASS}@localhost:5433/oam?schema=public|" .env
-    sed -i.bak "s/^OAM_ADMIN_TOKEN=.*/OAM_ADMIN_TOKEN=${ADMIN_TOK}/" .env
-    sed -i.bak "s/^OAM_API_KEYS=.*/OAM_API_KEYS=${API_KEY}/" .env
-    rm -f .env.bak
-    echo "    Generated admin token and initial API key in .env."
-  fi
+  (
+    umask 077
+    cp .env.example .env
+    chmod 600 .env
+    if command -v openssl >/dev/null 2>&1; then
+      export PG_PASS="$(openssl rand -hex 24)"
+      export REDIS_PASS="$(openssl rand -hex 24)"
+      export ADMIN_TOK="$(openssl rand -hex 32)"
+      export METRICS_TOK="$(openssl rand -hex 24)"
+      export API_KEY="oam_live_$(openssl rand -hex 32)"
+      awk '
+        /^POSTGRES_PASSWORD=/ { print "POSTGRES_PASSWORD=" ENVIRON["PG_PASS"]; next }
+        /^DATABASE_URL=/      { print "DATABASE_URL=postgresql://postgres:" ENVIRON["PG_PASS"] "@localhost:5433/oam?schema=public"; next }
+        /^REDIS_PASSWORD=/    { print "REDIS_PASSWORD=" ENVIRON["REDIS_PASS"]; next }
+        /^REDIS_URL=/         { print "REDIS_URL=redis://:" ENVIRON["REDIS_PASS"] "@localhost:6379"; next }
+        /^OAM_ADMIN_TOKEN=/   { print "OAM_ADMIN_TOKEN=" ENVIRON["ADMIN_TOK"]; next }
+        /^OAM_METRICS_TOKEN=/ { print "OAM_METRICS_TOKEN=" ENVIRON["METRICS_TOK"]; next }
+        /^OAM_API_KEYS=/      { print "OAM_API_KEYS=" ENVIRON["API_KEY"]; next }
+        { print }
+      ' .env > .env.tmp && mv .env.tmp .env && chmod 600 .env
+      echo "    Generated PostgreSQL, Redis, Admin, Metrics and initial API key secrets in .env (chmod 600)."
+    fi
+  )
 fi
 
 echo "==> Starting Postgres, Redis, OSRM (car + moto), API and Worker..."

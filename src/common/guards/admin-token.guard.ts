@@ -3,20 +3,26 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { redactUrl } from '../utils/redact-url.util';
+
+const MIN_PROD_ADMIN_TOKEN_LENGTH = 32;
 
 /**
  * Protects the internal `/v1/admin/*` surface with a single shared token
  * (`OAM_ADMIN_TOKEN`), sent as `Authorization: Bearer <token>`.
  *
- * Without a configured token the admin surface is closed, never open: an
- * installation that forgot the variable must not expose its import controls.
+ * Without a configured token (or with a weak token in production) the admin
+ * surface stays closed, never open.
  */
 @Injectable()
 export class AdminTokenGuard implements CanActivate {
+  private readonly logger = new Logger(AdminTokenGuard.name);
+
   canActivate(context: ExecutionContext): boolean {
     const expected = process.env.OAM_ADMIN_TOKEN?.trim();
     if (!expected) {
@@ -25,13 +31,38 @@ export class AdminTokenGuard implements CanActivate {
       );
     }
 
-    const req = context.switchToHttp().getRequest<Request>();
+    const isProd = process.env.NODE_ENV?.trim().toLowerCase() === 'production';
+    if (isProd && expected.length < MIN_PROD_ADMIN_TOKEN_LENGTH) {
+      this.logger.error(
+        `Refusing admin access: OAM_ADMIN_TOKEN must be at least ${MIN_PROD_ADMIN_TOKEN_LENGTH} characters in production.`,
+      );
+      throw new ServiceUnavailableException(
+        `The admin API is disabled: OAM_ADMIN_TOKEN must be at least ${MIN_PROD_ADMIN_TOKEN_LENGTH} characters in production.`,
+      );
+    }
+
+    const req = context
+      .switchToHttp()
+      .getRequest<Request & { requestId?: string }>();
     const header = req.headers.authorization;
     const presented = header?.startsWith('Bearer ')
       ? header.slice(7).trim()
       : '';
+    const auditTarget = `${req.method} ${redactUrl(req.originalUrl || req.url)}`;
+    const actorIp = req.ip ?? 'unknown';
+    const requestId = req.requestId ?? 'unknown';
+
     if (!presented || !sameSecret(presented, expected)) {
+      this.logger.warn(
+        `[${requestId}] Admin auth failed from ${actorIp} on ${auditTarget}`,
+      );
       throw new UnauthorizedException('Invalid or missing admin token.');
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      this.logger.log(
+        `[${requestId}] Admin audit: ${actorIp} -> ${auditTarget}`,
+      );
     }
     return true;
   }

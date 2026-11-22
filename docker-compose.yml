@@ -15,6 +15,14 @@ x-osrm: &osrm
   # Pinned: osrm-routed must match the osrm-extract version that built the data.
   image: ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc938412f15f9b5b32d794c4ec6bf4a85dfbbabfa0a014b70b187edb53b
   restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  pids_limit: 256
   # Waits for data, then serves the current version and reloads new ones.
   entrypoint: ['sh', '/serve.sh']
   volumes:
@@ -48,12 +56,38 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETGID
+      - SETUID
+    pids_limit: 128
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - |
+        if [ -n "$$REDIS_PASSWORD" ]; then
+          exec redis-server --requirepass "$$REDIS_PASSWORD"
+        else
+          exec redis-server
+        fi
     ports:
       - '127.0.0.1:${REDIS_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test:
+        - CMD-SHELL
+        - |
+          if [ -n "$$REDIS_PASSWORD" ]; then
+            REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping
+          else
+            redis-cli ping
+          fi
       interval: 10s
       timeout: 5s
       retries: 5
@@ -103,6 +137,11 @@ services:
       context: .
       dockerfile: docker/worker.Dockerfile
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 512
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
       OAM_PROFILES: ${OAM_PROFILES:-car,moto}
@@ -126,16 +165,29 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    pids_limit: 256
     ports:
-      - '${API_PORT:-3000}:3000'
+      - '127.0.0.1:${API_PORT:-3000}:3000'
     environment:
       NODE_ENV: production
       PORT: 3000
       # Imports run in the worker service.
       GEO_WORKER_ENABLED: 'false'
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
-      REDIS_URL: redis://redis:6379
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      ADMIN_CORS_ORIGIN: ${ADMIN_CORS_ORIGIN:-}
+      OAM_AUTH_MODE: ${OAM_AUTH_MODE:-}
+      OAM_SWAGGER_ENABLED: ${OAM_SWAGGER_ENABLED:-}
       OAM_API_KEYS: ${OAM_API_KEYS:-}
       OAM_PUBLIC_KEYS: ${OAM_PUBLIC_KEYS:-}
       OAM_KEY_ALLOWED_ORIGINS: ${OAM_KEY_ALLOWED_ORIGINS:-}
@@ -152,6 +204,12 @@ services:
       OSRM_TRUCK_URL: ${OSRM_TRUCK_URL:-}
       OSRM_FOOT_URL: ${OSRM_FOOT_URL:-}
       OSRM_BIKE_URL: ${OSRM_BIKE_URL:-}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health/live >/dev/null 2>&1 || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
       postgres:
         condition: service_healthy

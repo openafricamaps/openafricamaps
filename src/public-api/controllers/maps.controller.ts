@@ -11,6 +11,7 @@ import {
 import type { StaticMapFormat } from '../maps/static-map.raster';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
+import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import type { PublicRequest } from '../guards/api-key.guard';
 import { publicBaseUrl } from '../public-base-url';
 import { parseLatLng } from '../coordinates';
@@ -69,15 +70,21 @@ export class PublicMapsController {
   ): Promise<void> {
     const language =
       lang && /^[a-z]{2,3}$/i.test(lang) ? lang.toLowerCase() : null;
+    const presentedKey = req.apiContext?.presentedKey ?? null;
     const styleJson = await this.maps.style(id, publicBaseUrl(req), {
       lang: language,
-      key: req.apiContext?.presentedKey ?? null,
+      key: presentedKey,
     });
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Vary', 'Authorization');
+    res.setHeader(
+      'Cache-Control',
+      presentedKey ? 'private, no-store' : 'public, max-age=300',
+    );
     res.json(styleJson);
   }
 
   @Get('static')
+  @RateLimitCost(5)
   @ApiOperation({
     summary: 'Render a static map (SVG, PNG or WebP)',
     description:
@@ -157,6 +164,10 @@ export class PublicMapsController {
       return;
     }
     res.setHeader('Content-Type', rendered.contentType);
+    if (rendered.contentType.startsWith('image/svg+xml')) {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    }
     res.send(rendered.body);
   }
 }

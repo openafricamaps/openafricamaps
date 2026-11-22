@@ -1,4 +1,8 @@
 import { Prisma } from '@prisma/client';
+import {
+  boundSearchQuery,
+  escapeLikePattern,
+} from '../../common/utils/sql-like.util';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
@@ -21,7 +25,7 @@ export async function forwardGeocode(
   prisma: PrismaService,
   params: ForwardGeocodeParams,
 ) {
-  const needle = params.query.trim().toLowerCase();
+  const needle = boundSearchQuery(params.query).toLowerCase();
   if (needle.length === 0) {
     throw PublicApiError.badRequest(
       PublicErrorCode.MISSING_PARAMETER,
@@ -30,6 +34,7 @@ export async function forwardGeocode(
     );
   }
 
+  const escapedNeedle = escapeLikePattern(needle);
   const collapsed = needle.replace(/[\s'-]+/g, '');
   const countryFilter = params.countryCode
     ? Prisma.sql`AND lower(COALESCE(lc.code, ac.code, c.code)) = lower(${params.countryCode})`
@@ -51,6 +56,7 @@ export async function forwardGeocode(
   >`
     WITH norm AS (
       SELECT lower(immutable_unaccent(${needle})) AS q,
+             lower(immutable_unaccent(${escapedNeedle})) AS q_like,
              regexp_replace(lower(immutable_unaccent(${collapsed})), '[^a-z0-9]', '', 'g') AS qc
     ),
     scored AS (
@@ -71,7 +77,7 @@ export async function forwardGeocode(
                  END
                )
                + CASE WHEN g."nameNormalized" = norm.q THEN 0.25
-                      WHEN g."nameNormalized" LIKE norm.q || '%' THEN 0.12
+                      WHEN g."nameNormalized" LIKE norm.q_like || '%' ESCAPE '\' THEN 0.12
                       ELSE 0 END
                + CASE WHEN g."isPreferred" THEN 0.04 ELSE 0 END
                + ${langBoost}
@@ -94,7 +100,7 @@ export async function forwardGeocode(
          ${countryFilter}
          AND (
            g."nameNormalized" % norm.q
-           OR g."nameNormalized" LIKE norm.q || '%'
+           OR g."nameNormalized" LIKE norm.q_like || '%' ESCAPE '\'
            OR (
              length(norm.qc) >= 4
              AND regexp_replace(g."nameNormalized", '[^a-z0-9]', '', 'g') LIKE norm.qc || '%'

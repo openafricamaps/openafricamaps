@@ -1,8 +1,20 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
-/** OpenAPI documentation served at `/v1/docs`. */
-export function setupSwagger(app: INestApplication): void {
+/** Whether OpenAPI documentation should be mounted in the current environment. */
+export function isSwaggerEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const explicit = env.OAM_SWAGGER_ENABLED?.trim().toLowerCase();
+  if (explicit === 'true' || explicit === '1') return true;
+  if (explicit === 'false' || explicit === '0') return false;
+  return env.NODE_ENV?.trim().toLowerCase() !== 'production';
+}
+
+/** OpenAPI documentation served at `/v1/docs` (disabled by default in production). */
+export function setupSwagger(app: INestApplication): boolean {
+  if (!isSwaggerEnabled()) return false;
+
   const config = new DocumentBuilder()
     .setTitle('OpenAfricaMaps API')
     .setDescription(
@@ -27,8 +39,21 @@ export function setupSwagger(app: INestApplication): void {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
+
+  const isProd = process.env.NODE_ENV?.trim().toLowerCase() === 'production';
+  const includeAdmin =
+    process.env.OAM_SWAGGER_INCLUDE_ADMIN?.trim().toLowerCase() === 'true';
+  if (isProd && !includeAdmin && document.paths) {
+    for (const pathKey of Object.keys(document.paths)) {
+      if (pathKey.startsWith('/v1/admin/') || pathKey.startsWith('/admin/')) {
+        delete document.paths[pathKey];
+      }
+    }
+  }
+
   SwaggerModule.setup('v1/docs', app, document, {
-    swaggerOptions: { persistAuthorization: true, docExpansion: 'none' },
+    swaggerOptions: { persistAuthorization: false, docExpansion: 'none' },
     customSiteTitle: 'OpenAfricaMaps API',
   });
+  return true;
 }

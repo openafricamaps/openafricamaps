@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ApiKeyKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisAtomicService } from '../redis/redis-atomic.service';
+import { RedisService } from '../redis/redis.service';
 import type { ApiKeyScope } from '../public-api/decorators/endpoint-scope.decorator';
 import {
   PublicApiError,
@@ -18,7 +20,9 @@ const VALID_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
 ]);
 
 const DB_KEYS_CACHE_MS = 15_000;
+const MAX_STALE_CACHE_MS = 60_000;
 const USAGE_FLUSH_INTERVAL_MS = 30_000;
+const KEYS_VERSION_REDIS_KEY = 'oam:apikeys:version';
 
 interface UsageBufferEntry {
   apiKeyId: string;
@@ -39,6 +43,7 @@ export interface ActiveDbApiKey {
   readonly rpm: number;
   readonly dailyQuota: number | null;
   readonly todayUnits: number;
+  readonly expiresAt?: Date | null;
 }
 
 export interface CreateApiKeyInput {
@@ -48,6 +53,7 @@ export interface CreateApiKeyInput {
   allowedOrigins?: string[];
   rpm?: number;
   dailyQuota?: number | null;
+  expiresAt?: string | Date | null;
 }
 
 export interface UpdateApiKeyInput {
@@ -56,6 +62,7 @@ export interface UpdateApiKeyInput {
   allowedOrigins?: string[];
   rpm?: number;
   dailyQuota?: number | null;
+  expiresAt?: string | Date | null;
 }
 
 /**
@@ -67,11 +74,17 @@ export interface UpdateApiKeyInput {
 export class ApiKeysService implements OnModuleDestroy {
   private readonly logger = new Logger(ApiKeysService.name);
   private cacheLoadedAt = 0;
+  private cacheLoadedOnce = false;
+  private cachedVersion: string | null = null;
   private cachedKeys: ActiveDbApiKey[] = [];
   private readonly usageBuffer = new Map<string, UsageBufferEntry>();
   private readonly flushTimer: ReturnType<typeof setInterval>;
 
-  constructor(@Optional() private readonly prisma?: PrismaService) {
+  constructor(
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly redisAtomic?: RedisAtomicService,
+  ) {
     this.flushTimer = setInterval(() => {
       void this.flushUsage();
     }, USAGE_FLUSH_INTERVAL_MS);
@@ -85,12 +98,31 @@ export class ApiKeysService implements OnModuleDestroy {
 
   invalidateCache(): void {
     this.cacheLoadedAt = 0;
+    const version = String(Date.now());
+    this.cachedVersion = version;
+    if (this.redis) {
+      this.redis.set(KEYS_VERSION_REDIS_KEY, version, 86_400).catch(() => {});
+    }
   }
 
   async getActiveKeys(): Promise<ActiveDbApiKey[]> {
     if (!this.prisma?.apiKey) return [];
-    if (Date.now() - this.cacheLoadedAt < DB_KEYS_CACHE_MS) {
-      return this.cachedKeys;
+
+    let remoteVersion: string | null = null;
+    if (this.redis) {
+      remoteVersion = await this.redis
+        .get<string>(KEYS_VERSION_REDIS_KEY)
+        .catch(() => null);
+    }
+    const versionChanged =
+      remoteVersion !== null && remoteVersion !== this.cachedVersion;
+
+    if (
+      this.cacheLoadedOnce &&
+      !versionChanged &&
+      Date.now() - this.cacheLoadedAt < DB_KEYS_CACHE_MS
+    ) {
+      return this.filterUnexpired(this.cachedKeys);
     }
 
     const today = utcDateKey();
@@ -105,30 +137,81 @@ export class ApiKeysService implements OnModuleDestroy {
           },
         },
       });
-      this.cachedKeys = rows.map((row) => {
-        const scopes = normalizeScopes(row.scopes);
-        const defaultPublic =
-          row.kind === ApiKeyKind.PUBLIC && scopes.length === 0
-            ? (['tiles', 'styles', 'geocode', 'places'] as ApiKeyScope[])
-            : scopes;
-        const buffered = this.usageBuffer.get(`${row.id}:${today}`)?.units ?? 0;
-        return {
-          dbKeyId: row.id,
-          name: row.name,
-          kind: row.kind,
-          secretDigest: Buffer.from(row.keyHash, 'hex'),
-          scopes: defaultPublic.length > 0 ? new Set(defaultPublic) : null,
-          allowedOrigins: row.allowedOrigins ?? [],
-          rpm: row.rpm,
-          dailyQuota: row.dailyQuota,
-          todayUnits: (row.usageDaily[0]?.units ?? 0) + buffered,
-        };
-      });
+      const now = new Date();
+      this.cachedKeys = rows
+        .filter((row) => !row.expiresAt || row.expiresAt > now)
+        .map((row) => {
+          const scopes = normalizeScopes(row.scopes);
+          const defaultPublic =
+            row.kind === ApiKeyKind.PUBLIC && scopes.length === 0
+              ? (['tiles', 'styles', 'geocode', 'places'] as ApiKeyScope[])
+              : scopes;
+          const buffered =
+            this.usageBuffer.get(`${row.id}:${today}`)?.units ?? 0;
+          return {
+            dbKeyId: row.id,
+            name: row.name,
+            kind: row.kind,
+            secretDigest: Buffer.from(row.keyHash, 'hex'),
+            scopes: defaultPublic.length > 0 ? new Set(defaultPublic) : null,
+            allowedOrigins: normalizeOrigins(row.allowedOrigins),
+            rpm: row.rpm,
+            dailyQuota: row.dailyQuota,
+            todayUnits: (row.usageDaily[0]?.units ?? 0) + buffered,
+            expiresAt: row.expiresAt ?? null,
+          };
+        });
       this.cacheLoadedAt = Date.now();
+      this.cacheLoadedOnce = true;
+      if (remoteVersion !== null) this.cachedVersion = remoteVersion;
       return this.cachedKeys;
-    } catch {
-      return this.cachedKeys;
+    } catch (err) {
+      this.logger.error(
+        `Failed to load active API keys from database: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      // Fail-closed on cold cache or stale cache beyond MAX_STALE_CACHE_MS so a
+      // database outage can never downgrade the API to unauthenticated open mode
+      // or honor revoked keys indefinitely.
+      if (
+        !this.cacheLoadedOnce ||
+        Date.now() - this.cacheLoadedAt > MAX_STALE_CACHE_MS
+      ) {
+        throw PublicApiError.unavailable(
+          PublicErrorCode.INTERNAL_ERROR,
+          'Authentication store is temporarily unavailable.',
+        );
+      }
+      return this.filterUnexpired(this.cachedKeys);
     }
+  }
+
+  /**
+   * Atomically checks and increments a key's daily quota in Redis when
+   * available, falling back to the in-process buffered counter.
+   */
+  async consumeDailyQuota(
+    apiKeyId: string,
+    quota: number,
+    units: number,
+    fallbackTodayUnits: number,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const delta = Math.max(1, Math.floor(units));
+    if (this.redisAtomic?.incrementByWithTtl) {
+      const key = `oam:quota:${apiKeyId}:${utcDateKey()}`;
+      const used = await this.redisAtomic.incrementByWithTtl(
+        key,
+        delta,
+        Math.max(60, ttlSeconds + 60),
+      );
+      if (used !== null) return used <= quota;
+    }
+    return fallbackTodayUnits + delta <= quota;
+  }
+
+  private filterUnexpired(keys: ActiveDbApiKey[]): ActiveDbApiKey[] {
+    const now = Date.now();
+    return keys.filter((k) => !k.expiresAt || k.expiresAt.getTime() > now);
   }
 
   async listKeys() {
@@ -162,6 +245,7 @@ export class ApiKeysService implements OnModuleDestroy {
         allowedOrigins: k.allowedOrigins,
         rpm: k.rpm,
         dailyQuota: k.dailyQuota,
+        expiresAt: k.expiresAt?.toISOString() ?? null,
         revokedAt: k.revokedAt?.toISOString() ?? null,
         lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
         createdAt: k.createdAt.toISOString(),
@@ -182,11 +266,11 @@ export class ApiKeysService implements OnModuleDestroy {
         'Database is unavailable.',
       );
     }
-    const name = input.name?.trim();
-    if (!name) {
+    const name = typeof input.name === 'string' ? input.name.trim() : '';
+    if (!name || name.length > 120) {
       throw PublicApiError.badRequest(
         PublicErrorCode.MISSING_PARAMETER,
-        'API key "name" is required.',
+        'API key "name" is required (1 to 120 characters).',
         'name',
       );
     }
@@ -201,6 +285,7 @@ export class ApiKeysService implements OnModuleDestroy {
     const allowedOrigins = normalizeOrigins(input.allowedOrigins);
     const rpm = normalizeRpm(input.rpm, 600);
     const dailyQuota = normalizeDailyQuota(input.dailyQuota);
+    const expiresAt = normalizeExpiresAt(input.expiresAt);
 
     const plaintext = generateSecretKey(kind);
     const prefix = `${plaintext.slice(0, 14)}…`;
@@ -216,6 +301,7 @@ export class ApiKeysService implements OnModuleDestroy {
         allowedOrigins,
         rpm,
         dailyQuota,
+        ...(expiresAt !== undefined ? { expiresAt } : {}),
       },
     });
     this.invalidateCache();
@@ -230,6 +316,7 @@ export class ApiKeysService implements OnModuleDestroy {
         allowedOrigins: created.allowedOrigins,
         rpm: created.rpm,
         dailyQuota: created.dailyQuota,
+        expiresAt: created.expiresAt?.toISOString() ?? null,
         createdAt: created.createdAt.toISOString(),
       },
     };
@@ -250,8 +337,8 @@ export class ApiKeysService implements OnModuleDestroy {
     const updated = await this.prisma.apiKey.update({
       where: { id },
       data: {
-        ...(input.name !== undefined
-          ? { name: input.name.trim() || existing.name }
+        ...(typeof input.name === 'string' && input.name.trim()
+          ? { name: input.name.trim().slice(0, 120) }
           : {}),
         ...(input.scopes !== undefined
           ? { scopes: normalizeScopes(input.scopes) }
@@ -265,6 +352,9 @@ export class ApiKeysService implements OnModuleDestroy {
         ...(input.dailyQuota !== undefined
           ? { dailyQuota: normalizeDailyQuota(input.dailyQuota) }
           : {}),
+        ...(input.expiresAt !== undefined
+          ? { expiresAt: normalizeExpiresAt(input.expiresAt) }
+          : {}),
       },
     });
     this.invalidateCache();
@@ -277,6 +367,7 @@ export class ApiKeysService implements OnModuleDestroy {
       allowedOrigins: updated.allowedOrigins,
       rpm: updated.rpm,
       dailyQuota: updated.dailyQuota,
+      expiresAt: updated.expiresAt?.toISOString() ?? null,
       revokedAt: updated.revokedAt?.toISOString() ?? null,
     };
   }
@@ -497,7 +588,8 @@ export class ApiKeysService implements OnModuleDestroy {
 }
 
 export function generateSecretKey(kind: ApiKeyKind): string {
-  const token = randomBytes(18).toString('hex');
+  // 256-bit cryptographically random secret body.
+  const token = randomBytes(32).toString('hex');
   return kind === ApiKeyKind.PUBLIC ? `oam_pk_${token}` : `oam_live_${token}`;
 }
 
@@ -517,19 +609,44 @@ function normalizeScopes(raw: string[] | undefined): ApiKeyScope[] {
   return [...out];
 }
 
+function normalizeOriginHostname(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed || trimmed === '*') return '';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      return new URL(trimmed).hostname.toLowerCase();
+    } catch {
+      return '';
+    }
+  }
+  return trimmed.split(':')[0].replace(/\/.*$/, '');
+}
+
 function normalizeOrigins(raw: string[] | undefined): string[] {
   if (!Array.isArray(raw)) return [];
   return [
     ...new Set(
       raw
-        .map((s) =>
-          String(s ?? '')
-            .trim()
-            .toLowerCase(),
-        )
-        .filter(Boolean),
+        .map((s) => normalizeOriginHostname(String(s ?? '')))
+        .filter((o) => o !== '' && o !== '*'),
     ),
   ];
+}
+
+function normalizeExpiresAt(
+  raw: string | Date | null | undefined,
+): Date | null | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const parsed = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      'Parameter "expiresAt" must be null or a valid future ISO-8601 timestamp.',
+      'expiresAt',
+    );
+  }
+  return parsed;
 }
 
 function normalizeRpm(raw: number | undefined, fallback: number): number {

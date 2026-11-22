@@ -27,9 +27,13 @@ FROM debian:bookworm-slim
 
 RUN apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends osmium-tool ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 1000 -f oam \
+    && (id -u 1000 >/dev/null 2>&1 || useradd -u 1000 -g 1000 -m -s /bin/sh oam) \
+    && mkdir -p /data && chown 1000:1000 /data
 
 # Les fichiers de travail sont montés ici par le script.
 WORKDIR /data
+USER 1000:1000
 
 ENTRYPOINT ["osmium"]

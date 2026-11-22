@@ -1,0 +1,6 @@
+# Security-sensitive files require explicit maintainer review
+.github/workflows/ @openafricamaps/maintainers
+.gitleaks.toml     @openafricamaps/maintainers
+Dockerfile         @openafricamaps/maintainers
+docker/            @openafricamaps/maintainers
+SECURITY.md        @openafricamaps/maintainers

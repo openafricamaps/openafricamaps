@@ -15,17 +15,16 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AdminTokenGuard } from '../common/guards/admin-token.guard';
-import {
-  ApiKeysService,
-  type CreateApiKeyInput,
-  type UpdateApiKeyInput,
-} from './api-keys.service';
+import { ApiKeysService } from './api-keys.service';
 import { ConsoleOverviewService } from './console-overview.service';
+import { CreateApiKeyDto, UpdateApiKeyDto } from './dto/api-key.dto';
 
 @ApiTags('Admin · Console')
 @ApiBearerAuth()
 @Controller('admin/console')
+@Throttle({ default: { ttl: 60_000, limit: 30 } })
 @UseGuards(AdminTokenGuard)
 export class ConsoleController {
   constructor(
@@ -55,13 +54,13 @@ export class ConsoleController {
   @ApiOperation({
     summary: 'Create a new scoped API key (secret returned only once)',
   })
-  createKey(@Body() body: CreateApiKeyInput) {
+  createKey(@Body() body: CreateApiKeyDto) {
     return this.keys.createKey(body);
   }
 
   @Patch('keys/:id')
   @ApiOperation({ summary: 'Update API key scopes, origins or quotas' })
-  updateKey(@Param('id') id: string, @Body() body: UpdateApiKeyInput) {
+  updateKey(@Param('id') id: string, @Body() body: UpdateApiKeyDto) {
     return this.keys.updateKey(id, body);
   }
 

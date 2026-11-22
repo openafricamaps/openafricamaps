@@ -26,10 +26,11 @@ export class MetricsInterceptor implements NestInterceptor {
     return next.handle().pipe(
       finalize(() => {
         const elapsedSec = Number(process.hrtime.bigint() - start) / 1e9;
+        const routePath = (req.route as { path?: string } | undefined)?.path;
         const routePattern =
-          (req.route as { path?: string } | undefined)?.path !== undefined
-            ? `${req.baseUrl || ''}${(req.route as { path: string }).path}`
-            : rawPath;
+          routePath !== undefined
+            ? `${req.baseUrl || ''}${routePath}`
+            : 'unmatched';
         this.metrics.recordRequest(
           req.method,
           routePattern,

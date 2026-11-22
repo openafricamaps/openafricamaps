@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { redactUrl } from '../utils/redact-url.util';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -45,9 +46,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error = 'Internal Server Error';
       message = 'An unexpected error occurred';
 
+      const safeUrl = redactUrl(request.url);
       // Log unexpected errors
       this.logger.error(
-        `Unhandled exception on ${request.method} ${request.url}`,
+        `Unhandled exception on ${request.method} ${safeUrl}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     }
@@ -57,7 +59,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message,
       error,
       ...(details !== undefined ? { details } : {}),
-      path: request.url,
+      path: redactUrl(request.url),
       timestamp: new Date().toISOString(),
     });
   }

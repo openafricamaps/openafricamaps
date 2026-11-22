@@ -55,7 +55,10 @@ FROM ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc938412f15f9b5b32d794c4ec6bf
 RUN apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends \
        osmium-tool osm2pgsql ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && (getent group 1000 >/dev/null || groupadd -g 1000 oam) \
+    && (id -u 1000 >/dev/null 2>&1 || useradd -u 1000 -g 1000 -m -s /bin/sh oam) \
+    && mkdir -p /data && chown -R 1000:1000 /data
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=java /opt/java/openjdk /opt/java/openjdk
 COPY --from=planetiler /planetiler.jar /opt/planetiler/planetiler.jar
@@ -65,12 +68,14 @@ COPY docker/bin/oam /usr/local/bin/oam
 RUN chmod +x /usr/local/bin/planetiler /usr/local/bin/oam
 
 WORKDIR /app
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package.json /app/prisma.config.ts ./
+COPY --from=builder --chown=1000:1000 /app/node_modules ./node_modules
+COPY --from=builder --chown=1000:1000 /app/dist ./dist
+COPY --from=builder --chown=1000:1000 /app/prisma ./prisma
+COPY --from=builder --chown=1000:1000 /app/package.json /app/prisma.config.ts ./
 # The OSRM profiles next to the stock ones, so `require('lib/…')` resolves.
 COPY docker/osrm/*.lua /opt/
+
+USER 1000:1000
 
 ENV NODE_ENV=production \
     OAM_TOOLS=local \

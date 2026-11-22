@@ -4,6 +4,7 @@ import { BadRequestException, Body, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { dataPath } from '../../tools/data-dir';
 import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
+import { TrafficSpeedsDto } from '../dto/traffic-speeds.dto';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
 
 const MAX_TRAFFIC_SEGMENTS = 100_000;
@@ -30,7 +31,7 @@ export class GeoRoutingController {
     description:
       'Atomically writes data/osrm/traffic-overrides.csv and optionally queues a routing rebuild.',
   })
-  async updateTrafficSpeeds(@Body() body: TrafficSpeedsPayload) {
+  async updateTrafficSpeeds(@Body() body: TrafficSpeedsDto) {
     if (!body || !Array.isArray(body.segments)) {
       throw new BadRequestException('`segments` array is required.');
     }

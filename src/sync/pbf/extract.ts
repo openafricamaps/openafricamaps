@@ -44,12 +44,25 @@ function baseUrl(): string {
   ).replace(/\/+$/, '');
 }
 
+const SAFE_OSM_REGION_REGEX = /^[a-z0-9-]+(?:\/[a-z0-9-]+)+$/;
+
+function assertSafeRegion(region: string): string {
+  const trimmed = region.trim();
+  if (!SAFE_OSM_REGION_REGEX.test(trimmed)) {
+    throw new Error(
+      `Invalid OSM region path "${region}": expected lowercase path like "africa/mali".`,
+    );
+  }
+  return trimmed;
+}
+
 export function extractUrl(region: string): string {
-  return `${baseUrl()}/${region}-latest.osm.pbf`;
+  return `${baseUrl()}/${assertSafeRegion(region)}-latest.osm.pbf`;
 }
 
 export function extractFileName(region: string): string {
-  return `${region.split('/').pop()}-latest.osm.pbf`;
+  const safe = assertSafeRegion(region);
+  return `${safe.split('/').pop()}-latest.osm.pbf`;
 }
 
 /**

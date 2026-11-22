@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
+import {
+  boundSearchQuery,
+  escapeLikePattern,
+} from '../../../common/utils/sql-like.util';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   GeocodingAddress,
@@ -91,7 +95,7 @@ export class LocalGeocodingProvider implements GeocodingProvider {
     query: string,
     options: GeocodingSearchOptions = {},
   ): Promise<GeocodingResult[]> {
-    const normalized = normalizeQuery(query);
+    const normalized = normalizeQuery(boundSearchQuery(query));
     if (normalized.length < 2) return [];
 
     const limit = options.limit ?? (Number(process.env.GEOCODING_LIMIT) || 6);
@@ -346,10 +350,10 @@ export class LocalGeocodingProvider implements GeocodingProvider {
     // of this category AND matching the remaining tokens against the place
     // name OR its resolved locality / administrative area.
     const tokenMatch = (t: string) => {
-      const pat = `%${t}%`;
-      return Prisma.sql`(p."nameNormalized" LIKE ${pat}
-        OR coalesce(l."nameNormalized", '') LIKE ${pat}
-        OR coalesce(a."nameNormalized", '') LIKE ${pat})`;
+      const pat = `%${escapeLikePattern(t)}%`;
+      return Prisma.sql`(p."nameNormalized" LIKE ${pat} ESCAPE '\'
+        OR coalesce(l."nameNormalized", '') LIKE ${pat} ESCAPE '\'
+        OR coalesce(a."nameNormalized", '') LIKE ${pat} ESCAPE '\')`;
     };
     const named =
       type.rest.length >= 2
@@ -473,9 +477,13 @@ function metersBetween(
 function containsAll(normalized: string, column: string) {
   const tokens = queryTokens(normalized);
   const col = Prisma.raw(column);
-  if (tokens.length === 0) return Prisma.sql`${col} LIKE ${`%${normalized}%`}`;
+  if (tokens.length === 0) {
+    return Prisma.sql`${col} LIKE ${`%${escapeLikePattern(normalized)}%`} ESCAPE '\'`;
+  }
   return Prisma.join(
-    tokens.map((t) => Prisma.sql`${col} LIKE ${`%${t}%`}`),
+    tokens.map(
+      (t) => Prisma.sql`${col} LIKE ${`%${escapeLikePattern(t)}%`} ESCAPE '\'`,
+    ),
     ' AND ',
   );
 }
@@ -490,7 +498,10 @@ function containsMost(normalized: string, column: string) {
   if (tokens.length < 3) return containsAll(normalized, column);
   const col = Prisma.raw(column);
   const hits = Prisma.join(
-    tokens.map((t) => Prisma.sql`(${col} LIKE ${`%${t}%`})::int`),
+    tokens.map(
+      (t) =>
+        Prisma.sql`(${col} LIKE ${`%${escapeLikePattern(t)}%`} ESCAPE '\')::int`,
+    ),
     ' + ',
   );
   return Prisma.sql`(${hits}) >= ${tokens.length - 1}`;

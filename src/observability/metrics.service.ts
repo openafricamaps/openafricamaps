@@ -122,5 +122,9 @@ export function normalizeRoutePath(raw: string): string {
 }
 
 function sanitizeLabel(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+  return value
+    .replaceAll('\\', '\\\\')
+    .replaceAll('"', '\\"')
+    .replaceAll('\n', '\\n')
+    .replaceAll('\r', '');
 }

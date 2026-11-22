@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request } from 'express';
 import type { Response } from 'express';
+import { redactUrl } from '../../common/utils/redact-url.util';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
 export interface ShapedException {
@@ -10,21 +11,16 @@ export interface ShapedException {
   field?: string;
 }
 
+const STATUS_TO_ERROR_CODE: Record<number, string> = {
+  [HttpStatus.BAD_REQUEST]: PublicErrorCode.INVALID_PARAMETER,
+  [HttpStatus.UNAUTHORIZED]: PublicErrorCode.INVALID_API_KEY,
+  [HttpStatus.FORBIDDEN]: PublicErrorCode.FORBIDDEN,
+  [HttpStatus.NOT_FOUND]: PublicErrorCode.RESOURCE_NOT_FOUND,
+  [HttpStatus.TOO_MANY_REQUESTS]: PublicErrorCode.RATE_LIMIT_EXCEEDED,
+};
+
 function codeForStatus(status: number): string {
-  switch (status) {
-    case HttpStatus.BAD_REQUEST:
-      return PublicErrorCode.INVALID_PARAMETER;
-    case HttpStatus.UNAUTHORIZED:
-      return PublicErrorCode.INVALID_API_KEY;
-    case HttpStatus.FORBIDDEN:
-      return PublicErrorCode.FORBIDDEN;
-    case HttpStatus.NOT_FOUND:
-      return PublicErrorCode.RESOURCE_NOT_FOUND;
-    case HttpStatus.TOO_MANY_REQUESTS:
-      return PublicErrorCode.RATE_LIMIT_EXCEEDED;
-    default:
-      return PublicErrorCode.INTERNAL_ERROR;
-  }
+  return STATUS_TO_ERROR_CODE[status] ?? PublicErrorCode.INTERNAL_ERROR;
 }
 
 /**
@@ -77,7 +73,7 @@ export function shapeException(
   // Une erreur inattendue ne doit JAMAIS fuir de détail interne au client,
   // mais doit être journalisée intégralement avec son requestId.
   logger.error(
-    `[${requestId}] ${req.method} ${req.originalUrl} — ${String(exception)}`,
+    `[${requestId}] ${req.method} ${redactUrl(req.originalUrl)} — ${String(exception)}`,
     exception instanceof Error ? exception.stack : undefined,
   );
   return {

@@ -5,15 +5,25 @@
 {$OAM_DOMAIN:localhost} {
 	encode zstd gzip
 
-	# Vector tiles, styles and offline PMTiles benefit from edge caching
+	# Block external access to Prometheus /metrics; allow private networks only.
+	@metrics_external {
+		path /metrics*
+		not remote_ip private_ranges
+	}
+	respond @metrics_external 403
+
+	# Vector tiles, static snapshots, offline packs and static fonts/sprites
+	# benefit from edge caching. `/v1/maps/styles*` is intentionally excluded
+	# because authenticated style responses may contain caller-scoped API keys.
 	@cacheable {
-		path /v1/tiles/* /v1/maps/styles* /v1/maps/static* /v1/offline/packs/*/download /static/maps/*
+		path /v1/tiles/* /v1/maps/static* /v1/offline/packs/*/download /static/maps/*
 	}
 	header @cacheable Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 

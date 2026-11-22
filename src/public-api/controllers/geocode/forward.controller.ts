@@ -5,6 +5,10 @@ import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { normalizeLimit } from '../../pagination';
 import { parseOptionalLatLng } from '../../coordinates';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
+import {
+  boundSearchQuery,
+  MAX_SEARCH_QUERY_LENGTH,
+} from '../../../common/utils/sql-like.util';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
 import { parseFlag } from './query-flags';
 
@@ -52,9 +56,16 @@ export class GeocodeForwardController {
         'q',
       );
     }
+    if (query.q.trim().length > MAX_SEARCH_QUERY_LENGTH) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        `\`q\` ne peut pas dépasser ${MAX_SEARCH_QUERY_LENGTH} caractères.`,
+        'q',
+      );
+    }
     const limit = normalizeLimit(query.limit);
     const data = await this.search.geocode({
-      query: query.q,
+      query: boundSearchQuery(query.q),
       countryCode: query.country,
       lang: query.lang,
       limit,

@@ -7,6 +7,7 @@ import { CountryStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveIso3 } from '../boundaries/iso-codes';
 import { africanCountry } from '../catalog/africa-countries';
+import { SAFE_OSM_REGION_REGEX } from '../dto/geo-ops.dto';
 import { parseSchedule } from '../schedule/update-schedule';
 import { findCountryOrFail } from './country.lookup';
 
@@ -46,9 +47,9 @@ export class GeoCountryAdminService {
         `${code} is not in the African catalogue: give its name and its Geofabrik region (e.g. "africa/mali").`,
       );
     }
-    if (!osmRegion.includes('/')) {
+    if (!SAFE_OSM_REGION_REGEX.test(osmRegion)) {
       throw new BadRequestException(
-        `The region must be a Geofabrik path such as "africa/mali", got "${osmRegion}".`,
+        `The region must be a valid Geofabrik path such as "africa/mali", got "${osmRegion}".`,
       );
     }
 

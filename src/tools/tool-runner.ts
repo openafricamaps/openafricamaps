@@ -33,7 +33,8 @@ export type ToolMode = 'local' | 'docker';
 export const TOOL_IMAGES: Record<ToolName, string> = {
   osmium: process.env.OAM_OSMIUM_IMAGE?.trim() || 'openafricamaps-osmium',
   osm2pgsql:
-    process.env.OAM_OSM2PGSQL_IMAGE?.trim() || 'iboates/osm2pgsql:latest',
+    process.env.OAM_OSM2PGSQL_IMAGE?.trim() ||
+    'iboates/osm2pgsql:2.3.1@sha256:817f06fb14f5a2cf1ddc111be68ee91b79275d5dec85e3523d98e8cb21b23aa8',
   'osrm-extract': osrmImage(),
   'osrm-partition': osrmImage(),
   'osrm-customize': osrmImage(),
@@ -157,13 +158,15 @@ export function buildInvocation(
       `${repoProfilesDir()}/${profile}.lua:/opt/${profile}.lua:ro`,
     );
   }
+  const dockerEnv: Record<string, string> = {};
   if (command.usesDatabase) {
     args.push(
       '--network',
       env.OAM_DOCKER_NETWORK?.trim() || 'openafricamaps_default',
       '-e',
-      `PGPASSWORD=${database.password}`,
+      'PGPASSWORD',
     );
+    dockerEnv.PGPASSWORD = database.password;
   }
   if (command.tool === 'planetiler') {
     args.push('-e', `JAVA_TOOL_OPTIONS=${javaOptions(env)}`);
@@ -175,7 +178,7 @@ export function buildInvocation(
   if (!ENTRYPOINT_IMAGES.has(command.tool)) args.push(command.tool);
   args.push(...command.args(context));
 
-  return { executable: 'docker', args, env: {} };
+  return { executable: 'docker', args, env: dockerEnv };
 }
 
 /**

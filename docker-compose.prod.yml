@@ -8,6 +8,13 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    pids_limit: 128
     ports:
       - '80:80'
       - '443:443'
@@ -21,11 +28,16 @@ services:
     depends_on:
       - api
 
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production}
+
   api:
     environment:
       NODE_ENV: production
       TRUST_PROXY: '1'
       LOG_FORMAT: json
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production}
     ports: !override
       - '127.0.0.1:${API_PORT:-3000}:3000'
 

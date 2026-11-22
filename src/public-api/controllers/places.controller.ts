@@ -7,6 +7,7 @@ import { serializeCategory } from '../serializers/category.serializer';
 import type { PublicRequest } from '../guards/api-key.guard';
 import { normalizeLimit } from '../pagination';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import { PlacesAlongRouteDto } from '../dto/places-along-route.dto';
 import { parsePlacesListQuery } from '../places/place-list-request';
 
 /**
@@ -123,17 +124,7 @@ export class PublicPlacesController {
       },
     },
   })
-  async alongRoute(
-    @Body()
-    body: {
-      route?: { type?: string; coordinates?: unknown };
-      bufferMeters?: number;
-      category?: string;
-      q?: string;
-      openNow?: boolean;
-      limit?: number;
-    },
-  ) {
+  async alongRoute(@Body() body: PlacesAlongRouteDto) {
     const rawCoords = body?.route?.coordinates;
     if (
       body?.route?.type !== 'LineString' ||

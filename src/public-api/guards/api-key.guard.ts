@@ -4,6 +4,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
   Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -12,7 +13,7 @@ import { ApiKeysService } from '../../console/api-keys.service';
 import { RateLimitService } from '../rate-limit.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { PublicRequest } from './public-request.types';
-import { clientIp, extractApiKey } from './api-key-extract';
+import { clientIp, extractApiKeyWithSource } from './api-key-extract';
 import { PUBLIC_ASSET_KEY } from '../decorators/public-asset.decorator';
 import {
   ENDPOINT_SCOPE_KEY,
@@ -30,6 +31,11 @@ const DEFAULT_PUBLIC_SCOPES: readonly ApiKeyScope[] = [
   'geocode',
   'places',
 ];
+const BROWSER_QUERY_KEY_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
+  'tiles',
+  'styles',
+  'offline',
+]);
 const VALID_SCOPES = new Set<ApiKeyScope>([
   'tiles',
   'styles',
@@ -70,12 +76,15 @@ interface KeyFileEntry {
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
+  private readonly logger = new Logger(ApiKeyGuard.name);
   private readonly limitPerMinute: number;
   private cachedEnvSignature = '';
   private cachedKeys: ConfiguredKey[] = [];
   private cachedFilePath: string | null = null;
   private cachedFileMtimeMs = -1;
   private fileCheckedAtMs = 0;
+  private lastValidFileKeys: ConfiguredKey[] = [];
+  private fileLoadFailed = false;
 
   constructor(
     private readonly rateLimit: RateLimitService,
@@ -106,16 +115,45 @@ export class ApiKeyGuard implements CanActivate {
         context.getClass(),
       ]) ?? 1;
 
-    const presented = extractApiKey(req);
+    if (this.fileLoadFailed && !isPublicAsset) {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.INTERNAL_ERROR,
+        'API key file store is temporarily unavailable.',
+      );
+    }
+
+    const extracted = extractApiKeyWithSource(req);
+    const presented = extracted?.key ?? null;
     const dbLoaded = this.dbKeys ? await this.dbKeys.getActiveKeys() : [];
     const keys: ConfiguredKey[] =
       dbLoaded.length > 0 ? [...this.cachedKeys, ...dbLoaded] : this.cachedKeys;
+
+    const authMode = process.env.OAM_AUTH_MODE?.trim().toLowerCase();
+    const isProd = process.env.NODE_ENV?.trim().toLowerCase() === 'production';
+    if (!isPublicAsset && keys.length === 0 && isProd && authMode !== 'open') {
+      throw PublicApiError.unavailable(
+        PublicErrorCode.INTERNAL_ERROR,
+        'API authentication is required in production: configure API keys or explicitly set OAM_AUTH_MODE=open.',
+      );
+    }
+
     const keyRequired = keys.length > 0 && !isPublicAsset;
 
     if (keyRequired && !presented) {
       throw PublicApiError.unauthorized(
         PublicErrorCode.MISSING_API_KEY,
         'Missing API key. Send "Authorization: Bearer <key>".',
+      );
+    }
+
+    if (
+      keyRequired &&
+      extracted?.source === 'query' &&
+      (!requiredScope || !BROWSER_QUERY_KEY_SCOPES.has(requiredScope))
+    ) {
+      throw PublicApiError.forbidden(
+        PublicErrorCode.FORBIDDEN,
+        'Query parameter "key" is only allowed for browser-loaded scopes (tiles, styles, offline); send "Authorization: Bearer <key>".',
       );
     }
 
@@ -150,15 +188,25 @@ export class ApiKeyGuard implements CanActivate {
           );
         }
       }
-      if (
-        matchedKey.dailyQuota != null &&
-        (matchedKey.todayUnits ?? 0) >= matchedKey.dailyQuota
-      ) {
-        throw PublicApiError.tooManyRequests(
-          PublicErrorCode.RATE_LIMIT_EXCEEDED,
-          `Daily quota exceeded (${matchedKey.dailyQuota} units/day).`,
-          secondsUntilUtcMidnight(),
-        );
+      if (matchedKey.dailyQuota != null) {
+        const ttl = secondsUntilUtcMidnight();
+        const withinQuota =
+          matchedKey.dbKeyId && this.dbKeys?.consumeDailyQuota
+            ? await this.dbKeys.consumeDailyQuota(
+                matchedKey.dbKeyId,
+                matchedKey.dailyQuota,
+                rateLimitCost,
+                matchedKey.todayUnits ?? 0,
+                ttl,
+              )
+            : (matchedKey.todayUnits ?? 0) < matchedKey.dailyQuota;
+        if (!withinQuota) {
+          throw PublicApiError.tooManyRequests(
+            PublicErrorCode.RATE_LIMIT_EXCEEDED,
+            `Daily quota exceeded (${matchedKey.dailyQuota} units/day).`,
+            ttl,
+          );
+        }
       }
     }
 
@@ -274,7 +322,26 @@ export class ApiKeyGuard implements CanActivate {
       );
     }
     if (filePath) {
-      loaded.push(...loadKeysFromFile(filePath, defaultPublicOrigins));
+      try {
+        const fileKeys = loadKeysFromFile(filePath, defaultPublicOrigins);
+        this.lastValidFileKeys = fileKeys;
+        this.fileLoadFailed = false;
+        loaded.push(...fileKeys);
+      } catch (err) {
+        this.logger.error(
+          `Failed to load OAM_API_KEYS_FILE (${filePath}): ${err instanceof Error ? err.message : String(err)}`,
+        );
+        if (this.lastValidFileKeys.length > 0) {
+          // Preserve the previous valid key set rather than failing open.
+          this.fileLoadFailed = false;
+          loaded.push(...this.lastValidFileKeys);
+        } else {
+          this.fileLoadFailed = true;
+        }
+      }
+    } else {
+      this.lastValidFileKeys = [];
+      this.fileLoadFailed = false;
     }
 
     this.cachedKeys = loaded;
@@ -384,47 +451,47 @@ function loadKeysFromFile(
   filePath: string,
   defaultPublicOrigins: readonly string[],
 ): ConfiguredKey[] {
-  try {
-    const raw = readFileSync(filePath, 'utf8');
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const out: ConfiguredKey[] = [];
-    for (const item of parsed) {
-      if (!item || typeof item !== 'object') continue;
-      const entry = item as Partial<KeyFileEntry>;
-      if (typeof entry.key !== 'string' || entry.key.trim() === '') continue;
-      const isPublic = Boolean(entry.public);
-      const scopes = Array.isArray(entry.scopes)
-        ? new Set(
-            entry.scopes
-              .map((s) => String(s).trim().toLowerCase() as ApiKeyScope)
-              .filter((s) => VALID_SCOPES.has(s)),
-          )
-        : isPublic
-          ? new Set(DEFAULT_PUBLIC_SCOPES)
-          : null;
-      const allowedOrigins = Array.isArray(entry.origins)
-        ? entry.origins.map((o) => normalizeOriginPattern(String(o)))
-        : isPublic
-          ? [...defaultPublicOrigins]
-          : [];
-      const rpm =
-        typeof entry.rpm === 'number' &&
-        Number.isInteger(entry.rpm) &&
-        entry.rpm >= 0
-          ? entry.rpm
-          : null;
-      out.push({
-        secretDigest: digest(entry.key.trim()),
-        scopes,
-        allowedOrigins,
-        rpm,
-      });
-    }
-    return out;
-  } catch {
-    return [];
+  const raw = readFileSync(filePath, 'utf8');
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new Error('API keys file must contain a JSON array.');
   }
+  const out: ConfiguredKey[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== 'object') continue;
+    const entry = item as Partial<KeyFileEntry>;
+    if (typeof entry.key !== 'string' || entry.key.trim() === '') continue;
+    const isPublic = Boolean(entry.public);
+    const scopes = Array.isArray(entry.scopes)
+      ? new Set(
+          entry.scopes
+            .map((s) => String(s).trim().toLowerCase() as ApiKeyScope)
+            .filter((s) => VALID_SCOPES.has(s)),
+        )
+      : isPublic
+        ? new Set(DEFAULT_PUBLIC_SCOPES)
+        : null;
+    const allowedOrigins = Array.isArray(entry.origins)
+      ? entry.origins
+          .map((o) => normalizeOriginPattern(String(o)))
+          .filter((o) => o !== '' && o !== '*')
+      : isPublic
+        ? [...defaultPublicOrigins]
+        : [];
+    const rpm =
+      typeof entry.rpm === 'number' &&
+      Number.isInteger(entry.rpm) &&
+      entry.rpm >= 0
+        ? entry.rpm
+        : null;
+    out.push({
+      secretDigest: digest(entry.key.trim()),
+      scopes,
+      allowedOrigins,
+      rpm,
+    });
+  }
+  return out;
 }
 
 function parseOriginList(raw: string): string[] {

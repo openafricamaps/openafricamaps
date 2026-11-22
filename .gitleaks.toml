@@ -1,0 +1,50 @@
+title = "OpenAfricaMaps Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "oam-live-api-key"
+description = "OpenAfricaMaps secret live API key"
+regex = '''oam_live_[a-f0-9]{24,}'''
+tags = ["api-key", "oam", "critical"]
+
+[[rules]]
+id = "oam-public-api-key"
+description = "OpenAfricaMaps public API key"
+regex = '''oam_pk_[a-f0-9]{24,}'''
+tags = ["api-key", "oam"]
+
+[[rules]]
+id = "oam-admin-or-metrics-token"
+description = "Hardcoded OAM_ADMIN_TOKEN or OAM_METRICS_TOKEN"
+regex = '''(?i)(OAM_ADMIN_TOKEN|OAM_METRICS_TOKEN)\s*[:=]\s*["']?([A-Za-z0-9_\-]{16,})["']?'''
+entropy = 3.2
+keywords = ["OAM_ADMIN_TOKEN", "OAM_METRICS_TOKEN"]
+tags = ["token", "oam"]
+
+[[rules]]
+id = "database-or-redis-credentials"
+description = "PostgreSQL or Redis URI with embedded non-default credentials"
+regex = '''(?i)(postgres(?:ql)?|redis)://[^:\s/]+:[^@\s/]+@[^/\s]+'''
+keywords = ["postgres://", "postgresql://", "redis://"]
+tags = ["database", "credentials"]
+
+[allowlist]
+description = "Test fixtures, examples, and local dev defaults"
+paths = [
+  '''\.spec\.ts$''',
+  '''(^|/)test/''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)docker-compose(\.prod)?\.yml$''',
+  '''(^|/)docs/''',
+  '''(^|/)scripts/install\.sh$''',
+  '''pnpm-lock\.yaml$''',
+]
+regexes = [
+  '''postgresql://postgres:postgres@(localhost|127\.0\.0\.1|postgres):''',
+  '''postgresql://\$\{POSTGRES_USER''',
+  '''redis://localhost:6379''',
+  '''EXAMPLE''',
+  '''example\.(com|org)''',
+]

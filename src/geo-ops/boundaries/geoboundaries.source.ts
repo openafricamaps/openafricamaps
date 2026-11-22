@@ -1,7 +1,14 @@
+import { assertSafeExternalUrl } from '../../common/utils/safe-url.util';
 import { fetchWithTimeout } from './fetch-with-timeout';
 
 const META_TIMEOUT_MS = 30_000;
 const GEOJSON_TIMEOUT_MS = 120_000;
+const GEOBOUNDARIES_ALLOWED_HOSTS = [
+  'geoboundaries.org',
+  'github.com',
+  'raw.githubusercontent.com',
+  'objects.githubusercontent.com',
+] as const;
 
 export interface GeoBoundariesMetadata {
   boundaryISO?: string;
@@ -33,6 +40,14 @@ export async function fetchGeoBoundariesGeoJson(
   level: number,
   log?: (msg: string) => Promise<void>,
 ): Promise<GeoBoundariesFeatureCollection | null> {
+  if (
+    !/^[a-z]{3}$/i.test(iso3) ||
+    !Number.isInteger(level) ||
+    level < 0 ||
+    level > 5
+  ) {
+    return null;
+  }
   const adm = `ADM${level}`;
   const metaUrl = `https://www.geoboundaries.org/api/current/gbOpen/${iso3.toUpperCase()}/${adm}/`;
   try {
@@ -43,13 +58,17 @@ export async function fetchGeoBoundariesGeoJson(
     const meta = Array.isArray(rawMeta) ? rawMeta[0] : rawMeta;
     const downloadUrl = meta?.simplifiedGeometryGeoJSON || meta?.gjDownloadURL;
     if (!downloadUrl) return null;
+    const safeDownloadUrl = assertSafeExternalUrl(
+      downloadUrl,
+      GEOBOUNDARIES_ALLOWED_HOSTS,
+    );
 
     if (log) {
       await log(
         `Downloading geoBoundaries ${adm} for ${iso3.toUpperCase()}...`,
       );
     }
-    const geoResp = await fetchWithTimeout(downloadUrl, GEOJSON_TIMEOUT_MS);
+    const geoResp = await fetchWithTimeout(safeDownloadUrl, GEOJSON_TIMEOUT_MS);
     if (!geoResp.ok) return null;
     return (await geoResp.json()) as GeoBoundariesFeatureCollection;
   } catch {

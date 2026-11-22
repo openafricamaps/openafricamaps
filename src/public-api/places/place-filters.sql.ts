@@ -1,4 +1,8 @@
 import { Prisma } from '@prisma/client';
+import {
+  boundSearchQuery,
+  escapeLikePattern,
+} from '../../common/utils/sql-like.util';
 import type { PlaceQuery } from './place-query.types';
 
 /** Only countries whose data is READY are served; `country` narrows further. */
@@ -44,11 +48,12 @@ export function categoryFilter(q: PlaceQuery): Prisma.Sql {
  */
 export function textFilter(q: PlaceQuery): Prisma.Sql {
   if (!q.query || q.query.trim().length === 0) return Prisma.empty;
-  const needle = q.query.trim().toLowerCase();
+  const needle = boundSearchQuery(q.query).toLowerCase();
+  const escaped = escapeLikePattern(needle);
   return Prisma.sql`AND (
     p."nameNormalized" % lower(immutable_unaccent(${needle}))
-    OR p."nameNormalized" LIKE '%' || lower(immutable_unaccent(${needle})) || '%'
-    OR p.address ILIKE '%' || ${needle} || '%'
+    OR p."nameNormalized" LIKE '%' || lower(immutable_unaccent(${escaped})) || '%' ESCAPE '\'
+    OR p.address ILIKE '%' || ${escaped} || '%' ESCAPE '\'
   )`;
 }
 

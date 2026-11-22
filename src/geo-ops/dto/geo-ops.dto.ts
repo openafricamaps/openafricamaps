@@ -6,7 +6,10 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
 } from 'class-validator';
+
+export const SAFE_OSM_REGION_REGEX = /^[a-z0-9-]+(?:\/[a-z0-9-]+)+$/;
 
 export class CreateCountryDto {
   @ApiProperty({ example: 'ML', description: 'ISO 3166-1 alpha-2' })
@@ -34,6 +37,10 @@ export class CreateCountryDto {
       'Geofabrik path of the OSM extract. Defaults to the African catalogue (Côte d’Ivoire is "africa/ivory-coast").',
   })
   @IsString()
+  @Matches(SAFE_OSM_REGION_REGEX, {
+    message:
+      'osmRegion must be a safe Geofabrik path such as "africa/mali" (lowercase letters, digits, hyphens and slashes only).',
+  })
   @IsOptional()
   osmRegion?: string;
 

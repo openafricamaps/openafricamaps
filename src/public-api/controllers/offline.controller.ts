@@ -60,14 +60,26 @@ export class PublicOfflineController {
     const rangeHeader = req.headers.range;
     if (typeof rangeHeader === 'string') {
       const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
-      if (!match) {
+      if (!match || (!match[1] && !match[2])) {
         res.status(416).setHeader('Content-Range', `bytes */${size}`).end();
         return;
       }
-      const start = match[1] ? Number.parseInt(match[1], 10) : 0;
-      const end = match[2]
-        ? Math.min(size - 1, Number.parseInt(match[2], 10))
-        : size - 1;
+      let start: number;
+      let end: number;
+      if (!match[1]) {
+        const suffix = Number.parseInt(match[2], 10);
+        if (!Number.isInteger(suffix) || suffix <= 0) {
+          res.status(416).setHeader('Content-Range', `bytes */${size}`).end();
+          return;
+        }
+        start = Math.max(0, size - suffix);
+        end = size - 1;
+      } else {
+        start = Number.parseInt(match[1], 10);
+        end = match[2]
+          ? Math.min(size - 1, Number.parseInt(match[2], 10))
+          : size - 1;
+      }
       if (
         !Number.isFinite(start) ||
         !Number.isFinite(end) ||
