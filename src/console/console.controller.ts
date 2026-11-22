@@ -60,7 +60,7 @@ export class ConsoleController {
   }
 
   @Patch('keys/:id')
-  @ApiOperation({ summary: 'Update API key scopes, origins, quotas or plan' })
+  @ApiOperation({ summary: 'Update API key scopes, origins or quotas' })
   updateKey(@Param('id') id: string, @Body() body: UpdateApiKeyInput) {
     return this.keys.updateKey(id, body);
   }
@@ -80,7 +80,7 @@ export class ConsoleController {
   }
 
   @Get('usage')
-  @ApiOperation({ summary: 'Daily API usage & billing estimates' })
+  @ApiOperation({ summary: 'Daily API usage breakdown' })
   @ApiQuery({ name: 'days', required: false, example: '30' })
   @ApiQuery({ name: 'keyId', required: false })
   usage(@Query('days') daysRaw?: string, @Query('keyId') keyId?: string) {

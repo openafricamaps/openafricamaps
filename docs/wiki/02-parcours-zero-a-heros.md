@@ -34,16 +34,14 @@ OpenAfricaMaps utilise **NestJS 11** sur Express 5 (`@nestjs/platform-express`).
 - Une **tuile vectorielle (MVT / `.pbf`)** contient des géométries encodées en Protobuf (grille locale 4096 × 4096) et leurs attributs. Le client (MapLibre) les dessine côté navigateur selon un fichier JSON de **style**.
 - **PMTiles** est un format d'archive unique qui regroupe des millions de tuiles vectorielles avec un index hiérarchique interne. Un client lit n'importe quelle tuile par simple requête HTTP `Range: bytes=start-end` sans serveur de tuiles intermédiaire.
 
-### 4. OSRM MLD & Valhalla
-- **OSRM (Open Source Routing Machine)** utilise l'algorithme **MLD** (Multi-Level Dijkstra) en 3 phases hors ligne :
-  1. `osrm-extract` : applique un profil Lua (`car.lua`, `moto.lua`, `tricycle.lua`, `truck.lua`, `foot.lua`, `bicycle.lua`) sur le `.osm.pbf`.
+### 4. OSRM MLD (Multi-Level Dijkstra)
+- **OSRM (Open Source Routing Machine)** utilise l'algorithme **MLD** en 3 phases hors ligne :
+  1. `osrm-extract` : applique un profil Lua (`car.lua`, `moto.lua` par défaut en mode VPS Light ; `tricycle.lua`, `truck.lua`, `foot.lua`, `bicycle.lua` en `--profile full`) sur le `.osm.pbf`.
   2. `osrm-partition` : découpe le graphe routier en cellules hiérarchiques.
   3. `osrm-customize` : calcule les poids/vitesses des arêtes (et applique `traffic-overrides.csv` si présent).
-- **Valhalla** est un moteur optionnel (activé par `--profile valhalla`) supportant des costings dynamiques et des **isochrones polygonales natives**.
 
-### 5. Google Plus Codes (Open Location Code) & GTFS
+### 5. Google Plus Codes (Open Location Code)
 - **Plus Codes** : système de grille mondiale en base 20 (`23456789CFGHJMPQRVWX`) produisant des adresses courtes partout sur Terre même sans rue ni numéro (ex. `7C4HJXQ9+22` à Bamako). Implémenté sans dépendance dans [`src/public-api/geocoding/plus-code.ts`](../../src/public-api/geocoding/plus-code.ts).
-- **GTFS** (General Transit Feed Specification) : standard ZIP composé de fichiers CSV (`stops.txt`, `routes.txt`, `trips.txt`, `stop_times.txt`, `agency.txt`) décrivant les réseaux de transport collectif et leurs horaires.
 
 ---
 
@@ -150,7 +148,7 @@ pnpm oam import ml --wait
 | `pnpm worker:dev` | Démarre uniquement le processus worker via `ts-node src/worker.ts` |
 | `pnpm oam <cmd>` | Exécute le CLI d'administration via `ts-node src/cli/oam.ts` |
 | `pnpm build` / `pnpm build:ops` | Compile `src/` dans `dist/` (`nest build`) et `prisma/seed.ts` dans `dist-ops/` |
-| `pnpm test` | Exécute les **36 suites de tests unitaires** Jest (`src/**/*.spec.ts`) |
+| `pnpm test` | Exécute les **37 suites de tests unitaires** Jest (`src/**/*.spec.ts`, 267 tests) |
 | `pnpm test:e2e` | Exécute les tests de contrat HTTP Supertest (`test/public-api.e2e-spec.ts`, sans BDD requise) |
 | `pnpm test:cov` / `pnpm test:watch` | Couverture de code / mode interactif |
 | `pnpm lint` / `pnpm format` | ESLint `--fix` / Prettier |

@@ -1,16 +1,7 @@
 import { SetMetadata } from '@nestjs/common';
 
 export type ApiKeyScope =
-  | 'tiles'
-  | 'styles'
-  | 'geocode'
-  | 'places'
-  | 'routing'
-  | 'transit'
-  | 'offline'
-  | 'elevation'
-  | 'imagery'
-  | 'tracking';
+  'tiles' | 'styles' | 'geocode' | 'places' | 'routing' | 'offline';
 
 export const ENDPOINT_SCOPE_KEY = 'oam:endpoint_scope';
 

@@ -18,14 +18,10 @@ export const KNOWN_PROFILES = [
 ] as const;
 export type OsrmProfile = (typeof KNOWN_PROFILES)[number];
 
-export const DEFAULT_PROFILES: readonly OsrmProfile[] = [
-  'car',
-  'moto',
-  'tricycle',
-  'truck',
-];
+/** Profiles built by default (VPS-light footprint: car + moto). */
+export const DEFAULT_PROFILES: readonly OsrmProfile[] = ['car', 'moto'];
 
-/** Profiles to build, from OAM_PROFILES (comma-separated). Default: motorized profiles. */
+/** Profiles to build, from OAM_PROFILES (comma-separated). Default: car, moto. */
 export function enabledProfiles(
   raw: string | undefined = process.env.OAM_PROFILES,
 ): OsrmProfile[] {
@@ -46,9 +42,7 @@ export function enabledProfiles(
   return wanted as OsrmProfile[];
 }
 
-/** Root of the versioned datasets of a profile (or regional shard). */
-export function profileRoot(profile: OsrmProfile, shard?: string): string {
-  return shard && shard !== 'all'
-    ? dataPath('osrm', shard, profile)
-    : dataPath('osrm', profile);
+/** Root of the versioned datasets of a profile. */
+export function profileRoot(profile: OsrmProfile): string {
+  return dataPath('osrm', profile);
 }

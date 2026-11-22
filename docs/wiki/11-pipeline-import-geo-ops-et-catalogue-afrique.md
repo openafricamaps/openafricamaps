@@ -1,4 +1,4 @@
-[Accueil](./README.md) › [10. Transport Collectif (GTFS)](./10-transport-public-gtfs.md) › **11. Pipeline d'Import (geo-ops) & Catalogue Afrique**
+[Accueil](./README.md) › [09. Cartes, Tuiles, Statiques SVG/PNG/WebP & Offline](./09-cartes-tuiles-styles-statiques-et-offline.md) › **11. Pipeline d'Import (geo-ops) & Catalogue Afrique**
 
 # 11 — Pipeline d'Import (`geo-ops`), Catalogue des 54 Pays & Cascade Frontières
 
@@ -20,7 +20,7 @@
 | **`east`** (14) | `BI`, `KM`, `DJ`, `ER`, `ET`, `KE`, `MG`, `MU`, `RW`, `SC`, `SO`, `SS`, `TZ`, `UG` | `en` (7), `fr` (4), `ar` (`SO`), `sw` (`TZ`). **Conduite à gauche (`left`)** : `KE`, `MU`, `SC`, `TZ`, `UG`. |
 | **`southern`** (9) | `BW`, `SZ`, `LS`, `MW`, `MZ`, `NA`, `ZA`, `ZM`, `ZW` | **Tous les 9 pays roulent à gauche (`left`)**. `en` (8), `pt` (`MZ`). |
 
-> **Les 14 pays africains à conduite à gauche (`driveSide: 'left'`)** : `BW`, `SZ`, `KE`, `LS`, `MW`, `MU`, `MZ`, `NA`, `SC`, `ZA`, `TZ`, `UG`, `ZM`, `ZW`. En mode `OAM_ROUTING_SHARDS=regional`, le shard `southern` reçoit automatiquement `OAM_LEFT_HAND_DRIVING=true` ([`regional-shards.ts`](../../src/geo-ops/routing/regional-shards.ts)).
+> **Les 14 pays africains à conduite à gauche (`driveSide: 'left'`)** : `BW`, `SZ`, `KE`, `LS`, `MW`, `MU`, `MZ`, `NA`, `SC`, `ZA`, `TZ`, `UG`, `ZM`, `ZW`. Lorsque tous les pays importés roulent à gauche, [`routing.pipeline.ts`](../../src/geo-ops/pipeline/routing.pipeline.ts) injecte automatiquement `OAM_LEFT_HAND_DRIVING=true` dans `osrm-extract`.
 
 ---
 
@@ -88,22 +88,22 @@ stateDiagram-v2
 1. **`boundaries`** : cascade `COD-AB → geoBoundaries` (ou différé à l'étape `staging`).
 2. **`download`** : [`ensureExtract`](../../src/sync/pbf/extract.ts) compare `Last-Modified` Geofabrik par requête `HEAD`, télécharge vers `.part` puis renomme atomiquement dans `data/extracts/<region>-latest.osm.pbf`.
 3. **`staging`** : [`loadIntoStaging`](../../src/geo-ops/engines/osm2pgsql/staging-loader.ts) crée/remplit le schéma `osm_staging` via `osm2pgsql --create --slim --middle-schema osm_staging --output-pgsql-schema osm_staging --hstore --multi-geometry --latlong`. Si les frontières étaient différées, exécute `importOsmBoundariesFromStaging`.
-4. **`localities`** : [`importLocalities`](../../src/geo-ops/engines/osm2pgsql/staging-localities.import.ts) importe villes/villages/quartiers (`name:<defaultLocale>`), alimente `geo_names`, purge hors frontières ADM0, relie aux `AdminArea` et génère les **cellules Voronoi de 2,5 km** (`buildLocalityVoronoi`, source `DERIVED_VORONOI`) pour les quartiers sans polygone.
-5. **`streets`** : [`importStreets`](../../src/geo-ops/engines/osm2pgsql/staging-streets.import.ts) importe les routes nommées (`motorway..pedestrian`, en excluant `footway/path/track`) dans `streets` et purge les anciennes rues supprimées d'OSM.
-6. **`places`** : `PbfPlacesEngine` filtre avec `osmium`, exporte `.geojsonseq`, classifie (5 règles) et écrit par lots de 500 avec filtrage frontière ADM0.
+4. **`localities`** : [`importLocalities`](../../src/geo-ops/engines/osm2pgsql/staging-localities.import.ts) importe villes/villages/quartiers (`name:<defaultLocale>`), indexe tous les noms officiels + alias dans `geo_names`, purge hors frontières ADM0, relie aux `AdminArea` et génère les **cellules Voronoi de 2,5 km** (`buildLocalityVoronoi`, source `DERIVED_VORONOI`) pour les quartiers sans polygone.
+5. **`streets`** : [`importStreets`](../../src/geo-ops/engines/osm2pgsql/staging-streets.import.ts) fusionne les tronçons découpés (`GROUP BY osm_id` + `ST_LineMerge`), importe les routes nommées (`motorway..pedestrian`, en excluant `footway/path/track`) dans `streets` et purge les anciennes rues supprimées d'OSM. Un bloc `finally` exécute ensuite systématiquement `DROP SCHEMA IF EXISTS osm_staging CASCADE` pour récupérer l'espace disque (plusieurs Go par pays).
+6. **`places`** : `PbfPlacesEngine` filtre avec `osmium` (incluant `aeroway=aerodrome|terminal`), exporte `.geojsonseq`, décode `n`/`w`/`r`/`a` + ways fermés, classifie (5 règles) et écrit par lots de 500 avec résolution géo indexée (`COALESCE` sur `localities_boundary_gist`).
 7. **`stats`** : met à jour les compteurs, bascule le pays de `PENDING` à `READY` (un pays `DISABLED` reste masqué), et enregistre `lastImportedAt` + `osmDataTimestamp`.
 
 ### B. `REBUILD_ROUTING` (`routing.pipeline.ts` — 5 étapes)
-1. **`merge`** : rassemble les extraits des pays `lastImportedAt != null` et non `DISABLED`, regroupés en shard `all` (`continent`) ou par sous-région (`regional`), en fusionnant via `osmium merge` si plusieurs extraits composent un shard.
-2. **`extract`** : exécute `osrm-extract -p <profile>.lua` pour chaque couple `(shard, profile)`, avec `OAM_LEFT_HAND_DRIVING=true` si applicable.
+1. **`merge`** : rassemble les extraits des pays `lastImportedAt != null` et non `DISABLED`, en les fusionnant via `osmium merge` si plusieurs pays sont importés.
+2. **`extract`** : exécute `osrm-extract -p <profile>.lua` pour chaque profil activé (`OAM_PROFILES`, défaut `car,moto`), avec `OAM_LEFT_HAND_DRIVING=true` si tous les pays importés roulent à gauche.
 3. **`partition`** : exécute `osrm-partition`.
 4. **`customize`** : exécute `osrm-customize` (en passant `--segment-speed-file data/osrm/traffic-overrides.csv` s'il existe).
 5. **`switch`** : publie atomiquement `<profile>/current` (`publishVersion`) et élague les anciens builds (`pruneVersions`, garde les 2 derniers + le servi).
 
 ### C. `BUILD_TILES` (`tiles.pipeline.ts` — 4 étapes)
-1. **`source`** : sélectionne `oam` (Planetiler) ou `protomaps` (`planProtomapsExtract`).
+1. **`source`** : sélectionne `protomaps` (`planProtomapsExtract`, défaut VPS Light) ou `oam` (Planetiler).
 2. **`merge`** : fusionne les extraits (`osmium merge`, pour `oam`) ou saute cette étape (`protomaps`).
-3. **`generate`** : exécute Planetiler (`--download` dans `data/sources`) ou `pmtiles extract`, puis écrit `meta.json`. Tout échec nettoie le dossier temporaire de version.
+3. **`generate`** : exécute `pmtiles extract` ou Planetiler (`--download` dans `data/sources`), puis écrit `meta.json`. Tout échec nettoie le dossier temporaire de version.
 4. **`switch`** : publie `data/tiles/current` et élague les anciens builds.
 
 ---
@@ -113,7 +113,7 @@ stateDiagram-v2
 - **`ToolRunner` ([`src/tools/tool-runner.ts`](../../src/tools/tool-runner.ts))** : abstrait l'exécution de `osmium`, `osm2pgsql`, `osrm-extract`, `osrm-partition`, `osrm-customize`, `planetiler`, `pmtiles` entre `OAM_TOOLS=local` (binaires sur `PATH`) et `OAM_TOOLS=docker` (conteneurs éphémères montant `./data:/data`).
 - **Arborescence [`src/tools/data-dir.ts`](../../src/tools/data-dir.ts)** :
   - `extracts/` : fichiers `<region>-latest.osm.pbf` + `.meta.json` et `.geojsonseq`
-  - `osrm/` : `<profile>/<version>/` (ou `<shard>/<profile>/<version>/`) + `current` + `traffic-overrides.csv`
+  - `osrm/` : `<profile>/<version>/` + `current` + `traffic-overrides.csv`
   - `tiles/` : `<version>/basemap.pmtiles` + `meta.json` + `current`
   - `offline/` : `<packId>.pmtiles` + `<packId>.meta.json`
   - `sources/` : entrées mondiales Planetiler (~1,5 Go)
@@ -151,4 +151,4 @@ Tous protégés par `AdminTokenGuard` (`Authorization: Bearer <OAM_ADMIN_TOKEN>`
 
 ---
 
-[← 10. Transport Collectif (GTFS)](./10-transport-public-gtfs.md) | [Accueil](./README.md) | [12. CLI oam, Doctor & Runbooks →](./12-cli-oam-et-operations.md)
+[← 09. Cartes, Tuiles, Statiques SVG/PNG/WebP & Offline](./09-cartes-tuiles-styles-statiques-et-offline.md) | [Accueil](./README.md) | [12. CLI oam, Doctor & Runbooks →](./12-cli-oam-et-operations.md)

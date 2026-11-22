@@ -66,6 +66,9 @@ export const SERVICE_OSM_TAGS: Record<string, string> = {
   'office:government': 'services-administration',
   'amenity:embassy': 'services-administration',
   'amenity:community_centre': 'services-administration',
+  'aeroway:aerodrome': 'services-administration',
+  'aeroway:terminal': 'services-administration',
+  'amenity:bus_station': 'services-administration',
 
   // 18. Sport, Loisirs & Culture
   'leisure:pitch': 'sport-loisirs',

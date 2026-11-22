@@ -36,11 +36,7 @@ const VALID_SCOPES = new Set<ApiKeyScope>([
   'geocode',
   'places',
   'routing',
-  'transit',
   'offline',
-  'elevation',
-  'imagery',
-  'tracking',
 ]);
 
 interface ConfiguredKey {

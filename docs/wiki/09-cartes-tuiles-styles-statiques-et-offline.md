@@ -1,4 +1,4 @@
-[Accueil](./README.md) › [08. Routage, Navigation, OSRM & Valhalla](./08-routage-navigation-osrm-valhalla.md) › **09. Cartes, Tuiles, SVG Statiques & Offline**
+[Accueil](./README.md) › [08. Routage, Navigation & OSRM](./08-routage-navigation-osrm.md) › **09. Cartes, Tuiles, Statiques SVG/PNG/WebP & Offline**
 
 # 09 — Cartes Vectorielles, PMTiles, Styles MapLibre, Cartes Statiques SVG & Packs Hors-Ligne
 
@@ -26,13 +26,13 @@ OpenAfricaMaps héberge l'intégralité de sa pile cartographique sans dépendan
 
 Configuré par `OAM_BASEMAP_PROVIDER` ([`basemap-meta.ts`](../../src/tools/basemap-meta.ts), [`tiles.pipeline.ts`](../../src/geo-ops/pipeline/tiles.pipeline.ts)) :
 
-| Critère | `oam` *(défaut)* | `protomaps` |
+| Critère | `protomaps` *(défaut VPS Light)* | `oam` (Planetiler) |
 | :--- | :--- | :--- |
-| **Outil de build** | Planetiler `0.10.2` (Java 21, heap `OAM_PLANETILER_MEMORY=2g`) | `go-pmtiles` `1.31.2` (`pmtiles extract`) |
-| **Source** | Extraits `.osm.pbf` locaux fusionnés par `osmium merge` + ~1,5 Go sources Planetiler (`data/sources`, téléchargées une fois) | Build quotidien mondial Protomaps (~140 Go lus en HTTP Range sur `bbox` pays + marge `0.5°` ≈ 55 km) |
-| **Schéma & Zoom** | `openmaptiles`, `maxzoom: 14` | `protomaps-v4`, `maxzoom: 15` (schéma v4.x vérifié par `pickBuild`) |
-| **Styles générés** | `light`, `dark` (alias rétrocompatibles `standard→light`, `black→dark`) | `light`, `dark`, `white`, `grayscale`, `black` (`@protomaps/basemaps` 5.7.2) |
-| **Indépendance réseau** | 100 % autonome une fois `data/sources` en place | Contacte Protomaps uniquement lors de `BUILD_TILES` ; skippe le build si `samePlan` est déjà servi |
+| **Outil de build** | `go-pmtiles` `1.31.2` (`pmtiles extract`) | Planetiler `0.10.2` (Java 21, heap `OAM_PLANETILER_MEMORY=2g`) |
+| **Source** | Build quotidien mondial Protomaps (~140 Go lus en HTTP Range sur `bbox` pays + marge `0.5°` ≈ 55 km) | Extraits `.osm.pbf` locaux fusionnés par `osmium merge` + ~1,5 Go sources Planetiler (`data/sources`, téléchargées une fois) |
+| **Schéma & Zoom** | `protomaps-v4`, `maxzoom: 15` (schéma v4.x vérifié par `pickBuild`) | `openmaptiles`, `maxzoom: 14` |
+| **Styles générés** | `light`, `dark`, `white`, `grayscale`, `black` (`@protomaps/basemaps` 5.7.2) | `light`, `dark` (alias rétrocompatibles `standard→light`, `black→dark`) |
+| **Indépendance réseau** | Contacte Protomaps uniquement lors de `BUILD_TILES` ; skippe le build si `samePlan` est déjà servi | 100 % autonome une fois `data/sources` en place |
 
 ### Mécanisme de sécurité `meta.json` et repli garanti (`buildWithFallback`)
 Parce que les schémas `openmaptiles` et `protomaps-v4` ne sont pas interchangeables, chaque build écrit [`meta.json`](../../src/tools/basemap-meta.ts) à côté de `basemap.pmtiles`. L'API lit ce fichier pour exposer uniquement les styles compatibles et renvoyer une `404` explicite si un client demande un style incompatible ([`maps.service.ts#L134-L146`](../../src/public-api/maps/maps.service.ts#L134-L146)).
@@ -75,9 +75,7 @@ flowchart TD
 - **Double source dans les styles vectoriels (`basemapSources`)** :
   - `basemap` → `/v1/tiles/basemap/{z}/{x}/{y}.pbf`
   - `oam` → `/v1/tiles/admin/{z}/{x}/{y}.pbf` (affiche `admin_area` niveau `>= 2` en tirets à partir de `z >= 7`, inséré juste après `boundaries` dans les styles Protomaps).
-- **Styles Satellite & Hybride ([`SatelliteReader`](../../src/public-api/maps/satellite.reader.ts), [`tiles.controller.ts#L145-L178`](../../src/public-api/controllers/tiles.controller.ts#L145-L178))** :
-  - Lorsque `OAM_SATELLITE_TILES_URL` ou `data/tiles/satellite/current/satellite.pmtiles` est disponible, `GET /v1/tiles/satellite/:z/:x/:y` sert les tuiles raster (PNG/WebP/JPEG avec `ETag` / `304`) et `GET /v1/maps/styles` expose `satellite` (`buildSatelliteStyle`) et `hybrid` (`buildHybridStyle` ou `buildProtomapsHybridStyle`). Voir [17. Géofencing, Tracking, Élévation, Satellite & Vue Rue](./17-geofencing-tracking-elevation-satellite-et-vue-rue.md).
-- **Injection de clé API (`withKey`)** : si le client s'est authentifié avec une clé, `?key=<clé>` est automatiquement ajouté aux URLs des sources vectorielles et satellite afin que MapLibre charge les tuiles directement sans configuration supplémentaire.
+- **Injection de clé API (`withKey`)** : si le client s'est authentifié avec une clé, `?key=<clé>` est automatiquement ajouté aux URLs des sources vectorielles afin que MapLibre charge les tuiles directement sans configuration supplémentaire.
 
 ---
 
@@ -128,4 +126,4 @@ Servis depuis `assets/maps/` avec `maxAge: '30d'` ([`assets/maps/README.md`](../
 
 ---
 
-[← 08. Routage, Navigation, OSRM & Valhalla](./08-routage-navigation-osrm-valhalla.md) | [Accueil](./README.md) | [10. Transport Collectif (GTFS) →](./10-transport-public-gtfs.md)
+[← 08. Routage, Navigation & OSRM](./08-routage-navigation-osrm.md) | [Accueil](./README.md) | [11. Pipeline d'Import (geo-ops) & Catalogue Afrique →](./11-pipeline-import-geo-ops-et-catalogue-afrique.md)

@@ -63,6 +63,8 @@ export const PLACE_CIVIC_DATASETS: DatasetItem[] = [
       'amenity=bus_station',
       'highway=bus_stop',
       'public_transport',
+      'aeroway=aerodrome',
+      'aeroway=terminal',
     ],
     storage: 'database',
     essential: true,

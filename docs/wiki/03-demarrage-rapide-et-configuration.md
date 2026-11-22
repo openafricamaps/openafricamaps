@@ -13,7 +13,7 @@ Le script [`scripts/install.sh`](../../scripts/install.sh) automatise toute la m
 1. Vérifie `docker` et `docker compose`.
 2. Crée l'arborescence `./data/{extracts,osrm,tiles,offline,sources,tmp}` (`OAM_DATA_DIR`).
 3. Copie `.env.example` vers `.env` s'il est absent, et génère automatiquement avec `openssl` un mot de passe `POSTGRES_PASSWORD`, un `OAM_ADMIN_TOKEN` et une première clé `OAM_API_KEYS` (`oam_live_...`).
-4. Démarre `postgres`, `redis`, `api`, `worker`.
+4. Démarre la stack **VPS Light** (`postgres`, `redis`, `osrm-car`, `osrm-moto`, `api`, `worker`, ou les profils additionnels si `OAM_PROFILES` en inclut d'autres) et attend le healthcheck `/health/live`.
 5. Exécute `prisma migrate deploy` et `node dist-ops/prisma/seed.js` dans le conteneur `api`.
 6. Ajoute et importe séquentiellement chaque pays passé en argument (défaut : `ml`) avec `oam add` puis `oam import <code\> --wait`.
 
@@ -26,15 +26,17 @@ cd openafricamaps
 ### Option B — Manuel via Docker Compose ([`docker-compose.yml`](../../docker-compose.yml))
 ```bash
 cp .env.example .env            # Ajuster POSTGRES_PASSWORD, OAM_ADMIN_TOKEN, etc.
-docker compose up -d            # Démarre postgres, redis, 6x osrm-*, worker, api
+docker compose up -d            # VPS Light : postgres, redis, osrm-car, osrm-moto, worker, api
 docker compose exec worker oam doctor
 docker compose exec worker oam add ml
 docker compose exec worker oam import ml --wait
 ```
-En production avec TLS automatique Caddy (+ sidecar Valhalla optionnel) :
+Pour activer aussi les profils OSRM optionnels (`tricycle`, `truck`, `foot`, `bicycle`), passer `--profile full` (et définir `OAM_PROFILES`).
+
+En production avec TLS automatique Caddy :
 ```bash
 OAM_DOMAIN=maps.mondomaine.org OAM_TLS_EMAIL=ops@mondomaine.org \
-  docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile valhalla up -d
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
 ### Option C — Développement API natif (hors conteneur)
@@ -77,7 +79,8 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | Variable | Défaut (`.env.example` / code) | Rôle & Comportement |
 | :--- | :--- | :--- |
 | `PORT` | `3000` | Port d'écoute HTTP de l'API NestJS (`src/main.ts:53`) |
-| `NODE_ENV` | `development` | Mode Node ; si `production`, active SSL PostgreSQL par défaut et réduit les logs SQL Prisma (`pg-pool.factory.ts:17`, `prisma.service.ts:30`) |
+| `NODE_ENV` | `development` | Mode Node ; les logs SQL Prisma ne sont émis que si `PRISMA_LOG_QUERIES=true` (`prisma.service.ts`) |
+| `PRISMA_LOG_QUERIES` | `false` | Mettre `true` pour journaliser toutes les requêtes SQL Prisma en debug |
 | `TRUST_PROXY` | *(vide)* | Nombre de sauts proxy (`1`, `2`…) ou `true` pour Express `trust proxy` (`http-config.ts:13-18`) |
 | `CORS_ORIGIN` | *(vide = `*`)* | Liste d'origines autorisées séparées par des virgules (`cors.ts:13-16`) |
 | `TZ` | `UTC` | Fuseau système utilisé pour évaluer `OAM_UPDATE_WINDOW` et les crons |
@@ -89,7 +92,9 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `POSTGRES_USER` | `postgres` | Utilisateur PostgreSQL utilisé par Docker Compose |
 | `POSTGRES_PASSWORD` | `postgres` | **Requis en production.** Mot de passe PostgreSQL |
 | `POSTGRES_DB` | `oam` | Nom de la base de données |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/oam?schema=public` | Chaîne de connexion Prisma + `pg` + `osm2pgsql`. SSL activé auto pour `render.com`, `supabase`, `neon`, `sslmode=require` ou `NODE_ENV=production` |
+| `POSTGRES_PORT`, `REDIS_PORT`, `OSRM_*_PORT` | `5433`, `6379`, `5001`..`5007` | Ports hôte paramétrables dans `docker-compose.yml` pour éviter toute collision |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/oam?schema=public` | Chaîne de connexion Prisma + `pg` + `osm2pgsql`. SSL activé uniquement si `sslmode=require`/`DATABASE_SSL=true` ou hébergeur cloud (`render.com`, `supabase`, `neon`) — jamais forcé sur le Postgres local Docker (`pg-pool.factory.ts`) |
+| `DATABASE_SSL` | *(vide)* | Mettre `true` ou `false` pour forcer ou désactiver explicitement TLS vers PostgreSQL |
 | `REDIS_URL` | `redis://localhost:6379` | URL Redis. Si absent ou Redis hors ligne, `RedisService` dégrade silencieusement et `RateLimitService` utilise un repli mémoire |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `localhost`, `6379`, *(vide)* | Alternatives si `REDIS_URL` n'est pas défini (`redis-client.factory.ts:24-36`) |
 
@@ -101,39 +106,35 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `OAM_PUBLIC_KEYS` | *(vide)* | Clés navigateur/mobile restreintes par défaut aux scopes `tiles,styles,geocode,places` et à `OAM_KEY_ALLOWED_ORIGINS` |
 | `OAM_KEY_ALLOWED_ORIGINS` | *(vide)* | Hostnames ou wildcards (`app.mali.org,*.example.com`) vérifiés sur les en-têtes `Origin` / `Referer` |
 | `OAM_API_KEYS_FILE` | *(vide)* | Chemin vers un fichier manifeste JSON de clés, rechargé à chaud toutes les 15 s sur changement de `mtimeMs` |
-| `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Quota par minute par clé (ou par IP en mode ouvert). `0` désactive le quota (`api-key.guard.ts:443-454`) |
+| `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Quota par minute par clé (ou par IP en mode ouvert). `0` désactive le quota (`api-key.guard.ts`) |
 | `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Fenêtre (sec) et limite du `ThrottlerGuard` global (hors surface publique `/v1/*` qui utilise `ApiKeyGuard`) (`infrastructure.modules.ts:13-18`) |
 | `OAM_ADMIN_TOKEN` | *(vide = admin fermé)* | **Requis en production pour `/v1/admin/geo/*` et `/v1/admin/console/*`.** Sans lui, l'admin répond `503 ServiceUnavailable` |
 | `OAM_METRICS_TOKEN` | *(vide)* | Token Bearer ou `?token=` optionnel pour protéger `GET /metrics` |
 
-### Routage (OSRM, Valhalla, Trafic & Shards)
+### Routage (OSRM & Trafic)
 
 | Variable | Défaut | Rôle & Comportement |
 | :--- | :--- | :--- |
-| `OAM_ROUTING_ENGINE` | `osrm` | Sélecteur du moteur : `osrm`, `valhalla` ou `auto` (`osrm` puis `valhalla`) |
 | `OSRM_BASE_URL` | `http://localhost:5001` | URL(s) OSRM profil voiture (virgule = repli en cascade) |
 | `OSRM_MOTO_URL` | *(vide dans code, `:5003` en Compose)* | URL(s) OSRM moto ; repli sur `OSRM_BASE_URL` si vide |
-| `OSRM_TRICYCLE_URL` | *(vide dans code, `:5004` en Compose)* | URL(s) OSRM tricycle ; repli sur `OSRM_BASE_URL` si vide |
-| `OSRM_TRUCK_URL` | *(vide dans code, `:5005` en Compose)* | URL(s) OSRM camion ; repli sur `OSRM_BASE_URL` si vide |
-| `OSRM_FOOT_URL` | *(vide dans code, `:5006` en Compose)* | URL(s) OSRM piéton ; **aucun repli sur voiture** |
-| `OSRM_BIKE_URL` | *(vide dans code, `:5007` en Compose)* | URL(s) OSRM vélo ; **aucun repli sur voiture** |
-| `VALHALLA_BASE_URL` | *(vide)* | URL du sidecar Valhalla (ex. `http://localhost:8002`) |
-| `VALHALLA_TIMEOUT_MS` | `10000` | Timeout des requêtes HTTP vers Valhalla en ms |
-| `OAM_ROUTING_SHARDS` | `continent` (`single`) | `continent` (un graphe unifié `all`) ou `regional` (`north`, `west`, `central`, `east`, `southern`) |
-| `OAM_PROFILES` | *(vide = tous)* | Profils OSRM à construire parmi `car,moto,tricycle,truck,foot,bicycle` |
+| `OSRM_TRICYCLE_URL` | *(vide dans code, `:5004` en `--profile full`)* | URL(s) OSRM tricycle ; repli sur `OSRM_BASE_URL` si vide |
+| `OSRM_TRUCK_URL` | *(vide dans code, `:5005` en `--profile full`)* | URL(s) OSRM camion ; repli sur `OSRM_BASE_URL` si vide |
+| `OSRM_FOOT_URL` | *(vide dans code, `:5006` en `--profile full`)* | URL(s) OSRM piéton ; **aucun repli sur voiture** |
+| `OSRM_BIKE_URL` | *(vide dans code, `:5007` en `--profile full`)* | URL(s) OSRM vélo ; **aucun repli sur voiture** |
+| `OAM_PROFILES` | `car,moto` *(VPS Light)* | Profils OSRM à construire parmi `car,moto,tricycle,truck,foot,bicycle` |
 | `OAM_ROUTING_AFTER_IMPORT` | `true` | Mettre `false` pour ne pas lancer `REBUILD_ROUTING` automatiquement après un `IMPORT_COUNTRY` |
 | `OAM_TRAFFIC_PROFILE` | *(vide = `1.0`)* | Mettre `urban` pour appliquer un multiplicateur de congestion aux heures de pointe en semaine (`traffic-profile.ts`) |
-| `OAM_LEFT_HAND_DRIVING` | *(dynamique par shard)* | Variable Lua injectée par `routing.pipeline.ts` dans `osrm-extract` quand un shard est à conduite à gauche |
+| `OAM_LEFT_HAND_DRIVING` | *(dynamique selon les pays importés)* | Variable Lua injectée par `routing.pipeline.ts` dans `osrm-extract` quand tous les pays importés roulent à gauche |
 
 ### Cartes, Tuiles & Packs Offline
 
 | Variable | Défaut | Rôle & Comportement |
 | :--- | :--- | :--- |
 | `OAM_PUBLIC_URL` | *(vide = déduit de la requête)* | URL publique de base (ex. `https://maps.mondomaine.org`) utilisée dans les URLs de styles et tuiles |
-| `OAM_BASEMAP_PROVIDER` | `oam` | Fournisseur de fond de carte : `oam` (Planetiler OpenMapTiles) ou `protomaps` (`pmtiles extract` monde) |
+| `OAM_BASEMAP_PROVIDER` | `protomaps` *(VPS Light)* | Fournisseur de fond de carte : `protomaps` (`pmtiles extract` monde, défaut léger) ou `oam` (Planetiler OpenMapTiles 100 % autonome) |
 | `OAM_PROTOMAPS_BUILDS_URL` | *(serveur Protomaps)* | Surcharge l'index JSON des builds quotidiens Protomaps |
 | `OAM_PROTOMAPS_FILES_URL` | *(serveur Protomaps)* | Surcharge l'URL de base des fichiers `.pmtiles` Protomaps |
-| `OAM_PLANETILER_MEMORY` | `2g` | Heap Java `-Xmx` passée à Planetiler lors de `BUILD_TILES` |
+| `OAM_PLANETILER_MEMORY` | `2g` | Heap Java `-Xmx` passée à Planetiler lors de `BUILD_TILES` (`oam`) |
 | `OAM_TILES_AFTER_IMPORT` | `true` | Mettre `false` pour ne pas lancer `BUILD_TILES` automatiquement après un import pays |
 
 ### Import, Outils, Mises à jour, Recherche & Observabilité
@@ -155,23 +156,6 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `LOG_FORMAT` | *(texte Nest)* | Mettre `json` pour des logs JSON structurés mono-ligne (`JsonLoggerService`) |
 | `OAM_ERRORS_DOCS_URL` | *(URL GitHub `docs/errors.md`)* | Surcharge l'URL du champ `error.docs` renvoyé par `PublicExceptionFilter` |
 | `OAM_DOMAIN`, `OAM_TLS_EMAIL` | `localhost`, `admin@example.org` | Variables du `docker-compose.prod.yml` et du `Caddyfile` |
-
-### Élévation (DEM), Satellite, Vue Rue, Tracking & API Admin
-
-| Variable | Défaut | Rôle & Comportement |
-| :--- | :--- | :--- |
-| `OAM_ELEVATION_PROVIDER` | `auto` | Source altimétrique : `auto` (`local → remote → open-meteo`), `local`, `remote` ou `open-meteo` |
-| `OAM_ELEVATION_TILES_URL` | *(vide)* | Template HTTP de tuiles Terrarium RGB (`{z}/{x}/{y}.png`) pour le mode `remote`/`auto` |
-| `OAM_ELEVATION_ZOOM` | `12` | Niveau de zoom Terrarium échantillonné (`0..15`) |
-| `OAM_OPEN_METEO_ELEVATION_URL` | `https://api.open-meteo.com/v1/elevation` | Point de repli Open-Meteo ; mettre `off` ou `none` sur nœud strictement *air-gapped* |
-| `OAM_SATELLITE_TILES_URL` | *(vide)* | Template tuiles satellite distant ; si vide, lit `data/tiles/satellite/current/satellite.pmtiles` |
-| `OAM_SATELLITE_ATTRIBUTION` | `© Sentinel-2 Cloudless · OpenAfricaMaps` | Attribution injectée dans les styles `satellite` et `hybrid` |
-| `OAM_SATELLITE_MAXZOOM` | `14` | Zoom maximal servi par `/v1/tiles/satellite/{z}/{x}/{y}` (`0..22`) |
-| `OAM_STREET_VIEW_PROVIDER` | `panoramax` | Imagerie de rue : `panoramax`, `mapillary`, `auto` (combiné) ou `off` |
-| `OAM_PANORAMAX_URL` | `https://api.panoramax.xyz/api` | URL STAC Panoramax (API publique ou instance auto-hébergée) |
-| `OAM_MAPILLARY_TOKEN` | *(vide)* | Jeton OAuth Mapillary Graph API (`mapillary` / `auto`) |
-| `OAM_ALLOW_LOCAL_WEBHOOKS` | `false` | Autorise `localhost`/IP privées pour webhooks géofences (dev local uniquement) |
-| `OAM_PRICE_PER_1K_UNITS_USD` | `0.50` | Tarif estimatif par 1 000 unités au-delà du forfait inclus (rapports d'usage `/v1/admin/console/*`) |
 
 ---
 

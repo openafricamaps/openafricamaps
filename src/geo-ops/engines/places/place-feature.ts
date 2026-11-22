@@ -7,8 +7,16 @@ import {
   type PreparedPlace,
 } from '../../../sync/places/prepared-place';
 
-/** Les lieux OSM sont des nœuds, des contours de bâtiment ou des relations. */
-const PLACE_GEOMETRY_TYPES = new Set(['Point', 'Polygon', 'MultiPolygon']);
+/**
+ * Les lieux OSM sont des nœuds, des contours de bâtiment/campus (Polygon/MultiPolygon)
+ * ou des chemins fermés exportés en LineString par osmium (ex: hôpitaux, aéroports).
+ */
+const PLACE_GEOMETRY_TYPES = new Set([
+  'Point',
+  'LineString',
+  'Polygon',
+  'MultiPolygon',
+]);
 
 /**
  * Transforme un objet exporté en lieu prêt à écrire.
@@ -57,11 +65,13 @@ function representativePoint(
     return Array.isArray(point) && point.length >= 2 ? point : null;
   }
 
-  // Anneau extérieur du premier polygone.
+  // Contour linéaire (way fermé exporté en LineString) ou anneau extérieur du premier polygone.
   const ring =
-    geometry.type === 'Polygon'
-      ? ((geometry.coordinates as [number, number][][])[0] ?? [])
-      : ((geometry.coordinates as [number, number][][][])[0]?.[0] ?? []);
+    geometry.type === 'LineString'
+      ? ((geometry.coordinates as [number, number][]) ?? [])
+      : geometry.type === 'Polygon'
+        ? ((geometry.coordinates as [number, number][][])[0] ?? [])
+        : ((geometry.coordinates as [number, number][][][])[0]?.[0] ?? []);
 
   if (ring.length === 0) return null;
 

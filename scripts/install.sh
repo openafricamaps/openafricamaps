@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# OpenAfricaMaps one-command installer / bootstrapper
+# OpenAfricaMaps one-command self-hosted installer (VPS Light: car + moto + protomaps)
 # Usage: ./scripts/install.sh [country-iso2 ...]
 # Example: ./scripts/install.sh ml sn ci
 
@@ -36,23 +36,27 @@ if [ ! -f .env ]; then
   fi
 fi
 
-echo "==> Starting Postgres, Redis, API and Worker..."
-docker compose up -d postgres redis api worker
+echo "==> Starting Postgres, Redis, OSRM (car + moto), API and Worker..."
+docker compose up -d postgres redis osrm-car osrm-moto api worker
 
 echo "==> Running database migrations and seed..."
 docker compose exec -T api npx prisma migrate deploy
 docker compose exec -T api node dist-ops/prisma/seed.js || true
 
+echo "==> Running pre-flight checks (oam doctor)..."
+docker compose exec -T worker oam doctor || true
+
 echo "==> Installing requested countries: ${COUNTRIES[*]}"
-docker compose exec -T worker node dist/cli/oam.js add "${COUNTRIES[@]}"
+docker compose exec -T worker oam add "${COUNTRIES[@]}" || true
 
 for c in "${COUNTRIES[@]}"; do
-  echo "==> Importing country '$c' (boundaries, localities, places, routing, tiles)..."
-  docker compose exec -T worker node dist/cli/oam.js import "$c" --wait
+  echo "==> Importing country '$c' (boundaries, localities, streets, places, routing, tiles)..."
+  docker compose exec -T worker oam import "$c" --wait
 done
 
+API_PORT="${API_PORT:-3000}"
 echo ""
 echo "OpenAfricaMaps is ready!"
-echo "  API root:   http://localhost:3000/v1"
-echo "  Swagger:    http://localhost:3000/v1/docs"
-echo "  Metrics:    http://localhost:3000/metrics"
+echo "  API root:   http://localhost:${API_PORT}/v1"
+echo "  Swagger:    http://localhost:${API_PORT}/v1/docs"
+echo "  Metrics:    http://localhost:${API_PORT}/metrics"

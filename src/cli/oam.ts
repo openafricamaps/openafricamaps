@@ -13,7 +13,6 @@ import { OverturePlacesEngine } from '../geo-ops/engines/overture-places.engine'
 import { OfflinePackBuilder } from '../geo-ops/offline/offline-pack.builder';
 import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { GtfsImporter } from '../transit/gtfs.importer';
 import { WorkerModule } from '../worker.module';
 import { runDoctor } from './doctor';
 
@@ -43,8 +42,6 @@ Data
                                  Extract a bounded PMTiles pack for offline use
   import-overture <code> --file <path>
                                  Import Overture Maps Places GeoJSON/GeoJSONSeq
-  import-gtfs <code> <zip-path> [--name <feed>]
-                                 Import a GTFS transit schedule ZIP archive
 
 Jobs
   status                         Installed countries and running jobs
@@ -248,16 +245,6 @@ async function dispatch(
       });
       console.log(
         `Offline pack "${meta.id}" ready (${meta.sizeBytes} bytes, sha256=${meta.sha256.slice(0, 12)}…).`,
-      );
-      return;
-    }
-    case 'import-gtfs': {
-      requireArgs(args, 2, 'oam import-gtfs <code> <zip-path> [--name <feed>]');
-      const summary = await app
-        .get(GtfsImporter)
-        .importFile(args[0], args[1], stringFlag(flags, 'name'));
-      console.log(
-        `GTFS (${summary.countryCode} / ${summary.name}): ${summary.stops} stops, ${summary.routes} routes, ${summary.trips} trips, ${summary.stopTimes} stop times.`,
       );
       return;
     }

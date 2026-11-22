@@ -3,6 +3,7 @@ import { GeocodingService } from './geocoding.service';
 import { toAddressMatch } from './geo-match.mapper';
 import { countryCodesFor } from './geo-search-country-codes';
 import type { GeoMatch } from './geo-match.types';
+import { normalizeQuery, typeQuery } from './local/local-query';
 import type { LatLng } from '../coordinates';
 import {
   decodePlusCode,
@@ -22,8 +23,15 @@ export interface GeocodeParams {
 }
 
 /**
- * Direct geocoding: resolves full/short Plus Codes first, then OpenAfricaMaps
- * territorial index (`geo_names`), then local OSM street/place engine.
+ * Direct geocoding: resolves full/short Plus Codes first, then combines the
+ * OpenAfricaMaps territorial index (`geo_names`) and the local OSM street/POI
+ * engine.
+ *
+ * When the query explicitly names a POI category (e.g. "hôpital point g",
+ * "aéroport bamako sénou", "pharmacie badalabougou"), matching places are
+ * queried and ranked first so a generic locality or region never hides the
+ * requested facility. For place/neighbourhood names ("aci 2000",
+ * "kalabancoura"), `geo_names` stays authoritative.
  */
 export async function composeGeocode(
   geo: PublicGeoService,
@@ -33,6 +41,36 @@ export async function composeGeocode(
   const plusMatch = await tryPlusCodeMatch(geo, params);
   if (plusMatch) {
     return [plusMatch];
+  }
+
+  const isCategoryQuery = typeQuery(normalizeQuery(params.query)) !== null;
+
+  if (isCategoryQuery) {
+    const addresses = await geocoding.searchOrEmpty(params.query, {
+      limit: params.limit,
+      bias: params.bias ?? undefined,
+      countryCodes: countryCodesFor(params),
+    });
+    const placeMatches = addresses.map(toAddressMatch);
+    if (placeMatches.length >= params.limit) {
+      return placeMatches.slice(0, params.limit);
+    }
+    const own = await geo.forwardGeocode({
+      query: params.query,
+      countryCode: params.countryCode,
+      lang: params.lang,
+      limit: params.limit - placeMatches.length,
+    });
+    const territorial: GeoMatch[] = own.map((row) => ({
+      source: 'local',
+      type: row.type,
+      id: row.id,
+      name: row.name,
+      countryCode: row.countryCode,
+      location: row.location,
+      confidence: row.confidence,
+    }));
+    return [...placeMatches, ...territorial].slice(0, params.limit);
   }
 
   const own = await geo.forwardGeocode({

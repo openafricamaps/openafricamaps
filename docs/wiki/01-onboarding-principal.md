@@ -8,7 +8,7 @@ Ce document s'adresse aux **architectes, tech leads et ingénieurs seniors** sou
 
 ## 1. L'insight architectural central
 
-> **Tout ce qui est dans OpenAfricaMaps est jetable et 100 % reconstructible de manière atomique à partir de fichiers sources externes (OSM `.osm.pbf`, COD-AB, geoBoundaries, Protomaps, Overture, GTFS) ; au runtime, l'API ne dépend d'aucun service réseau tiers et lit exclusivement ses propres bases et artefacts versionnés.**
+> **Tout ce qui est dans OpenAfricaMaps est jetable et 100 % reconstructible de manière atomique à partir de fichiers sources externes (OSM `.osm.pbf`, COD-AB, geoBoundaries, Protomaps, Overture) ; au runtime, l'API ne dépend d'aucun service réseau tiers et lit exclusivement ses propres bases et artefacts versionnés.**
 
 Deux conséquences structurent l'ensemble du codebase :
 
@@ -78,7 +78,7 @@ En TypeScript/NestJS, ce pattern est exactement porté par :
 
 ## 2. Architecture système en couches
 
-OpenAfricaMaps sépare strictement **deux points d'entrée** partageant le même code métier (`GeoOpsModule`, `PrismaModule`, `TransitModule`) :
+OpenAfricaMaps sépare strictement **deux points d'entrée** partageant le même code métier (`GeoOpsModule`, `PrismaModule`) :
 
 ```mermaid
 flowchart LR
@@ -91,17 +91,16 @@ flowchart LR
   subgraph Presentation["Couche Présentation HTTP"]
     Boot["Bootstrap (http-config.ts, cors.ts, swagger.ts)"]
     Guards["Guards (ApiKeyGuard, AdminTokenGuard, ThrottlerGuard)"]
-    PubCtrl["22 Contrôleurs /v1/* (PublicApiModule)"]
-    AdmCtrl["5 Contrôleurs /v1/admin/geo/* (GeoOpsModule)"]
+    PubCtrl["21 Contrôleurs /v1/* (PublicApiModule)"]
+    AdmCtrl["5 Contrôleurs /v1/admin/geo/* + ConsoleController"]
     InfraCtrl["/health (HealthController) & /metrics (MetricsController)"]
   end
 
   subgraph Business["Couche Métier"]
     GeoSearch["GeoSearchService + LocalGeocodingProvider + PlusCodes"]
     Places["PublicPlacesService + OpeningHours"]
-    Routing["RoutingService (OsrmProvider | ValhallaProvider)"]
-    Maps["MapsService + BasemapReader + StaticSvgRenderer"]
-    Transit["TransitService + GtfsImporter"]
+    Routing["RoutingService (OsrmRoutingProvider)"]
+    Maps["MapsService + BasemapReader + StaticMapRenderer"]
     Pipelines["GeoPipelineService (territory, routing, tiles)"]
   end
 
@@ -114,12 +113,12 @@ flowchart LR
   API --> Boot --> Guards
   Guards --> PubCtrl & AdmCtrl
   API --> InfraCtrl
-  PubCtrl --> GeoSearch & Places & Routing & Maps & Transit
+  PubCtrl --> GeoSearch & Places & Routing & Maps
   AdmCtrl --> Pipelines
   WRK & CLI --> Pipelines
-  GeoSearch & Places & Transit & Pipelines --> Prisma
+  GeoSearch & Places & Pipelines --> Prisma
   PubCtrl & Routing & Maps --> Redis
-  Pipelines & Transit --> ToolRun
+  Pipelines --> ToolRun
 ```
 
 ### Règle de séparation API vs Worker
@@ -138,9 +137,9 @@ flowchart LR
 | **2** | **Subdivision des polygones (`admin_area_parts`, ≤ 256 sommets)** | Requêter directement `ST_Contains(admin_area.boundary, pt)` | Une région ou province africaine dépasse souvent 10 000 sommets dont la bbox couvre presque tout le pays ; l'index GiST sur des morceaux ≤ 256 sommets accélère le point-dans-polygone de 10× à 100× | [`schema.prisma`](../../prisma/schema.prisma#L186-L202) |
 | **3** | **Polygones Voronoi 2,5 km (`DERIVED_VORONOI`)** | Renvoyer uniquement la commune ou le centroïde le plus proche | Là où les rues n'ont ni nom ni numéro et les quartiers OSM sont de simples nœuds (`place=neighbourhood`), le Voronoi découpé à 2,5 km + frontière nationale fournit une réponse au niveau quartier | [`locality-voronoi.sql.ts`](../../src/geo-ops/engines/osm2pgsql/locality-voronoi.sql.ts#L12-L65) |
 | **4** | **Service direct des PMTiles + PostGIS `ST_AsMVT` par NestJS** | Serveur de tuiles tiers dédié (Martin) | Supprime un service du graphe de déploiement, permet un basculement atomique via `data/tiles/current` sans redémarrage, expose Range HTTP `206` et applique le contrôle d'accès par clé API | [`basemap.reader.ts`](../../src/public-api/maps/basemap.reader.ts), [`tiles.controller.ts`](../../src/public-api/controllers/tiles.controller.ts) |
-| **5** | **Dual basemap `oam` (Planetiler) + `protomaps` (repli automatique)** | Un seul fournisseur | `oam` garantit l'indépendance totale (OpenMapTiles z0–14) ; `protomaps` permet un démarrage rapide et léger (cut `pmtiles extract` z0–15) avec repli garanti si la découpe échoue | [`tiles.pipeline.ts`](../../src/geo-ops/pipeline/tiles.pipeline.ts#L86-L109) |
+| **5** | **Dual basemap `protomaps` (défaut VPS Light) + `oam` (Planetiler)** | Un seul fournisseur | `protomaps` permet un démarrage rapide et léger (cut `pmtiles extract` z0–15) avec repli garanti si la découpe échoue ; `oam` garantit l'indépendance totale (OpenMapTiles z0–14) | [`tiles.pipeline.ts`](../../src/geo-ops/pipeline/tiles.pipeline.ts#L86-L109) |
 | **6** | **Non-repli sécuritaire de `walking` et `cycling` sur `car`** | Replier tous les profils sur `OSRM_BASE_URL` | `motorcycle`, `tricycle` et `truck` se replient sur `OSRM_BASE_URL` si leurs instances dédiées manquent, mais `walking` et `cycling` ne se replient **jamais** sur voiture (router des piétons sur autoroute serait dangereux) | [`osrm.config.ts`](../../src/public-api/routing/osrm/osrm.config.ts#L67-L81) |
-| **7** | **Implémentations pures zéro-dépendance** (Plus Codes, MVT, SVG static, GTFS, Cron, SDK) | Bibliothèques tierces lourdes (Mapnik, Canvas, node-cron, axios, etc.) | Zéro binaire natif C++ côté API Node, images Docker Alpine minimales, temps de build rapide, maîtrise complète de la sécurité (ex. anti-XSS SVG, parser cron déterministe) | [`plus-code.ts`](../../src/public-api/geocoding/plus-code.ts), [`mvt-decoder.ts`](../../src/public-api/maps/mvt-decoder.ts), [`gtfs.parser.ts`](../../src/transit/gtfs.parser.ts), [`update-schedule.ts`](../../src/geo-ops/schedule/update-schedule.ts) |
+| **7** | **Implémentations pures zéro-dépendance** (Plus Codes, MVT, SVG static, Cron, SDK) | Bibliothèques tierces lourdes (Mapnik, Canvas, node-cron, axios, etc.) | Zéro serveur de rendu headless côté API Node, images Docker Alpine minimales, temps de build rapide, maîtrise complète de la sécurité (ex. anti-XSS SVG, parser cron déterministe) | [`plus-code.ts`](../../src/public-api/geocoding/plus-code.ts), [`mvt-decoder.ts`](../../src/public-api/maps/mvt-decoder.ts), [`update-schedule.ts`](../../src/geo-ops/schedule/update-schedule.ts) |
 | **8** | **Redis en dégradation silencieuse + repli mémoire borné** | Redis strict / crash si Redis absent | Sans Redis (`REDIS_URL` injoignable), `RedisService` retourne `null`, `RateLimitService` bascule sur une `Map` LRU/TTL bornée à 10 000 clés, et l'API reste 100 % disponible | [`redis.service.ts`](../../src/redis/redis.service.ts#L7-L11), [`rate-limit.service.ts`](../../src/public-api/rate-limit.service.ts#L31-L98) |
 | **9** | **Exécution d'outils `local` vs `docker` via `ToolRunner`** | Monter `/var/run/docker.sock` dans le worker | En production, l'image `worker.Dockerfile` embarque `osmium`, `osm2pgsql`, `osrm-*`, `planetiler`, `pmtiles` sans socket Docker ; en dev local, chaque outil tourne en conteneur éphémère | [`tool-runner.ts`](../../src/tools/tool-runner.ts#L5-L180), [`docker/worker.Dockerfile`](../../docker/worker.Dockerfile) |
 | **10** | **Rate limiting par clé/coût plutôt que throttler global par IP** | `ThrottlerGuard` IP unique sur tout `/v1` | Les réseaux mobiles et d'entreprises africains placent des milliers d'utilisateurs derrière un même NAT : la surface publique appelle `@SkipThrottle()` et délègue à `ApiKeyGuard` + `@RateLimitCost` | [`public-endpoint.decorator.ts`](../../src/public-api/decorators/public-endpoint.decorator.ts#L17-L26), [`rate-limit.service.ts`](../../src/public-api/rate-limit.service.ts#L4-L15) |
@@ -154,14 +153,13 @@ Pour explorer le code source efficacement sans se perdre dans les 480+ fichiers 
 1. **Câblage global & Bootstrap** :
    - [`src/main.ts`](../../src/main.ts) → [`src/bootstrap/http-config.ts`](../../src/bootstrap/http-config.ts) → [`src/app.module.ts`](../../src/app.module.ts) → [`src/worker.module.ts`](../../src/worker.module.ts)
 2. **Modèle de données & PostGIS** :
-   - [`prisma/schema.prisma`](../../prisma/schema.prisma) → [`prisma/migrations/0001_init/migration.sql`](../../prisma/migrations/0001_init/migration.sql) → [`prisma/migrations/0002_p1_p2_features/migration.sql`](../../prisma/migrations/0002_p1_p2_features/migration.sql) → [`prisma/seed.ts`](../../prisma/seed.ts)
+   - [`prisma/schema.prisma`](../../prisma/schema.prisma) → [`prisma/migrations/0001_init/migration.sql`](../../prisma/migrations/0001_init/migration.sql) → [`prisma/migrations/0004_v1_selfhost_core/migration.sql`](../../prisma/migrations/0004_v1_selfhost_core/migration.sql) → [`prisma/seed.ts`](../../prisma/seed.ts)
 3. **Frontière de l'API publique** :
    - [`src/public-api/public-api.module.ts`](../../src/public-api/public-api.module.ts) → [`src/public-api/decorators/public-endpoint.decorator.ts`](../../src/public-api/decorators/public-endpoint.decorator.ts) → [`src/public-api/guards/api-key.guard.ts`](../../src/public-api/guards/api-key.guard.ts) → [`src/public-api/interceptors/envelope.interceptor.ts`](../../src/public-api/interceptors/envelope.interceptor.ts) → [`src/public-api/filters/public-exception.filter.ts`](../../src/public-api/filters/public-exception.filter.ts)
 4. **Domaines métiers publics** :
    - Géocodage : [`src/public-api/geocoding/geo-search.service.ts`](../../src/public-api/geocoding/geo-search.service.ts) → [`src/public-api/geo/reverse-geocode.sql.ts`](../../src/public-api/geo/reverse-geocode.sql.ts) → [`src/public-api/geocoding/local/local-query.ts`](../../src/public-api/geocoding/local/local-query.ts)
-   - Routage : [`src/public-api/routing/routing.service.ts`](../../src/public-api/routing/routing.service.ts) → [`src/public-api/routing/osrm.provider.ts`](../../src/public-api/routing/osrm.provider.ts) → [`src/public-api/routing/valhalla/valhalla.provider.ts`](../../src/public-api/routing/valhalla/valhalla.provider.ts)
+   - Routage : [`src/public-api/routing/routing.service.ts`](../../src/public-api/routing/routing.service.ts) → [`src/public-api/routing/osrm.provider.ts`](../../src/public-api/routing/osrm.provider.ts)
    - Cartes : [`src/public-api/maps/maps.service.ts`](../../src/public-api/maps/maps.service.ts) → [`src/public-api/maps/basemap.reader.ts`](../../src/public-api/maps/basemap.reader.ts) → [`src/public-api/maps/static-map.renderer.ts`](../../src/public-api/maps/static-map.renderer.ts)
-   - Transit : [`src/transit/transit.service.ts`](../../src/transit/transit.service.ts)
 5. **Pipeline d'import & Opérations** :
    - [`src/geo-ops/geo-pipeline.service.ts`](../../src/geo-ops/geo-pipeline.service.ts) → [`src/geo-ops/pipeline/territory.pipeline.ts`](../../src/geo-ops/pipeline/territory.pipeline.ts) → [`src/geo-ops/pipeline/routing.pipeline.ts`](../../src/geo-ops/pipeline/routing.pipeline.ts) → [`src/geo-ops/pipeline/tiles.pipeline.ts`](../../src/geo-ops/pipeline/tiles.pipeline.ts) → [`src/geo-ops/country-boundaries.service.ts`](../../src/geo-ops/country-boundaries.service.ts) → [`src/cli/oam.ts`](../../src/cli/oam.ts)
 6. **Classification OSM, Overture & SDK** :

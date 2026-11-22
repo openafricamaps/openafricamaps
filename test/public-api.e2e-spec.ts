@@ -79,29 +79,8 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       apiKeyUsageDaily: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      geofence: {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-      },
-      trackedAsset: {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-      },
       geoJob: {
         findMany: jest.fn().mockResolvedValue([]),
-      },
-      transitRoute: {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            id: 'f1:R1',
-            shortName: '10',
-            longName: 'Petersen - Plateau',
-            routeType: 3,
-            color: '0B6E4F',
-            textColor: 'FFFFFF',
-            feed: { agencyName: 'DDD' },
-          },
-        ]),
       },
       adminArea: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -254,7 +233,6 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     }>;
     expect(rootBody.data.resources.staticMap).toContain('/v1/maps/static');
     expect(rootBody.data.resources.offlinePacks).toBe('/v1/offline/packs');
-    expect(rootBody.data.resources.transitPlan).toContain('/v1/transit/plan');
 
     const caps = await request(server).get('/v1/capabilities').expect(200);
     const capsBody = caps.body as Envelope<{
@@ -267,12 +245,9 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       routeOptimization: true,
       nearest: true,
       plusCodes: true,
-      transit: true,
-      elevation: true,
-      satelliteImagery: true,
-      streetView: true,
-      geofencing: true,
-      tracking: true,
+      vectorTiles: true,
+      routing: true,
+      reverseGeocoding: true,
     });
 
     const metrics = await request(server).get('/metrics').expect(200);
@@ -306,7 +281,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     );
   });
 
-  it('renders SVG static maps, routing optimize/nearest, offline pack range & transit routes', async () => {
+  it('renders SVG static maps, routing optimize/nearest & offline pack range', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
 
     const svgRes = await request(server)
@@ -350,12 +325,10 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       .expect(206);
     expect(partial.headers['content-range']).toMatch(/^bytes 0-6\//);
 
-    const routes = await request(server).get('/v1/transit/routes').expect(200);
-    const routesBody = routes.body as Envelope<Array<{ shortName: string }>>;
-    expect(routesBody.data[0].shortName).toBe('10');
-
     const pngRes = await request(server)
-      .get('/v1/maps/static?center=12.6392,-8.0028&size=200x120&format=png&scale=2')
+      .get(
+        '/v1/maps/static?center=12.6392,-8.0028&size=200x120&format=png&scale=2',
+      )
       .expect(200);
     expect(pngRes.headers['content-type']).toContain('image/png');
     expect(Buffer.from(pngRes.body).subarray(0, 4)).toEqual(
@@ -371,7 +344,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     );
   });
 
-  it('serves geofence point checks and protected console overview endpoint', async () => {
+  it('serves protected console overview endpoint', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     process.env.OAM_ADMIN_TOKEN = 'adm_e2e_secret';
 
@@ -381,13 +354,12 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       .get('/v1/admin/console/overview')
       .set('Authorization', 'Bearer adm_e2e_secret')
       .expect(200);
-    expect(overview.body.kpis.countriesCatalog).toBe(54);
-    expect(overview.body.capabilities.geofencing).toBe(true);
-
-    const check = await request(server)
-      .get('/v1/geofences/check?at=12.6392,-8.0028')
-      .expect(200);
-    expect(Array.isArray(check.body.data)).toBe(true);
+    const overviewBody = overview.body as {
+      kpis: { countriesCatalog: number };
+      capabilities: { routing: boolean };
+    };
+    expect(overviewBody.kpis.countriesCatalog).toBe(54);
+    expect(overviewBody.capabilities.routing).toBe(true);
 
     delete process.env.OAM_ADMIN_TOKEN;
   });

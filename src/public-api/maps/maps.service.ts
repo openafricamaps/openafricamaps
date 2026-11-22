@@ -10,27 +10,17 @@ import {
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PublicGeoService } from '../public-geo.service';
 import { BasemapReader } from './basemap.reader';
-import {
-  buildHybridStyle,
-  buildSatelliteStyle,
-  buildStyle,
-  type StyleTheme,
-} from './basemap-style';
+import { buildStyle, type StyleTheme } from './basemap-style';
 import {
   renderStaticMapSvg,
   type StaticMapRequest,
 } from './static-map.renderer';
+import { rasterizeStaticSvg, type StaticMapFormat } from './static-map.raster';
 import {
-  rasterizeStaticSvg,
-  type StaticMapFormat,
-} from './static-map.raster';
-import {
-  buildProtomapsHybridStyle,
   buildProtomapsStyle,
   PROTOMAPS_THEMES,
   type ProtomapsTheme,
 } from './protomaps-style';
-import { SatelliteReader } from './satellite.reader';
 
 export interface MapStyleDescriptor {
   id: string;
@@ -118,20 +108,6 @@ function fallbackMeta(): Pick<BasemapMeta, 'provider' | 'schema' | 'maxzoom'> {
 const ADMIN_TILE_TTL_SECONDS = 3600;
 const ADMIN_TILE_LRU_LIMIT = 500;
 
-const SATELLITE_STYLES: MapStyleDescriptor[] = [
-  {
-    id: 'satellite',
-    name: 'Satellite',
-    description: 'Cloudless satellite raster imagery.',
-  },
-  {
-    id: 'hybrid',
-    name: 'Hybrid',
-    description:
-      'Satellite imagery overlaid with roads, borders and multilingual labels.',
-  },
-];
-
 /** Map styles and tiles: the basemap (PMTiles) and the boundaries overlay (PostGIS). */
 @Injectable()
 export class MapsService {
@@ -142,7 +118,6 @@ export class MapsService {
     private readonly basemap: BasemapReader,
     private readonly prisma: PrismaService,
     @Optional() private readonly redis?: RedisService,
-    @Optional() private readonly satellite?: SatelliteReader,
   ) {}
 
   async activeProvider(): Promise<BasemapProvider> {
@@ -151,15 +126,8 @@ export class MapsService {
   }
 
   async catalogue(baseUrl: string) {
-    const [provider, satAvailable] = await Promise.all([
-      this.activeProvider(),
-      this.satellite?.isAvailable() ?? Promise.resolve(false),
-    ]);
-    const list = [
-      ...stylesForProvider(provider),
-      ...(satAvailable ? SATELLITE_STYLES : []),
-    ];
-    return list.map((style) => ({
+    const provider = await this.activeProvider();
+    return stylesForProvider(provider).map((style) => ({
       ...style,
       url: `${baseUrl}/maps/styles/${style.id}`,
     }));
@@ -170,43 +138,8 @@ export class MapsService {
     baseUrl: string,
     options: { lang?: string | null; key?: string | null },
   ): Promise<Record<string, unknown>> {
-    const cleanId = rawId.replace(/\.json$/i, '').toLowerCase();
     const assetsUrl = new URL(baseUrl).origin;
     const provider = await this.activeProvider();
-
-    if (cleanId === 'satellite' || cleanId === 'hybrid') {
-      const satDesc = await this.satellite?.descriptor(baseUrl, options.key);
-      if (satDesc?.available && satDesc.tiles) {
-        if (cleanId === 'satellite') {
-          return buildSatelliteStyle({
-            assetsUrl,
-            satelliteTiles: [satDesc.tiles],
-            maxzoom: satDesc.maxzoom,
-            attribution: satDesc.attribution ?? '© OpenAfricaMaps',
-          });
-        }
-        if (provider === 'protomaps') {
-          return buildProtomapsHybridStyle({
-            baseUrl,
-            assetsUrl,
-            satelliteTiles: [satDesc.tiles],
-            satelliteMaxzoom: satDesc.maxzoom,
-            satelliteAttribution: satDesc.attribution ?? '© OpenAfricaMaps',
-            lang: options.lang,
-            key: options.key,
-          });
-        }
-        return buildHybridStyle({
-          baseUrl,
-          assetsUrl,
-          satelliteTiles: [satDesc.tiles],
-          maxzoom: satDesc.maxzoom,
-          attribution: satDesc.attribution ?? '© OpenAfricaMaps',
-          lang: options.lang,
-          key: options.key,
-        });
-      }
-    }
 
     const theme = resolveStyleId(rawId, provider);
     if (!theme) {
@@ -234,16 +167,9 @@ export class MapsService {
   }
 
   async metadata(baseUrl: string): Promise<Record<string, unknown>> {
-    const [countries, basemap, satDesc] = await Promise.all([
+    const [countries, basemap] = await Promise.all([
       this.geo.listCountries(),
       this.basemap.basemap(),
-      this.satellite?.descriptor(baseUrl) ??
-        Promise.resolve({
-          available: false,
-          tiles: null,
-          maxzoom: 14,
-          attribution: null,
-        }),
     ]);
     const meta = basemap?.meta ?? fallbackMeta();
     const origin = new URL(baseUrl).origin;
@@ -261,7 +187,6 @@ export class MapsService {
         tiles: `${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`,
         layers: ['admin_area'],
       },
-      satellite: satDesc,
       glyphs: `${origin}/static/maps/fonts/{fontstack}/{range}.pbf`,
       sprites:
         meta.provider === 'protomaps'

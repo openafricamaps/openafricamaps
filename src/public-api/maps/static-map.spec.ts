@@ -215,7 +215,9 @@ describe('MVT decoder & Static Map SVG renderer', () => {
       height: 200,
       scale: 2,
     });
-    expect(pngBuf.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    expect(pngBuf.subarray(0, 4)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    );
     const pngMeta = await sharp(pngBuf).metadata();
     expect(pngMeta.width).toBe(600);
     expect(pngMeta.height).toBe(400);

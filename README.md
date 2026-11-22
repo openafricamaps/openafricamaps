@@ -8,18 +8,18 @@ imports OSM data and serves geocoding, reverse geocoding down to the
 neighbourhood, place search, routing for car, motorbike, tricycle and truck,
 distance matrices and vector maps.
 
-> **Status: v0.3 — full open-source headless Maps API & geospatial backend platform.** Covers all 54 African countries with boundary cascade (`COD-AB` → `geoBoundaries` → `OSM`), multilingual geocoding & Plus Codes, 6 routing modes (`driving`, `motorcycle`, `tricycle`, `truck`, `walking`, `cycling`) across OSRM & optional Valhalla, TSP route optimization, snap-to-road, Overture Maps + custom places, self-hosted vector & **satellite/hybrid** maps, **SVG / PNG / WebP** static maps (`1x`/`2x`), **elevation / slope profiles** (Terrarium DEM / Open-Meteo), **street-level imagery** (Panoramax / Mapillary), **PostGIS geofencing with HMAC webhooks & SSE real-time fleet tracking**, downloadable offline PMTiles packs, GTFS public transit, scoped dynamic API keys & usage metrics (`/v1/admin/console/*`), Prometheus metrics, Swagger OpenAPI (`/v1/docs`), and TypeScript SDK (`@openafricamaps/sdk`, 47 methods). This repository is backend-only; any web console or admin UI lives in a separate frontend project.
+> **Status: v1.0 Self-Hosted Core — open-source headless Maps API & geospatial backend for Africa.** Covers all 54 African countries with boundary cascade (`COD-AB` → `geoBoundaries` → `OSM`), multilingual geocoding, neighbourhood + landmark + Plus Code reverse geocoding, POI & Overture/custom places search, Africa-calibrated OSRM routing (`driving` & `motorcycle` by default in VPS Light mode; `tricycle`, `truck`, `walking`, `cycling` opt-in via `--profile full`), TSP route optimization, snap-to-road, self-hosted vector maps (`protomaps` default / `oam` Planetiler), SVG / PNG / WebP static maps (`1x`/`2x`), downloadable offline PMTiles packs, scoped API keys & usage metrics (`/v1/admin/console/*`), Prometheus metrics, Swagger OpenAPI (`/v1/docs`), and TypeScript SDK (`@openafricamaps/sdk`). This repository is backend-only; any web console or admin UI lives in a separate frontend project.
 
 [Français plus bas](#en-français)
 
 ## Why
 
-Building a location-based app in Africa usually means paying for a commercial maps API (Google Maps, Mapbox) or wiring half a dozen geospatial services by hand. OpenAfricaMaps gives you an Africa-first sovereign stack:
+Building a location-based app in Africa usually means paying for a commercial maps API (Google Maps, Mapbox) or wiring half a dozen geospatial services by hand. OpenAfricaMaps gives you an Africa-first sovereign self-hosted stack that runs comfortably on an **8 GB / 4 vCPU VPS** (VPS Light default: ~3.7 GB RAM at rest for Mali with `car` + `moto` + `protomaps`):
 
-- **Motorbike, tricycle, truck, walking & cycling routing** calibrated for African urban and rural speeds, `avoid` rules (`tolls`, `ferries`, `highways`, `unpaved`), left/right driving side per country, and turn-by-turn voice instructions in `fr`, `en`, `ar`, `pt`, and `sw`.
+- **African urban & rural routing**: `driving` & `motorcycle` out of the box (plus `tricycle`, `truck`, `walking`, `cycling` via `--profile full`), calibrated speeds, `avoid` rules (`tolls`, `ferries`, `highways`, `unpaved`), left/right driving side per country, and turn-by-turn voice instructions in `fr`, `en`, `ar`, `pt`, and `sw`.
 - **Neighbourhood-level reverse geocoding**: resolves admin areas, 2.5 km Voronoi locality polygons, nearby landmarks, and Google Plus Codes (`7C4HJXQ9+22`) even where streets are unnamed.
-- **No third-party runtime dependencies**: vector & satellite tiles, SVG/PNG/WebP static maps, DEM elevation, offline packs, Noto fonts (Latin, Arabic, Ethiopic, Tifinagh, N'Ko, Vai), and POI sprites are all self-hosted.
-- **Geofencing, live fleet tracking & Admin API**: PostGIS polygon geofences (`ENTER`/`EXIT`/`DWELL`), SSE streams, HMAC webhooks, plus dynamic scoped API keys, usage/billing metrics, and catalog management via `/v1/admin/*` for any external frontend console.
+- **No third-party runtime dependencies**: vector tiles, SVG/PNG/WebP static maps, offline packs, Noto fonts (Latin, Arabic, Ethiopic, Tifinagh, N'Ko, Vai), and POI sprites are all self-hosted.
+- **Admin API & scoped keys**: dynamic scoped API keys, usage metrics, and catalog management via `/v1/admin/*` for any external frontend console.
 - **Drop-in SDK migration**: `@openafricamaps/sdk` ships Google Maps and Mapbox compatibility adapters plus `MapLibre` helpers.
 
 ## What it serves
@@ -29,11 +29,8 @@ Building a location-based app in Africa usually means paying for a commercial ma
 | Geocoding & Search | `/geocode`, `/geocode/batch`, `/geocode/autocomplete`, `/geocode/reverse`, `/geocode/reverse/batch`, `/search` | PostGIS + Plus Codes |
 | Places | `/places`, `/places/along-route`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
-| Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM or Valhalla |
-| Maps, Satellite & Offline | `/maps/styles` (`light`, `dark`, `satellite`, `hybrid`), `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/satellite/{z}/{x}/{y}`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Planetiler / Protomaps + sharp + PostGIS |
-| Elevation & Street View | `/elevation`, `/elevation/profile`, `/street-view/nearby`, `/street-view/images/{provider}/{id}` | Terrarium DEM / Open-Meteo + Panoramax / Mapillary |
-| Geofencing & Fleet Tracking | `/geofences*`, `/geofences/check`, `/geofences/events`, `/tracking/positions`, `/tracking/assets*`, `/tracking/stream` (SSE) | PostGIS + RxJS SSE + HMAC Webhooks |
-| Public Transit | `/transit/stops`, `/transit/routes`, `/transit/plan` | GTFS in PostGIS |
+| Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM |
+| Maps & Offline | `/maps/styles`, `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Protomaps / Planetiler + sharp + PostGIS |
 | Operations, Admin API & DX | `/health`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/admin/geo/*`, `/admin/console/*` | NestJS |
 
 Interactive OpenAPI / Swagger docs live at `/v1/docs`. This repository is strictly backend-only; any web console or admin UI is designed to run as a separate frontend project consuming `/v1/*` and `/v1/admin/*`.
@@ -64,18 +61,18 @@ their own.
 
 Two basemap providers are supported via `OAM_BASEMAP_PROVIDER`:
 
-- **`oam` (default)**: built locally from your OSM extracts with
+- **`protomaps` (default — VPS Light)**: cuts the bounding box of your imported
+  countries (zoom 0 to 15) from [Protomaps](https://protomaps.com)' daily world
+  PMTiles build using `pmtiles extract` (v4 schema, styles `light`, `dark`,
+  `white`, `grayscale`, `black`), with our COD-AB boundaries overlaid. Fast to
+  bring up and light on 8 GB VPS; Protomaps is only contacted when building or
+  updating. If a Protomaps cut fails, the basemap currently in service is kept
+  (or an `oam` build runs if none exists yet).
+- **`oam`**: built locally from your OSM extracts with
   [Planetiler](https://github.com/onthegomap/planetiler) (OpenMapTiles schema,
   styles `light` and `dark`). Total independence from external tile hosts; the
   first build downloads Planetiler's world-wide inputs (~1.5 GB) into
   `data/sources`, once.
-- **`protomaps`**: cuts the bounding box of your imported countries (zoom 0 to
-  15) from [Protomaps](https://protomaps.com)' daily world PMTiles build using
-  `pmtiles extract` (v4 schema, styles `light`, `dark`, `white`, `grayscale`,
-  `black`), with our COD-AB boundaries overlaid. Lighter on small servers and
-  faster to bring up; Protomaps is only contacted when building or updating. If
-  a Protomaps cut fails, the basemap currently in service is kept (or an `oam`
-  build runs if none exists yet).
 
 ### Showing a map
 
@@ -105,11 +102,10 @@ service via `GET /v1/maps/styles`.
 | `oam add sn gm` | Install countries (Senegal and The Gambia share one extract) |
 | `oam import <code> [--wait]` | Import or re-import a country |
 | `oam update [code] [--force]` | Re-import countries whose OSM extract changed |
-| `oam routing` | Rebuild routing for all imported countries (`continent` or `regional` shards) |
+| `oam routing` | Rebuild OSRM routing for all imported countries |
 | `oam tiles` | Rebuild the basemap for all imported countries |
 | `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline PMTiles pack |
 | `oam import-overture <code> --file <p>` | Import Overture Maps Places GeoJSON/GeoJSONSeq |
-| `oam import-gtfs <code> <zip>` | Import a GTFS transit schedule archive |
 | `oam schedule <code> daily` | Update schedule of one country |
 | `oam enable` / `oam disable <code>` | Show or hide a country in the API |
 | `oam status`, `oam jobs`, `oam job <id>` | Follow what runs |
@@ -156,9 +152,9 @@ Everything is configured through environment variables; see
 | `OAM_ADMIN_TOKEN` | Enables the admin API. |
 | `CORS_ORIGIN` | Restricts browser origins. Empty = any. |
 | `OAM_UPDATE_SCHEDULE`, `OAM_UPDATE_WINDOW` | When OSM updates are checked. |
-| `OAM_PROFILES` | Routing profiles to build (car, moto, tricycle, truck). |
+| `OAM_PROFILES` | Routing profiles to build (default: `car,moto`; optional `--profile full`: `tricycle,truck,foot,bicycle`). |
 | `OAM_PUBLIC_URL` | Public URL used in style and tile links (behind a proxy). |
-| `OAM_BASEMAP_PROVIDER` | Basemap provider: `oam` (Planetiler, default) or `protomaps`. |
+| `OAM_BASEMAP_PROVIDER` | Basemap provider: `protomaps` (default, VPS Light) or `oam` (Planetiler). |
 | `OAM_PLANETILER_MEMORY` | Java heap of the `oam` basemap build (default 2g). |
 
 ## Documentation
@@ -194,7 +190,7 @@ données OSM et sert :
 - les matrices de distances ;
 - les cartes vectorielles.
 
-**État : v0.3 — plateforme backend & API cartographique complète (headless).** Couvre les 54 pays africains : géocodage multilingue & Plus Codes, 6 profils de routage (`car`, `moto`, `tricycle`, `truck`, `foot`, `bicycle`) sur OSRM + Valhalla optionnel, cartes vectorielles & satellite/hybride, cartes statiques **SVG / PNG / WebP (`1x`/`2x`)**, API d'élévation & profils de dénivelé, imagerie de rue Panoramax/Mapillary, géofencing PostGIS + webhooks HMAC & tracking flotte SSE, transport collectif GTFS, documentation OpenAPI (`/v1/docs`) et API d'administration (`/v1/admin/geo/*`, `/v1/admin/console/*`) prête pour un projet frontend séparé. L'architecture reste évolutive et durcissable pour vos déploiements.
+**État : v1.0 Self-Hosted Core — plateforme backend & API cartographique libre pour l'Afrique (headless).** Couvre les 54 pays africains : géocodage multilingue, géocodage inverse quartier + repère + Plus Code, recherche de lieux (OSM, Overture, Custom Places), routage OSRM calibré Afrique (`car` et `moto` par défaut en mode VPS Light ; `tricycle`, `truck`, `foot`, `bicycle` optionnels via `--profile full`), cartes vectorielles auto-hébergées (`protomaps` par défaut / Planetiler `oam`), cartes statiques **SVG / PNG / WebP (`1x`/`2x`)**, packs offline PMTiles, documentation OpenAPI (`/v1/docs`) et API d'administration (`/v1/admin/geo/*`, `/v1/admin/console/*`). Conçu pour tourner sur un VPS 8 Go / 4 vCPU.
 
 Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
 et `docker compose exec worker oam import ml`. La fréquence de mise à jour se

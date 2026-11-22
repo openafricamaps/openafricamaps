@@ -2,7 +2,7 @@
 
 # 12 — CLI `oam`, Diagnostic `doctor` & Runbooks d'Exploitation
 
-La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias `/usr/local/bin/oam` dans l'image worker via [`docker/bin/oam`](../../docker/bin/oam)) est l'interface opérationnelle principale pour administrer pays, imports, routage, tuiles, packs hors-ligne, Overture et GTFS.
+La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias `/usr/local/bin/oam` dans l'image worker via [`docker/bin/oam`](../../docker/bin/oam)) est l'interface opérationnelle principale pour administrer pays, imports, routage, tuiles, packs hors-ligne et Overture Maps.
 
 ---
 
@@ -34,7 +34,6 @@ La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias 
 | | `oam tiles` | `--wait` | Lance `BUILD_TILES` pour tous les pays importés actifs |
 | | `oam offline-pack <id> --bbox <w,s,e,n>` | `--maxzoom <0..16>`, `--name "..."`, `--country XX` | Extrait une archive PMTiles bornée dans `data/offline/<id>.pmtiles` + `.meta.json` |
 | | `oam import-overture <code> --file <path>` | `--file` *(requis)* | Importe un fichier Overture Places GeoJSON/GeoJSONSeq (dédup 50 m contre OSM) |
-| | `oam import-gtfs <code> <zip-path>` | `--name <feed>` | Importe une archive GTFS ZIP de transport collectif dans PostGIS |
 | **Jobs** | `oam status` | — | Affiche l'état, la date OSM, les compteurs et jobs actifs de chaque pays |
 | | `oam jobs` | `--limit <N>` (défaut `15`) | Liste les travaux récents |
 | | `oam job <id>` | — | Affiche la progression étape par étape (`✔`, `✖`, `–`, `…`) et les 10 derniers logs |
@@ -53,7 +52,7 @@ La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias 
 | `osrm-extract` | Oui | Image OSRM épinglée ou binaire local | `docker pull` de l'image OSRM dans `docker-compose.yml` |
 | `planetiler` / `pmtiles` | Oui (sauf `OAM_TILES_AFTER_IMPORT=false`) | Selon `OAM_BASEMAP_PROVIDER` (`oam` → `planetiler`, `protomaps` → `pmtiles`) | Pull image ou build image `worker` |
 | `disk` | Avertissement (`< 10 Go`) / Bloquant si non inscriptible | Espace libre dans `OAM_DATA_DIR` (`>= 10 Go` conseillé) | Libérer de l'espace ou déplacer `OAM_DATA_DIR` |
-| `memory` | Avertissement (`< 8 Go`) | RAM totale (`totalmem() >= 8 Go` recommandé pour OSRM sur grands pays) | Prévoir swap/RAM ou activer `OAM_ROUTING_SHARDS=regional` |
+| `memory` | Avertissement (`< 8 Go`) | RAM totale (`totalmem() >= 8 Go` recommandé pour OSRM sur grands pays) | Prévoir swap/RAM ou rester sur le profil VPS Light (`OAM_PROFILES=car,moto`) |
 | `geofabrik` | Oui | `HEAD` sur `africa/mali-latest.osm.pbf` | Vérifier connectivité sortante ou configurer `OAM_EXTRACTS_BASE_URL` |
 | `protomaps` | Avertissement | (Si `OAM_BASEMAP_PROVIDER=protomaps`) Reachability `builds.json` | Vérifier réseau ; repli garanti sur `oam` au premier build |
 | `osrm` | Avertissement | `GET /nearest/v1/driving/0,0` sur la 1ʳᵉ URL de `OSRM_BASE_URL` | Normal avant le 1ᵉʳ `oam routing` |
@@ -72,39 +71,31 @@ docker compose exec worker oam import sn --wait
 docker compose exec worker oam status
 ```
 
-### Runbook 2 — Passer à Protomaps (serveur léger, zoom 15)
+### Runbook 2 — Passer à Planetiler (`oam`, 100 % autonome sans Protomaps)
 ```bash
-# Dans .env :
-OAM_BASEMAP_PROVIDER=protomaps
+# Dans .env (Protomaps est le défaut VPS Light) :
+OAM_BASEMAP_PROVIDER=oam
 
 # Redémarrer api & worker, puis reconstruire le basemap :
 docker compose up -d api worker
 docker compose exec worker oam tiles --wait
 ```
-*(Pour revenir à Planetiler : remettre `OAM_BASEMAP_PROVIDER=oam`, redémarrer et relancer `oam tiles --wait`.)*
+*(Pour revenir à Protomaps : remettre `OAM_BASEMAP_PROVIDER=protomaps`, redémarrer et relancer `oam tiles --wait`.)*
 
-### Runbook 3 — Passer en sharding OSRM régional (multi-pays continental)
-```bash
-# Dans .env :
-OAM_ROUTING_SHARDS=regional
-
-docker compose up -d worker
-docker compose exec worker oam routing --wait
-```
-Les graphes sont générés dans `data/osrm/<north|west|central|east|southern>/<profile>/<version>/`.
-
-### Runbook 4 — Ajouter le profil piéton (`foot`) et vélo (`bicycle`)
+### Runbook 3 — Activer les profils OSRM additionnels (`tricycle`, `truck`, `foot`, `bicycle`)
 ```bash
 # Dans .env :
 OAM_PROFILES=car,moto,tricycle,truck,foot,bicycle
+OSRM_TRICYCLE_URL=http://osrm-tricycle:5000
+OSRM_TRUCK_URL=http://osrm-truck:5000
 OSRM_FOOT_URL=http://osrm-foot:5000
 OSRM_BIKE_URL=http://osrm-bike:5000
 
-docker compose up -d
+docker compose --profile full up -d
 docker compose exec worker oam routing --wait
 ```
 
-### Runbook 5 — Injecter des vitesses de circulation mesurées par votre flotte
+### Runbook 4 — Injecter des vitesses de circulation mesurées par votre flotte
 ```bash
 curl -X POST http://localhost:3000/v1/admin/geo/routing/traffic-speeds \
   -H "Authorization: Bearer $OAM_ADMIN_TOKEN" \
@@ -117,7 +108,7 @@ curl -X POST http://localhost:3000/v1/admin/geo/routing/traffic-speeds \
   }'
 ```
 
-### Runbook 6 — Générer un pack cartographique hors-ligne pour une ville
+### Runbook 5 — Générer un pack cartographique hors-ligne pour une ville
 ```bash
 docker compose exec worker oam offline-pack bamako \
   --bbox -8.12,12.52,-7.88,12.72 \
@@ -126,21 +117,20 @@ docker compose exec worker oam offline-pack bamako \
   --country ML
 ```
 
-### Runbook 7 — Enrichir avec Overture Maps Places & GTFS
+### Runbook 6 — Enrichir avec Overture Maps Places
 ```bash
 docker compose exec worker oam import-overture ml --file /data/overture-ml.geojsonseq
-docker compose exec worker oam import-gtfs sn /data/dakar-transit.zip --name ddd
 ```
 
-### Runbook 8 — Résolution des incidents courants
+### Runbook 7 — Résolution des incidents courants
 
 | Symptôme | Cause probable | Résolution |
 | :--- | :--- | :--- |
 | `503 TILES_NOT_READY` sur `/v1/tiles/basemap/...` | Aucun build PMTiles n'a encore abouti | `oam tiles --wait` et inspecter `oam job <id>` |
-| `503 ROUTING_ENGINE_UNAVAILABLE` pour `walking` / `cycling` | `OSRM_FOOT_URL` / `OSRM_BIKE_URL` non démarrés ou profils absents de `OAM_PROFILES` | Ajouter `foot,bicycle` à `OAM_PROFILES`, démarrer `osrm-foot`/`osrm-bike`, relancer `oam routing --wait` |
+| `503 ROUTING_ENGINE_UNAVAILABLE` pour `walking` / `cycling` | `OSRM_FOOT_URL` / `OSRM_BIKE_URL` non démarrés ou profils absents de `OAM_PROFILES` | Ajouter `foot,bicycle` à `OAM_PROFILES`, démarrer avec `--profile full`, relancer `oam routing --wait` |
 | `409 Un travail est déjà en cours pour ce pays` | Un job `PENDING` ou `RUNNING` existe déjà | Consulter `oam jobs`, attendre la fin ou annuler si `PENDING` via `POST /v1/admin/geo/jobs/:id/cancel` |
 | `503 The admin API is disabled` | `OAM_ADMIN_TOKEN` non configuré | Définir `OAM_ADMIN_TOKEN` dans `.env` et redémarrer `api` |
-| `P1001` / erreur SSL sur BDD distante | `DATABASE_URL` invalide ou SSL requis | Vérifier `DATABASE_URL` (`pg-pool.factory.ts` active SSL auto pour Neon/Supabase/Render/production) |
+| `P1001` / erreur SSL sur BDD distante | `DATABASE_URL` invalide ou SSL requis | Vérifier `DATABASE_URL` (`pg-pool.factory.ts` active SSL pour Neon/Supabase/Render/`sslmode=require`/`DATABASE_SSL=true`, jamais sur Postgres Docker local) |
 
 ---
 

@@ -10,19 +10,14 @@ export interface ResolvedGeo {
 /**
  * Résout le rattachement géographique de TOUT UN LOT, en une requête.
  *
- * C'EST LE POINT CHAUD DE L'IMPORT. Chaque lieu demande deux jointures
- * spatiales — un point-in-polygon sur les aires administratives, un plus-proche
- * sur les localités. Les faire une par une coûtait deux allers-retours par lieu :
- * mesuré à neuf lieux par seconde, soit plus d'une heure pour les 34 727 objets
- * d'un extrait malien. Le traitement par lot ramène cela à une requête pour
- * deux cents lieux.
- *
- * L'ancien script d'import procédait déjà ainsi ; l'oublier en extrayant
- * l'écriture était une régression, pas une simplification.
+ * Utilise l'index GiST sur `admin_area_parts.geom` (polygones subdivisés ≤ 256
+ * sommets) et les index GiST séparés `localities_boundary_gist` /
+ * `localities_center_gist` (sans `OR` qui empêchait l'usage de l'index).
  */
 export async function resolveGeoBatch(
   db: SyncDb,
   points: Array<{ latitude: number; longitude: number }>,
+  countryId?: string,
 ): Promise<ResolvedGeo[]> {
   if (points.length === 0) return [];
 
@@ -33,6 +28,13 @@ export async function resolveGeoBatch(
     ),
   );
 
+  const areaCountryFilter = countryId
+    ? Prisma.sql`AND a."countryId" = ${countryId}`
+    : Prisma.empty;
+  const locCountryFilter = countryId
+    ? Prisma.sql`AND l."countryId" = ${countryId}`
+    : Prisma.empty;
+
   const rows = await db.$queryRaw<
     Array<{
       idx: number;
@@ -40,22 +42,38 @@ export async function resolveGeoBatch(
       locality_id: string | null;
     }>
   >`
-    WITH pts (idx, lng, lat) AS (VALUES ${values})
+    WITH pts AS (
+      SELECT idx,
+             ST_SetSRID(ST_MakePoint(lng, lat), 4326) AS g,
+             ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography AS geog
+        FROM (VALUES ${values}) AS v(idx, lng, lat)
+    )
     SELECT pts.idx,
       (SELECT a.id
          FROM admin_area_parts ap
          JOIN admin_area a ON a.id = ap."areaId"
-        WHERE ap.geom && ST_SetSRID(ST_MakePoint(pts.lng, pts.lat), 4326)
-          AND ST_Contains(ap.geom, ST_SetSRID(ST_MakePoint(pts.lng, pts.lat), 4326))
+        WHERE ap.geom && pts.g
+          AND ST_Contains(ap.geom, pts.g)
+          ${areaCountryFilter}
         ORDER BY a.level DESC LIMIT 1) AS admin_area_id,
-      (SELECT l.id FROM localities l
-        WHERE (l.boundary IS NOT NULL
-               AND ST_Contains(l.boundary, ST_SetSRID(ST_MakePoint(pts.lng, pts.lat), 4326)))
-           OR ST_DWithin(l.center,
-                ST_SetSRID(ST_MakePoint(pts.lng, pts.lat), 4326)::geography, 3000)
-        ORDER BY (l.boundary IS NOT NULL) DESC,
-                 l.center <-> ST_SetSRID(ST_MakePoint(pts.lng, pts.lat), 4326)::geography
-        LIMIT 1) AS locality_id
+      COALESCE(
+        (SELECT l.id
+           FROM localities l
+          WHERE l.boundary IS NOT NULL
+            AND l."isActive" = true
+            ${locCountryFilter}
+            AND l.boundary && pts.g
+            AND ST_Covers(l.boundary, pts.g)
+          ORDER BY (l.source = 'OSM') DESC, l.center <-> pts.geog
+          LIMIT 1),
+        (SELECT l.id
+           FROM localities l
+          WHERE l."isActive" = true
+            ${locCountryFilter}
+            AND ST_DWithin(l.center, pts.geog, 3000)
+          ORDER BY l.center <-> pts.geog
+          LIMIT 1)
+      ) AS locality_id
     FROM pts
   `;
 

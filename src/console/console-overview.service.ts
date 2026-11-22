@@ -21,8 +21,6 @@ export class ConsoleOverviewService {
     let countriesInstalled = 0;
     let placesTotal = 0;
     let customPlacesTotal = 0;
-    let geofencesActive = 0;
-    let trackedAssetsTotal = 0;
     let runningJobs = 0;
     let recentJobs: Array<{
       id: string;
@@ -35,59 +33,35 @@ export class ConsoleOverviewService {
     }> = [];
 
     if (this.prisma?.country) {
-      const [
-        installedCountries,
-        placesCount,
-        customCount,
-        gfCount,
-        assetsCount,
-        jobs,
-      ] = await Promise.all([
-        this.prisma.country
-          .findMany({ select: { status: true } })
-          .catch((): Array<{ status: CountryStatus }> => []),
-        this.prisma.place.count().catch(() => 0),
-        this.prisma.place
-          .count({ where: { source: 'CUSTOM' } })
-          .catch(() => 0),
-        this.prisma.geofence
-          ? this.prisma.geofence
-              .count({ where: { active: true } })
-              .catch(() => 0)
-          : Promise.resolve(0),
-        this.prisma.trackedAsset
-          ? this.prisma.trackedAsset.count().catch(() => 0)
-          : Promise.resolve(0),
-        this.prisma.geoJob
-          ? this.prisma.geoJob
-              .findMany({
-                orderBy: { createdAt: 'desc' },
-                take: 8,
-                include: { country: { select: { code: true } } },
-              })
-              .catch(
-                (): Array<{
-                  id: string;
-                  type: string;
-                  status: GeoJobStatus;
-                  progress: number;
-                  currentStep: string | null;
-                  country: { code: string } | null;
-                  createdAt: Date;
-                }> => [],
-              )
-          : Promise.resolve(
-              [] as Array<{
-                id: string;
-                type: string;
-                status: GeoJobStatus;
-                progress: number;
-                currentStep: string | null;
-                country: { code: string } | null;
-                createdAt: Date;
-              }>,
-            ),
-      ]);
+      type RecentJobRow = {
+        id: string;
+        type: string;
+        status: GeoJobStatus;
+        progress: number;
+        currentStep: string | null;
+        country: { code: string } | null;
+        createdAt: Date;
+      };
+      const [installedCountries, placesCount, customCount, rawJobs] =
+        await Promise.all([
+          this.prisma.country
+            .findMany({ select: { status: true } })
+            .catch((): Array<{ status: CountryStatus }> => []),
+          this.prisma.place.count().catch(() => 0),
+          this.prisma.place
+            .count({ where: { source: 'CUSTOM' } })
+            .catch(() => 0),
+          this.prisma.geoJob
+            ? this.prisma.geoJob
+                .findMany({
+                  orderBy: { createdAt: 'desc' },
+                  take: 8,
+                  include: { country: { select: { code: true } } },
+                })
+                .catch((): RecentJobRow[] => [])
+            : Promise.resolve<RecentJobRow[]>([]),
+        ]);
+      const jobs = rawJobs as RecentJobRow[];
 
       countriesInstalled = installedCountries.length;
       countriesReady = installedCountries.filter(
@@ -95,11 +69,10 @@ export class ConsoleOverviewService {
       ).length;
       placesTotal = placesCount;
       customPlacesTotal = customCount;
-      geofencesActive = gfCount;
-      trackedAssetsTotal = assetsCount;
       runningJobs = jobs.filter(
         (j) =>
-          j.status === GeoJobStatus.RUNNING || j.status === GeoJobStatus.PENDING,
+          j.status === GeoJobStatus.RUNNING ||
+          j.status === GeoJobStatus.PENDING,
       ).length;
       recentJobs = jobs.map((j) => ({
         id: j.id,
@@ -117,7 +90,6 @@ export class ConsoleOverviewService {
         requests30d: usage.totals.requests,
         units30d: usage.totals.units,
         errors30d: usage.totals.errors,
-        estimatedCostUsd30d: usage.totals.estimatedCostUsd ?? 0,
         activeKeys,
         totalKeys: keys.length,
         countriesCatalog: AFRICAN_COUNTRIES.length,
@@ -125,8 +97,6 @@ export class ConsoleOverviewService {
         countriesReady,
         placesTotal,
         customPlacesTotal,
-        geofencesActive,
-        trackedAssetsTotal,
         runningJobs,
       },
       usageSeries: usage.days,

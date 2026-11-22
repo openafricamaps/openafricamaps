@@ -68,6 +68,7 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   poste: ['post_office'],
   coiffeur: ['hairdresser'],
   gare: ['bus_station'],
+  aeroport: ['aerodrome', 'terminal'],
 
   // English
   pharmacy: ['pharmacy'],
@@ -94,6 +95,7 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   post: ['post_office'],
   barber: ['hairdresser'],
   hairdresser: ['hairdresser'],
+  airport: ['aerodrome', 'terminal'],
 
   // Portuguese
   farmacia: ['pharmacy'],
@@ -110,6 +112,7 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   padaria: ['bakery'],
   talho: ['butcher'],
   oficina: ['car_repair'],
+  aeroporto: ['aerodrome', 'terminal'],
 
   // Swahili
   duka: ['convenience', 'supermarket', 'shop'],
@@ -145,6 +148,7 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   كنيسه: ['place_of_worship'],
   شرطه: ['police'],
   مخبز: ['bakery'],
+  مطار: ['aerodrome', 'terminal'],
 };
 
 /** Target categories when the query word is a place type (singular or plural). */

@@ -20,7 +20,6 @@ OpenAfricaMaps uses `latitude,longitude` in URL query parameters (`at=12.6392,-8
 | Vector Maps & Styles | Mapbox Vector Tiles / Style JSON | `GET /v1/maps/styles/{id}` & `GET /v1/tiles/basemap/{z}/{x}/{y}.pbf` & `/v1/tiles/basemap.pmtiles` |
 | Static Maps | Static Maps API | `GET /v1/maps/static?center=...&markers=...&path=...` |
 | Offline Mobile Packs | Mapbox Offline Regions | `GET /v1/offline/packs` & Range download |
-| Public Transit (GTFS) | Directions (`transit`) | `GET /v1/transit/{stops,routes,plan}` |
 
 ## 1-Line SDK Migration
 

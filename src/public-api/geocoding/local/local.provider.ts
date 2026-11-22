@@ -44,6 +44,7 @@ interface PoiSearchRow {
   osmKey: string;
   address: string | null;
   nameSearch: string;
+  geoContext?: string | null;
   lng: number;
   lat: number;
   sim: number;
@@ -136,7 +137,10 @@ export class LocalGeocodingProvider implements GeocodingProvider {
       });
     }
 
-    for (const p of [...pois, ...byType]) {
+    const namedIds = new Set(pois.map((p) => p.id));
+    // Process `byType` before `pois` so typed candidates keep their `geoContext`
+    // (locality + admin area names) when the same place appears in both queries.
+    for (const p of [...byType, ...pois]) {
       if (seen.has(p.id)) continue;
       seen.add(p.id);
       // "pharmacie": a real pharmacy (the category) ranks above a place that
@@ -149,14 +153,32 @@ export class LocalGeocodingProvider implements GeocodingProvider {
       ) {
         continue;
       }
-      const named = pois.includes(p);
+      const named = namedIds.has(p.id);
+      const searchable = p.geoContext
+        ? `${p.nameSearch} ${p.geoContext}`
+        : p.nameSearch;
+      const nameRestHits =
+        isType && type?.rest.length
+          ? type.rest.filter((t) => p.nameSearch.includes(t)).length
+          : 0;
+      const ctxRestHits =
+        isType && type?.rest.length
+          ? type.rest.filter((t) => searchable.includes(t)).length
+          : 0;
+      const typeCoverage =
+        isType && type?.rest.length
+          ? (nameRestHits * 1.0 + (ctxRestHits - nameRestHits) * 0.75) /
+            type.rest.length
+          : tokenCoverage(p.nameSearch, normalized);
       candidates.push({
         rank: score({
           kind: isType
             ? type?.rest.length
-              ? type.rest.every((t) => p.nameSearch.includes(t))
+              ? ctxRestHits === type.rest.length
                 ? 'prefix'
-                : 'word'
+                : ctxRestHits > 0
+                  ? 'word'
+                  : 'fuzzy'
               : 'exact'
             : named
               ? matchKind(p.nameSearch, normalized)
@@ -164,7 +186,7 @@ export class LocalGeocodingProvider implements GeocodingProvider {
           similarity: p.sim,
           distanceMeters: p.dist,
           categoryHit: isType,
-          coverage: tokenCoverage(p.nameSearch, normalized),
+          coverage: typeCoverage,
         }),
         lng: p.lng,
         lat: p.lat,
@@ -320,21 +342,36 @@ export class LocalGeocodingProvider implements GeocodingProvider {
     const type = typeQuery(normalized);
     if (!type) return Promise.resolve([]);
     const dist = distanceSql(bias, Prisma.sql`p.location::geometry`);
-    // "hôpital point g": of this category AND whose name contains the rest.
-    const named = type.rest.length
-      ? Prisma.sql`AND ${Prisma.join(
-          type.rest.map((t) => Prisma.sql`p."nameNormalized" LIKE ${`%${t}%`}`),
-          ' AND ',
-        )}`
-      : Prisma.empty;
+    // "hôpital point g", "aéroport bamako sénou", "pharmacie badalabougou":
+    // of this category AND matching the remaining tokens against the place
+    // name OR its resolved locality / administrative area.
+    const tokenMatch = (t: string) => {
+      const pat = `%${t}%`;
+      return Prisma.sql`(p."nameNormalized" LIKE ${pat}
+        OR coalesce(l."nameNormalized", '') LIKE ${pat}
+        OR coalesce(a."nameNormalized", '') LIKE ${pat})`;
+    };
+    const named =
+      type.rest.length >= 2
+        ? Prisma.sql`AND (${Prisma.join(
+            type.rest.map((t) => Prisma.sql`${tokenMatch(t)}::int`),
+            ' + ',
+          )}) >= ${Math.max(1, type.rest.length - 1)}`
+        : type.rest.length === 1
+          ? Prisma.sql`AND ${tokenMatch(type.rest[0])}`
+          : Prisma.empty;
     return this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
-      SELECT ${PLACE_COLUMNS}, 0::float8 AS sim, ${dist} AS dist
+      SELECT ${PLACE_COLUMNS},
+             trim(coalesce(l."nameNormalized", '') || ' ' || coalesce(a."nameNormalized", '')) AS "geoContext",
+             similarity(p."nameNormalized", ${normalized}) AS sim, ${dist} AS dist
         FROM places p
         JOIN countries c ON c.id = p."countryId" AND c.status = 'READY'
+        LEFT JOIN localities l ON l.id = p."localityId"
+        LEFT JOIN admin_area a ON a.id = p."adminAreaId"
        WHERE ${countryFilter(countries)}
          AND split_part(p."osmKey", '=', 2) = ANY(${type.categories})
          ${named}
-       ORDER BY dist NULLS LAST, p.name
+       ORDER BY sim DESC, dist NULLS LAST, p.name
        LIMIT ${CANDIDATES}`);
   }
 

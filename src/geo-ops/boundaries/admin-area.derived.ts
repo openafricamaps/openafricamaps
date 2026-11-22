@@ -1,6 +1,24 @@
 import type { PoolClient } from 'pg';
 import { SUBDIVIDE_MAX_VERTICES } from './boundary-sql.util';
 
+/** Indexes the primary official names of all active admin areas of a country into `geo_names`. */
+export async function indexerNomsOfficiels(
+  client: PoolClient,
+  countryId: string,
+): Promise<void> {
+  await client.query(
+    `INSERT INTO geo_names
+       (id, "entityType", "entityId", lang, name, "nameNormalized", kind, "isPreferred", "createdAt")
+     SELECT gen_random_uuid()::text, 'ADMIN_AREA', a.id, COALESCE(c."defaultLocale", 'und'),
+            a.name, a."nameNormalized", 'OFFICIAL', true, now()
+       FROM admin_area a
+       JOIN countries c ON c.id = a."countryId"
+      WHERE a."countryId" = $1 AND a."isActive" = true AND btrim(a.name) <> ''
+     ON CONFLICT ("entityType", "entityId", lang, name) DO NOTHING`,
+    [countryId],
+  );
+}
+
 /** Noms alternatifs (COD-AB `admN_nameK`) enregistrés comme alias de recherche. */
 export async function insererAlias(
   client: PoolClient,

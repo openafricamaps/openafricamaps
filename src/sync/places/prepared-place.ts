@@ -20,6 +20,7 @@ export interface PreparedPlace {
 
 /** Keys whose value names what a place IS, in order of precedence. */
 const PRIMARY_KEYS = [
+  'aeroway',
   'amenity',
   'shop',
   'healthcare',

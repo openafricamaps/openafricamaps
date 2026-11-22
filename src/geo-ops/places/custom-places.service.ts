@@ -62,7 +62,9 @@ export class CustomPlacesService {
 
     return rows.map((p) => ({
       id: p.id,
-      externalId: p.id.startsWith('custom:') ? p.id.slice('custom:'.length) : p.id,
+      externalId: p.id.startsWith('custom:')
+        ? p.id.slice('custom:'.length)
+        : p.id,
       name: p.name,
       countryCode: p.country.code,
       categorySlug: p.category?.slug ?? null,

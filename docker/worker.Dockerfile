@@ -9,7 +9,7 @@ FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 COPY . .
 RUN npx prisma generate && pnpm build && pnpm prune --prod
 

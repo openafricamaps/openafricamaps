@@ -2,7 +2,7 @@
 
 # 13. SDK Officiel `@openafricamaps/sdk` & Migration
 
-> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`0.2.0`, licence Apache-2.0) regroupant `OamClient` (**47 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
+> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`0.2.0`, licence Apache-2.0) regroupant `OamClient` (**30 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
 
 ---
 
@@ -24,7 +24,7 @@ Le package vit dans [packages/sdk/](../../packages/sdk) (déclaré comme workspa
 ```mermaid
 flowchart LR
   App["Application Web ou Node.js (>= 18)"]
-  Native["OamClient (47 methodes + retry)"]
+  Native["OamClient (30 methodes + retry)"]
   GAdapter["GoogleMapsAdapter (Google Shapes)"]
   MAdapter["MapboxAdapter (GeoJSON + LngLat)"]
   MapLibre["createMapLibreOptions (MapLibre GL)"]
@@ -64,7 +64,7 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 - **Helper `formatCoordinate(input: CoordinateInput)`** :
   - Accepte un objet `{ latitude, longitude }` (`LatLng`), un tuple `readonly [number, number]` ou une chaîne `"lat,lng"` déjà formatée.
 
-### 2.2 Inventaire Complet des 47 Méthodes de `OamClient`
+### 2.2 Inventaire Complet des 30 Méthodes de `OamClient`
 
 | Domaine | Méthodes `OamClient` | Endpoints `/v1` correspondants |
 |---|---|---|
@@ -74,12 +74,9 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 | **Routage & Navigation** (8) | `directions`, `navigation`, `eta`, `matrix`, `mapMatching`, `optimize`, `nearest`, `isochrone` | `/v1/directions`, `/v1/navigation`, `/v1/eta`, `/v1/matrix`, `/v1/map-matching`, `/v1/optimize`, `/v1/nearest`, `/v1/isochrone` |
 | **Cartes, Styles & Tuiles** (5) | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl` (`format`, `scale`, `quality`), `pmtilesUrl` | `/v1/maps/styles`, `/v1/maps/metadata`, `/v1/maps/styles/:id`, `/v1/maps/static`, `/v1/tiles/basemap.pmtiles` |
 | **Hors-ligne & Capacités** (3) | `offlinePacks`, `offlinePackDownloadUrl`, `capabilities` | `/v1/offline/packs`, `/v1/offline/packs/:id/download`, `/v1/capabilities` |
-| **Transport Public GTFS** (3) | `transitStops`, `transitRoutes`, `transitPlan` | `/v1/transit/stops`, `/v1/transit/routes`, `/v1/transit/plan` |
-| **Élévation & Vue Rue** (4) | `elevation`, `elevationProfile`, `streetViewNearby`, `streetViewImage` | `/v1/elevation`, `/v1/elevation/profile`, `/v1/street-view/nearby`, `/v1/street-view/images/:provider/:id` |
-| **Géofencing & Tracking Flotte** (10) | `geofences`, `createGeofence`, `updateGeofence`, `deleteGeofence`, `checkGeofence`, `geofenceEvents`, `recordPositions`, `trackedAssets`, `assetHistory`, `trackingStreamUrl` | `/v1/geofences*`, `/v1/tracking/positions`, `/v1/tracking/assets*`, `/v1/tracking/stream` |
 
 > [!TIP]
-> `styleUrl`, `staticMapUrl` (avec `format: 'svg' | 'png' | 'webp'`, `scale: 1 | 2`, `quality`), `pmtilesUrl`, `offlinePackDownloadUrl` et `trackingStreamUrl` sont des constructeurs d'URL synchrones prêts pour MapLibre GL, `<img>`, un téléchargeur client ou `EventSource`. Le transport interne gère désormais `GET`, `POST`, `PATCH` et `DELETE`.
+> `styleUrl`, `staticMapUrl` (avec `format: 'svg' | 'png' | 'webp'`, `scale: 1 | 2`, `quality`), `pmtilesUrl` et `offlinePackDownloadUrl` sont des constructeurs d'URL synchrones prêts pour MapLibre GL, `<img>` ou un téléchargeur client.
 
 ### 2.3 Contrats de Données Exportés ([packages/sdk/src/types.ts](../../packages/sdk/src/types.ts))
 
@@ -87,8 +84,7 @@ Les interfaces principales exportées par `@openafricamaps/sdk` couvrent :
 - **Génériques & Coordonnées** : `LatLng`, `CoordinateInput`, `OamEnvelope<T>` (`{ data: T; meta?: Record<string, unknown> }`), `TransportMode` (`'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling'`), `AvoidFeature` (`'tolls' | 'ferries' | 'highways' | 'unpaved'`), `StaticMapFormat` (`'svg' | 'png' | 'webp'`).
 - **Géocodage & Lieux** : `PlusCodePair` (`global`, `local?`), `GeocodeResultItem` (`source: 'local' | 'osm' | 'plus_code'`, `matchedSubstrings?`, `bbox?`), `ReverseGeocodeResult` (`resolution: 'POLYGON' | 'VORONOI' | 'NEAREST'`, `country`, `areas`, `locality`, `landmark`), `PlaceItem`.
 - **Routage** : `DirectionsResult`, `Route`, `RouteLeg`, `RouteManeuver` (`type`, `modifier?`, `exit?`, `streetName`, `instruction?`, `voiceInstruction?`), `EtaResult`, `MatrixResult`, `MapMatchResult`, `OptimizeResult`, `NearestResult`, `IsochroneResult`.
-- **Cartes, Offline & Transit** : `MapStyleDescriptor`, `OfflinePack`, `TransitStop`, `TransitRoute`, `TransitItinerary`.
-- **Élévation, Vue Rue, Géofencing & Tracking** : `ElevationPoint`, `ElevationProfile`, `StreetViewImage`, `GeofenceGeometry`, `GeofenceItem`, `GeofenceMatch`, `GeofenceEventItem`, `TrackedAssetItem`, `AssetHistoryResult`.
+- **Cartes & Offline** : `MapStyleDescriptor`, `OfflinePack`.
 
 ---
 

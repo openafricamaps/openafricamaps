@@ -39,25 +39,33 @@ export async function importStreets(
   await context.log('Named streets…');
 
   const written = await prisma.$queryRaw<Array<{ inserted: boolean }>>`
+    WITH grouped AS (
+      SELECT l.osm_id,
+             MAX(l.name) AS name,
+             MAX(l.highway) AS highway,
+             ST_Multi(ST_CollectionExtract(ST_LineMerge(ST_Collect(l.way)), 2)) AS geom
+        FROM osm_staging.planet_osm_line l
+        LEFT JOIN countries c ON c.id = ${context.countryId}
+       WHERE l.osm_id > 0
+         AND l.name IS NOT NULL
+         AND btrim(l.name) <> ''
+         AND l.highway = ANY(${STREET_CLASSES})
+         AND GeometryType(l.way) IN ('LINESTRING', 'MULTILINESTRING')
+         AND (c.boundary IS NULL OR ST_Intersects(c.boundary, l.way))
+       GROUP BY l.osm_id
+    )
     INSERT INTO streets (
       id, "countryId", name, "nameNormalized", "roadClass", geom, "lengthM", "syncedAt"
     )
-    SELECT 'w' || l.osm_id,
+    SELECT 'w' || g.osm_id,
            ${context.countryId},
-           l.name,
-           lower(immutable_unaccent(l.name)),
-           l.highway,
-           ST_Multi(l.way),
-           ST_Length(l.way::geography),
+           g.name,
+           lower(immutable_unaccent(g.name)),
+           g.highway,
+           g.geom,
+           ST_Length(g.geom::geography),
            ${context.runStartedAt}
-      FROM osm_staging.planet_osm_line l
-      LEFT JOIN countries c ON c.id = ${context.countryId}
-     WHERE l.osm_id > 0
-       AND l.name IS NOT NULL
-       AND btrim(l.name) <> ''
-       AND l.highway = ANY(${STREET_CLASSES})
-       AND GeometryType(l.way) IN ('LINESTRING', 'MULTILINESTRING')
-       AND (c.boundary IS NULL OR ST_Intersects(c.boundary, l.way))
+      FROM grouped g
     ON CONFLICT (id) DO UPDATE SET
       "countryId" = EXCLUDED."countryId",
       name = EXCLUDED.name,

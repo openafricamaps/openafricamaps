@@ -21,9 +21,18 @@ export async function rasterizeStaticSvg(
   options: RasterizeStaticMapOptions,
 ): Promise<Buffer> {
   const scale = options.scale === 2 ? 2 : 1;
-  const outWidth = Math.min(MAX_RASTER_DIMENSION, Math.max(64, options.width * scale));
-  const outHeight = Math.min(MAX_RASTER_DIMENSION, Math.max(64, options.height * scale));
-  const quality = Math.min(100, Math.max(10, Math.round(options.quality ?? 85)));
+  const outWidth = Math.min(
+    MAX_RASTER_DIMENSION,
+    Math.max(64, options.width * scale),
+  );
+  const outHeight = Math.min(
+    MAX_RASTER_DIMENSION,
+    Math.max(64, options.height * scale),
+  );
+  const quality = Math.min(
+    100,
+    Math.max(10, Math.round(options.quality ?? 85)),
+  );
 
   const pipeline = sharp(Buffer.from(svg, 'utf8'), {
     density: 72 * scale,

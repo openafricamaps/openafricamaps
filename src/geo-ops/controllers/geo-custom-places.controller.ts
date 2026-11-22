@@ -11,7 +11,9 @@ export class GeoCustomPlacesController {
   constructor(private readonly customPlaces: CustomPlacesService) {}
 
   @Get('places')
-  @ApiOperation({ summary: 'List custom (BYO) places managed in this workspace' })
+  @ApiOperation({
+    summary: 'List custom (BYO) places managed in this workspace',
+  })
   @ApiQuery({ name: 'country', required: false })
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'category', required: false })

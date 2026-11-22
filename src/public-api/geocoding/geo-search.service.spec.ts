@@ -122,6 +122,38 @@ describe('geocode — composition des deux sources', () => {
       expect.objectContaining({ countryCodes: null }),
     );
   });
+
+  it('prioritizes matching POIs ahead of generic localities for category queries', async () => {
+    const airport: GeocodingResult = {
+      providerId: 'place:w211185988',
+      displayName:
+        'Aéroport International President Modibo Keïta - Senou, Bamako',
+      latitude: 12.5399,
+      longitude: -7.9466,
+      type: 'aerodrome',
+      category: 'aeroway',
+      address: { city: 'Bamako', countryCode: 'ml' },
+    };
+    const { service, searchOrEmpty, forwardGeocode } = build({
+      own: [{ ...BADALABOUGOU, name: 'Bamako' }],
+      addresses: [airport],
+    });
+
+    const results = await service.geocode({
+      query: 'aeroport bamako senou',
+      limit: 5,
+    });
+
+    expect(searchOrEmpty).toHaveBeenCalledWith(
+      'aeroport bamako senou',
+      expect.objectContaining({ limit: 5 }),
+    );
+    expect(forwardGeocode).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 4 }),
+    );
+    expect(results[0].type).toBe('aerodrome');
+    expect(results[0].name).toContain('Modibo Keïta');
+  });
 });
 
 describe('autocomplete', () => {

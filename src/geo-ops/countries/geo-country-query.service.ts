@@ -22,9 +22,7 @@ export class GeoCountryQueryService {
   /** Catalogue complet des 54 pays africains enrichi de l'état installé en base. */
   async listCatalog() {
     const installed = await this.listCountries();
-    const byCode = new Map(
-      installed.map((c) => [c.code.toUpperCase(), c]),
-    );
+    const byCode = new Map(installed.map((c) => [c.code.toUpperCase(), c]));
     return AFRICAN_COUNTRIES.map((entry) => {
       const row = byCode.get(entry.code.toUpperCase()) ?? null;
       return {

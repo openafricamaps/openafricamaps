@@ -115,14 +115,14 @@ export async function importLocalities(
   outcome.updated += toUpdate.length;
   outcome.skipped += duplicates;
 
-  const aliases = await writeAliases(prisma, context.countryId, rows);
   const pruned = await pruneOutsideCountry(prisma, context);
+  const aliases = await writeGeoNames(prisma, context.countryId, locale, rows);
   const linked = await resolveAdminAreas(prisma, context.countryId);
   const voronoi = await buildLocalityVoronoi(prisma, context.countryId);
   outcome.detail =
     `${toCreate.length} created, ${toUpdate.length} updated, ` +
     `${duplicates} duplicate(s) skipped, ` +
-    `${aliases} alias(es), ${pruned} outside-border removed, ` +
+    `${aliases} geo_name(s), ${pruned} outside-border removed, ` +
     `${linked} admin link(s), ${voronoi} Voronoi cell(s)`;
 }
 
@@ -264,35 +264,62 @@ async function updateBatch(
     WHERE l.id = v.id`;
 }
 
-/** Multilingual aliases (`name:fr`, `name:en`, `name:ar`, `alt_name`…) → `geo_names`. */
-async function writeAliases(
+/**
+ * Indexes every active locality's primary name (`OFFICIAL`, preferred) plus
+ * multilingual OSM aliases (`name:fr`, `name:en`, `name:ar`, `alt_name`…) into
+ * `geo_names` so forward geocoding and autocomplete always find neighbourhoods,
+ * towns and villages regardless of whether they have OSM aliases.
+ */
+async function writeGeoNames(
   prisma: PrismaService,
   countryId: string,
+  defaultLocale: string,
   rows: StagingLocality[],
 ): Promise<number> {
+  // 1. Primary names directly from persisted active localities of this country.
+  const primaryInserted = await prisma.$executeRaw`
+    INSERT INTO geo_names
+      (id, "entityType", "entityId", lang, name, "nameNormalized", kind, "isPreferred", "createdAt")
+    SELECT gen_random_uuid()::text, 'LOCALITY', l.id, ${defaultLocale}, l.name,
+           l."nameNormalized", 'OFFICIAL', true, now()
+      FROM localities l
+     WHERE l."countryId" = ${countryId}
+       AND l."isActive" = true
+       AND btrim(l.name) <> ''
+    ON CONFLICT ("entityType", "entityId", lang, name) DO NOTHING`;
+
+  // 2. Multilingual & alternative aliases from OSM tags.
   const withAliases = rows.filter((r) => r.altNames.length > 0);
-  if (withAliases.length === 0) return 0;
-  const byRef = await osmLocalityIds(prisma, countryId);
-  const entries = withAliases.flatMap((r) => {
-    const id = byRef.get(r.sourceRef);
-    return id
-      ? r.altNames.map((alias) => ({ id, lang: alias.lang, name: alias.name }))
-      : [];
-  });
-  for (const batch of chunk(entries, BATCH_SIZE)) {
-    const values = batch.map(
-      (
-        e,
-      ) => Prisma.sql`(gen_random_uuid()::text, 'LOCALITY', ${e.id}, ${e.lang}, ${e.name},
-                         lower(immutable_unaccent(${e.name})), 'ALIAS', false, now())`,
-    );
-    await prisma.$executeRaw`
-      INSERT INTO geo_names
-        (id, "entityType", "entityId", lang, name, "nameNormalized", kind, "isPreferred", "createdAt")
-      VALUES ${Prisma.join(values)}
-      ON CONFLICT ("entityType", "entityId", lang, name) DO NOTHING`;
+  let aliasCount = 0;
+  if (withAliases.length > 0) {
+    const byRef = await osmLocalityIds(prisma, countryId);
+    const entries = withAliases.flatMap((r) => {
+      const id = byRef.get(r.sourceRef);
+      return id
+        ? r.altNames.map((alias) => ({
+            id,
+            lang: alias.lang,
+            name: alias.name,
+          }))
+        : [];
+    });
+    for (const batch of chunk(entries, BATCH_SIZE)) {
+      const values = batch.map(
+        (
+          e,
+        ) => Prisma.sql`(gen_random_uuid()::text, 'LOCALITY', ${e.id}, ${e.lang}, ${e.name},
+                           lower(immutable_unaccent(${e.name})), 'ALIAS', false, now())`,
+      );
+      await prisma.$executeRaw`
+        INSERT INTO geo_names
+          (id, "entityType", "entityId", lang, name, "nameNormalized", kind, "isPreferred", "createdAt")
+        VALUES ${Prisma.join(values)}
+        ON CONFLICT ("entityType", "entityId", lang, name) DO NOTHING`;
+    }
+    aliasCount = entries.length;
   }
-  return entries.length;
+
+  return Number(primaryInserted) + aliasCount;
 }
 
 async function pruneOutsideCountry(
@@ -309,11 +336,18 @@ async function pruneOutsideCountry(
     return 0;
   }
   await prisma.$executeRaw`
-    UPDATE places SET "localityId" = NULL, "updatedAt" = now()
+    UPDATE places SET "localityId" = NULL
      WHERE "localityId" IN (
        SELECT l.id FROM localities l JOIN countries c ON c.id = l."countryId"
         WHERE l."countryId" = ${context.countryId}
           AND NOT ST_Contains(c.boundary, l.center::geometry))`;
+  await prisma.$executeRaw`
+    DELETE FROM geo_names
+     WHERE "entityType" = 'LOCALITY'
+       AND "entityId" IN (
+         SELECT l.id FROM localities l JOIN countries c ON c.id = l."countryId"
+          WHERE l."countryId" = ${context.countryId}
+            AND NOT ST_Contains(c.boundary, l.center::geometry))`;
   return prisma.$executeRaw`
     DELETE FROM localities l USING countries c
      WHERE c.id = l."countryId" AND l."countryId" = ${context.countryId}

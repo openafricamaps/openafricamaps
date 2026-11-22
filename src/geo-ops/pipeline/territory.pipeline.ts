@@ -84,39 +84,47 @@ export async function runTerritoryImport(
   }
 
   if (wants('localities.')) {
-    await runStep(deps, jobId, 'staging', async () => {
-      if (!(await toolAvailable('osm2pgsql'))) {
-        throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
-      }
-      await loadIntoStaging(
-        deps.prisma,
-        downloaded.extract!.relativePath,
-        (m) => context.log(m),
-      );
-      if (boundariesDeferredToOsm) {
-        const osmBoundaries =
-          await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
-            onProgress: (message) => deps.logs.log(jobId, message, 'info'),
-          });
-        await deps.progress.setStep(
-          jobId,
-          'boundaries',
-          'done',
-          osmBoundaries.message,
+    try {
+      await runStep(deps, jobId, 'staging', async () => {
+        if (!(await toolAvailable('osm2pgsql'))) {
+          throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
+        }
+        await loadIntoStaging(
+          deps.prisma,
+          downloaded.extract!.relativePath,
+          (m) => context.log(m),
         );
-      }
-      return `${downloaded.extract!.region} loaded`;
-    });
-    await runStep(deps, jobId, 'localities', async () => {
-      const outcome = emptyOutcome();
-      await importLocalities(deps.prisma, context, outcome);
-      return outcome.detail;
-    });
-    await runStep(deps, jobId, 'streets', async () => {
-      const outcome = emptyOutcome();
-      await importStreets(deps.prisma, context, outcome);
-      return outcome.detail;
-    });
+        if (boundariesDeferredToOsm) {
+          const osmBoundaries =
+            await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
+              onProgress: (message) => deps.logs.log(jobId, message, 'info'),
+            });
+          await deps.progress.setStep(
+            jobId,
+            'boundaries',
+            'done',
+            osmBoundaries.message,
+          );
+        }
+        return `${downloaded.extract!.region} loaded`;
+      });
+      await runStep(deps, jobId, 'localities', async () => {
+        const outcome = emptyOutcome();
+        await importLocalities(deps.prisma, context, outcome);
+        return outcome.detail;
+      });
+      await runStep(deps, jobId, 'streets', async () => {
+        const outcome = emptyOutcome();
+        await importStreets(deps.prisma, context, outcome);
+        return outcome.detail;
+      });
+    } finally {
+      // Staging tables (planet_osm_*) can exceed 4 GB per country and are never
+      // read at runtime; always reclaim disk space once extraction finishes.
+      await deps.prisma
+        .$executeRawUnsafe('DROP SCHEMA IF EXISTS osm_staging CASCADE')
+        .catch(() => undefined);
+    }
   } else {
     for (const step of ['staging', 'localities', 'streets']) {
       await skip(step);

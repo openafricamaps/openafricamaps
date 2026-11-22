@@ -12,9 +12,10 @@ export interface ForwardGeocodeParams {
 /**
  * Direct geocoding of administrative areas, localities and countries via `geo_names`.
  *
- * Filters on `c.status = 'READY'` and optional `countryCode` INSIDE the SQL
- * query BEFORE `LIMIT`, preventing cross-country matches from crowding out
- * the requested country when multiple countries are installed.
+ * Handles exact, prefix, trigram fuzzy AND space-collapsed matching (so e.g.
+ * "kalabancoura" finds "Kalaban Coura" and "aci 2000" prioritizes the suburb
+ * over POIs containing the string), filtering on `c.status = 'READY'` inside SQL
+ * before `LIMIT` and deduplicating by `(entityType, entityId)`.
  */
 export async function forwardGeocode(
   prisma: PrismaService,
@@ -29,6 +30,7 @@ export async function forwardGeocode(
     );
   }
 
+  const collapsed = needle.replace(/[\s'-]+/g, '');
   const countryFilter = params.countryCode
     ? Prisma.sql`AND lower(COALESCE(lc.code, ac.code, c.code)) = lower(${params.countryCode})`
     : Prisma.empty;
@@ -47,26 +49,66 @@ export async function forwardGeocode(
       countryCode: string | null;
     }>
   >`
-    SELECT g."entityType"::text AS "entityType",
-           g."entityId",
-           g.name,
-           (similarity(g."nameNormalized", lower(immutable_unaccent(${needle}))) + ${langBoost}) AS score,
-           CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_Y(l.center::geometry)
-                WHEN g."entityType" = 'ADMIN_AREA' THEN ST_Y(a.centroid::geometry)
-                ELSE ST_Y(c.centroid::geometry) END AS lat,
-           CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_X(l.center::geometry)
-                WHEN g."entityType" = 'ADMIN_AREA' THEN ST_X(a.centroid::geometry)
-                ELSE ST_X(c.centroid::geometry) END AS lng,
-           COALESCE(lc.code, ac.code, c.code) AS "countryCode"
-      FROM geo_names g
-      LEFT JOIN localities l  ON g."entityType" = 'LOCALITY'   AND l.id = g."entityId"
-      LEFT JOIN countries  lc ON lc.id = l."countryId"
-      LEFT JOIN admin_area a  ON g."entityType" = 'ADMIN_AREA' AND a.id = g."entityId"
-      LEFT JOIN countries  ac ON ac.id = a."countryId"
-      LEFT JOIN countries  c  ON g."entityType" = 'COUNTRY'    AND c.id = g."entityId"
-     WHERE g."nameNormalized" % lower(immutable_unaccent(${needle}))
-       AND COALESCE(lc.status, ac.status, c.status)::text = 'READY'
-       ${countryFilter}
+    WITH norm AS (
+      SELECT lower(immutable_unaccent(${needle})) AS q,
+             regexp_replace(lower(immutable_unaccent(${collapsed})), '[^a-z0-9]', '', 'g') AS qc
+    ),
+    scored AS (
+      SELECT g."entityType"::text AS "entityType",
+             g."entityId",
+             g.name,
+             (
+               GREATEST(
+                 similarity(g."nameNormalized", norm.q),
+                 CASE
+                   WHEN length(norm.qc) >= 4
+                     AND regexp_replace(g."nameNormalized", '[^a-z0-9]', '', 'g') = norm.qc
+                     THEN 1.0
+                   WHEN length(norm.qc) >= 4
+                     AND regexp_replace(g."nameNormalized", '[^a-z0-9]', '', 'g') LIKE norm.qc || '%'
+                     THEN 0.92
+                   ELSE 0
+                 END
+               )
+               + CASE WHEN g."nameNormalized" = norm.q THEN 0.25
+                      WHEN g."nameNormalized" LIKE norm.q || '%' THEN 0.12
+                      ELSE 0 END
+               + CASE WHEN g."isPreferred" THEN 0.04 ELSE 0 END
+               + ${langBoost}
+             ) AS score,
+             CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_Y(l.center::geometry)
+                  WHEN g."entityType" = 'ADMIN_AREA' THEN ST_Y(a.centroid::geometry)
+                  ELSE ST_Y(c.centroid::geometry) END AS lat,
+             CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_X(l.center::geometry)
+                  WHEN g."entityType" = 'ADMIN_AREA' THEN ST_X(a.centroid::geometry)
+                  ELSE ST_X(c.centroid::geometry) END AS lng,
+             COALESCE(lc.code, ac.code, c.code) AS "countryCode"
+        FROM geo_names g
+        CROSS JOIN norm
+        LEFT JOIN localities l  ON g."entityType" = 'LOCALITY'   AND l.id = g."entityId"
+        LEFT JOIN countries  lc ON lc.id = l."countryId"
+        LEFT JOIN admin_area a  ON g."entityType" = 'ADMIN_AREA' AND a.id = g."entityId"
+        LEFT JOIN countries  ac ON ac.id = a."countryId"
+        LEFT JOIN countries  c  ON g."entityType" = 'COUNTRY'    AND c.id = g."entityId"
+       WHERE COALESCE(lc.status, ac.status, c.status)::text = 'READY'
+         ${countryFilter}
+         AND (
+           g."nameNormalized" % norm.q
+           OR g."nameNormalized" LIKE norm.q || '%'
+           OR (
+             length(norm.qc) >= 4
+             AND regexp_replace(g."nameNormalized", '[^a-z0-9]', '', 'g') LIKE norm.qc || '%'
+           )
+         )
+    ),
+    deduped AS (
+      SELECT DISTINCT ON ("entityType", "entityId")
+             "entityType", "entityId", name, score, lat, lng, "countryCode"
+        FROM scored
+       ORDER BY "entityType", "entityId", score DESC
+    )
+    SELECT *
+      FROM deduped
      ORDER BY score DESC
      LIMIT ${params.limit}
   `;

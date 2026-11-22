@@ -1,9 +1,7 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { RedisService } from '../../redis/redis.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { OsrmRoutingProvider } from './osrm.provider';
-import { ValhallaRoutingProvider } from './valhalla/valhalla.provider';
-import { configuredRoutingEngine } from './valhalla/valhalla.config';
 import {
   routeCacheKey,
   matrixCacheKey,
@@ -56,7 +54,6 @@ export class RoutingService {
   constructor(
     private readonly redis: RedisService,
     private readonly osrm: OsrmRoutingProvider,
-    @Optional() private readonly valhalla?: ValhallaRoutingProvider,
   ) {}
 
   async route(request: RouteRequest): Promise<RouteResult> {
@@ -164,17 +161,9 @@ export class RoutingService {
   }
 
   private providerFor(mode: RouteRequest['mode']): RoutingProvider {
-    const engine = configuredRoutingEngine();
-    const candidates: RoutingProvider[] =
-      engine === 'valhalla' && this.valhalla
-        ? [this.valhalla, this.osrm]
-        : engine === 'auto' && this.valhalla
-          ? [this.osrm, this.valhalla]
-          : [this.osrm];
-    const provider = candidates.find((p) => p.supports(mode));
-    if (!provider) {
+    if (!this.osrm.supports(mode)) {
       throw new Error(`Aucun moteur ne prend en charge le mode ${mode}`);
     }
-    return provider;
+    return this.osrm;
   }
 }

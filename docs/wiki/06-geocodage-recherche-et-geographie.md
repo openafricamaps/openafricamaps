@@ -50,11 +50,11 @@ curl "http://localhost:3000/v1/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0
 
 ## 3. Architecture à double source (`GeoSearchService`)
 
-[`GeoSearchService`](../../src/public-api/geocoding/geo-search.service.ts) orchestre deux sources complémentaires dont **l'ordre de priorité est invariant** :
+[`GeoSearchService`](../../src/public-api/geocoding/geo-search.service.ts) orchestre deux sources complémentaires avec **arbitrage sensible aux requêtes de catégorie** ([`geo-search-geocode.ts`](../../src/public-api/geocoding/geo-search-geocode.ts)) :
 
-1. **Plus Codes** (`tryPlusCodeMatch` dans [`geo-search-geocode.ts`](../../src/public-api/geocoding/geo-search-geocode.ts#L66-L112)) : si `q` est un Plus Code complet (ou court accompagné d'un biais `at`), il est décodé immédiatement et enrichi via `reverseGeocode` pour produire `type: "plus_code"`, `id: "olc:<code\>"`, `confidence: 1`.
-2. **Index territorial OpenAfricaMaps** ([`forward-geocode.query.ts`](../../src/public-api/geo/forward-geocode.query.ts)) : recherche dans `geo_names` (pays, aires `ADMIN_AREA`, localités `LOCALITY`) avec filtrage `c.status = 'READY'` et `countryCode` **dans la requête SQL avant `LIMIT`**, plus un bonus `+0.05` si `g.lang` correspond à `lang`.
-3. **Moteur local Rues & Lieux** ([`LocalGeocodingProvider`](../../src/public-api/geocoding/local/local.provider.ts)) : complète jusqu'à `limit` avec les rues (`streets`) et POI (`places`), mis en cache dans Redis pendant `GEOCODING_CACHE_TTL_SECONDS` (défaut `86400` s = 24 h) par [`GeocodingService`](../../src/public-api/geocoding/geocoding.service.ts).
+1. **Plus Codes** (`tryPlusCodeMatch`) : si `q` est un Plus Code complet (ou court accompagné d'un biais `at`), il est décodé immédiatement et enrichi via `reverseGeocode` pour produire `type: "plus_code"`, `id: "olc:<code\>"`, `confidence: 1`.
+2. **Requêtes de catégorie POI** (`typeQuery(normalizeQuery(q)) !== null`, ex. `"hôpital point g"`, `"aéroport bamako sénou"`, `"pharmacie badalabougou"`) : le moteur local `LocalGeocodingProvider` (avec jointure sur `localities` et `admin_area` pour résoudre `<catégorie> <quartier/ville>`) passe en premier afin qu'une localité générique ne masque pas l'établissement demandé ; `geo_names` complète les emplacements restants.
+3. **Noms de quartiers / villes / régions** (ex. `"aci 2000"`, `"kalabancoura"`, `"badalabougou"`) : l'**index territorial OpenAfricaMaps** (`geo_names`, [`forward-geocode.query.ts`](../../src/public-api/geo/forward-geocode.query.ts)) reste prioritaire — il inclut tous les noms officiels (`OFFICIAL`, `isPreferred=true`) et gère la correspondance exacte, préfixe, trigramme et **sans espaces** (`kalabancoura` → `Kalaban Coura`) avec déduplication par `(entityType, entityId)` ; le moteur local rues/POI complète jusqu'à `limit`.
 
 Pour `/v1/search` ([`geo-search-unified.ts`](../../src/public-api/geocoding/geo-search-unified.ts)), `PublicPlacesService.list()` et `GeocodingService.searchOrEmpty()` sont exécutés **en parallèle** (`Promise.all`) et renvoyés dans deux tableaux séparés (`places` et `addresses`). Une défaillance du sous-moteur d'adresses ne vide jamais `places`.
 

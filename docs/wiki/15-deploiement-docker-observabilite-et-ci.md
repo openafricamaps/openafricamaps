@@ -16,21 +16,18 @@ flowchart TD
   Worker["Service worker (OSRM + Planetiler + go-pmtiles + osmium)"]
   PG["PostGIS 16-3.4 (Port 5432 · 127.0.0.1:5433 dev)"]
   Redis["Redis 7 Alpine (Port 6379 · Cache + Rate Limit)"]
-  OSRM["Cluster OSRM MLD (6 profils : ports 5001, 5003-5007)"]
-  Valhalla["Valhalla Sidecar optionnel (profile: valhalla · 127.0.0.1:8002)"]
-  Data["Volumes ./data/ (extracts, osrm, tiles, satellite, elevation, offline)"]
+  OSRM["OSRM MLD (VPS Light: car, moto ; --profile full: +tricycle, truck, foot, bicycle)"]
+  Data["Volumes ./data/ (extracts, osrm, tiles, offline, sources)"]
 
   Client --> Caddy
   Caddy -- "reverse_proxy api:3000 + X-Real-IP" --> API
   API --> PG
   API --> Redis
   API --> OSRM
-  API -. "ROUTING_ENGINE=valhalla|auto" .-> Valhalla
-  API -- "Lecture tuiles basemap & satellite" --> Data
+  API -- "Lecture tuiles basemap & offline" --> Data
   Worker -- "Import + SKIP LOCKED" --> PG
   Worker -- "Ecriture MLD + PMTiles + basemap" --> Data
   OSRM -- "serve.sh (standby 5010)" --> Data
-  Valhalla -. "extracts + tiles" .-> Data
 ```
 
 ---
@@ -68,18 +65,19 @@ Image légère `debian:bookworm-slim` installant uniquement `osmium-tool` avec `
 
 ## 3. Orchestration Compose (Dev vs Production)
 
-### 3.1 Stack de Base ([docker-compose.yml](../../docker-compose.yml))
+### 3.1 Stack de Base VPS Light ([docker-compose.yml](../../docker-compose.yml))
 
-| Service | Image / Rôle | Ports & Partages |
+| Service | Image / Rôle | Ports (paramétrables via `.env`) & Partages |
 |---|---|---|
-| `postgres` | `postgis/postgis:16-3.4` | `127.0.0.1:5433:5432` |
-| `redis` | `redis:7-alpine` | `6379` (cache + rate-limiting) |
-| `osrm-car` … `osrm-bike` (6 services) | OSRM MLD via [docker/osrm/serve.sh](../../docker/osrm/serve.sh) | `5001` (`car`), `5003` (`moto`), `5004` (`tricycle`), `5005` (`truck`), `5006` (`foot`), `5007` (`bike`) partageant `./data/osrm` |
+| `postgres` | `postgis/postgis:16-3.4` | `127.0.0.1:${POSTGRES_PORT:-5433}:5432` |
+| `redis` | `redis:7-alpine` | `127.0.0.1:${REDIS_PORT:-6379}:6379` (cache + rate-limiting) |
+| `osrm-car`, `osrm-moto` *(défaut)* | OSRM MLD via [docker/osrm/serve.sh](../../docker/osrm/serve.sh) | `${OSRM_CAR_PORT:-5001}`, `${OSRM_MOTO_PORT:-5003}` partageant `./data/osrm` |
+| `osrm-tricycle`, `osrm-truck`, `osrm-foot`, `osrm-bike` *(`--profile full`)* | Profils OSRM optionnels | `${OSRM_TRICYCLE_PORT:-5004}`, `${OSRM_TRUCK_PORT:-5005}`, `${OSRM_FOOT_PORT:-5006}`, `${OSRM_BIKE_PORT:-5007}` |
 | `worker` | Worker `geo-ops` + file `SKIP LOCKED` | Lit/écrit `./data/` |
-| `api` | Serveur NestJS HTTP (`GEO_WORKER_ENABLED=false`) | Port `3000:3000` (CORS autorisant `DELETE`, `X-API-Key`, `X-Admin-Token` dans [src/bootstrap/cors.ts](../../src/bootstrap/cors.ts)) |
+| `api` | Serveur NestJS HTTP (`GEO_WORKER_ENABLED=false`) | Port `${PORT:-3000}:3000` (CORS autorisant `DELETE`, `X-API-Key`, `X-Admin-Token` dans [src/bootstrap/cors.ts](../../src/bootstrap/cors.ts)) |
 
 > [!TIP]
-> Le script [docker/osrm/serve.sh](../../docker/osrm/serve.sh) déploie les nouveaux graphes OSRM sans coupure de service en démarrant une instance temporaire sur le port de secours **`5010`** avant de basculer le trafic.
+> En mode **VPS Light** sur le Mali (`car` + `moto` + `protomaps`), l'empreinte mesurée au repos est d'environ **2,0 Go RAM** et **~3,4 Go disque** (base PostGIS de **111 Mo** après purge automatique de `osm_staging`), compatible avec un VPS 4–8 Go / 4 vCPU. Le script [docker/osrm/serve.sh](../../docker/osrm/serve.sh) bascule les nouveaux graphes OSRM sans coupure via un port standby **`5010`**.
 
 ### 3.2 Surcouche Production ([docker-compose.prod.yml](../../docker-compose.prod.yml))
 
@@ -89,7 +87,6 @@ Image légère `debian:bookworm-slim` installant uniquement `osmium-tool` avec `
   - Force `TRUST_PROXY='1'` (lecture fiable de `X-Real-IP` / `X-Forwarded-For` derrière Caddy).
   - Active `LOG_FORMAT=json` (logs structurés pour agrégateurs).
   - Restreint l'exposition HTTP sur `127.0.0.1:3000:3000` (aucun accès direct externe contournant Caddy).
-- **`valhalla` (optionnel, `profiles: ['valhalla']`)** : `ghcr.io/gis-ops/docker-valhalla/valhalla:latest` sur `127.0.0.1:8002:8002`, montant `./data/extracts:/custom_files` et le volume `valhalla_tiles:/gtfs_tiles`.
 
 ---
 
@@ -102,7 +99,7 @@ Le `Caddyfile` configure automatiquement HTTPS, **HTTP/3**, la compression **`en
 | Catégorie d'URL | En-tête / Comportement Caddy & API | Pourquoi ? |
 |---|---|---|
 | `/v1/tiles/*`, `/v1/maps/styles*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN |
-| `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*`, `/v1/transit/*`, `/v1/tracking/*` | Pass-through non caché publiquement (cache applicatif Redis ou SSE côté API) | Préserve la vérification de clé API, les quotas de rate-limiting et le flux temps réel |
+| `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*` | Pass-through non caché publiquement (cache applicatif Redis côté API) | Préserve la vérification de clé API et les quotas de rate-limiting |
 | `/v1/admin/geo/*`, `/v1/admin/console/*`, `/metrics`, `/health*` | Pass-through strict (+ firewall / token admin/metrics) | Sécurité et fraîcheur immédiate des états |
 
 ---

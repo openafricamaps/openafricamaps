@@ -170,12 +170,12 @@ function setup()
 
     speeds = Sequence {
       highway = {
-        motorway        = 85,
-        motorway_link   = 40,
-        trunk           = 70,
-        trunk_link      = 35,
-        primary         = 48,
-        primary_link    = 25,
+        motorway        = 90,
+        motorway_link   = 45,
+        trunk           = 75,
+        trunk_link      = 40,
+        primary         = 60,
+        primary_link    = 30,
         secondary       = 38,
         secondary_link  = 22,
         tertiary        = 30,

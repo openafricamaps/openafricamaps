@@ -1,5 +1,9 @@
 import type { PoolClient } from 'pg';
-import { insererAlias, reconstruireParts } from './admin-area.derived';
+import {
+  indexerNomsOfficiels,
+  insererAlias,
+  reconstruireParts,
+} from './admin-area.derived';
 import {
   attachParentsSpatially,
   rattacherParents,
@@ -75,6 +79,7 @@ export async function writeAdminAreas(
         ? r.altNames.map((a) => ({ areaId: id, lang: a.lang, name: a.name }))
         : [];
     });
+    await indexerNomsOfficiels(client, country.id);
     for (const lot of chunk(alias, 200)) {
       await insererAlias(client, lot);
     }

@@ -1,9 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ApiKeyKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ApiKeyScope } from '../public-api/decorators/endpoint-scope.decorator';
-import { PublicApiError, PublicErrorCode } from '../public-api/public-api.errors';
+import {
+  PublicApiError,
+  PublicErrorCode,
+} from '../public-api/public-api.errors';
 
 const VALID_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
   'tiles',
@@ -11,21 +14,20 @@ const VALID_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
   'geocode',
   'places',
   'routing',
-  'transit',
   'offline',
-  'elevation',
-  'imagery',
-  'tracking',
 ]);
 
-const PLAN_INCLUDED_UNITS: Record<string, number> = {
-  free: 100_000,
-  starter: 1_000_000,
-  pro: 10_000_000,
-  enterprise: 100_000_000,
-};
-
 const DB_KEYS_CACHE_MS = 15_000;
+const USAGE_FLUSH_INTERVAL_MS = 30_000;
+
+interface UsageBufferEntry {
+  apiKeyId: string;
+  date: string;
+  requests: number;
+  units: number;
+  errors: number;
+  routeCounts: Record<string, number>;
+}
 
 export interface ActiveDbApiKey {
   readonly dbKeyId: string;
@@ -46,8 +48,6 @@ export interface CreateApiKeyInput {
   allowedOrigins?: string[];
   rpm?: number;
   dailyQuota?: number | null;
-  ownerEmail?: string | null;
-  planName?: string;
 }
 
 export interface UpdateApiKeyInput {
@@ -56,25 +56,35 @@ export interface UpdateApiKeyInput {
   allowedOrigins?: string[];
   rpm?: number;
   dailyQuota?: number | null;
-  ownerEmail?: string | null;
-  planName?: string;
 }
 
+/**
+ * Dynamic self-hosted API key management and buffered daily usage counters.
+ * Usage increments are coalesced in memory and flushed periodically so bursty
+ * tile loads never hammer PostgreSQL with per-request writes.
+ */
 @Injectable()
-export class ApiKeysService {
+export class ApiKeysService implements OnModuleDestroy {
   private readonly logger = new Logger(ApiKeysService.name);
   private cacheLoadedAt = 0;
   private cachedKeys: ActiveDbApiKey[] = [];
+  private readonly usageBuffer = new Map<string, UsageBufferEntry>();
+  private readonly flushTimer: ReturnType<typeof setInterval>;
 
-  constructor(@Optional() private readonly prisma?: PrismaService) {}
+  constructor(@Optional() private readonly prisma?: PrismaService) {
+    this.flushTimer = setInterval(() => {
+      void this.flushUsage();
+    }, USAGE_FLUSH_INTERVAL_MS);
+    this.flushTimer.unref();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    clearInterval(this.flushTimer);
+    await this.flushUsage();
+  }
 
   invalidateCache(): void {
     this.cacheLoadedAt = 0;
-  }
-
-  pricePer1kUnitsUsd(): number {
-    const raw = Number(process.env.OAM_PRICE_PER_1K_UNITS_USD ?? 0.5);
-    return Number.isFinite(raw) && raw >= 0 ? raw : 0.5;
   }
 
   async getActiveKeys(): Promise<ActiveDbApiKey[]> {
@@ -101,6 +111,7 @@ export class ApiKeysService {
           row.kind === ApiKeyKind.PUBLIC && scopes.length === 0
             ? (['tiles', 'styles', 'geocode', 'places'] as ApiKeyScope[])
             : scopes;
+        const buffered = this.usageBuffer.get(`${row.id}:${today}`)?.units ?? 0;
         return {
           dbKeyId: row.id,
           name: row.name,
@@ -110,7 +121,7 @@ export class ApiKeysService {
           allowedOrigins: row.allowedOrigins ?? [],
           rpm: row.rpm,
           dailyQuota: row.dailyQuota,
-          todayUnits: row.usageDaily[0]?.units ?? 0,
+          todayUnits: (row.usageDaily[0]?.units ?? 0) + buffered,
         };
       });
       this.cacheLoadedAt = Date.now();
@@ -122,6 +133,7 @@ export class ApiKeysService {
 
   async listKeys() {
     if (!this.prisma?.apiKey) return [];
+    await this.flushUsage();
     const since = utcDateOffset(-30);
     const keys = await this.prisma.apiKey.findMany({
       orderBy: { createdAt: 'desc' },
@@ -132,17 +144,15 @@ export class ApiKeysService {
         },
       },
     });
-    const price = this.pricePer1kUnitsUsd();
     const today = utcDateKey();
     return keys.map((k) => {
-      const monthRequests = k.usageDaily.reduce((acc, r) => acc + r.requests, 0);
+      const monthRequests = k.usageDaily.reduce(
+        (acc, r) => acc + r.requests,
+        0,
+      );
       const monthUnits = k.usageDaily.reduce((acc, r) => acc + r.units, 0);
       const monthErrors = k.usageDaily.reduce((acc, r) => acc + r.errors, 0);
-      const todayUnits =
-        k.usageDaily.find((r) => r.date === today)?.units ?? 0;
-      const included = PLAN_INCLUDED_UNITS[k.planName] ?? PLAN_INCLUDED_UNITS.free;
-      const overageUnits = Math.max(0, monthUnits - included);
-      const estimatedCostUsd = Number(((overageUnits / 1000) * price).toFixed(2));
+      const todayUnits = k.usageDaily.find((r) => r.date === today)?.units ?? 0;
       return {
         id: k.id,
         name: k.name,
@@ -152,8 +162,6 @@ export class ApiKeysService {
         allowedOrigins: k.allowedOrigins,
         rpm: k.rpm,
         dailyQuota: k.dailyQuota,
-        ownerEmail: k.ownerEmail,
-        planName: k.planName,
         revokedAt: k.revokedAt?.toISOString() ?? null,
         lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
         createdAt: k.createdAt.toISOString(),
@@ -162,8 +170,6 @@ export class ApiKeysService {
           monthRequests,
           monthUnits,
           monthErrors,
-          includedUnits: included,
-          estimatedCostUsd,
         },
       };
     });
@@ -195,7 +201,6 @@ export class ApiKeysService {
     const allowedOrigins = normalizeOrigins(input.allowedOrigins);
     const rpm = normalizeRpm(input.rpm, 600);
     const dailyQuota = normalizeDailyQuota(input.dailyQuota);
-    const planName = normalizePlan(input.planName);
 
     const plaintext = generateSecretKey(kind);
     const prefix = `${plaintext.slice(0, 14)}…`;
@@ -211,8 +216,6 @@ export class ApiKeysService {
         allowedOrigins,
         rpm,
         dailyQuota,
-        ownerEmail: input.ownerEmail?.trim() || null,
-        planName,
       },
     });
     this.invalidateCache();
@@ -227,8 +230,6 @@ export class ApiKeysService {
         allowedOrigins: created.allowedOrigins,
         rpm: created.rpm,
         dailyQuota: created.dailyQuota,
-        ownerEmail: created.ownerEmail,
-        planName: created.planName,
         createdAt: created.createdAt.toISOString(),
       },
     };
@@ -249,19 +250,21 @@ export class ApiKeysService {
     const updated = await this.prisma.apiKey.update({
       where: { id },
       data: {
-        ...(input.name !== undefined ? { name: input.name.trim() || existing.name } : {}),
-        ...(input.scopes !== undefined ? { scopes: normalizeScopes(input.scopes) } : {}),
+        ...(input.name !== undefined
+          ? { name: input.name.trim() || existing.name }
+          : {}),
+        ...(input.scopes !== undefined
+          ? { scopes: normalizeScopes(input.scopes) }
+          : {}),
         ...(input.allowedOrigins !== undefined
           ? { allowedOrigins: normalizeOrigins(input.allowedOrigins) }
           : {}),
-        ...(input.rpm !== undefined ? { rpm: normalizeRpm(input.rpm, existing.rpm) } : {}),
+        ...(input.rpm !== undefined
+          ? { rpm: normalizeRpm(input.rpm, existing.rpm) }
+          : {}),
         ...(input.dailyQuota !== undefined
           ? { dailyQuota: normalizeDailyQuota(input.dailyQuota) }
           : {}),
-        ...(input.ownerEmail !== undefined
-          ? { ownerEmail: input.ownerEmail?.trim() || null }
-          : {}),
-        ...(input.planName !== undefined ? { planName: normalizePlan(input.planName) } : {}),
       },
     });
     this.invalidateCache();
@@ -274,8 +277,6 @@ export class ApiKeysService {
       allowedOrigins: updated.allowedOrigins,
       rpm: updated.rpm,
       dailyQuota: updated.dailyQuota,
-      ownerEmail: updated.ownerEmail,
-      planName: updated.planName,
       revokedAt: updated.revokedAt?.toISOString() ?? null,
     };
   }
@@ -332,7 +333,10 @@ export class ApiKeysService {
       data: { revokedAt: new Date() },
     });
     this.invalidateCache();
-    return { id: revoked.id, revokedAt: revoked.revokedAt?.toISOString() ?? null };
+    return {
+      id: revoked.id,
+      revokedAt: revoked.revokedAt?.toISOString() ?? null,
+    };
   }
 
   recordUsageAsync(
@@ -341,66 +345,99 @@ export class ApiKeysService {
     isError: boolean,
     routeGroup: string,
   ): void {
-    void this.recordUsage(apiKeyId, units, isError, routeGroup).catch((err) => {
-      this.logger.debug(
-        `Usage recording skipped: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
-  }
-
-  async recordUsage(
-    apiKeyId: string,
-    units: number,
-    isError: boolean,
-    routeGroup: string,
-  ): Promise<void> {
-    if (!this.prisma?.apiKeyUsageDaily) return;
     const date = utcDateKey();
     const safeGroup = routeGroup.replace(/[^a-z0-9_-]/gi, '') || 'other';
-    const errInc = isError ? 1 : 0;
+    const deltaUnits = Math.max(1, units);
+    const bucketKey = `${apiKeyId}:${date}`;
+    const entry = this.usageBuffer.get(bucketKey) ?? {
+      apiKeyId,
+      date,
+      requests: 0,
+      units: 0,
+      errors: 0,
+      routeCounts: {},
+    };
+    entry.requests += 1;
+    entry.units += deltaUnits;
+    entry.errors += isError ? 1 : 0;
+    entry.routeCounts[safeGroup] = (entry.routeCounts[safeGroup] ?? 0) + 1;
+    this.usageBuffer.set(bucketKey, entry);
+
+    // Keep cached todayUnits warm so dailyQuota stays responsive in-process.
+    this.cachedKeys = this.cachedKeys.map((k) =>
+      k.dbKeyId === apiKeyId
+        ? { ...k, todayUnits: k.todayUnits + deltaUnits }
+        : k,
+    );
+  }
+
+  async flushUsage(): Promise<void> {
+    if (!this.prisma?.apiKeyUsageDaily || this.usageBuffer.size === 0) return;
+    const entries = [...this.usageBuffer.values()];
+    this.usageBuffer.clear();
+
+    for (const entry of entries) {
+      try {
+        await this.persistUsageBucket(entry);
+      } catch (err) {
+        this.logger.debug(
+          `Usage flush skipped for ${entry.apiKeyId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
+
+  private async persistUsageBucket(entry: UsageBufferEntry): Promise<void> {
+    if (!this.prisma?.apiKeyUsageDaily) return;
     const id = `use_${randomBytes(10).toString('hex')}`;
+    const routeJson = JSON.stringify(entry.routeCounts);
 
     await this.prisma.$executeRaw`
       INSERT INTO "api_key_usage_daily" ("id", "apiKeyId", "date", "requests", "units", "errors", "routeCounts")
       VALUES (
         ${id},
-        ${apiKeyId},
-        ${date},
-        1,
-        ${Math.max(1, units)},
-        ${errInc},
-        jsonb_build_object(${safeGroup}::text, 1)
+        ${entry.apiKeyId},
+        ${entry.date},
+        ${entry.requests},
+        ${entry.units},
+        ${entry.errors},
+        ${routeJson}::jsonb
       )
       ON CONFLICT ("apiKeyId", "date") DO UPDATE SET
-        "requests" = "api_key_usage_daily"."requests" + 1,
+        "requests" = "api_key_usage_daily"."requests" + EXCLUDED."requests",
         "units" = "api_key_usage_daily"."units" + EXCLUDED."units",
         "errors" = "api_key_usage_daily"."errors" + EXCLUDED."errors",
-        "routeCounts" = jsonb_set(
-          COALESCE("api_key_usage_daily"."routeCounts", '{}'::jsonb),
-          ARRAY[${safeGroup}::text],
-          to_jsonb(COALESCE(("api_key_usage_daily"."routeCounts"->>${safeGroup}::text)::int, 0) + 1)
+        "routeCounts" = (
+          SELECT COALESCE(jsonb_object_agg(k, v), '{}'::jsonb)
+          FROM (
+            SELECT key AS k, SUM(value::int) AS v
+            FROM (
+              SELECT key, value FROM jsonb_each_text(COALESCE("api_key_usage_daily"."routeCounts", '{}'::jsonb))
+              UNION ALL
+              SELECT key, value FROM jsonb_each_text(EXCLUDED."routeCounts")
+            ) combined
+            GROUP BY key
+          ) agg
         )
     `;
 
     await this.prisma.apiKey
       .update({
-        where: { id: apiKeyId },
+        where: { id: entry.apiKeyId },
         data: { lastUsedAt: new Date() },
       })
       .catch(() => {});
-
-    // Keep cached todayUnits roughly warm without forcing a full query every hit.
-    this.cachedKeys = this.cachedKeys.map((entry) =>
-      entry.dbKeyId === apiKeyId
-        ? { ...entry, todayUnits: entry.todayUnits + Math.max(1, units) }
-        : entry,
-    );
   }
 
   async usageReport(params?: { days?: number; keyId?: string }) {
     if (!this.prisma?.apiKeyUsageDaily) {
-      return { days: [], byDomain: {}, totals: { requests: 0, units: 0, errors: 0 } };
+      return {
+        days: [],
+        byDomain: {},
+        totals: { requests: 0, units: 0, errors: 0 },
+      };
     }
+    await this.flushUsage();
     const days = Math.min(90, Math.max(1, params?.days ?? 30));
     const since = utcDateOffset(-days);
     const rows = await this.prisma.apiKeyUsageDaily.findMany({
@@ -454,9 +491,6 @@ export class ApiKeysService {
         requests: totalRequests,
         units: totalUnits,
         errors: totalErrors,
-        estimatedCostUsd: Number(
-          ((totalUnits / 1000) * this.pricePer1kUnitsUsd()).toFixed(2),
-        ),
       },
     };
   }
@@ -475,7 +509,9 @@ function normalizeScopes(raw: string[] | undefined): ApiKeyScope[] {
   if (!Array.isArray(raw)) return [];
   const out = new Set<ApiKeyScope>();
   for (const s of raw) {
-    const clean = String(s ?? '').trim().toLowerCase() as ApiKeyScope;
+    const clean = String(s ?? '')
+      .trim()
+      .toLowerCase() as ApiKeyScope;
     if (VALID_SCOPES.has(clean)) out.add(clean);
   }
   return [...out];
@@ -483,7 +519,17 @@ function normalizeScopes(raw: string[] | undefined): ApiKeyScope[] {
 
 function normalizeOrigins(raw: string[] | undefined): string[] {
   if (!Array.isArray(raw)) return [];
-  return [...new Set(raw.map((s) => String(s ?? '').trim().toLowerCase()).filter(Boolean))];
+  return [
+    ...new Set(
+      raw
+        .map((s) =>
+          String(s ?? '')
+            .trim()
+            .toLowerCase(),
+        )
+        .filter(Boolean),
+    ),
+  ];
 }
 
 function normalizeRpm(raw: number | undefined, fallback: number): number {
@@ -510,11 +556,6 @@ function normalizeDailyQuota(raw: number | null | undefined): number | null {
     );
   }
   return Math.round(n);
-}
-
-function normalizePlan(raw: string | undefined): string {
-  const clean = (raw ?? 'free').trim().toLowerCase();
-  return clean in PLAN_INCLUDED_UNITS ? clean : 'free';
 }
 
 export function utcDateKey(date = new Date()): string {

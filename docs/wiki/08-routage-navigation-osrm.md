@@ -1,8 +1,8 @@
-[Accueil](./README.md) › [07. Lieux (POI), Overture, Custom Places & Horaires](./07-lieux-poi-overture-et-custom-places.md) › **08. Routage, Navigation, OSRM & Valhalla**
+[Accueil](./README.md) › [07. Lieux (POI), Overture, Custom Places & Horaires](./07-lieux-poi-overture-et-custom-places.md) › **08. Routage, Navigation & OSRM**
 
-# 08 — Routage Multimodal, Navigation Vocale, OSRM & Valhalla
+# 08 — Routage Multimodal, Navigation Vocale & OSRM
 
-OpenAfricaMaps expose 8 endpoints de calcul d'itinéraires et d'analyse réseau sous un **contrat public agnostique du moteur** ([`routing.types.ts`](../../src/public-api/routing/routing.types.ts), [`routing-operations.types.ts`](../../src/public-api/routing/routing-operations.types.ts)), permettant d'opérer **OSRM**, **Valhalla**, ou les deux en mode `auto`.
+OpenAfricaMaps expose 8 endpoints de calcul d'itinéraires et d'analyse réseau sous un **contrat public agnostique du moteur** ([`routing.types.ts`](../../src/public-api/routing/routing.types.ts), [`routing-operations.types.ts`](../../src/public-api/routing/routing-operations.types.ts)), propulsé en v1.0 par **OSRM MLD** calibré pour l'Afrique.
 
 ---
 
@@ -35,14 +35,9 @@ curl -X POST http://localhost:3000/v1/optimize \
 
 ---
 
-## 2. Architecture Dual-Engine (`RoutingService`)
+## 2. Architecture de Routage & Cache Redis (`RoutingService`)
 
-[`RoutingService`](../../src/public-api/routing/routing.service.ts) sélectionne le fournisseur selon `OAM_ROUTING_ENGINE` ([`valhalla.config.ts#L19-L23`](../../src/public-api/routing/valhalla/valhalla.config.ts#L19-L23)) :
-- `osrm` *(défaut)* : utilise uniquement `OsrmRoutingProvider`.
-- `valhalla` : tente `ValhallaRoutingProvider` (si `VALHALLA_BASE_URL` est défini), sinon repli sur `OsrmRoutingProvider`.
-- `auto` : tente `OsrmRoutingProvider`, puis `ValhallaRoutingProvider`.
-
-### Cache Redis (`RoutingService`)
+[`RoutingService`](../../src/public-api/routing/routing.service.ts) délègue au fournisseur [`OsrmRoutingProvider`](../../src/public-api/routing/osrm.provider.ts) derrière l'interface agnostique `RoutingProvider` :
 - `route`, `matrix`, `optimize` : mis en cache **300 s** (`ROUTE_CACHE_TTL_SECONDS`).
 - `isochrone` : mis en cache **3600 s** (`ISOCHRONE_CACHE_TTL_SECONDS`, car chaque calcul mobilise jusqu'à 96 cellules).
 - `match` et `nearest` : volontairement **non mis en cache**.
@@ -51,16 +46,16 @@ curl -X POST http://localhost:3000/v1/optimize \
 
 ## 3. Les 6 profils OSRM Lua calibrés Afrique (`docker/osrm/*.lua`)
 
-Lors de `REBUILD_ROUTING`, `enabledProfiles()` ([`osrm-datasets.ts`](../../src/geo-ops/routing/osrm-datasets.ts)) construit par défaut les 4 profils motorisés (`car`, `moto`, `tricycle`, `truck`). Ajouter `foot,bicycle` dans `OAM_PROFILES` active aussi la construction des profils piéton et vélo.
+Lors de `REBUILD_ROUTING`, `enabledProfiles()` ([`osrm-datasets.ts`](../../src/geo-ops/routing/osrm-datasets.ts)) construit par défaut le mode **VPS Light** (`car`, `moto`). Définir `OAM_PROFILES=car,moto,tricycle,truck,foot,bicycle` (et démarrer Compose avec `--profile full`) active la construction et le service des 4 profils additionnels.
 
 | Mode API | Profil Lua | Gabarit (H × L × Long / Poids) | Vitesse max / défaut | Pénalité U-turn / virage | Spécificités OSM & Terrain |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `driving` | [`car.lua`](../../docker/osrm/car.lua) | 2,0 m × 1,9 m × 4,8 m / 2 000 kg | — / 10 | 20 / 7,5 | Profil voiture OSRM v4 + `OAM_LEFT_HAND_DRIVING` |
+| `driving` | [`car.lua`](../../docker/osrm/car.lua) | 2,0 m × 1,9 m × 4,8 m / 2 000 kg | — / 10 (`motorway=90`, `trunk=75`, `primary=60`) | 20 / 7,5 | Profil voiture OSRM v4 + `OAM_LEFT_HAND_DRIVING` |
 | `motorcycle` | [`moto.lua`](../../docker/osrm/moto.lua) | 1,5 m × 0,9 m × 2,2 m / 250 kg | — / 10 | **8 / 4** | Tags `motorcycle`/`moped`, emprunte **pistes et sentiers** (courant à Bamako/Afrique de l'Ouest) |
-| `tricycle` | [`tricycle.lua`](../../docker/osrm/tricycle.lua) | 2,0 m × 1,4 m × 3,2 m / 800 kg | **50 km/h** | 20 / 7,5 | Emprunte **pistes** mais **pas sentiers**, freinage virage comme voiture |
-| `truck` | [`truck.lua`](../../docker/osrm/truck.lua) | 4,0 m × 2,55 m × 12 m / 19 000 kg | **70 km/h** | **120 / 15** | Tags `hgv`/`goods`, pistes et sentiers exclus |
-| `walking` | [`foot.lua`](../../docker/osrm/foot.lua) | — | 5 km/h (escaliers × 0,7) | 2 / — | Évite `motorway`, `trunk`, `construction`. Exclut `ferry`/`unpaved` |
-| `cycling` | [`bicycle.lua`](../../docker/osrm/bicycle.lua) | — | 15 km/h (`cycleway` 18) | 15 / 5 | Tags `bicycle`/`vehicle`. Évite autoroutes & escaliers |
+| `tricycle` | [`tricycle.lua`](../../docker/osrm/tricycle.lua) | 2,0 m × 1,4 m × 3,2 m / 800 kg | **50 km/h** | 20 / 7,5 | Emprunte **pistes** mais **pas sentiers**, freinage virage comme voiture (`--profile full`) |
+| `truck` | [`truck.lua`](../../docker/osrm/truck.lua) | 4,0 m × 2,55 m × 12 m / 19 000 kg | **70 km/h** | **120 / 15** | Tags `hgv`/`goods`, pistes et sentiers exclus (`--profile full`) |
+| `walking` | [`foot.lua`](../../docker/osrm/foot.lua) | — | 5 km/h (escaliers × 0,7) | 2 / — | Évite `motorway`, `trunk`, `construction`. Exclut `ferry`/`unpaved` (`--profile full`) |
+| `cycling` | [`bicycle.lua`](../../docker/osrm/bicycle.lua) | — | 15 km/h (`cycleway` 18) | 15 / 5 | Tags `bicycle`/`vehicle`. Évite autoroutes & escaliers (`--profile full`) |
 
 ### Règles de bascule sécuritaire et `avoid` ([`osrm.config.ts`](../../src/public-api/routing/osrm/osrm.config.ts), [`osrm-route.ts`](../../src/public-api/routing/osrm/osrm-route.ts))
 - **Fallback d'URL (`osrmBaseUrlsFor`)** :
@@ -71,21 +66,7 @@ Lors de `REBUILD_ROUTING`, `enabledProfiles()` ([`osrm-datasets.ts`](../../src/g
 
 ---
 
-## 4. Fournisseur Valhalla ([`src/public-api/routing/valhalla/`](../../src/public-api/routing/valhalla/))
-
-Activé via `docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile valhalla up -d` et `VALHALLA_BASE_URL=http://localhost:8002`.
-
-| Composant | Rôle |
-| :--- | :--- |
-| [`valhalla.config.ts`](../../src/public-api/routing/valhalla/valhalla.config.ts) | Mappe les 6 modes vers les costings Valhalla (`driving→auto`, `motorcycle→motorcycle`, `tricycle→motor_scooter`, `truck→truck`, `walking→pedestrian`, `cycling→bicycle`), traduit `avoid` (`use_tolls=0`, `use_ferry=0`, `use_highways=0`, `exclude_unpaved=1`), convertit les codes Valhalla `171`/`442` en `422 NO_ROUTE_FOUND` |
-| [`valhalla-polyline.ts`](../../src/public-api/routing/valhalla/valhalla-polyline.ts) | Décodeur Polyline précision **1e-6** (polyline6) pur sans dépendance |
-| [`valhalla-route.ts`](../../src/public-api/routing/valhalla/valhalla-route.ts) | Appelle `/route`, mappe les 29 types de manœuvres Valhalla vers `RouteManeuver` |
-| [`valhalla-isochrone.ts`](../../src/public-api/routing/valhalla/valhalla-isochrone.ts) | Appelle `/isochrone` natif Valhalla (`polygons: true`), extrait directement `Polygon` / `MultiPolygon` exacts |
-| `valhalla-matrix.ts`, `valhalla-match.ts`, `valhalla-trip.ts`, `valhalla-nearest.ts` | Implémentations complètes `/sources_to_targets`, `/trace_route`, `/optimized_route`, `/locate` |
-
----
-
-## 5. Isochrones OSRM par échantillonnage radial ([`osrm-isochrone.ts`](../../src/public-api/routing/osrm/osrm-isochrone.ts))
+## 4. Isochrones OSRM par échantillonnage radial ([`osrm-isochrone.ts`](../../src/public-api/routing/osrm/osrm-isochrone.ts))
 
 Parce qu'OSRM ne fournit pas nativement d'isochrones, OpenAfricaMaps utilise un algorithme pur autour du service `/table` :
 1. [`isochrone-samples.ts`](../../src/public-api/routing/osrm/isochrone-samples.ts) génère **16 rayons × 6 anneaux = 96 points** autour du centre (total 97 coordonnées avec le centre, juste sous la limite de 100 d'OSRM `/table`), dimensionnés avec une marge `ISOCHRONE_REACH_MARGIN = 1.35` sur `SPEED_KMH[mode]`.
@@ -94,7 +75,7 @@ Parce qu'OSRM ne fournit pas nativement d'isochrones, OpenAfricaMaps utilise un 
 
 ---
 
-## 6. Post-traitement géométrique & Instructions vocales en 5 langues
+## 5. Post-traitement géométrique & Instructions vocales en 5 langues
 
 - **Nettoyage & anti-repliement** :
   - [`route-trim.ts`](../../src/public-api/routing/route-trim.ts) (`trimRouteStart` / `trimRouteEnd` / `cleanRouteCoordinates`) supprime les amorces parasites derrière le véhicule au départ, les dépassements après l'arrivée et les sommets à `< 0.5 m`.
@@ -105,16 +86,15 @@ Parce qu'OSRM ne fournit pas nativement d'isochrones, OpenAfricaMaps utilise un 
 
 ---
 
-## 7. Congestion urbaine, Surcharges flotte, Sharding régional & Rechargement OSRM
+## 6. Congestion urbaine, Surcharges flotte & Rechargement OSRM
 
 1. **Profil de congestion historique (`OAM_TRAFFIC_PROFILE=urban`, [`traffic-profile.ts`](../../src/public-api/routing/traffic-profile.ts))** :
    - Désactivé par défaut (`1.0`). En mode `urban`, les jours de semaine (`Mon`–`Fri`) aux heures de pointe **07:30–09:30** et **17:00–19:30** (heure locale du fuseau), applique un multiplicateur **`1.35`** sur voiture/camion et **`1.15`** sur moto/tricycle (`1.0` pour piéton/vélo).
 2. **Surcharges de vitesses issues de traces flotte (`GeoRoutingController`, [`geo-routing.controller.ts`](../../src/geo-ops/controllers/geo-routing.controller.ts))** :
    - `POST /v1/admin/geo/routing/traffic-speeds` accepte jusqu'à **100 000 segments** `{ fromOsmNodeId, toOsmNodeId, speedKmh (1..150) }` et écrit atomiquement `data/osrm/traffic-overrides.csv`.
-   - Lors de l'étape `customize` de [`routing.pipeline.ts#L167-L192`](../../src/geo-ops/pipeline/routing.pipeline.ts#L167-L192), ce fichier est passé à `osrm-customize --segment-speed-file`.
-3. **Sharding régional (`OAM_ROUTING_SHARDS=regional`, [`regional-shards.ts`](../../src/geo-ops/routing/regional-shards.ts))** :
-   - `continent` *(défaut)* : fusionne tous les pays importés dans un seul graphe `all`.
-   - `regional` : partitionne par sous-région (`north`, `west`, `central`, `east`, `southern`) dans `data/osrm/<shard>/<profile>/` et injecte automatiquement `OAM_LEFT_HAND_DRIVING=true` si tous les pays du shard roulent à gauche (14 pays en Afrique). Divise la RAM par 3× à 5× sur de grands déploiements.
+   - Lors de l'étape `customize` de [`routing.pipeline.ts`](../../src/geo-ops/pipeline/routing.pipeline.ts), ce fichier est passé à `osrm-customize --segment-speed-file`.
+3. **Conduite à gauche automatique (`OAM_LEFT_HAND_DRIVING`)** :
+   - Lorsque tous les pays importés roulent à gauche (`driveSide === 'left'`, 14 pays africains), `routing.pipeline.ts` injecte `OAM_LEFT_HAND_DRIVING=true` dans `osrm-extract`.
 4. **Rechargement avec validation Standby (`docker/osrm/serve.sh`)** :
    - Chaque conteneur `osrm-*` scrute `/data/<profile>/current` toutes les 15 s. Avant d'arrêter l'instance active sur le port `5000`, il lance la nouvelle version sur un **port standby `5010`**, sonde TCP sur 20 tentatives, et ne bascule que si la nouvelle version démarre sainement (sinon l'ancienne version reste en service).
 

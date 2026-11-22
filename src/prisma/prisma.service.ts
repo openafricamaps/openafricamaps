@@ -27,7 +27,7 @@ export class PrismaService
     super({
       adapter: new PrismaPg(pool),
       log:
-        process.env.NODE_ENV === 'development'
+        process.env.PRISMA_LOG_QUERIES === 'true'
           ? ['query', 'info', 'warn', 'error']
           : ['error'],
     });

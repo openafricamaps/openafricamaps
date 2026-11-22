@@ -2,18 +2,18 @@ import { enabledProfiles } from '../geo-ops/routing/osrm-datasets';
 import { newVersion, versionsToPrune } from './versioned-dir';
 
 describe('enabledProfiles', () => {
-  it('builds every profile by default', () => {
-    expect(enabledProfiles(undefined)).toEqual([
+  it('builds VPS Light profiles (car, moto) by default', () => {
+    expect(enabledProfiles(undefined)).toEqual(['car', 'moto']);
+    expect(enabledProfiles(' ')).toEqual(['car', 'moto']);
+  });
+
+  it('accepts a custom list including optional profiles, case-insensitively', () => {
+    expect(enabledProfiles('Car, moto, tricycle, truck')).toEqual([
       'car',
       'moto',
       'tricycle',
       'truck',
     ]);
-    expect(enabledProfiles(' ')).toEqual(['car', 'moto', 'tricycle', 'truck']);
-  });
-
-  it('accepts a subset, case-insensitively', () => {
-    expect(enabledProfiles('Car, moto')).toEqual(['car', 'moto']);
   });
 
   it('refuses an unknown profile rather than skipping it', () => {

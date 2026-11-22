@@ -50,9 +50,9 @@ export class PublicMapsController {
   })
   @ApiParam({
     name: 'id',
-    enum: ['light', 'dark', 'white', 'grayscale', 'black', 'satellite', 'hybrid'],
+    enum: ['light', 'dark', 'white', 'grayscale', 'black'],
     description:
-      'Style identifier from GET /maps/styles (oam: light, dark; protomaps: light, dark, white, grayscale, black; satellite/hybrid when configured).',
+      'Style identifier from GET /maps/styles (oam: light, dark; protomaps: light, dark, white, grayscale, black).',
   })
   @ApiQuery({
     name: 'lang',

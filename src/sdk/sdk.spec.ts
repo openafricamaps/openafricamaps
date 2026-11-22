@@ -212,7 +212,7 @@ describe('@openafricamaps/sdk', () => {
     expect(mbIso.features[0].properties.contour).toBe(10);
   });
 
-  it('supports PNG/WebP static maps, elevation, street view, geofencing and tracking', async () => {
+  it('supports PNG/WebP static maps and capabilities discovery', async () => {
     const fetchMock = jest.fn((url: string) =>
       Promise.resolve({
         ok: true,
@@ -235,37 +235,7 @@ describe('@openafricamaps/sdk', () => {
     expect(pngUrl).toContain('scale=2');
     expect(pngUrl).toContain('quality=90');
 
-    await client.elevation([[12.6392, -8.0028]]);
-    expect(fetchMock.mock.calls[0][0]).toContain('/v1/elevation?locations=');
-
-    await client.elevationProfile({
-      path: [
-        [12.6392, -8.0028],
-        [12.65, -7.99],
-      ],
-      sampleDistanceMeters: 100,
-    });
-    expect(fetchMock.mock.calls[1][0]).toContain('/v1/elevation/profile');
-
-    await client.streetViewNearby({ at: [12.6392, -8.0028], radiusMeters: 150 });
-    expect(fetchMock.mock.calls[2][0]).toContain('/v1/street-view/nearby?');
-
-    await client.createGeofence({
-      name: 'Hub',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [[[-8.01, 12.63], [-7.99, 12.63], [-7.99, 12.65], [-8.01, 12.63]]],
-      },
-    });
-    expect(fetchMock.mock.calls[3][0]).toContain('/v1/geofences');
-
-    await client.recordPositions([
-      { externalId: 'moto-1', latitude: 12.6392, longitude: -8.0028 },
-    ]);
-    expect(fetchMock.mock.calls[4][0]).toContain('/v1/tracking/positions');
-
-    expect(client.trackingStreamUrl({ assetExternalId: 'moto-1' })).toContain(
-      '/v1/tracking/stream?assetExternalId=moto-1&key=oam_live_v2',
-    );
+    await client.capabilities();
+    expect(fetchMock.mock.calls[0][0]).toContain('/v1/capabilities');
   });
 });

@@ -1,8 +1,8 @@
-# Production stack with Caddy automatic TLS + optional Valhalla engine.
+# Production stack with Caddy automatic TLS.
 # Usage:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-# Enable Valhalla sidecar via profile:
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile valhalla up -d
+# With all 6 OSRM routing profiles:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile full up -d
 
 services:
   caddy:
@@ -27,24 +27,8 @@ services:
       TRUST_PROXY: '1'
       LOG_FORMAT: json
     ports: !override
-      - '127.0.0.1:3000:3000'
-
-  valhalla:
-    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
-    profiles: ['valhalla']
-    restart: unless-stopped
-    ports:
-      - '127.0.0.1:8002:8002'
-    environment:
-      build_elevation: 'False'
-      build_admins: 'True'
-      build_time_zones: 'True'
-      serve_tiles: 'True'
-    volumes:
-      - ./data/extracts:/custom_files
-      - valhalla_tiles:/gtfs_tiles
+      - '127.0.0.1:${API_PORT:-3000}:3000'
 
 volumes:
   caddy_data:
   caddy_config:
-  valhalla_tiles:

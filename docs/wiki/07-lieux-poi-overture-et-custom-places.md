@@ -63,7 +63,7 @@ Reconstruire la géométrie des polygones/bâtiments depuis un `.osm.pbf` exige 
 1. `osmium tags-filter <extract> nwr/<selector>... -o <filtered.osm.pbf>` (`nwr/` capture nœuds, ways/bâtiments et relations).
 2. `osmium export <filtered> -f geojsonseq -u type_id -o <places.geojsonseq>` : résout les géométries sur disque en C++ et émet du GeoJSON ligne par ligne.
 3. `readFeatures()` lit le `.geojsonseq` à **mémoire constante** via `readline`.
-4. [`prepareFeature()`](../../src/geo-ops/engines/places/place-feature.ts) calcule un point représentatif sur les polygones (moyenne de l'anneau extérieur) et extrait l'identifiant stable (`n123`, `w456`, `r789`).
+4. [`prepareFeature()`](../../src/geo-ops/engines/places/place-feature.ts) accepte `Point`, `Polygon`, `MultiPolygon` et `LineString` (ways fermés), calcule le centroïde représentatif et décode les identifiants libosmium (`n*`, `w*`, `r*` et aires `a*` paires/impaires via `BigInt` dans [`features.ts`](../../src/sync/pbf/features.ts)).
 
 ### Les 5 règles du classifieur ([`classify-osm-element.ts`](../../src/sync/places/classify-osm-element.ts))
 Chaque élément possédant un nom exploitable (≥ 2 caractères dans `name`, `name:fr`, `name:en` ou `brand`) passe par 5 règles strictement ordonnées :
@@ -74,11 +74,11 @@ Chaque élément possédant un nom exploitable (≥ 2 caractères dans `name`, `
 5. **Tags génériques restants** : `shop=*` → `boutique-kiosque`, `craft=*` → `garage-reparation` ; sinon `null` (rejet propre).
 
 ### Nettoyage, géolocalisation par lots & écriture idempotente
-- **`primaryOsmKey`** ([`prepared-place.ts`](../../src/sync/places/prepared-place.ts)) : extrait le tag primaire selon l'ordre `amenity`, `shop`, `healthcare`, `tourism`, `office`, `leisure`, `craft`, `emergency`, `historic`, `man_made`, `building`.
+- **`primaryOsmKey`** ([`prepared-place.ts`](../../src/sync/places/prepared-place.ts)) : extrait le tag primaire selon l'ordre `aeroway`, `amenity`, `shop`, `healthcare`, `tourism`, `office`, `leisure`, `craft`, `emergency`, `historic`, `man_made`, `building`.
 - **Téléphones** ([`phone-number.ts`](../../src/sync/places/phone-number.ts)) : nettoie et formate les numéros à 8 chiffres / préfixe `223` (`+223 XX XX XX XX`) ou préserve les formats internationaux `>= 8` chiffres.
-- **Point chaud — `resolveGeoBatch()`** ([`place-geo-batch.ts`](../../src/sync/places/place-geo-batch.ts)) : résout le rattachement (`adminAreaId` via `admin_area_parts` + `localityId` via `localities.boundary` ou `ST_DWithin 3000 m`) pour **500 lieux en une seule requête SQL** (`VALUES ...`) au lieu de requêtes unitaires.
+- **Point chaud — `resolveGeoBatch()`** ([`place-geo-batch.ts`](../../src/sync/places/place-geo-batch.ts)) : résout le rattachement (`adminAreaId` via `admin_area_parts` + `localityId` par `COALESCE` séparant `localities_boundary_gist` et `localities_center_gist` sans `OR`, filtré par `countryId`) pour **500 lieux en une seule requête SQL** (`VALUES ...`).
 - **Écriture & filtrage frontière (`upsertPlaceBatch` dans [`place-batch-upsert.ts`](../../src/sync/places/place-batch-upsert.ts))** :
-  - `JOIN countries c ... WHERE c.boundary IS NULL OR ST_Covers(c.boundary, v.location::geometry)` garantit que pour un extrait partagé (Sénégal + Gambie) ou chevauchant les frontières, seuls les lieux situés **dans le pays** sont insérés.
+  - Vérifie `v.admin_area_id IS NOT NULL` avant de tester `ST_Covers(c.boundary, v.location::geometry)` afin d'éviter la ré-évaluation du polygone ADM0 non subdivisé pour les points déjà rattachés à une aire administrative du pays.
   - `ON CONFLICT (id) DO UPDATE` assure l'idempotence totale.
   - À la fin d'un run sans échec (`outcome.failed === 0`), [`deleteStalePlaces`](../../src/sync/places/place-batch-upsert.ts#L103-L115) supprime uniquement les lignes de ce pays ayant `source = 'OSM'` et `syncedAt < runStartedAt` — **préservant intactes les données `OVERTURE` et `CUSTOM`**.
 
@@ -109,4 +109,4 @@ Pour ingérer des points propriétaires (entrepôts, agences, points relais, liv
 
 ---
 
-[← 06. Géocodage, Recherche & Géographie](./06-geocodage-recherche-et-geographie.md) | [Accueil](./README.md) | [08. Routage, Navigation, OSRM & Valhalla →](./08-routage-navigation-osrm-valhalla.md)
+[← 06. Géocodage, Recherche & Géographie](./06-geocodage-recherche-et-geographie.md) | [Accueil](./README.md) | [08. Routage, Navigation & OSRM →](./08-routage-navigation-osrm.md)

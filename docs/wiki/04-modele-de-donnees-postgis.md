@@ -2,7 +2,7 @@
 
 # 04 — Modèle de Données PostgreSQL + PostGIS, Migrations & Seed
 
-Toutes les données stockées en base sont **dérivées et reproductibles** à partir d'OpenStreetMap, des jeux de frontières officiels (COD-AB / geoBoundaries), d'Overture Maps ou d'archives GTFS — à l'exception des lieux `CUSTOM` injectés par API admin ([`prisma/schema.prisma`](../../prisma/schema.prisma)).
+Toutes les données stockées en base sont **dérivées et reproductibles** à partir d'OpenStreetMap, des jeux de frontières officiels (COD-AB / geoBoundaries) ou d'Overture Maps — à l'exception des lieux `CUSTOM` injectés par API admin et des clés API dynamiques ([`prisma/schema.prisma`](../../prisma/schema.prisma)).
 
 ---
 
@@ -20,7 +20,7 @@ Déclarées dans [`prisma/schema.prisma#L13-L21`](../../prisma/schema.prisma#L13
 
 ---
 
-## 2. Diagramme Entité-Relation complet (21 modèles)
+## 2. Diagramme Entité-Relation complet (12 modèles)
 
 ```mermaid
 erDiagram
@@ -30,9 +30,6 @@ erDiagram
   Country ||--o{ Place : "contient lieux"
   Country ||--o{ Street : "contient rues"
   Country ||--o{ GeoJob : "historise jobs"
-  Country ||--o{ TransitFeed : "héberge feeds"
-  Country ||--o{ TransitStop : "possède arrêts"
-  Country ||--o{ TransitRoute : "possède lignes"
 
   AdminArea ||--o| AdminArea : "parent / children"
   AdminArea ||--o{ AdminAreaPart : "subdivisée <= 256 sommets"
@@ -45,20 +42,10 @@ erDiagram
   Category ||--o| Category : "hiérarchie"
   Category ||--o{ Place : "catégorise"
 
-  TransitFeed ||--o{ TransitStop : "fournit"
-  TransitFeed ||--o{ TransitRoute : "fournit"
-  TransitFeed ||--o{ TransitTrip : "fournit"
-  TransitRoute ||--o{ TransitTrip : "opère"
-  TransitTrip ||--o{ TransitStopTime : "horaires"
-  TransitStop ||--o{ TransitStopTime : "dessertes"
-
   ApiKey ||--o{ ApiKeyUsageDaily : "agrège par jour UTC"
-  Geofence ||--o{ GeofenceEvent : "déclenche"
-  TrackedAsset ||--o{ AssetPosition : "historise pings"
-  TrackedAsset ||--o{ GeofenceEvent : "émet"
 ```
 
-*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`. Les 6 derniers modèles ci-dessus ont été ajoutés par [`0003_v2_geofencing_console/migration.sql`](../../prisma/migrations/0003_v2_geofencing_console/migration.sql).)*
+*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`. La migration [`0004_v1_selfhost_core/migration.sql`](../../prisma/migrations/0004_v1_selfhost_core/migration.sql) ajoute l'index `localities_boundary_gist` et recentre le schéma sur ces 12 modèles cœur.)*
 
 ---
 
@@ -73,8 +60,6 @@ erDiagram
 - `GeoJobType` : `IMPORT_COUNTRY`, `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`, `REBUILD_ROUTING`, `BUILD_TILES`.
 - `GeoJobStatus` : `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `CANCELLED`.
 - `ApiKeyKind` : `SECRET` (`oam_live_*`), `PUBLIC` (`oam_pk_*`).
-- `GeofenceEventType` : `ENTER`, `EXIT`, `DWELL`.
-- `WebhookDeliveryStatus` : `NONE`, `PENDING`, `DELIVERED`, `FAILED`.
 
 ### A. Géographie administrative & noms
 
@@ -90,11 +75,11 @@ erDiagram
    - Index : `[parentId]`, `[countryId, level]`, GiST sur `path`, GiST sur `boundary`, GIN `gin_trgm_ops` sur `nameNormalized`.
 4. **`admin_area_parts`** (`AdminAreaPart`, [`schema.prisma#L192-L202`](../../prisma/schema.prisma#L192-L202))
    - Polygones issus de `ST_Subdivide(boundary, 256)`. Chaque morceau a une bounding box serrée : le pré-filtre GiST `admin_area_parts_geom_gist` élimine presque tous les candidats et accélère `ST_Contains` de 10× à 100×.
-5. **`localities`** (`Locality`, [`schema.prisma#L207-L245`](../../prisma/schema.prisma#L207-L245))
+5. **`localities`** (`Locality`, [`schema.prisma`](../../prisma/schema.prisma))
    - Lieux habités (`CITY` à `QUARTER`) avec `center` (`geography(Point,4326)`), `boundary` (`MultiPolygon` optionnel : natif OSM ou généré en `DERIVED_VORONOI`), `population`, `source` (`OSM` ou `DERIVED_VORONOI`), `sourceRef`, `adminAreaId`, `parentLocalityId`.
-   - Index : unique `[countryId, slug]`, `[countryId, kind]`, GiST `center`, GIN trigramme `nameNormalized`.
-6. **`geo_names`** (`GeoName`, [`schema.prisma#L252-L267`](../../prisma/schema.prisma#L252-L267))
-   - Noms alternatifs, multilingues (`name:fr`, `name:ar`, `name:en`, `alt_name`, `old_name`, `short_name`), exonymes et abréviations. Unique `[entityType, entityId, lang, name]`, indexé par `[entityType, entityId]` et GIN trigramme `nameNormalized`.
+   - Index : unique `[countryId, slug]`, `[countryId, kind]`, GiST `center`, GiST `boundary` (`localities_boundary_gist`, ajouté en `0004_v1_selfhost_core`), GIN trigramme `nameNormalized`.
+6. **`geo_names`** (`GeoName`, [`schema.prisma`](../../prisma/schema.prisma))
+   - Noms officiels (`OFFICIAL`, `isPreferred=true`) de toutes les localités et aires administratives, plus les alias multilingues (`name:fr`, `name:ar`, `name:en`, `alt_name`, `old_name`, `short_name`), exonymes et abréviations. Unique `[entityType, entityId, lang, name]`, indexé par `[entityType, entityId]` et GIN trigramme `nameNormalized`.
 
 ### B. Lieux (POI), Catégories & Rues
 
@@ -114,25 +99,10 @@ erDiagram
     - `type`, `countryId` (null pour jobs globaux `REBUILD_ROUTING`/`BUILD_TILES`), `status`, `progress` (0–100), `currentStep`, `steps` (JSON `[{ key, label, status, startedAt, endedAt, detail? }]`), `stats` (JSON), `datasets` (`String[]`), `logs` (JSON), `params` (JSON), `error`, `trigger` (`api | cli | schedule`), `startedAt`, `completedAt`.
     - Index : `[status, createdAt]`, `[countryId, type]`, `[countryId, status]`.
 
-### D. Transport collectif (GTFS — ajoutés en `0002_p1_p2_features`)
+### D. Clés API Dynamiques & Usage Journalier
 
-11. **`transit_feeds`** (`TransitFeed`) : métadonnées du flux (`name`, `agencyName`, `feedUrl`, `importedAt`, lié à `countryId`).
-12. **`transit_stops`** (`TransitStop`) : clé `"<feedId>:<stopId>"`, `stopCode`, `name`, `nameNormalized`, `latitude`, `longitude`, `location` (`geography(Point,4326)`), index GiST spatial et GIN trigramme.
-13. **`transit_routes`** (`TransitRoute`) : clé `"<feedId>:<routeId>"`, `shortName`, `longName`, `routeType` (défaut `3` = bus), `color`, `textColor`.
-14. **`transit_trips`** (`TransitTrip`) : clé `"<feedId>:<tripId>"`, `routeId`, `serviceId`, `headsign`, `directionId`.
-15. **`transit_stop_times`** (`TransitStopTime`) : `tripId`, `stopId`, `stopSequence`, `arrivalSeconds`, `departureSeconds` (entiers depuis minuit, gère > 86400 pour les services après minuit), indexés sur `[tripId, stopSequence]` et `[stopId, departureSeconds]`.
-
-### E. Clés API Dynamiques & Usage Journalier (`0003_v2_geofencing_console`)
-
-16. **`api_keys`** (`ApiKey`, [`schema.prisma#L558-L579`](../../prisma/schema.prisma#L558-L579)) : clés gérées dynamiquement via l'API Admin (`/v1/admin/console/keys`) (`id`, `name`, `prefix` 14 car. + `…`, `keyHash` SHA-256 unique, `kind`: `SECRET` | `PUBLIC`, `scopes`, `allowedOrigins`, `rpm` défaut `600`, `dailyQuota` optionnel, `ownerEmail`, `planName` défaut `'free'`, `revokedAt`, `lastUsedAt`), index sur `[revokedAt]`.
-17. **`api_key_usage_daily`** (`ApiKeyUsageDaily`, [`schema.prisma#L581-L595`](../../prisma/schema.prisma#L581-L595)) : compteur journalier UTC (`[apiKeyId, date]` unique) stockant `requests`, `units` pondérées, `errors` et `routeCounts` JSON.
-
-### F. Géofencing & Suivi Flotte Temps Réel (`0003_v2_geofencing_console`)
-
-18. **`geofences`** (`Geofence`, [`schema.prisma#L614-L634`](../../prisma/schema.prisma#L614-L634)) : polygones PostGIS `geom` (`geometry(MultiPolygon,4326)`) indexés par GiST `geofences_geom_gist`, `externalId`, `name`, `description`, `tags`, `active`, `dwellSeconds`, `webhookUrl`, `webhookSecret`, `metadata`.
-19. **`tracked_assets`** (`TrackedAsset`, [`schema.prisma#L636-L661`](../../prisma/schema.prisma#L636-L661)) : dernière position connue de chaque véhicule (`externalId` unique, `name`, `kind`, `latitude`, `longitude`, `speedMps`, `heading`, `accuracyMeters`, `location` `geography(Point,4326)` indexée par `tracked_assets_location_gist`, état géofences `insideGeofenceIds`, `enteredAtMap`, `dwelledIds`, `lastSeenAt`).
-20. **`asset_positions`** (`AssetPosition`, [`schema.prisma#L663-L677`](../../prisma/schema.prisma#L663-L677)) : historique chronologique des pings indexé sur `[assetId, recordedAt(sort: Desc)]`.
-21. **`geofence_events`** (`GeofenceEvent`, [`schema.prisma#L679-L701`](../../prisma/schema.prisma#L679-L701)) : journal des transitions `ENTER` / `EXIT` / `DWELL`, URL cible et statut de livraison webhook (`webhookStatus`: `NONE|PENDING|DELIVERED|FAILED`, `webhookHttpStatus`, `webhookError`, `webhookAttempts`).
+11. **`api_keys`** (`ApiKey`, [`schema.prisma`](../../prisma/schema.prisma)) : clés gérées dynamiquement via l'API Admin (`/v1/admin/console/keys`) (`id`, `name`, `prefix` 14 car. + `…`, `keyHash` SHA-256 unique, `kind`: `SECRET` | `PUBLIC`, `scopes`, `allowedOrigins`, `rpm` défaut `600`, `dailyQuota` optionnel, `revokedAt`, `lastUsedAt`), index sur `[revokedAt]`.
+12. **`api_key_usage_daily`** (`ApiKeyUsageDaily`, [`schema.prisma`](../../prisma/schema.prisma)) : compteur journalier UTC (`[apiKeyId, date]` unique) stockant `requests`, `units` pondérées, `errors` et `routeCounts` JSON (mis en tampon en mémoire puis flushé en lot toutes les 30 s par `ApiKeysService`).
 
 ---
 
@@ -147,7 +117,7 @@ Définis dans [`prisma/migrations/0001_init/migration.sql#L364-L409`](../../pris
    - `level = 2` à partir de `z >= 7` ;
    - `level >= 3` à partir de `z >= 9`.
 4. **Vue `admin_area_label_points`** : calcule `ST_PointOnSurface(a.boundary)` pour placer les libellés de zones administratives des pays `READY`.
-5. **Schéma `osm_staging`** (hors Prisma) : créé et rempli transitoirement par `osm2pgsql` (`staging-loader.ts`) avec les tables brutes nécessaires à l'extraction des localités, rues et frontières OSM.
+5. **Schéma `osm_staging`** (hors Prisma) : créé et rempli transitoirement par `osm2pgsql` (`staging-loader.ts`) avec les tables brutes nécessaires à l'extraction des localités, rues et frontières OSM, puis **automatiquement purgé (`DROP SCHEMA IF EXISTS osm_staging CASCADE`)** en `finally` de `runTerritoryImport` afin de libérer plusieurs gigaoctets de disque dès la fin de l'import.
 
 ---
 
@@ -155,7 +125,8 @@ Définis dans [`prisma/migrations/0001_init/migration.sql#L364-L409`](../../pris
 
 ### Pool PostgreSQL ([`src/prisma/pg-pool.factory.ts`](../../src/prisma/pg-pool.factory.ts), [`prisma.service.ts`](../../src/prisma/prisma.service.ts))
 - Utilise l'adaptateur officiel `@prisma/adapter-pg` sur un `pg.Pool`.
-- Détection SSL automatique (`requiresSsl`) pour Render, Supabase, Neon, `sslmode=require` ou `NODE_ENV=production` (avec `rejectUnauthorized: false`) ; sans SSL en local (`LOCAL_DATABASE_URL = postgresql://postgres:postgres@127.0.0.1:5433/oam?schema=public`).
+- Détection SSL intelligente (`requiresSsl`) : active TLS uniquement pour les hébergeurs managés (`render.com`, `supabase`, `neon`), `sslmode=require` ou `DATABASE_SSL=true` — et reste sans SSL pour un PostgreSQL Docker local même en `NODE_ENV=production`.
+- Les logs de requêtes SQL Prisma sont désactivés par défaut (activer via `PRISMA_LOG_QUERIES=true`).
 
 ### Les 18 catégories de lieux ([`prisma/seed.ts#L19-L129`](../../prisma/seed.ts#L19-L129))
 Le script `pnpm seed` (idempotent, exécuté au démarrage du `Dockerfile` et lors de `install.sh`) insère/met à jour ces 18 slugs stables :

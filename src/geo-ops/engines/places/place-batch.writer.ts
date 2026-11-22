@@ -15,7 +15,7 @@ export async function writeBatch(
   outcome: ImportOutcome,
 ): Promise<void> {
   try {
-    const geo = await resolveGeoBatch(prisma, batch);
+    const geo = await resolveGeoBatch(prisma, batch, context.countryId);
     const written = await upsertPlaceBatch(prisma, {
       places: batch,
       geo,

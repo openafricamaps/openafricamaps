@@ -28,12 +28,6 @@ export const PUBLIC_API_FEATURES = {
   staticMaps: true,
   staticMapsRaster: true,
   offlineMaps: true,
-  transit: true,
-  elevation: true,
-  satelliteImagery: true,
-  streetView: true,
-  geofencing: true,
-  tracking: true,
   // No reliable real-time traffic flow probe feed in OpenStreetMap.
   trafficFlow: false,
 } as const;

@@ -65,7 +65,10 @@ export async function upsertPlaceBatch(
         "countryId", "adminAreaId", "localityId", "geoResolutionSource", "syncedAt"
       )
       JOIN countries c ON c.id = v."countryId"
-     WHERE c.boundary IS NULL OR ST_Covers(c.boundary, v.location::geometry)
+     WHERE c.boundary IS NULL
+        OR v."adminAreaId" IS NOT NULL
+        OR (c.bbox IS NOT NULL AND c.bbox && v.location::geometry AND ST_Covers(c.boundary, v.location::geometry))
+        OR (c.bbox IS NULL AND ST_Covers(c.boundary, v.location::geometry))
     ON CONFLICT (id) DO UPDATE SET
       source = EXCLUDED.source,
       name = EXCLUDED.name,

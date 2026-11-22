@@ -16,11 +16,13 @@ describe('ApiKeysService', () => {
     expect(sha256Hex(sec)).not.toBe(sha256Hex(pub));
   });
 
-  it('creates, lists, rotates, revokes keys and computes 30d billing usage', async () => {
+  it('creates, lists, rotates, revokes keys and buffers usage before flushing', async () => {
     const store = new Map<string, Record<string, unknown>>();
+    const executeRaw = jest.fn().mockResolvedValue(1);
     const prismaMock = {
+      $executeRaw: executeRaw,
       apiKey: {
-        create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
           const row = {
             id: `key_${store.size + 1}`,
             ...data,
@@ -30,27 +32,28 @@ describe('ApiKeysService', () => {
             updatedAt: new Date('2026-11-19T10:00:00Z'),
           };
           store.set(String(row.id), row);
-          return row;
+          return Promise.resolve(row);
         }),
-        findMany: jest.fn(async () =>
-          [...store.values()].map((r) => ({
-            ...r,
-            usageDaily: [
-              {
-                date: new Date().toISOString().slice(0, 10),
-                requests: 500,
-                units: 120_000,
-                errors: 3,
-              },
-            ],
-          })),
+        findMany: jest.fn(() =>
+          Promise.resolve(
+            [...store.values()].map((r) => ({
+              ...r,
+              usageDaily: [
+                {
+                  date: new Date().toISOString().slice(0, 10),
+                  requests: 500,
+                  units: 120_000,
+                  errors: 3,
+                },
+              ],
+            })),
+          ),
         ),
-        findUnique: jest.fn(
-          async ({ where }: { where: { id: string } }) =>
-            store.get(where.id) ?? null,
+        findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+          Promise.resolve(store.get(where.id) ?? null),
         ),
         update: jest.fn(
-          async ({
+          ({
             where,
             data,
           }: {
@@ -58,57 +61,69 @@ describe('ApiKeysService', () => {
             data: Record<string, unknown>;
           }) => {
             const cur = store.get(where.id);
-            if (!cur) throw new Error('not found');
+            if (!cur) return Promise.reject(new Error('not found'));
             const next = { ...cur, ...data };
             store.set(where.id, next);
-            return next;
+            return Promise.resolve(next);
           },
         ),
       },
       apiKeyUsageDaily: {
-        findMany: jest.fn(async () => [
-          {
-            date: '2026-11-19',
-            requests: 500,
-            units: 120_000,
-            errors: 3,
-            routeCounts: { routing: 300, geocode: 200 },
-          },
-        ]),
+        findMany: jest.fn(() =>
+          Promise.resolve([
+            {
+              date: '2026-11-19',
+              requests: 500,
+              units: 120_000,
+              errors: 3,
+              routeCounts: { routing: 300, geocode: 200 },
+            },
+          ]),
+        ),
       },
     } as unknown as PrismaService;
 
     const svc = new ApiKeysService(prismaMock);
-    const created = await svc.createKey({
-      name: 'Client Dakar Express',
-      kind: 'SECRET',
-      scopes: ['routing', 'geocode'],
-      rpm: 1200,
-      planName: 'free',
-    });
+    try {
+      const created = await svc.createKey({
+        name: 'Client Dakar Express',
+        kind: 'SECRET',
+        scopes: ['routing', 'geocode'],
+        rpm: 1200,
+      });
 
-    expect(created.key.startsWith('oam_live_')).toBe(true);
-    expect(created.record.prefix.startsWith('oam_live_')).toBe(true);
+      expect(created.key.startsWith('oam_live_')).toBe(true);
+      expect(created.record.prefix.startsWith('oam_live_')).toBe(true);
 
-    const active = await svc.getActiveKeys();
-    expect(active).toHaveLength(1);
-    expect(active[0].rpm).toBe(1200);
-    expect(active[0].scopes?.has('routing')).toBe(true);
+      const active = await svc.getActiveKeys();
+      expect(active).toHaveLength(1);
+      expect(active[0].rpm).toBe(1200);
+      expect(active[0].scopes?.has('routing')).toBe(true);
 
-    const listed = await svc.listKeys();
-    expect(listed[0].usage.monthUnits).toBe(120_000);
-    // free plan includes 100k -> 20k overage * $0.50 / 1k = $10.00
-    expect(listed[0].usage.estimatedCostUsd).toBe(10);
+      // Multiple tile/API hits coalesce into a single DB flush instead of N writes
+      svc.recordUsageAsync(created.record.id, 1, false, 'tiles');
+      svc.recordUsageAsync(created.record.id, 1, false, 'tiles');
+      svc.recordUsageAsync(created.record.id, 2, false, 'routing');
+      expect(executeRaw).toHaveBeenCalledTimes(0);
 
-    const rotated = await svc.rotateKey(created.record.id);
-    expect(rotated.key).not.toBe(created.key);
+      await svc.flushUsage();
+      expect(executeRaw).toHaveBeenCalledTimes(1);
 
-    await svc.revokeKey(created.record.id);
-    const stored = store.get(created.record.id);
-    expect(stored?.revokedAt).toBeInstanceOf(Date);
+      const listed = await svc.listKeys();
+      expect(listed[0].usage.monthUnits).toBe(120_000);
 
-    const usage = await svc.usageReport({ days: 30 });
-    expect(usage.totals.requests).toBe(500);
-    expect(usage.byDomain.routing).toBe(300);
+      const rotated = await svc.rotateKey(created.record.id);
+      expect(rotated.key).not.toBe(created.key);
+
+      await svc.revokeKey(created.record.id);
+      const stored = store.get(created.record.id);
+      expect(stored?.revokedAt).toBeInstanceOf(Date);
+
+      const usage = await svc.usageReport({ days: 30 });
+      expect(usage.totals.requests).toBe(500);
+      expect(usage.byDomain.routing).toBe(300);
+    } finally {
+      await svc.onModuleDestroy();
+    }
   });
 });

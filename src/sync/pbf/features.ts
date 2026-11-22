@@ -55,9 +55,22 @@ export function featureExternalId(feature: OsmiumFeature): string | null {
   const raw = feature.id;
   if (!raw || raw.length < 2) return null;
 
-  const kind = { n: 'node', w: 'way', r: 'relation' }[raw[0]];
+  const prefix = raw[0];
   const digits = raw.slice(1);
-  if (!kind || !/^\d+$/.test(digits)) return null;
+  if (!/^\d+$/.test(digits)) return null;
+
+  // `osmium export -u type_id` exports polygon areas with prefix `a`:
+  // libosmium encodes even area IDs as `way_id * 2` and odd ones as `rel_id * 2 + 1`.
+  if (prefix === 'a') {
+    const areaId = BigInt(digits);
+    const isRelation = (areaId & 1n) === 1n;
+    const osmId = areaId >> 1n;
+    if (osmId <= 0n) return null;
+    return `${isRelation ? 'relation' : 'way'}/${osmId.toString()}`;
+  }
+
+  const kind = { n: 'node', w: 'way', r: 'relation' }[prefix];
+  if (!kind) return null;
 
   return `${kind}/${digits}`;
 }
