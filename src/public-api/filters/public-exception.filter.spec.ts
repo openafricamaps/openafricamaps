@@ -10,7 +10,7 @@ describe('PublicExceptionFilter', () => {
     filter = new PublicExceptionFilter();
   });
 
-  function createHost(req: any, res: any): ArgumentsHost {
+  function createHost(req: unknown, res: unknown): ArgumentsHost {
     return {
       switchToHttp: () => ({
         getRequest: () => req,
@@ -20,10 +20,13 @@ describe('PublicExceptionFilter', () => {
   }
 
   it('renvoie du JSON standard pour les requêtes d’API ordinaires', () => {
+    const status = jest.fn().mockReturnThis();
+    const json = jest.fn();
+    const setHeader = jest.fn();
     const res = {
-      status: jest.fn().mockReturnThis(),
-      json: jest.fn(),
-      setHeader: jest.fn(),
+      status,
+      json,
+      setHeader,
     } as unknown as Response;
 
     const req = {
@@ -36,8 +39,8 @@ describe('PublicExceptionFilter', () => {
 
     filter.catch(error, host);
 
-    expect(res.status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
-    expect(res.json).toHaveBeenCalledWith({
+    expect(status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
+    expect(json).toHaveBeenCalledWith({
       error: {
         code: PublicErrorCode.RESOURCE_NOT_FOUND,
         message: 'Lieu non trouvé',

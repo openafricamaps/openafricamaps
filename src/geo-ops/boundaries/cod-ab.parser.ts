@@ -10,22 +10,61 @@ export interface AreaRow {
   geojson: string;
 }
 
-export function toMultiPolygon(geom: any): any | null {
-  if (!geom) return null;
-  if (geom.type === 'MultiPolygon') return geom;
-  if (geom.type === 'Polygon') {
-    return { type: 'MultiPolygon', coordinates: [geom.coordinates] };
+export interface MultiPolygonGeometry {
+  type: 'MultiPolygon';
+  coordinates: unknown;
+}
+
+interface RawGeometry {
+  type?: unknown;
+  coordinates?: unknown;
+}
+
+interface RawFeature {
+  properties?: Record<string, unknown> | null;
+  geometry?: unknown;
+}
+
+interface RawFeatureCollection {
+  features?: unknown;
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
   }
   return null;
 }
 
-export function toAreaRows(geojson: any, level: number): AreaRow[] {
-  const out: AreaRow[] = [];
+export function toMultiPolygon(geom: unknown): MultiPolygonGeometry | null {
+  if (!geom || typeof geom !== 'object') return null;
+  const candidate = geom as RawGeometry;
+  if (candidate.type === 'MultiPolygon') {
+    return { type: 'MultiPolygon', coordinates: candidate.coordinates };
+  }
+  if (candidate.type === 'Polygon') {
+    return { type: 'MultiPolygon', coordinates: [candidate.coordinates] };
+  }
+  return null;
+}
 
-  for (const f of geojson?.features ?? []) {
-    const p = f?.properties ?? {};
-    const pcode = p[`adm${level}_pcode`];
-    const name = p[`adm${level}_name`];
+export function toAreaRows(geojson: unknown, level: number): AreaRow[] {
+  const out: AreaRow[] = [];
+  const rawFeatures = (geojson as RawFeatureCollection | null | undefined)
+    ?.features;
+  const features = Array.isArray(rawFeatures)
+    ? (rawFeatures as RawFeature[])
+    : [];
+
+  for (const f of features) {
+    const p: Record<string, unknown> =
+      f?.properties && typeof f.properties === 'object' ? f.properties : {};
+    const pcode = asNonEmptyString(p[`adm${level}_pcode`]);
+    const name = asNonEmptyString(p[`adm${level}_name`]);
     if (!pcode || !name) continue;
 
     const multi = toMultiPolygon(f.geometry);
@@ -33,34 +72,39 @@ export function toAreaRows(geojson: any, level: number): AreaRow[] {
 
     const altNames: Array<{ lang: string; name: string }> = [];
     for (const i of [1, 2, 3]) {
-      const alt = p[`adm${level}_name${i}`];
-      const lang = p[i === 1 ? 'lang1' : `lang${i}`] ?? p.lang ?? 'fr';
-      if (alt && String(alt).trim() && alt !== name) {
+      const alt = asNonEmptyString(p[`adm${level}_name${i}`]);
+      const lang =
+        asNonEmptyString(p[i === 1 ? 'lang1' : `lang${i}`]) ??
+        asNonEmptyString(p.lang) ??
+        'fr';
+      if (alt && alt !== name) {
         altNames.push({
-          lang: String(lang).slice(0, 5),
-          name: String(alt).trim(),
+          lang: lang.slice(0, 5),
+          name: alt,
         });
       }
     }
-    const refName = p[`adm${level}_ref_name`];
+    const refName = asNonEmptyString(p[`adm${level}_ref_name`]);
     if (refName && refName !== name) {
-      altNames.push({ lang: 'fr', name: String(refName).trim() });
+      altNames.push({ lang: 'fr', name: refName });
     }
 
     const area = p[`adm${level}_area_sqkm`] ?? p.area_sqkm ?? p.shape_area;
-    const parentPcode = level > 1 ? (p[`adm${level - 1}_pcode`] ?? null) : null;
+    const parentPcode =
+      level > 1 ? asNonEmptyString(p[`adm${level - 1}_pcode`]) : null;
+    const validOn = asNonEmptyString(p.validOn);
 
     out.push({
       level,
-      pcode: String(pcode).trim(),
-      parentPcode: parentPcode ? String(parentPcode).trim() : null,
-      name: String(name).trim(),
+      pcode,
+      parentPcode,
+      name,
       altNames,
       areaKm2:
-        area !== undefined && area !== null && !isNaN(Number(area))
+        area !== undefined && area !== null && !Number.isNaN(Number(area))
           ? Number(area)
           : null,
-      validOn: p.validOn ? String(p.validOn) : null,
+      validOn,
       geojson: JSON.stringify(multi),
     });
   }

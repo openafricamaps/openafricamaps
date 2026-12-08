@@ -1,6 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { GeoJobType } from '@prisma/client';
+import {
+  COUNTRY_IMPORT_CACHE_PATTERNS,
+  ROUTING_REBUILD_CACHE_PATTERNS,
+  TILES_BUILD_CACHE_PATTERNS,
+} from '../common/cache-keys';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { CountryBoundariesService } from './country-boundaries.service';
 import { PbfPlacesEngine } from './engines/pbf-places.engine';
 import { GeoJobsService } from './geo-jobs.service';
@@ -29,6 +35,7 @@ export class GeoPipelineService {
     logs: GeoJobLogService,
     boundaries: CountryBoundariesService,
     pbfPlacesEngine: PbfPlacesEngine,
+    @Optional() private readonly redis?: RedisService,
   ) {
     this.deps = {
       prisma,
@@ -45,17 +52,44 @@ export class GeoPipelineService {
   async run(jobId: string): Promise<void> {
     const job = await this.deps.jobs.findOne(jobId);
     if (job.type === GeoJobType.IMPORT_COUNTRY) {
-      return runTerritoryImport(this.deps, jobId);
+      await runTerritoryImport(this.deps, jobId);
+      await this.invalidateCache(COUNTRY_IMPORT_CACHE_PATTERNS, jobId);
+      return;
     }
     if (job.type === GeoJobType.REBUILD_ROUTING) {
-      return runRoutingRebuild(this.deps, jobId);
+      await runRoutingRebuild(this.deps, jobId);
+      await this.invalidateCache(ROUTING_REBUILD_CACHE_PATTERNS, jobId);
+      return;
     }
     if (job.type === GeoJobType.BUILD_TILES) {
-      return runTilesBuild(this.deps, jobId);
+      await runTilesBuild(this.deps, jobId);
+      await this.invalidateCache(TILES_BUILD_CACHE_PATTERNS, jobId);
+      return;
     }
     // Declared but not implemented yet: refuse clearly.
     assertJobTypeAvailable(job.type);
     throw new Error(`Job type "${job.type}" has no implementation.`);
+  }
+
+  private async invalidateCache(
+    patterns: readonly string[],
+    jobId: string,
+  ): Promise<void> {
+    if (!this.redis) return;
+    try {
+      const removed = await this.redis.delByPatterns(patterns);
+      if (removed > 0) {
+        await this.deps.logs.log(
+          jobId,
+          `Invalidated ${removed} cached Redis key(s).`,
+          'info',
+        );
+      }
+    } catch (error) {
+      this.deps.logger.warn(
+        `Cache invalidation skipped after job ${jobId}: ${String(error)}`,
+      );
+    }
   }
 
   /** Row counts for the country statistics. */

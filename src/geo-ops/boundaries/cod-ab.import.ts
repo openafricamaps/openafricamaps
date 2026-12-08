@@ -57,13 +57,15 @@ async function importAdm0(
   const adm0 = entries.find((x) => /admin0\.geojson$/i.test(x.name));
   if (!adm0) return;
   try {
-    const geo0 = JSON.parse(adm0.data.toString('utf8'));
+    const geo0 = JSON.parse(adm0.data.toString('utf8')) as {
+      features?: Array<{ geometry?: unknown }>;
+    };
     const geom0 = toMultiPolygon(geo0?.features?.[0]?.geometry);
     if (geom0) {
       await setNationalBoundary(client, country.id, JSON.stringify(geom0));
       await log(`Frontière nationale ADM0 enregistrée.`);
     }
   } catch (e) {
-    logger.warn(`Erreur parsing ADM0 pour ${country.name}: ${e}`);
+    logger.warn(`Erreur parsing ADM0 pour ${country.name}: ${String(e)}`);
   }
 }

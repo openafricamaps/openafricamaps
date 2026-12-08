@@ -3,7 +3,7 @@
 ## Reporting a Vulnerability
 If you discover a security issue (API key bypass, path traversal, SQL injection, dependency vulnerability), please **do not open a public GitHub issue**.
 
-Report it privately to the maintainers at `security@openafricamaps.org` with:
+Report it privately using [GitHub Private Vulnerability Reporting](https://github.com/openafricamaps/openafricamaps/security/advisories/new) with:
 - A concise description of the issue and affected endpoint/file.
 - Steps or a minimal proof-of-concept to reproduce.
 

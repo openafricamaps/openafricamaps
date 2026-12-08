@@ -269,9 +269,49 @@ async function dispatch(
   }
 }
 
+const WAIT_POLL_INTERVAL_MS = 2_000;
+const FOLLOW_UP_GRACE_MS = 500;
+
+/**
+ * Polls a job already claimed by the background worker until it leaves
+ * PENDING/RUNNING, emitting progress updates when they change.
+ */
+export async function waitForWorkerJob(
+  findOne: (id: string) => Promise<{
+    type: string;
+    status: GeoJobStatus;
+    progress: number;
+  }>,
+  jobId: string,
+  opts?: { pollMs?: number; onProgress?: (line: string) => void },
+): Promise<GeoJobStatus> {
+  const pollMs = opts?.pollMs ?? WAIT_POLL_INTERVAL_MS;
+  const log = opts?.onProgress ?? ((line: string) => console.log(line));
+  let lastProgress = -1;
+  while (true) {
+    const job = await findOne(jobId);
+    if (
+      job.status !== GeoJobStatus.PENDING &&
+      job.status !== GeoJobStatus.RUNNING
+    ) {
+      return job.status;
+    }
+    if (job.progress !== lastProgress) {
+      lastProgress = job.progress;
+      log(`  … ${job.type} (${job.status.toLowerCase()} ${job.progress}%)`);
+    }
+    await sleep(pollMs);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * After queueing: without --wait, say how to follow the job. With --wait, run
- * it here, then the routing and basemap builds it queues, if any.
+ * it here — or follow it to completion if the background worker claimed it —
+ * then wait for any follow-up routing and basemap builds it queues.
  */
 async function afterQueue(
   app: INestApplicationContext,
@@ -284,14 +324,18 @@ async function afterQueue(
   }
   const executor = app.get(GeoJobExecutorService);
   const jobs = app.get(GeoJobsService);
+  const prisma = app.get(PrismaService);
+  const rootJob = await jobs.findOne(jobId);
+  const rootCreatedAt = rootJob.createdAt;
+  const seen = new Set<string>();
   let next: string | null = jobId;
+
   while (next) {
+    seen.add(next);
     const ran = await executor.runNow(next);
     if (!ran) {
-      console.log(
-        `Job ${next} was taken by the worker. Follow it with: oam job ${next}`,
-      );
-      return;
+      console.log(`Job ${next} claimed by worker; waiting for completion…`);
+      await waitForWorkerJob((id) => jobs.findOne(id), next);
     }
     await printJob(app, next);
     const job = await jobs.findOne(next);
@@ -299,15 +343,22 @@ async function afterQueue(
       process.exitCode = 1;
       return;
     }
-    const followUp = await app.get(PrismaService).geoJob.findFirst({
+    // Give the background worker a brief moment to enqueue follow-up jobs
+    // after marking IMPORT_COUNTRY complete.
+    if (!ran && job.type === 'IMPORT_COUNTRY') {
+      await sleep(FOLLOW_UP_GRACE_MS);
+    }
+    const followUp = await prisma.geoJob.findFirst({
       where: {
+        id: { notIn: [...seen] },
         type: { in: ['REBUILD_ROUTING', 'BUILD_TILES'] },
-        status: GeoJobStatus.PENDING,
+        status: { in: [GeoJobStatus.PENDING, GeoJobStatus.RUNNING] },
+        createdAt: { gte: rootCreatedAt },
       },
       orderBy: { createdAt: 'asc' },
       select: { id: true },
     });
-    next = followUp && followUp.id !== next ? followUp.id : null;
+    next = followUp ? followUp.id : null;
   }
 }
 

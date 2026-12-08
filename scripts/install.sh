@@ -19,6 +19,11 @@ if ! docker compose version >/dev/null 2>&1; then
 fi
 
 mkdir -p "$DATA_DIR"/{extracts,osrm,tiles,offline,sources,tmp}
+if [ "$(id -u)" -eq 0 ]; then
+  chown -R 1000:1000 "$DATA_DIR"
+elif [ "$(id -u)" -ne 1000 ]; then
+  echo "Note: worker runs as UID 1000. Ensure '$DATA_DIR' is writable by UID 1000 if imports report EACCES."
+fi
 
 if [ ! -f .env ]; then
   echo "==> Creating .env from .env.example with random secrets..."
@@ -47,12 +52,23 @@ if [ ! -f .env ]; then
   )
 fi
 
-echo "==> Starting Postgres, Redis, OSRM (car + moto), API and Worker..."
-docker compose up -d postgres redis osrm-car osrm-moto api worker
+if [ "${OAM_BUILD_LOCAL:-false}" = "true" ]; then
+  echo "==> Building API and Worker images locally..."
+  docker compose build api worker
+else
+  echo "==> Pulling prebuilt images (falls back to local build if unavailable)..."
+  docker compose pull postgres redis osrm-car osrm-moto || true
+  if ! docker compose pull api worker; then
+    echo "    Prebuilt api/worker images unavailable; building locally..."
+    docker compose build api worker
+  fi
+fi
 
-echo "==> Running database migrations and seed..."
-docker compose exec -T api npx prisma migrate deploy
-docker compose exec -T api node dist-ops/prisma/seed.js || true
+echo "==> Starting Postgres, Redis, API (migrations + seed) and Worker..."
+docker compose up -d --wait postgres redis api worker
+
+echo "==> Starting OSRM routing services (car + moto)..."
+docker compose up -d osrm-car osrm-moto
 
 echo "==> Running pre-flight checks (oam doctor)..."
 docker compose exec -T worker oam doctor || true
@@ -68,6 +84,13 @@ done
 API_PORT="${API_PORT:-3000}"
 echo ""
 echo "OpenAfricaMaps is ready!"
-echo "  API root:   http://localhost:${API_PORT}/v1"
-echo "  Swagger:    http://localhost:${API_PORT}/v1/docs"
-echo "  Metrics:    http://localhost:${API_PORT}/metrics"
+echo "  API root:    http://localhost:${API_PORT}/v1"
+echo "  Health:      http://localhost:${API_PORT}/health"
+echo "  Readiness:   http://localhost:${API_PORT}/health/ready"
+echo ""
+echo "Your generated API key is stored in .env (chmod 600):"
+echo "  API_KEY=\$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)"
+echo "  curl -H \"Authorization: Bearer \$API_KEY\" \"http://localhost:${API_PORT}/v1/countries\""
+echo ""
+echo "Note: Swagger (/v1/docs) is disabled by default in production (set OAM_SWAGGER_ENABLED=true to enable)."
+echo "      Prometheus /metrics requires Authorization: Bearer <OAM_METRICS_TOKEN>."

@@ -1,4 +1,5 @@
-import { parseArgs } from './oam';
+import { GeoJobStatus } from '@prisma/client';
+import { parseArgs, waitForWorkerJob } from './oam';
 
 describe('oam argument parsing', () => {
   it('defaults to help', () => {
@@ -24,5 +25,44 @@ describe('oam argument parsing', () => {
     const parsed = parseArgs(['update', '--force', 'ml']);
     expect(parsed.flags.get('force')).toBe(true);
     expect(parsed.args).toEqual(['ml']);
+  });
+});
+
+describe('waitForWorkerJob', () => {
+  it('polls until worker completes and reports progress changes once', async () => {
+    const snapshots = [
+      { type: 'IMPORT_COUNTRY', status: GeoJobStatus.RUNNING, progress: 20 },
+      { type: 'IMPORT_COUNTRY', status: GeoJobStatus.RUNNING, progress: 20 },
+      { type: 'IMPORT_COUNTRY', status: GeoJobStatus.RUNNING, progress: 75 },
+      { type: 'IMPORT_COUNTRY', status: GeoJobStatus.COMPLETED, progress: 100 },
+    ];
+    let idx = 0;
+    const lines: string[] = [];
+    const status = await waitForWorkerJob(
+      () => Promise.resolve(snapshots[idx++]),
+      'job-1',
+      { pollMs: 1, onProgress: (line) => lines.push(line) },
+    );
+
+    expect(status).toBe(GeoJobStatus.COMPLETED);
+    expect(lines).toEqual([
+      '  … IMPORT_COUNTRY (running 20%)',
+      '  … IMPORT_COUNTRY (running 75%)',
+    ]);
+  });
+
+  it('returns FAILED when the worker job fails', async () => {
+    const status = await waitForWorkerJob(
+      () =>
+        Promise.resolve({
+          type: 'BUILD_TILES',
+          status: GeoJobStatus.FAILED,
+          progress: 50,
+        }),
+      'job-2',
+      { pollMs: 1, onProgress: () => undefined },
+    );
+
+    expect(status).toBe(GeoJobStatus.FAILED);
   });
 });

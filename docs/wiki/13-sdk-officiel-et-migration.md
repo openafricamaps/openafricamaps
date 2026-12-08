@@ -2,7 +2,7 @@
 
 # 13. SDK Officiel `@openafricamaps/sdk` & Migration
 
-> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`0.2.0`, licence Apache-2.0) regroupant `OamClient` (**30 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
+> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`1.0.0-rc.1`, licence Apache-2.0) regroupant `OamClient` (**30 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
 
 ---
 
@@ -11,10 +11,10 @@
 Le package vit dans [packages/sdk/](../../packages/sdk) (déclaré comme workspace pnpm dans [pnpm-workspace.yaml](../../pnpm-workspace.yaml)) :
 
 - **Manifeste** ([packages/sdk/package.json](../../packages/sdk/package.json)) :
-  - `name` : `@openafricamaps/sdk`, `version` : `0.2.0`, `license` : `Apache-2.0`
+  - `name` : `@openafricamaps/sdk`, `version` : `1.0.0-rc.1`, `license` : `Apache-2.0`
   - **Zéro `dependencies`** : repose uniquement sur `fetch`, `AbortController`, `URLSearchParams` et le DOM standard (`engines.node >= 18`).
-  - Point d'entrée compilé : `./dist/index.js` et déclarations `./dist/index.d.ts` via `pnpm build:sdk` (`tsc -p tsconfig.json`).
-- **Compilation** ([packages/sdk/tsconfig.json](../../packages/sdk/tsconfig.json)) : `target: "ES2022"`, `module: "commonjs"`, `lib: ["ES2022", "DOM"]`, `strict: true`, `declaration: true`.
+  - Double build **ESM + CommonJS** (`exports` dans `package.json` : `./dist/esm/index.js`, `./dist/cjs/index.js` et déclarations `./dist/cjs/index.d.ts`) via `pnpm build:sdk`.
+- **Compilation** ([packages/sdk/tsconfig.json](../../packages/sdk/tsconfig.json) & [tsconfig.esm.json](../../packages/sdk/tsconfig.esm.json)) : `target: "ES2022"`, sorties CJS et ESM natives (`strict: true`, `declaration: true`).
 - **Exports publics** ([packages/sdk/src/index.ts](../../packages/sdk/src/index.ts#L1-L14)) :
   - Client & erreurs : `OamClient`, `formatCoordinate`, `OamClientOptions`, `OamApiError`
   - MapLibre & Widgets UI : `createMapLibreOptions`, `MapLibreInitOptions`, `createAddressAutocomplete`, `renderPlacesList`, `AutocompleteWidgetOptions`

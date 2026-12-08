@@ -9,7 +9,7 @@ export async function fetchWithTimeout(
       signal: ctrl.signal,
       headers: {
         'User-Agent':
-          'OpenAfricaMaps/0.1 (+https://github.com/openafricamaps/openafricamaps)',
+          'OpenAfricaMaps/1.0 (+https://github.com/openafricamaps/openafricamaps)',
       },
     });
   } finally {

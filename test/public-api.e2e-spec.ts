@@ -227,6 +227,9 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
 
     await request(server).get('/health/live').expect(200, { status: 'ok' });
 
+    const ready = await request(server).get('/health/ready').expect(200);
+    expect((ready.body as { status: string }).status).toBe('ready');
+
     const root = await request(server).get('/v1').expect(200);
     const rootBody = root.body as Envelope<{
       resources: Record<string, string>;

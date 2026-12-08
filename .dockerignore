@@ -14,4 +14,5 @@ data
 .osm-cache
 uploads
 docs
+brand
 *.md

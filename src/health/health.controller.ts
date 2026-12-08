@@ -1,5 +1,6 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { CountryStatus } from '@prisma/client';
 import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -16,13 +17,36 @@ export class HealthController {
 
   /**
    * Liveness probe for orchestrators: answers without touching anything.
-   * `GET /health` checks the database, Redis, OSRM and the basemap.
+   * `GET /health/ready` returns HTTP 503 if PostgreSQL is unreachable.
+   * `GET /health` reports detailed status for DB, Redis, OSRM and basemap.
    */
   @Get('live')
   @Public()
   @ApiOperation({ summary: 'Liveness probe (no dependency checked)' })
   live() {
     return { status: 'ok' };
+  }
+
+  @Get('ready')
+  @Public()
+  @ApiOperation({
+    summary: 'Readiness probe (HTTP 503 when PostgreSQL is unavailable)',
+  })
+  async ready() {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+    } catch {
+      throw new ServiceUnavailableException({
+        status: 'not_ready',
+        reason: 'database_unavailable',
+      });
+    }
+    const countries = await this.readyCountryCodes();
+    return {
+      status: 'ready',
+      timestamp: new Date().toISOString(),
+      countries,
+    };
   }
 
   @Get()
@@ -39,33 +63,50 @@ export class HealthController {
     const redisHealthy = await this.redis.healthCheck();
     const redisStatus = redisHealthy ? 'ok' : 'disconnected';
 
-    const [basemap, osrmStatus] = await Promise.all([
+    const motoConfigured = Boolean(process.env.OSRM_MOTO_URL?.trim());
+    const [basemap, osrmStatus, osrmMotoStatus, countries] = await Promise.all([
       currentVersion(dataPath('tiles')),
-      this.checkOsrm(),
+      this.checkOsrmUrl(process.env.OSRM_BASE_URL ?? 'http://localhost:5001'),
+      motoConfigured
+        ? this.checkOsrmUrl(process.env.OSRM_MOTO_URL!)
+        : Promise.resolve(null),
+      dbStatus === 'ok' ? this.readyCountryCodes() : Promise.resolve([]),
     ]);
 
     return {
       status: dbStatus === 'ok' ? 'ok' : 'degraded',
       timestamp: new Date().toISOString(),
+      countries,
       services: {
         database: dbStatus,
         redis: redisStatus,
         basemap: basemap ? `version ${basemap}` : 'not built',
         osrm: osrmStatus,
+        ...(osrmMotoStatus ? { osrmMoto: osrmMotoStatus } : {}),
       },
     };
   }
 
+  private async readyCountryCodes(): Promise<string[]> {
+    try {
+      const rows = await this.prisma.country.findMany({
+        where: { status: CountryStatus.READY },
+        select: { code: true },
+        orderBy: { code: 'asc' },
+      });
+      return rows.map((r) => r.code);
+    } catch {
+      return [];
+    }
+  }
+
   /**
    * OSRM runs outside Node: a `nearest` query proves it answers, wherever
-   * the installed countries are. `OSRM_BASE_URL` peut porter plusieurs URL séparées
-   * par des virgules (repli en cascade, voir `osrm.provider.ts`) : on ne
-   * vérifie que la première, l'instance réellement utilisée en premier.
+   * the installed countries are. Multiple comma-separated URLs are supported
+   * (cascade fallback); only the primary instance is probed here.
    */
-  private async checkOsrm(): Promise<'ok' | 'error'> {
-    const first = (process.env.OSRM_BASE_URL ?? 'http://localhost:5001')
-      .split(',')[0]
-      ?.trim();
+  private async checkOsrmUrl(rawUrls: string): Promise<'ok' | 'error'> {
+    const first = rawUrls.split(',')[0]?.trim();
     const osrmUrl = (first || 'http://localhost:5001').replace(/\/+$/, '');
     try {
       const res = await fetch(`${osrmUrl}/nearest/v1/driving/0,0`, {

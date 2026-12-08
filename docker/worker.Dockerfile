@@ -9,6 +9,7 @@ FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 COPY . .
 RUN npx prisma generate && pnpm build && pnpm prune --prod
@@ -53,6 +54,7 @@ RUN apt-get update -qq \
 # Same pinned OSRM as the routing servers: data built here is served there.
 FROM ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc938412f15f9b5b32d794c4ec6bf4a85dfbbabfa0a014b70b187edb53b
 RUN apt-get update -qq \
+    && apt-get upgrade -y -qq --no-install-recommends \
     && apt-get install -y -qq --no-install-recommends \
        osmium-tool osm2pgsql ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
@@ -78,9 +80,13 @@ COPY docker/osrm/*.lua /opt/
 USER 1000:1000
 
 ENV NODE_ENV=production \
+    HOME=/tmp \
+    CHECKPOINT_DISABLE=1 \
     OAM_TOOLS=local \
     OAM_DATA_DIR=/data \
     OAM_OSRM_PROFILES_DIR=/opt
 VOLUME /data
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD test -r /proc/1/cmdline && grep -q worker /proc/1/cmdline || exit 1
 ENTRYPOINT []
 CMD ["node", "dist/worker.js"]

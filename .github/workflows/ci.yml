@@ -39,13 +39,57 @@ jobs:
       - name: E2E contract tests
         run: pnpm test:e2e
 
-      - name: Build API & ops
+      - name: Build API, ops & SDK (CJS + ESM)
         run: |
           pnpm build
           pnpm build:ops
+          pnpm build:sdk
 
-      - name: Typecheck SDK
-        run: npx tsc -p packages/sdk/tsconfig.json --noEmit
+      - name: Verify SDK CJS & ESM entrypoints
+        run: |
+          node -e "const sdk = require('./packages/sdk/dist/cjs/index.js'); if (typeof sdk.OamClient !== 'function') process.exit(1);"
+          node --input-type=module -e "import { OamClient } from './packages/sdk/dist/esm/index.js'; if (typeof OamClient !== 'function') process.exit(1);"
+
+  db-smoke:
+    name: PostGIS Migrations & Seed Smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_smoke_password
+          POSTGRES_DB: oam_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d oam_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.17.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply Prisma migrations & seed on fresh PostGIS
+        env:
+          DATABASE_URL: postgresql://postgres:ci_smoke_password@127.0.0.1:5432/oam_ci?schema=public
+        run: |
+          pnpm prisma:generate
+          pnpm db:migrate
+          pnpm seed
+          pnpm seed
 
   security:
     name: Security (SCA & Secrets)

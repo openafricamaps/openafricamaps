@@ -133,6 +133,7 @@ services:
       - '127.0.0.1:${OSRM_BIKE_PORT:-5007}:5000'
 
   worker:
+    image: ${OAM_WORKER_IMAGE:-ghcr.io/openafricamaps/openafricamaps/worker}:${OAM_VERSION:-latest}
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
@@ -144,6 +145,13 @@ services:
     pids_limit: 512
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
+      DATABASE_SSL: ${DATABASE_SSL:-}
+      DATABASE_SSL_CA: ${DATABASE_SSL_CA:-}
+      DATABASE_SSL_INSECURE: ${DATABASE_SSL_INSECURE:-}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      OSRM_BASE_URL: http://osrm-car:5000
       OAM_PROFILES: ${OAM_PROFILES:-car,moto}
       OAM_UPDATE_SCHEDULE: ${OAM_UPDATE_SCHEDULE:-weekly}
       OAM_UPDATE_WINDOW: ${OAM_UPDATE_WINDOW:-02:00-05:00}
@@ -159,8 +167,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
   api:
+    image: ${OAM_API_IMAGE:-ghcr.io/openafricamaps/openafricamaps/api}:${OAM_VERSION:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -181,6 +194,9 @@ services:
       # Imports run in the worker service.
       GEO_WORKER_ENABLED: 'false'
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-oam}?schema=public
+      DATABASE_SSL: ${DATABASE_SSL:-}
+      DATABASE_SSL_CA: ${DATABASE_SSL_CA:-}
+      DATABASE_SSL_INSECURE: ${DATABASE_SSL_INSECURE:-}
       REDIS_HOST: redis
       REDIS_PORT: '6379'
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}

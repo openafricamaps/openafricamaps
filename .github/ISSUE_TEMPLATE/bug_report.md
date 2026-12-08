@@ -16,4 +16,4 @@ A clear description of what happened vs. what you expected.
 ## Environment
 - Version / commit SHA:
 - Deployment (`docker compose`, bare-metal, managed):
-- Basemap provider (`oam` / `protomaps`) and routing engine (`osrm` / `valhalla`):
+- Basemap provider (`oam` / `protomaps`) and active OSRM profiles (`car`, `moto`, ...):

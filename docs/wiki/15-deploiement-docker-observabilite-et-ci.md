@@ -43,7 +43,7 @@ Build multi-stage basé sur `node:22-alpine` (`builder` + `runner`) utilisant **
 2. **`runner`** : copie uniquement les artefacts de production (`dist`, `dist-ops`, `assets/`, `.prisma`, `prisma/`) et expose le port `3000`.
 3. **Commande de démarrage (`CMD`)** :
    ```sh
-   npx prisma migrate deploy && node dist-ops/prisma/seed.js && node dist/main
+   ./node_modules/.bin/prisma migrate deploy && node dist-ops/prisma/seed.js && node dist/main
    ```
    Chaque démarrage applique automatiquement les migrations Prisma manquantes et garantit l'idempotence des 18 catégories initiales avant d'ouvrir le serveur HTTP.
 
@@ -98,7 +98,7 @@ Le `Caddyfile` configure automatiquement HTTPS, **HTTP/3**, la compression **`en
 
 | Catégorie d'URL | En-tête / Comportement Caddy & API | Pourquoi ? |
 |---|---|---|
-| `/v1/tiles/*`, `/v1/maps/styles*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN |
+| `/v1/tiles/*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN (`/v1/maps/styles*` est exclu du cache partagé pour protéger les clés API) |
 | `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*` | Pass-through non caché publiquement (cache applicatif Redis côté API) | Préserve la vérification de clé API et les quotas de rate-limiting |
 | `/v1/admin/geo/*`, `/v1/admin/console/*`, `/metrics`, `/health*` | Pass-through strict (+ firewall / token admin/metrics) | Sécurité et fraîcheur immédiate des états |
 
@@ -111,12 +111,13 @@ Le `Caddyfile` configure automatiquement HTTPS, **HTTP/3**, la compression **`en
 | Endpoint | Type | Vérifications effectuées |
 |---|---|---|
 | `GET /health/live` | Liveness | Répond immédiatement `{ status: 'ok' }` tant que la boucle événementielle Node répond |
-| `GET /health` | Readiness / Deep | Exécute `SELECT 1` sur PostgreSQL, `ping` sur Redis, lit `currentVersion(dataPath('tiles'))` pour le basemap actif, et interroge la première URL de `OSRM_BASE_URL` via `/nearest/v1/driving/0,0` (timeout **`3 s`**) |
+| `GET /health/ready` | Readiness stricte | Vérifie PostgreSQL (`SELECT 1`), renvoie HTTP `200` + pays `READY`, ou HTTP `503` si la base est injoignable |
+| `GET /health` | Deep status | Exécute `SELECT 1` sur PostgreSQL, `ping` sur Redis, lit `currentVersion(dataPath('tiles'))` pour le basemap actif, liste les pays `READY` et interroge OSRM (`car` + `moto` si configuré, timeout **`3 s`**) |
 
 ### 5.2 Métriques Prometheus ([src/observability/](../../src/observability))
 
-Exposées sur `GET /metrics` ([metrics.controller.ts](../../src/observability/metrics.controller.ts)) avec `@SkipThrottle()` :
-- **Protection** : si `OAM_METRICS_TOKEN` est défini, exige `Authorization: Bearer <token>` ou `?token=<token>` comparé via `crypto.timingSafeEqual`.
+Exposées sur `GET /metrics` ([metrics.controller.ts](../../src/observability/metrics.controller.ts)) avec `@Throttle(30/min)` :
+- **Protection** : *fail-closed* en production sans `OAM_METRICS_TOKEN` (`503`) ; exige `Authorization: Bearer <token>` comparé via `crypto.timingSafeEqual` (et bloqué hors réseaux privés par Caddy).
 - **Collecte** : `MetricsInterceptor` ([metrics.interceptor.ts](../../src/observability/metrics.interceptor.ts)) enregistre chaque requête HTTP en excluant `/metrics` elle-même.
 - **Séries exportées** ([metrics.service.ts](../../src/observability/metrics.service.ts)) :
   - `oam_http_requests_total` (compteur par méthode, route normalisée et statut)
@@ -145,8 +146,8 @@ Checklist issue de [SECURITY.md](../../SECURITY.md) et des configurations Compos
 
 | Workflow | Déclencheurs | Étapes clés |
 |---|---|---|
-| **[.github/workflows/ci.yml](../../.github/workflows/ci.yml)** | `push` (`main`, `master`) et `pull_request` (Node `22`, `pnpm 10`) | 1. `pnpm install --frozen-lockfile`<br>2. `pnpm prisma:generate`<br>3. `pnpm lint`<br>4. `pnpm test`<br>5. `pnpm test:e2e`<br>6. `pnpm build && pnpm build:ops`<br>7. `npx tsc -p packages/sdk/tsconfig.json --noEmit` |
-| **[.github/workflows/release.yml](../../.github/workflows/release.yml)** | Tags `v*` | Build matriciel Docker avec cache GHA et publication vers `ghcr.io/<repo>/api` et `ghcr.io/<repo>/worker` |
+| **[.github/workflows/ci.yml](../../.github/workflows/ci.yml)** | `push` (`main`, `master`) et `pull_request` (Node `22`, `pnpm 11.17.0`) | 1. Job `verify` : `lint`, `test`, `test:e2e`, `build`, `build:ops`, `build:sdk` + test imports CJS & ESM<br>2. Job `db-smoke` : `prisma migrate deploy` + double `seed` sur PostGIS 16-3.4 vierge<br>3. Job `security` : `pnpm audit --prod --audit-level=high` + Gitleaks v8.30.1 (SHA-256) |
+| **[.github/workflows/release.yml](../../.github/workflows/release.yml)** | Tags `v*` | Build matriciel Docker (`api`, `worker`), scan Trivy, publication GHCR + attestation provenance SLSA, publication optionnelle `@openafricamaps/sdk` sur npm et création automatique de la GitHub Release |
 
 ---
 

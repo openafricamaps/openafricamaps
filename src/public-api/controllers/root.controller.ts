@@ -1,5 +1,6 @@
 import { Controller, Get, UseFilters, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { isSwaggerEnabled } from '../../bootstrap/swagger';
 import { EnvelopeInterceptor } from '../interceptors/envelope.interceptor';
 import { PublicExceptionFilter } from '../filters/public-exception.filter';
 import { PUBLIC_API_RESOURCES } from './root-resources';
@@ -21,12 +22,18 @@ export class PublicRootController {
   @Get()
   @ApiOperation({ summary: 'Point d’entrée et découverte de l’API' })
   root() {
+    const swaggerEnabled = isSwaggerEnabled();
+    const resources = swaggerEnabled
+      ? PUBLIC_API_RESOURCES
+      : Object.fromEntries(
+          Object.entries(PUBLIC_API_RESOURCES).filter(([k]) => k !== 'docs'),
+        );
     return {
       data: {
         name: 'OpenAfricaMaps API',
         version: 'v1',
-        documentation: '/v1/docs',
-        resources: PUBLIC_API_RESOURCES,
+        ...(swaggerEnabled ? { documentation: '/v1/docs' } : {}),
+        resources,
         authentication:
           'When the installation requires keys: "Authorization: Bearer <key>", or ?key= for URLs loaded by the browser (styles, tiles).',
       },

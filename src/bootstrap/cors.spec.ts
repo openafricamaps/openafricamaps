@@ -1,3 +1,4 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { configureCors } from './cors';
 
 describe('configureCors', () => {
@@ -8,11 +9,12 @@ describe('configureCors', () => {
 
   function corsOptions(): { origin: unknown; credentials: boolean } {
     let options: { origin: unknown; credentials: boolean } | undefined;
-    const app = {
-      enableCors: jest.fn((value) => {
+    const enableCors = jest.fn(
+      (value: { origin: unknown; credentials: boolean }) => {
         options = value;
-      }),
-    } as any;
+      },
+    );
+    const app = { enableCors } as unknown as NestExpressApplication;
     configureCors(app);
     return options!;
   }

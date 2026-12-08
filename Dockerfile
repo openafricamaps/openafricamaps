@@ -8,6 +8,7 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 
 COPY . .
@@ -17,7 +18,9 @@ RUN npx prisma generate && pnpm build && pnpm build:ops && pnpm prune --prod
 FROM node:22-alpine AS runner
 WORKDIR /app
 
-ENV NODE_ENV=production
+ENV NODE_ENV=production \
+    HOME=/tmp \
+    CHECKPOINT_DISABLE=1
 
 COPY --chown=node:node package.json pnpm-workspace.yaml prisma.config.ts ./
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules

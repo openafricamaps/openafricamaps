@@ -109,7 +109,7 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Quota par minute par clé (ou par IP en mode ouvert). `0` désactive le quota (`api-key.guard.ts`) |
 | `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Fenêtre (sec) et limite du `ThrottlerGuard` global (hors surface publique `/v1/*` qui utilise `ApiKeyGuard`) (`infrastructure.modules.ts:13-18`) |
 | `OAM_ADMIN_TOKEN` | *(vide = admin fermé)* | **Requis en production pour `/v1/admin/geo/*` et `/v1/admin/console/*`.** Sans lui, l'admin répond `503 ServiceUnavailable` |
-| `OAM_METRICS_TOKEN` | *(vide)* | Token Bearer ou `?token=` optionnel pour protéger `GET /metrics` |
+| `OAM_METRICS_TOKEN` | *(vide)* | **Requis en production** pour activer `GET /metrics` via `Authorization: Bearer <token>` (*fail-closed* en prod si absent) |
 
 ### Routage (OSRM & Trafic)
 

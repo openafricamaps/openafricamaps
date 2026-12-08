@@ -31,11 +31,13 @@ Building a location-based app in Africa usually means paying for a commercial ma
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
 | Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM |
 | Maps & Offline | `/maps/styles`, `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Protomaps / Planetiler + sharp + PostGIS |
-| Operations, Admin API & DX | `/health`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/admin/geo/*`, `/admin/console/*` | NestJS |
+| Operations, Admin API & DX | `/health`, `/health/ready`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/admin/geo/*`, `/admin/console/*` | NestJS |
 
 Interactive OpenAPI / Swagger docs live at `/v1/docs`. This repository is strictly backend-only; any web console or admin UI is designed to run as a separate frontend project consuming `/v1/*` and `/v1/admin/*`.
 
 ## Quick start (one command)
+
+> **Prerequisites**: Docker Engine + Docker Compose plugin on a **`linux/amd64`** host (4–8 GB RAM VPS recommended). `install.sh` pulls prebuilt `ghcr.io/openafricamaps/openafricamaps/{api,worker}` images automatically when available and falls back to a local build otherwise (`OAM_BUILD_LOCAL=true` to force local build).
 
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
@@ -159,6 +161,7 @@ Everything is configured through environment variables; see
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md)
 - [Complete Project Wiki (in French)](docs/wiki/README.md)
 - [Error Codes Reference](docs/errors.md)
 - [Migrating from Google Maps & Mapbox](docs/migration-from-google-mapbox.md)

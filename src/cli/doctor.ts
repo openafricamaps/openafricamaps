@@ -2,6 +2,7 @@ import { statfs } from 'fs/promises';
 import { freemem, totalmem } from 'os';
 import { Client } from 'pg';
 import { protomapsUrls } from '../geo-ops/pipeline/protomaps-extract';
+import { sslConfig } from '../prisma/pg-pool.factory';
 import { remoteExtractTimestamp } from '../sync/pbf/extract';
 import { configuredProvider } from '../tools/basemap-meta';
 import { dataDir, ensureDataArea } from '../tools/data-dir';
@@ -75,7 +76,10 @@ async function checkDatabase(): Promise<Check> {
   const url = process.env.DATABASE_URL;
   if (!url)
     return { name: 'database', ok: false, detail: 'DATABASE_URL is not set' };
-  const client = new Client({ connectionString: url });
+  const client = new Client({
+    connectionString: url,
+    ssl: sslConfig(url),
+  });
   try {
     await client.connect();
     const postgis = await client.query<{ v: string }>(

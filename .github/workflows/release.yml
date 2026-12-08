@@ -1,4 +1,4 @@
-name: Release Images
+name: Release Images & SDK
 
 on:
   push:
@@ -18,12 +18,18 @@ jobs:
     strategy:
       matrix:
         include:
-          - image: ghcr.io/${{ github.repository }}/api
+          - component: api
             dockerfile: Dockerfile
-          - image: ghcr.io/${{ github.repository }}/worker
+          - component: worker
             dockerfile: docker/worker.Dockerfile
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Normalize lowercase GHCR image name
+        id: img
+        run: |
+          repo_lower=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "name=ghcr.io/${repo_lower}/${{ matrix.component }}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
@@ -36,7 +42,11 @@ jobs:
       - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         id: meta
         with:
-          images: ${{ matrix.image }}
+          images: ${{ steps.img.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
 
       - name: Build image for vulnerability scan
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
@@ -44,13 +54,13 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           load: true
-          tags: ${{ matrix.image }}:scan
+          tags: ${{ steps.img.outputs.name }}:scan
           cache-from: type=gha
 
       - name: Scan built image with Trivy
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
-          image-ref: ${{ matrix.image }}:scan
+          image-ref: ${{ steps.img.outputs.name }}:scan
           format: table
           exit-code: '1'
           ignore-unfixed: true
@@ -72,6 +82,65 @@ jobs:
       - name: Attest build provenance
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-name: ${{ matrix.image }}
+          subject-name: ${{ steps.img.outputs.name }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+
+  sdk:
+    name: Build & Publish @openafricamaps/sdk
+    runs-on: ubuntu-latest
+    needs: [docker]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.17.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'pnpm'
+
+      - name: Install & build SDK
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:sdk
+
+      - name: Publish @openafricamaps/sdk to npm (when NPM_TOKEN is configured)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "Skipping npm publish: NPM_TOKEN secret is not configured."
+            exit 0
+          fi
+          DIST_TAG="latest"
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            DIST_TAG="next"
+          fi
+          (cd packages/sdk && npm publish --access public --provenance --tag "${DIST_TAG}")
+
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [docker, sdk]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          FLAGS=(--generate-notes --title "${TAG}")
+          if [[ "${TAG}" == *-* ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          gh release create "${TAG}" "${FLAGS[@]}"

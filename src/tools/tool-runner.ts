@@ -77,9 +77,9 @@ export interface DatabaseTarget {
 /** How a tool sees paths and the database, depending on the mode. */
 export interface ToolContext {
   /** Path of a file inside the data directory, e.g. data('extracts/ml.osm.pbf'). */
-  data(relativePath: string): string;
+  data: (relativePath: string) => string;
   /** Path of an OSRM Lua profile, e.g. profile('moto'). */
-  profile(name: string): string;
+  profile: (name: string) => string;
   db: DatabaseTarget;
 }
 
