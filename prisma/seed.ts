@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import {
-  createPgPool,
+  createPgPoolConfig,
   LOCAL_DATABASE_URL,
 } from '../src/prisma/pg-pool.factory';
 
@@ -147,8 +147,10 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 }
 
 if (require.main === module) {
-  const pool = createPgPool(process.env.DATABASE_URL ?? LOCAL_DATABASE_URL);
-  const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+  const config = createPgPoolConfig(
+    process.env.DATABASE_URL ?? LOCAL_DATABASE_URL,
+  );
+  const prisma = new PrismaClient({ adapter: new PrismaPg(config) });
 
   seed(prisma)
     .catch((error) => {
@@ -157,6 +159,5 @@ if (require.main === module) {
     })
     .finally(async () => {
       await prisma.$disconnect();
-      await pool.end();
     });
 }

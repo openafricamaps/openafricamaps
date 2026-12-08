@@ -32,6 +32,7 @@ tags = ["database", "credentials"]
 
 [allowlist]
 description = "Test fixtures, examples, and local dev defaults"
+regexTarget = "line"
 paths = [
   '''\.spec\.ts$''',
   '''(^|/)test/''',
@@ -42,9 +43,10 @@ paths = [
   '''pnpm-lock\.yaml$''',
 ]
 regexes = [
-  '''postgresql://postgres:postgres@(localhost|127\.0\.0\.1|postgres):''',
+  '''postgresql://postgres:(postgres|ci_smoke_password)@(localhost|127\.0\.0\.1|postgres):''',
   '''postgresql://\$\{POSTGRES_USER''',
   '''redis://localhost:6379''',
+  '''key:\s*'boundaries\.adm[0-9]''',
   '''EXAMPLE''',
   '''example\.(com|org)''',
 ]

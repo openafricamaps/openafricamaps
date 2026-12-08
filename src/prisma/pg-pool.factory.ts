@@ -70,14 +70,22 @@ export function sslConfig(
   };
 }
 
-/** Pool `pg` pour l'adaptateur Prisma 7 (application, seeds, scripts). */
+/** Configuration `pg.PoolConfig` partagée (PrismaPg, seeds, scripts). */
+export function createPgPoolConfig(
+  connectionString: string,
+  options: Omit<PoolConfig, 'connectionString' | 'ssl'> = {},
+): PoolConfig {
+  return {
+    ...options,
+    connectionString,
+    ssl: sslConfig(connectionString),
+  };
+}
+
+/** Pool `pg` pour les requêtes SQL brutes (imports, boundaries). */
 export function createPgPool(
   connectionString: string,
   options: Omit<PoolConfig, 'connectionString' | 'ssl'> = {},
 ): Pool {
-  return new Pool({
-    ...options,
-    connectionString,
-    ssl: sslConfig(connectionString),
-  });
+  return new Pool(createPgPoolConfig(connectionString, options));
 }
