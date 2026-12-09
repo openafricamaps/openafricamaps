@@ -191,7 +191,7 @@ export function createOamAttributionControl(
       osmLine.appendChild(osmLink);
 
       const sourcesLine = document.createElement('div');
-      sourcesLine.textContent = 'OCHA COD-AB · Protomaps · MapLibre';
+      sourcesLine.textContent = 'OCHA COD-AB';
       sourcesLine.style.cssText = 'opacity:0.78;margin-top:2px;';
 
       const legalWrap = document.createElement('div');
