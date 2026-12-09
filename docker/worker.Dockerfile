@@ -7,12 +7,13 @@
 # ── Build ──
 FROM node:22-bookworm-slim AS builder
 WORKDIR /app
+ENV CI=true
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 COPY . .
-RUN npx prisma generate && pnpm build && pnpm prune --prod
+RUN pnpm prisma:generate && pnpm build && pnpm prune --prod && pnpm prisma:generate
 
 # ── Node runtime, copied into the OSRM image ──
 FROM node:22-bookworm-slim AS node

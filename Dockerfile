@@ -3,6 +3,7 @@
 # ── Build stage ──
 FROM node:22-alpine AS builder
 WORKDIR /app
+ENV CI=true
 
 # Pinned pnpm: `allowBuilds` (pnpm-workspace.yaml) is pnpm 11 syntax.
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
@@ -12,7 +13,7 @@ COPY packages/sdk/package.json ./packages/sdk/package.json
 RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 
 COPY . .
-RUN npx prisma generate && pnpm build && pnpm build:ops && pnpm prune --prod
+RUN pnpm prisma:generate && pnpm build && pnpm build:ops && pnpm prune --prod && pnpm prisma:generate
 
 # ── Runtime stage ──
 FROM node:22-alpine AS runner
