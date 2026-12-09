@@ -157,34 +157,13 @@ describe('Protomaps basemap styles', () => {
     expect(style.layers.some((l) => l.type === 'symbol')).toBe(true);
   });
 
-  it('applies OpenAfricaMaps signature palettes to light and dark themes', () => {
-    const light = buildProtomapsStyle({ ...options, theme: 'light' }) as {
-      name: string;
-      layers: Array<{ id: string; paint?: Record<string, unknown> }>;
+  it('exposes the self-hosted /legal URL in style metadata', () => {
+    const style = buildProtomapsStyle({ ...options, theme: 'light' }) as {
+      metadata: Record<string, string>;
     };
-    expect(light.name).toBe('OpenAfricaMaps Light');
-    expect(
-      light.layers.find((l) => l.id === 'background')?.paint?.[
-        'background-color'
-      ],
-    ).toBe('#f4f1ea');
-    expect(
-      light.layers.find((l) => l.id === 'water')?.paint?.['fill-color'],
-    ).toBe('#a9cfe8');
-
-    const dark = buildProtomapsStyle({ ...options, theme: 'dark' }) as {
-      name: string;
-      layers: Array<{ id: string; paint?: Record<string, unknown> }>;
-    };
-    expect(dark.name).toBe('OpenAfricaMaps Dark');
-    expect(
-      dark.layers.find((l) => l.id === 'background')?.paint?.[
-        'background-color'
-      ],
-    ).toBe('#1d2125');
-    expect(
-      dark.layers.find((l) => l.id === 'water')?.paint?.['fill-color'],
-    ).toBe('#0f2a3d');
+    expect(style.metadata['openafricamaps:legal']).toBe(
+      'https://maps.example.org/legal',
+    );
   });
 
   it('carries the API key in tile URLs', () => {
