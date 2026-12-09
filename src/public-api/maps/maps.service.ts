@@ -45,12 +45,12 @@ export const PROTOMAPS_STYLES: MapStyleDescriptor[] = [
   {
     id: 'light',
     name: 'Light',
-    description: 'Protomaps light basemap.',
+    description: 'OpenAfricaMaps light basemap, readable in full sun.',
   },
   {
     id: 'dark',
     name: 'Dark',
-    description: 'Protomaps dark basemap, for night use.',
+    description: 'OpenAfricaMaps dark basemap, for night use.',
   },
   {
     id: 'white',
