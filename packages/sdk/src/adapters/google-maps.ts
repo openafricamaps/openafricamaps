@@ -46,7 +46,7 @@ export class GoogleMapsAdapter {
     const parts = [
       res.data.landmark?.name,
       res.data.locality?.name,
-      ...(res.data.areas ?? []).map((a) => a.name),
+      ...(res.data.breadcrumb ?? res.data.areas ?? []).map((a) => a.name),
       res.data.country?.name,
     ].filter((s): s is string => Boolean(s));
     return {
@@ -56,8 +56,8 @@ export class GoogleMapsAdapter {
           formatted_address: parts.join(', '),
           geometry: {
             location: {
-              lat: res.data.location.latitude,
-              lng: res.data.location.longitude,
+              lat: res.data.location?.latitude ?? params.latlng.lat,
+              lng: res.data.location?.longitude ?? params.latlng.lng,
             },
           },
         },

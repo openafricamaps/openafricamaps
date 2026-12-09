@@ -37,12 +37,32 @@ export interface GeocodeResultItem {
 }
 
 export interface ReverseGeocodeResult {
-  location: LatLng;
+  location?: LatLng;
   plusCode?: PlusCodePair;
   country?: { code: string; name: string };
+  breadcrumb?: Array<{
+    id?: string;
+    name: string;
+    slug?: string;
+    level: number;
+    localType?: string | null;
+    countryCode?: string;
+    parentId?: string | null;
+  }>;
+  /** @deprecated Use `breadcrumb` (returned by the v1 API). */
   areas?: Array<{ name: string; level: number; localType?: string }>;
-  locality?: { name: string; kind: string } | null;
-  landmark?: { name: string; category?: string; distanceMeters: number } | null;
+  locality?: {
+    id?: string;
+    name: string;
+    kind: string;
+    distanceMeters?: number;
+  } | null;
+  landmark?: {
+    id?: string;
+    name: string;
+    category?: string;
+    distanceMeters: number;
+  } | null;
   resolution: 'POLYGON' | 'VORONOI' | 'NEAREST';
 }
 
@@ -88,10 +108,11 @@ export interface DirectionsResult {
 }
 
 export interface EtaResult {
+  mode: TransportMode;
   distanceMeters: number;
   durationSeconds: number;
-  departureAt: string;
-  arrivalAt: string;
+  departAt: string;
+  arriveAt: string;
   trafficAware: boolean;
   engine: string;
 }
@@ -136,15 +157,19 @@ export interface NearestResult {
   engine: string;
 }
 
-export interface IsochroneResult {
-  center: LatLng;
-  mode: TransportMode;
-  contours: Array<{
+export interface IsochroneFeature {
+  type: 'Feature';
+  properties: {
     minutes: number;
+    mode: TransportMode;
     reachable: boolean;
-    polygon: { type: 'Polygon'; coordinates: [number, number][][] } | null;
-  }>;
-  engine: string;
+  };
+  geometry: { type: 'Polygon'; coordinates: [number, number][][] } | null;
+}
+
+export interface IsochroneResult {
+  type: 'FeatureCollection';
+  features: IsochroneFeature[];
 }
 
 export interface OfflinePack {

@@ -140,18 +140,52 @@ describe('@openafricamaps/sdk', () => {
             }),
         });
       }
+      if (url.includes('/geocode/reverse?')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: {
+                country: { code: 'ML', name: 'Mali' },
+                breadcrumb: [{ name: 'Bamako', level: 1 }],
+                locality: { name: 'Bolibana', kind: 'QUARTER' },
+                landmark: { name: 'BNDA', distanceMeters: 10 },
+                plusCode: { global: '7C4HJXQW+PV', local: '+PV' },
+                resolution: 'VORONOI',
+              },
+            }),
+        });
+      }
+      if (url.includes('/places/along-route')) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: [
+                {
+                  id: 'n1',
+                  name: 'Pharmacie Centrale',
+                  location: { latitude: 12.64, longitude: -8.0 },
+                },
+              ],
+            }),
+        });
+      }
       return Promise.resolve({
         ok: true,
         json: () =>
           Promise.resolve({
             data: {
-              center: { latitude: 12.6392, longitude: -8.0028 },
-              mode: 'driving',
-              contours: [
+              type: 'FeatureCollection',
+              features: [
                 {
-                  minutes: 10,
-                  reachable: true,
-                  polygon: {
+                  type: 'Feature',
+                  properties: {
+                    minutes: 10,
+                    mode: 'driving',
+                    reachable: true,
+                  },
+                  geometry: {
                     type: 'Polygon',
                     coordinates: [
                       [
@@ -164,7 +198,6 @@ describe('@openafricamaps/sdk', () => {
                   },
                 },
               ],
-              engine: 'osrm',
             },
           }),
       });
@@ -210,15 +243,50 @@ describe('@openafricamaps/sdk', () => {
     });
     expect(gDir.routes[0].legs[0].distance.value).toBe(2500);
 
+    const gRev = await gmaps.reverseGeocode({
+      latlng: { lat: 12.6392, lng: -8.0028 },
+    });
+    expect(gRev.status).toBe('OK');
+    expect(gRev.results[0].formatted_address).toContain('Bolibana');
+    expect(gRev.results[0].geometry.location).toEqual({
+      lat: 12.6392,
+      lng: -8.0028,
+    });
+
     const mb = new MapboxAdapter(client);
     const mbGeo = await mb.forwardGeocode({ query: 'Bamako' });
     expect(mbGeo.features[0].center).toEqual([-8.0028, 12.6392]);
+    const mbRev = await mb.reverseGeocode([-8.0028, 12.6392]);
+    expect(mbRev.features[0].center).toEqual([-8.0028, 12.6392]);
+    expect(mbRev.features[0].place_name).toContain('Bolibana');
     const mbIso = await mb.getIsochrone({
       coordinates: [-8.0028, 12.6392],
       contoursMinutes: [10],
     });
     expect(mbIso.features).toHaveLength(1);
     expect(mbIso.features[0].properties.contour).toBe(10);
+
+    const corridor = await client.placesAlongRoute({
+      coordinates: [
+        [-8.0279, 12.6335],
+        [-7.9912, 12.6462],
+      ],
+      bufferMeters: 300,
+    });
+    expect(corridor.data).toHaveLength(1);
+    const alongCall = fetchMock.mock.calls.find(([u]) =>
+      String(u).includes('/places/along-route'),
+    ) as [string, { body?: string }] | undefined;
+    expect(JSON.parse(alongCall?.[1]?.body ?? '{}')).toMatchObject({
+      route: {
+        type: 'LineString',
+        coordinates: [
+          [-8.0279, 12.6335],
+          [-7.9912, 12.6462],
+        ],
+      },
+      bufferMeters: 300,
+    });
   });
 
   it('supports PNG/WebP static maps and capabilities discovery', async () => {

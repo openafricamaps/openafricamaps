@@ -62,22 +62,18 @@ export class MapboxAdapter {
     ]
       .filter((s): s is string => Boolean(s))
       .join(', ');
+    const lon = res.data.location?.longitude ?? lngLat[0];
+    const lat = res.data.location?.latitude ?? lngLat[1];
     return {
       type: 'FeatureCollection' as const,
       features: [
         {
           type: 'Feature' as const,
           place_name: label,
-          center: [res.data.location.longitude, res.data.location.latitude] as [
-            number,
-            number,
-          ],
+          center: [lon, lat] as [number, number],
           geometry: {
             type: 'Point' as const,
-            coordinates: [
-              res.data.location.longitude,
-              res.data.location.latitude,
-            ] as [number, number],
+            coordinates: [lon, lat] as [number, number],
           },
           properties: {
             resolution: res.data.resolution,
@@ -135,12 +131,12 @@ export class MapboxAdapter {
     });
     return {
       type: 'FeatureCollection' as const,
-      features: res.data.contours
-        .filter((c) => c.polygon !== null)
-        .map((c) => ({
+      features: (res.data.features ?? [])
+        .filter((f) => f.geometry !== null)
+        .map((f) => ({
           type: 'Feature' as const,
-          properties: { contour: c.minutes },
-          geometry: c.polygon!,
+          properties: { contour: f.properties.minutes },
+          geometry: f.geometry!,
         })),
     };
   }

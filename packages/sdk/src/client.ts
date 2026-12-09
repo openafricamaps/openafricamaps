@@ -206,17 +206,28 @@ export class OamClient {
   }
 
   placesAlongRoute(params: {
-    coordinates: Array<[number, number]>;
+    coordinates?: Array<[number, number]>;
+    route?: { type: 'LineString'; coordinates: Array<[number, number]> };
     bufferMeters?: number;
     category?: string;
     q?: string;
     openNow?: boolean;
     limit?: number;
   }) {
-    return this.postJson<OamEnvelope<PlaceItem[]>>(
-      '/places/along-route',
-      params,
-    );
+    const route = params.route ?? {
+      type: 'LineString' as const,
+      coordinates: params.coordinates ?? [],
+    };
+    return this.postJson<OamEnvelope<PlaceItem[]>>('/places/along-route', {
+      route,
+      ...(params.bufferMeters !== undefined
+        ? { bufferMeters: params.bufferMeters }
+        : {}),
+      ...(params.category !== undefined ? { category: params.category } : {}),
+      ...(params.q !== undefined ? { q: params.q } : {}),
+      ...(params.openNow !== undefined ? { openNow: params.openNow } : {}),
+      ...(params.limit !== undefined ? { limit: params.limit } : {}),
+    });
   }
 
   countries() {
