@@ -29,9 +29,9 @@ export interface ProtomapsStyleOptions {
 const NAMES: Record<ProtomapsTheme, string> = {
   light: 'OpenAfricaMaps Light',
   dark: 'OpenAfricaMaps Dark',
-  white: 'OpenAfricaMaps White',
-  grayscale: 'OpenAfricaMaps Grayscale',
-  black: 'OpenAfricaMaps Black',
+  white: 'Protomaps White',
+  grayscale: 'Protomaps Grayscale',
+  black: 'Protomaps Black',
 };
 
 /**
@@ -239,7 +239,7 @@ export function buildProtomapsStyle(
   ];
 
   const attribution =
-    '<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &middot; <a href="https://protomaps.com">Protomaps</a>';
 
   return {
     version: 8,
@@ -247,6 +247,7 @@ export function buildProtomapsStyle(
     metadata: {
       'openafricamaps:provider': 'protomaps',
       'openafricamaps:theme': options.theme,
+      'openafricamaps:legal': `${options.assetsUrl}/legal`,
     },
     center: [2, 8],
     zoom: 3,

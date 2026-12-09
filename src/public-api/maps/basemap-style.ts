@@ -164,7 +164,8 @@ export function basemapSources(
       tiles: [withKey(`${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`, key)],
       minzoom: 5,
       maxzoom: 14,
-      attribution: 'Boundaries: OCHA COD-AB',
+      attribution:
+        '<a href="https://data.humdata.org/dashboards/cod">OCHA COD-AB</a>',
     },
   };
 }
@@ -534,7 +535,10 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
   return {
     version: 8,
     name: `OpenAfricaMaps ${options.theme === 'light' ? 'Light' : 'Dark'}`,
-    metadata: { 'openafricamaps:theme': options.theme },
+    metadata: {
+      'openafricamaps:theme': options.theme,
+      'openafricamaps:legal': `${options.assetsUrl}/legal`,
+    },
     center: [2, 8],
     zoom: 3,
     glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,

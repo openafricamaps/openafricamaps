@@ -5,6 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { RedisModule } from '../redis/redis.module';
 import { RoutingModule } from './routing/routing.module';
 import { RequestIdMiddleware } from '../common/middleware/request-id.middleware';
+import { LegalController } from './controllers/legal.controller';
 import { PUBLIC_API_CONTROLLERS } from './public-api.controllers';
 import {
   PUBLIC_API_PROVIDERS,
@@ -20,7 +21,7 @@ import {
  */
 @Module({
   imports: [PrismaModule, RedisModule, RoutingModule, ConsoleModule],
-  controllers: [...PUBLIC_API_CONTROLLERS],
+  controllers: [...PUBLIC_API_CONTROLLERS, LegalController],
   providers: [...PUBLIC_API_PROVIDERS],
   exports: [...PUBLIC_API_EXPORTS],
 })

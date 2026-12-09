@@ -445,6 +445,11 @@ export class OamClient {
     return this.buildUrl('/tiles/basemap.pmtiles', { key: this.apiKey });
   }
 
+  /** Self-hosted legal & data attribution page (`/legal`). */
+  legalUrl(): string {
+    return `${new URL(this.baseUrl).origin}/legal`;
+  }
+
   offlinePacks() {
     return this.getJson<OamEnvelope<OfflinePack[]>>('/offline/packs');
   }

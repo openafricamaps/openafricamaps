@@ -212,6 +212,8 @@ describe('@openafricamaps/sdk', () => {
     const ml = createMapLibreOptions(client, { style: 'light', lang: 'en' });
     expect(ml.style).toContain('/maps/styles/light?lang=en');
     expect(ml.style).not.toContain('key=');
+    expect(ml.attributionControl).toBe(false);
+    expect(client.legalUrl()).toBe('https://maps.example.org/legal');
     expect(
       ml.transformRequest(
         'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',

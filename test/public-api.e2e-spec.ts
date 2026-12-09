@@ -250,6 +250,11 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       'ok',
     );
 
+    const legal = await request(server).get('/legal').expect(200);
+    expect(legal.headers['content-type']).toContain('text/html');
+    expect(legal.text).toContain('OpenStreetMap');
+    expect(legal.text).toContain('OCHA');
+
     const root = await request(server).get('/v1').expect(200);
     const rootBody = root.body as Envelope<{
       resources: Record<string, string>;

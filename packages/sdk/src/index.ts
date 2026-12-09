@@ -2,7 +2,11 @@ export { OamApiError } from './errors';
 export { OamClient, formatCoordinate, type OamClientOptions } from './client';
 export {
   createMapLibreOptions,
+  createOamAttributionControl,
   type MapLibreInitOptions,
+  type OamAttributionControl,
+  type OamAttributionControlOptions,
+  type OamMapTheme,
 } from './maplibre';
 export {
   createAddressAutocomplete,

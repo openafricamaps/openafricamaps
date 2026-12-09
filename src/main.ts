@@ -42,6 +42,21 @@ async function bootstrap() {
     }),
   );
 
+  // Allow inline CSS (no scripts) on the self-hosted /legal attribution page.
+  app.use(
+    '/legal',
+    helmet.contentSecurityPolicy({
+      directives: {
+        defaultSrc: ["'none'"],
+        styleSrc: ["'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        baseUri: ["'none'"],
+        formAction: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    }),
+  );
+
   // Relax CSP exclusively for Swagger UI assets when documentation is enabled.
   if (isSwaggerEnabled()) {
     app.use(
