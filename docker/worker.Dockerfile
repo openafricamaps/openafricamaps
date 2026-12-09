@@ -23,8 +23,8 @@ FROM eclipse-temurin:21-jre-jammy AS java
 
 # ── Planetiler, pinned and checked against its published SHA-256 ──
 FROM debian:bookworm-slim AS planetiler
-ARG PLANETILER_VERSION=0.10.2
-ARG PLANETILER_SHA256=f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d
+ARG PLANETILER_VERSION=0.11.2
+ARG PLANETILER_SHA256=ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248
 RUN apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends curl ca-certificates \
     && curl -fsSL -o /planetiler.jar \

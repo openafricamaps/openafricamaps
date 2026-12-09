@@ -28,7 +28,7 @@ Configuré par `OAM_BASEMAP_PROVIDER` ([`basemap-meta.ts`](../../src/tools/basem
 
 | Critère | `protomaps` *(défaut VPS Light)* | `oam` (Planetiler) |
 | :--- | :--- | :--- |
-| **Outil de build** | `go-pmtiles` `1.31.2` (`pmtiles extract`) | Planetiler `0.10.2` (Java 21, heap `OAM_PLANETILER_MEMORY=2g`) |
+| **Outil de build** | `go-pmtiles` `1.31.2` (`pmtiles extract`) | Planetiler `0.11.2` (Java 21, heap `OAM_PLANETILER_MEMORY=2g`) |
 | **Source** | Build quotidien mondial Protomaps (~140 Go lus en HTTP Range sur `bbox` pays + marge `0.5°` ≈ 55 km) | Extraits `.osm.pbf` locaux fusionnés par `osmium merge` + ~1,5 Go sources Planetiler (`data/sources`, téléchargées une fois) |
 | **Schéma & Zoom** | `protomaps-v4`, `maxzoom: 15` (schéma v4.x vérifié par `pickBuild`) | `openmaptiles`, `maxzoom: 14` |
 | **Styles générés** | `light`, `dark`, `white`, `grayscale`, `black` (`@protomaps/basemaps` 5.7.2) | `light`, `dark` (alias rétrocompatibles `standard→light`, `black→dark`) |

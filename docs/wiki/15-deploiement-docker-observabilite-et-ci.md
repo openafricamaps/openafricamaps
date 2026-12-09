@@ -53,7 +53,7 @@ Conçue comme un exécuteur autonome de pipelines géographiques (`OAM_TOOLS=loc
 - **Base** : image officielle épinglée par digest `ghcr.io/project-osrm/osrm-backend@sha256:8a1b1bc9...`.
 - **Étapes sources** : `node:22-bookworm-slim` (compilation Node/TS) et `eclipse-temurin:21-jre-jammy` (JVM pour Planetiler).
 - **Binaires vérifiés par SHA-256** :
-  - **Planetiler `0.10.2`** (SHA-256 `f310bd04...`) + wrapper [docker/bin/planetiler](../../docker/bin/planetiler).
+  - **Planetiler `0.11.2`** (SHA-256 `ef972d7c...`) + wrapper [docker/bin/planetiler](../../docker/bin/planetiler).
   - **`go-pmtiles` `1.31.2`** (`amd64` / `arm64`, vérifié SHA-256).
 - **Outils natifs & profils** : `osmium-tool`, `osm2pgsql`, copie des 6 profils `docker/osrm/*.lua` vers `/opt/` et wrapper CLI [docker/bin/oam](../../docker/bin/oam).
 

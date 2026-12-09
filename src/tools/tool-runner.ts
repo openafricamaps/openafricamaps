@@ -40,7 +40,7 @@ export const TOOL_IMAGES: Record<ToolName, string> = {
   'osrm-customize': osrmImage(),
   planetiler:
     process.env.OAM_PLANETILER_IMAGE?.trim() ||
-    'ghcr.io/onthegomap/planetiler:0.10.2',
+    'ghcr.io/onthegomap/planetiler:0.11.2',
   // Same version as the worker image (docker/worker.Dockerfile).
   pmtiles:
     process.env.OAM_PMTILES_IMAGE?.trim() ||

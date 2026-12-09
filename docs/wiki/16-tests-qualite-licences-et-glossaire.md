@@ -147,7 +147,7 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | **Overture Maps Places** | Source complémentaire de POI ingérée par `OverturePlacesEngine` pour combler les zones sous-cartographiées dans OSM. |
 | **PostGIS `geometry` vs `geography`** | `geometry(SRID 4326)` sert aux intersections/indexations vectorielles et tuiles ; `geography` mesure des distances exactes en mètres sur ellipsoïde. |
 | **`pg_trgm`** | Extension PostgreSQL trigramme permettant la recherche floue tolérante aux fautes de frappe (`SIMILARITY` / `%`). |
-| **Planetiler (`0.10.2`)** | Générateur Java de tuiles vectorielles compilant un `.osm.pbf` en `.pmtiles` lorsque `OAM_BASEMAP_PROVIDER=oam`. |
+| **Planetiler (`0.11.2`)** | Générateur Java de tuiles vectorielles compilant un `.osm.pbf` en `.pmtiles` lorsque `OAM_BASEMAP_PROVIDER=oam`. |
 | **Plus Codes (OLC)** | *Open Location Code* : grille alphanumérique remplaçant l'adresse postale classique (code global à 10+ caractères ou local relatif à une localité). |
 | **PMTiles** | Format d'archive mono-fichier de tuiles cartographiques indexées par Hilbert, interrogeable par plages d'octets HTTP `Range`. |
 | **Protomaps (`OAM_BASEMAP_PROVIDER=protomaps`)** | Fournisseur de basemap v4 par défaut (VPS Light, zooms z0–z15) extrait par `go-pmtiles` sans passer par Planetiler JVM. |

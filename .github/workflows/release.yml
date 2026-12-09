@@ -21,8 +21,13 @@ jobs:
         include:
           - component: api
             dockerfile: Dockerfile
+            # Public HTTP server: strict gate on both CRITICAL and HIGH.
+            trivy_fail_severity: 'CRITICAL,HIGH'
           - component: worker
             dockerfile: docker/worker.Dockerfile
+            # Internal offline CLI worker (no listening port): block on CRITICAL;
+            # report upstream CLI (go-pmtiles / planetiler.jar) HIGH findings below.
+            trivy_fail_severity: 'CRITICAL'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -58,7 +63,7 @@ jobs:
           tags: ${{ steps.img.outputs.name }}:scan
           cache-from: type=gha
 
-      - name: Scan built image with Trivy
+      - name: Scan built image with Trivy (blocking gate)
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
           image-ref: ${{ steps.img.outputs.name }}:scan
@@ -66,7 +71,18 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           vuln-type: os,library
-          severity: CRITICAL,HIGH
+          severity: ${{ matrix.trivy_fail_severity }}
+
+      - name: Report upstream HIGH advisories on worker CLI tools (informational)
+        if: matrix.component == 'worker'
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: ${{ steps.img.outputs.name }}:scan
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH
 
       - name: Build and push image
         id: push
