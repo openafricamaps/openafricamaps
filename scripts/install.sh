@@ -76,9 +76,16 @@ docker compose exec -T worker oam doctor || true
 echo "==> Installing requested countries: ${COUNTRIES[*]}"
 docker compose exec -T worker oam add "${COUNTRIES[@]}" || true
 
-for c in "${COUNTRIES[@]}"; do
-  echo "==> Importing country '$c' (boundaries, localities, streets, places, routing, tiles)..."
-  docker compose exec -T worker oam import "$c" --wait
+LAST_INDEX=$(( ${#COUNTRIES[@]} - 1 ))
+for i in "${!COUNTRIES[@]}"; do
+  c="${COUNTRIES[$i]}"
+  if [ "$i" -lt "$LAST_INDEX" ]; then
+    echo "==> Importing country '$c' (boundaries, localities, streets, places)..."
+    docker compose exec -T worker oam import "$c" --no-follow-ups --wait
+  else
+    echo "==> Importing country '$c' (then building routing + basemap for all countries)..."
+    docker compose exec -T worker oam import "$c" --wait
+  fi
 done
 
 API_PORT="${API_PORT:-3000}"

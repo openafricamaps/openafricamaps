@@ -27,9 +27,11 @@ export function configureHttp(app: NestExpressApplication): void {
       transformOptions: { enableImplicitConversion: true },
     }),
   );
-  // `/health` and `/metrics` stay outside `/v1`.
+  // `/health` and `/metrics` stay outside `/v1`; `v1/health` is excluded here
+  // because PublicRootController declares it explicitly to avoid colliding with
+  // HealthController's `@Controller('health')`.
   app.setGlobalPrefix('v1', {
-    exclude: ['health', 'health/*path', 'metrics'],
+    exclude: ['health', 'health/*path', 'v1/health', 'metrics'],
   });
 }
 

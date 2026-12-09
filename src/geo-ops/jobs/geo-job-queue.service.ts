@@ -25,6 +25,14 @@ import { initialSteps } from './job-steps';
  * Passer à BullMQ demain consiste à réécrire `claimNext`, pas l'application.
  */
 
+/**
+ * Transaction-scoped PostgreSQL advisory lock key used to serialize job claims
+ * across the background worker and `oam ... --wait` CLI processes, preventing
+ * concurrent heavy builds (e.g. `osrm-extract` + `pmtiles extract`) from
+ * exhausting RAM on a 4–8 GB VPS.
+ */
+export const GEO_JOB_CLAIM_LOCK_KEY = 79120411;
+
 @Injectable()
 export class GeoJobQueueService {
   constructor(
@@ -82,26 +90,36 @@ export class GeoJobQueueService {
   /**
    * Réclame le prochain travail en attente, et le marque `RUNNING`.
    *
-   * `FOR UPDATE SKIP LOCKED` est le cœur du mécanisme : deux workers qui
-   * réclament au même instant obtiennent deux jobs DIFFÉRENTS au lieu de se
-   * bloquer ou — bien pire — de prendre le même. C'est ce qui rend le
-   * déploiement multi-instances sûr sans verrou applicatif.
+   * Un verrou consultatif transactionnel (`pg_try_advisory_xact_lock`) associé
+   * à `NOT EXISTS (... RUNNING)` garantit qu'un seul travail lourd tourne à la
+   * fois sur l'installation (worker + CLI `--wait`), évitant que `osrm-extract`
+   * et `pmtiles extract` s'exécutent en parallèle et saturent la RAM.
    */
   async claimNext(): Promise<{ id: string } | null> {
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      UPDATE "geo_jobs"
-      SET "status" = 'RUNNING'::"GeoJobStatus",
-          "startedAt" = NOW(),
-          "updatedAt" = NOW()
-      WHERE "id" = (
-        SELECT "id" FROM "geo_jobs"
-        WHERE "status" = 'PENDING'::"GeoJobStatus"
-        ORDER BY "createdAt" ASC
-        FOR UPDATE SKIP LOCKED
-        LIMIT 1
-      )
-      RETURNING "id"
-    `;
-    return rows[0] ?? null;
+    return this.prisma.$transaction(async (tx) => {
+      const lock = await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(${GEO_JOB_CLAIM_LOCK_KEY}::bigint) AS locked
+      `;
+      if (!lock[0]?.locked) return null;
+
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        UPDATE "geo_jobs"
+        SET "status" = 'RUNNING'::"GeoJobStatus",
+            "startedAt" = NOW(),
+            "updatedAt" = NOW()
+        WHERE "id" = (
+          SELECT "id" FROM "geo_jobs"
+          WHERE "status" = 'PENDING'::"GeoJobStatus"
+            AND NOT EXISTS (
+              SELECT 1 FROM "geo_jobs" WHERE "status" = 'RUNNING'::"GeoJobStatus"
+            )
+          ORDER BY "createdAt" ASC
+          FOR UPDATE SKIP LOCKED
+          LIMIT 1
+        )
+        RETURNING "id"
+      `;
+      return rows[0] ?? null;
+    });
   }
 }

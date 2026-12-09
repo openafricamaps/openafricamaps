@@ -1,4 +1,5 @@
-import { access, copyFile, link, mkdir, rm } from 'fs/promises';
+import { access, chmod, copyFile, link, mkdir, readdir, rm } from 'fs/promises';
+import { join } from 'path';
 import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
 import {
   dataPath,
@@ -155,6 +156,7 @@ export async function runRoutingRebuild(
   await runStep(deps, jobId, 'switch', async () => {
     for (const profile of profiles) {
       const root = profileRoot(profile);
+      await makeReadable(dataPath('osrm', profile, version));
       await publishVersion(root, version);
       const pruned = await pruneVersions(root);
       if (pruned.length > 0) {
@@ -164,6 +166,22 @@ export async function runRoutingRebuild(
     await cleanupMerged();
     return `version ${version}`;
   });
+}
+
+/**
+ * `osrm-extract` creates some artefacts (notably `*.osrm.fileIndex`) with mode
+ * `0700`. Ensure every generated file is world-readable (`0644`) so `osrm-routed`
+ * can `mmap` them even under restricted capabilities or a different UID.
+ */
+async function makeReadable(dir: string): Promise<void> {
+  const entries = await readdir(dir, { withFileTypes: true });
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        chmod(join(dir, entry.name), 0o644).catch(() => undefined),
+      ),
+  );
 }
 
 async function fileExists(path: string): Promise<boolean> {

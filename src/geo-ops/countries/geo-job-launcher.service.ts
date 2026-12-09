@@ -24,6 +24,7 @@ export class GeoJobLauncherService {
     countryId: string,
     datasets: string[] | undefined,
     trigger: JobTrigger = 'api',
+    options?: { skipFollowUps?: boolean },
   ) {
     const country = await findCountryOrFail(this.prisma, countryId);
     return this.queue.enqueue({
@@ -31,6 +32,7 @@ export class GeoJobLauncherService {
       countryId: country.id,
       datasets: validateDatasetSelection(datasets),
       trigger,
+      ...(options?.skipFollowUps ? { params: { skipFollowUps: true } } : {}),
     });
   }
 

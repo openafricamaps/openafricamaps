@@ -32,8 +32,9 @@ Countries
                                  cron expression, or default (OAM_UPDATE_SCHEDULE)
 
 Data
-  import <code> [--wait]         Import (or re-import) a country; routing and
-                                 basemap follow
+  import <code> [--wait] [--no-follow-ups]
+                                 Import (or re-import) a country; routing and
+                                 basemap follow unless --no-follow-ups is set
   update [code...] [--force] [--wait]
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
@@ -181,7 +182,9 @@ async function dispatch(
     }
     case 'import': {
       requireArgs(args, 1, 'oam import <code>');
-      const job = await launcher.startImport(args[0], undefined, 'cli');
+      const job = await launcher.startImport(args[0], undefined, 'cli', {
+        skipFollowUps: flags.has('no-follow-ups'),
+      });
       return afterQueue(app, job.id, wait);
     }
     case 'update': {
@@ -334,8 +337,14 @@ async function afterQueue(
     seen.add(next);
     const ran = await executor.runNow(next);
     if (!ran) {
-      console.log(`Job ${next} claimed by worker; waiting for completion…`);
-      await waitForWorkerJob((id) => jobs.findOne(id), next);
+      const current = await jobs.findOne(next);
+      if (
+        current.status === GeoJobStatus.PENDING ||
+        current.status === GeoJobStatus.RUNNING
+      ) {
+        console.log(`Job ${next} claimed by worker; waiting for completion…`);
+        await waitForWorkerJob((id) => jobs.findOne(id), next);
+      }
     }
     await printJob(app, next);
     const job = await jobs.findOne(next);
@@ -352,7 +361,9 @@ async function afterQueue(
       where: {
         id: { notIn: [...seen] },
         type: { in: ['REBUILD_ROUTING', 'BUILD_TILES'] },
-        status: { in: [GeoJobStatus.PENDING, GeoJobStatus.RUNNING] },
+        status: {
+          in: [GeoJobStatus.PENDING, GeoJobStatus.RUNNING, GeoJobStatus.FAILED],
+        },
         createdAt: { gte: rootCreatedAt },
       },
       orderBy: { createdAt: 'asc' },

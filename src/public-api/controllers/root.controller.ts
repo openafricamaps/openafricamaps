@@ -40,7 +40,9 @@ export class PublicRootController {
     };
   }
 
-  @Get('health')
+  // Explicit `v1/health` path (excluded from global prefix alongside `/health`)
+  // so NestJS never collides this client probe with HealthController's `/health`.
+  @Get('v1/health')
   @ApiOperation({ summary: 'État du service, destiné aux clients' })
   health() {
     return { data: { status: 'ok', timestamp: new Date().toISOString() } };

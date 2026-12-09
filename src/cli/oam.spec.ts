@@ -26,6 +26,14 @@ describe('oam argument parsing', () => {
     expect(parsed.flags.get('force')).toBe(true);
     expect(parsed.args).toEqual(['ml']);
   });
+
+  it('parses --no-follow-ups on import', () => {
+    const parsed = parseArgs(['import', 'ml', '--no-follow-ups', '--wait']);
+    expect(parsed.command).toBe('import');
+    expect(parsed.args).toEqual(['ml']);
+    expect(parsed.flags.get('no-follow-ups')).toBe(true);
+    expect(parsed.flags.get('wait')).toBe(true);
+  });
 });
 
 describe('waitForWorkerJob', () => {

@@ -7,7 +7,10 @@ import {
 } from '../countries/geo-job-launcher.service';
 import { GeoPipelineService } from '../geo-pipeline.service';
 import { GeoJobLifecycleService } from './geo-job-lifecycle.service';
-import { GeoJobQueueService } from './geo-job-queue.service';
+import {
+  GEO_JOB_CLAIM_LOCK_KEY,
+  GeoJobQueueService,
+} from './geo-job-queue.service';
 
 /** Claims jobs and runs them to the end (success or failure). */
 @Injectable()
@@ -30,15 +33,28 @@ export class GeoJobExecutorService {
 
   /**
    * Runs a given job now, in this process (`oam … --wait`). Returns false
-   * when the job is no longer PENDING, e.g. a worker claimed it first.
+   * when the job is no longer PENDING or another job is already RUNNING
+   * (the caller then waits for the background worker to run it in turn).
    */
   async runNow(jobId: string): Promise<boolean> {
-    const claimed = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      UPDATE "geo_jobs"
-         SET "status" = 'RUNNING'::"GeoJobStatus", "startedAt" = NOW(), "updatedAt" = NOW()
-       WHERE "id" = ${jobId} AND "status" = 'PENDING'::"GeoJobStatus"
-      RETURNING "id"`;
-    if (claimed.length === 0) return false;
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      const lock = await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(${GEO_JOB_CLAIM_LOCK_KEY}::bigint) AS locked
+      `;
+      if (!lock[0]?.locked) return false;
+
+      const rows = await tx.$queryRaw<Array<{ id: string }>>`
+        UPDATE "geo_jobs"
+           SET "status" = 'RUNNING'::"GeoJobStatus", "startedAt" = NOW(), "updatedAt" = NOW()
+         WHERE "id" = ${jobId}
+           AND "status" = 'PENDING'::"GeoJobStatus"
+           AND NOT EXISTS (
+             SELECT 1 FROM "geo_jobs" WHERE "status" = 'RUNNING'::"GeoJobStatus"
+           )
+        RETURNING "id"`;
+      return rows.length > 0;
+    });
+    if (!claimed) return false;
     await this.execute(jobId);
     return true;
   }
@@ -63,9 +79,11 @@ export class GeoJobExecutorService {
   private async followUp(jobId: string): Promise<void> {
     const job = await this.prisma.geoJob.findUnique({
       where: { id: jobId },
-      select: { type: true, trigger: true },
+      select: { type: true, trigger: true, params: true },
     });
     if (job?.type !== GeoJobType.IMPORT_COUNTRY) return;
+    const params = job.params as { skipFollowUps?: boolean } | null;
+    if (params?.skipFollowUps) return;
     const trigger = job.trigger as JobTrigger;
     try {
       if (process.env.OAM_ROUTING_AFTER_IMPORT !== 'false') {

@@ -222,13 +222,33 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     rmSync(dataTmpDir, { recursive: true, force: true });
   });
 
-  it('serves /health/live, /v1, /v1/capabilities and Prometheus /metrics', async () => {
+  it('serves /health, /health/live, /health/ready, /v1/health, /v1, /v1/capabilities and Prometheus /metrics', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
 
     await request(server).get('/health/live').expect(200, { status: 'ok' });
 
     const ready = await request(server).get('/health/ready').expect(200);
     expect((ready.body as { status: string }).status).toBe('ready');
+
+    const health = await request(server).get('/health').expect(200);
+    const healthBody = health.body as {
+      status: string;
+      countries: string[];
+      services: {
+        database: string;
+        redis: string;
+        basemap: string;
+        osrm: string;
+      };
+    };
+    expect(healthBody.status).toBe('ok');
+    expect(Array.isArray(healthBody.countries)).toBe(true);
+    expect(healthBody.services.database).toBe('ok');
+
+    const v1Health = await request(server).get('/v1/health').expect(200);
+    expect((v1Health.body as Envelope<{ status: string }>).data.status).toBe(
+      'ok',
+    );
 
     const root = await request(server).get('/v1').expect(200);
     const rootBody = root.body as Envelope<{
