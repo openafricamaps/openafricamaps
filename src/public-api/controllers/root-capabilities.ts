@@ -16,6 +16,7 @@ export const PUBLIC_API_FEATURES = {
   batchGeocoding: true,
   reverseGeocoding: true,
   plusCodes: true,
+  buildings: true,
   routing: true,
   navigation: true,
   eta: true,

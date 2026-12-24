@@ -68,13 +68,13 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 - **Helper `formatCoordinate(input: CoordinateInput)`** :
   - Accepte un objet `{ latitude, longitude }` (`LatLng`), un tuple `readonly [number, number]` ou une chaîne `"lat,lng"` déjà formatée.
 
-### 2.2 Inventaire Complet des 33 Méthodes de `OamClient`
+### 2.2 Inventaire Complet des 34 Méthodes de `OamClient`
 
 | Domaine | Méthodes `OamClient` | Endpoints `/v1` correspondants |
 |---|---|---|
 | **Géocodage & Recherche** (6) | `geocode`, `geocodeBatch`, `autocomplete`, `reverse`, `reverseBatch`, `search` | `/v1/geocode`, `/v1/geocode/batch`, `/v1/geocode/autocomplete`, `/v1/geocode/reverse`, `/v1/geocode/reverse/batch`, `/v1/search` |
 | **Lieux / POI** (5) | `places`, `place`, `categories`, `placesAlongRoute`, `aggregatePlaces` | `/v1/places`, `/v1/places/:id`, `/v1/places/categories`, `/v1/places/along-route`, `/v1/places/aggregate` |
-| **Géographie Administrative** (4) | `countries`, `country`, `areas`, `localities` | `/v1/countries`, `/v1/countries/:iso2`, `/v1/countries/:iso2/areas`, `/v1/localities` |
+| **Géographie** (5) | `countries`, `country`, `areas`, `localities`, `buildings` | `/v1/countries`, `/v1/countries/:iso2`, `/v1/countries/:iso2/areas`, `/v1/localities`, `/v1/buildings` |
 | **Routage & Navigation** (8) | `directions`, `navigation`, `eta`, `matrix`, `mapMatching`, `optimize`, `nearest`, `isochrone` | `/v1/directions`, `/v1/navigation`, `/v1/eta`, `/v1/matrix`, `/v1/map-matching`, `/v1/optimize`, `/v1/nearest`, `/v1/isochrone` |
 | **Cartes, Styles & Tuiles** (6) | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl` (`format`, `scale`, `quality`), `pmtilesUrl`, `legalUrl` | `/v1/maps/styles`, `/v1/maps/metadata`, `/v1/maps/styles/:id`, `/v1/maps/static`, `/v1/tiles/basemap.pmtiles`, `/legal` |
 | **Hors-ligne & Capacités** (4) | `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl`, `capabilities` | `/v1/offline/packs`, `/v1/offline/packs/:id/download`, `/v1/offline/packs/:id/search`, `/v1/capabilities` |
@@ -86,7 +86,7 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 
 Les interfaces principales exportées par `@openafricamaps/sdk` couvrent :
 - **Génériques & Coordonnées** : `LatLng`, `CoordinateInput`, `OamEnvelope<T>` (`{ data: T; meta?: Record<string, unknown> }`), `TransportMode` (`'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling'`), `AvoidFeature` (`'tolls' | 'ferries' | 'highways' | 'unpaved'`), `StaticMapFormat` (`'svg' | 'png' | 'webp'`).
-- **Géocodage & Lieux** : `PlusCodePair` (`global`, `local?`), `GeocodeResultItem` (`source: 'local' | 'osm' | 'plus_code'`, `matchedSubstrings?`, `bbox?`), `ReverseGeocodeResult` (`resolution: 'POLYGON' | 'VORONOI' | 'NEAREST'`, `country`, `breadcrumb`, `locality`, `landmark` avec `direction`, `humanAddress`), `PlaceItem`, `PlacesAggregateResult`.
+- **Géocodage & Lieux** : `PlusCodePair` (`global`, `local?`), `GeocodeResultItem` (`source: 'local' | 'osm' | 'plus_code'`, `matchedSubstrings?`, `bbox?`), `ReverseGeocodeResult` (`resolution: 'POLYGON' | 'VORONOI' | 'NEAREST'`, `country`, `breadcrumb`, `locality`, `landmark` avec `direction`, `humanAddress`, `building?`), `Building`, `PlaceItem`, `PlacesAggregateResult`.
 - **Routage** : `DirectionsResult`, `Route`, `RouteLeg`, `RouteManeuver` (`type`, `modifier?`, `exit?`, `streetName`, `instruction?`, `voiceInstruction?`, `landmark?`), `EtaResult`, `MatrixResult`, `MapMatchResult`, `OptimizeResult`, `NearestResult`, `IsochroneResult`.
 - **Cartes & Offline** : `MapStyleDescriptor`, `OfflinePack`.
 

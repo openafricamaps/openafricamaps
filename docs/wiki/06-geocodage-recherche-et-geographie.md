@@ -15,6 +15,7 @@ Ce module rassemble les référentiels territoriaux (`/countries`, `/areas`, `/l
 | `GET /v1/countries/:iso2/areas` | Liste les aires administratives d'un pays (`ADM1`–`ADM4`) sans figer de vocabulaire régional dans l'URL | `level` (1..4), `parent`, `q`, `limit` |
 | `GET /v1/areas/:idOrSlug` | Détail d'une aire avec son `breadcrumb` complet ordonné par `level ASC` via `ltree @>` ([`area-breadcrumb.query.ts`](../../src/public-api/geo/area-breadcrumb.query.ts)) | `:idOrSlug` |
 | `GET /v1/localities` | Liste les localités (`CITY`, `TOWN`, `VILLAGE`, `SUBURB`, `NEIGHBOURHOOD`, `HAMLET`, `QUARTER`) | `country`, `q`, `kind`, `area`, `limit`, `geometry=true\|false` |
+| `GET /v1/buildings` | Emprises de bâtiments : celui sous le point (ou le plus proche à moins de 25 m), ou ceux d'une zone. Liste vide si l'exploitant n'en a pas importé ([07 § 6](./07-lieux-poi-overture-et-custom-places.md)) | `at` **ou** `bbox` (`ouest,sud,est,nord`, 0,05° max par côté), `limit` (défaut `100`, max `500`), `cursor` |
 
 > **Remarque sur `geometry=true` dans `/v1/localities`** ([`localities.controller.ts:29-38`](../../src/public-api/controllers/geo/localities.controller.ts#L29-L38)) : joindre les polygones GeoJSON est volontairement plafonné par `localityLimit()` pour protéger la bande passante et la latence.
 
@@ -27,7 +28,7 @@ Ce module rassemble les référentiels territoriaux (`/countries`, `/areas`, `/l
 | `GET /v1/geocode` | `geocode` | `1` | `q` *(requis)*, `country`, `lang`, `at` (`lat,lng`), `worldwide`, `limit` (défaut `20`, max `100`) |
 | `POST /v1/geocode/batch` | `geocode` | `10` | Body `{ items: [{ q, country?, lang?, at?, limit? }] }`, max **100 items**, parallélisme borné **5** ([`batch.controller.ts`](../../src/public-api/controllers/geocode/batch.controller.ts)) |
 | `GET /v1/geocode/autocomplete` | `geocode` | `1` | Identique à `/geocode` ; sous `MIN_AUTOCOMPLETE_LENGTH = 3` caractères, renvoie `[]` sans interroger la BDD ; ajoute `matchedSubstrings` |
-| `GET /v1/geocode/reverse` | `geocode` | `1` | `at` *(requis, `lat,lng`)*, `detail=address` (optionnel, ajoute rue/numéro sans jamais remplacer le quartier OAM), `language` (`fr` défaut, `en`, `ar`, `pt`, `sw`, pour `humanAddress`) |
+| `GET /v1/geocode/reverse` | `geocode` | `1` | `at` *(requis, `lat,lng`)*, `detail=address` (optionnel, ajoute rue/numéro sans jamais remplacer le quartier OAM), `language` (`fr` défaut, `en`, `ar`, `pt`, `sw`, pour `humanAddress`), `includeBuilding=true` (ajoute `building`, ou `null` si aucun n'est connu) |
 | `POST /v1/geocode/reverse/batch` | `geocode` | `10` | Body `{ points: [{ latitude, longitude, detail? }] }`, max **100 points**, parallélisme borné **5** |
 | `GET /v1/search` | `places` | `1` | `q` *(requis)*, `near`, `radius`, `country`, `worldwide`, `limit` (appliqué à **chaque** source : `places` et `addresses`) |
 

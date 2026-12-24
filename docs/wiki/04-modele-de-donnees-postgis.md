@@ -20,7 +20,7 @@ Déclarées dans [`prisma/schema.prisma#L13-L21`](../../prisma/schema.prisma#L13
 
 ---
 
-## 2. Diagramme Entité-Relation complet (12 modèles)
+## 2. Diagramme Entité-Relation complet (13 modèles)
 
 ```mermaid
 erDiagram
@@ -29,6 +29,7 @@ erDiagram
   Country ||--o{ Locality : "contient localités"
   Country ||--o{ Place : "contient lieux"
   Country ||--o{ Street : "contient rues"
+  Country ||--o{ Building : "contient bâtiments (opt-in)"
   Country ||--o{ GeoJob : "historise jobs"
 
   AdminArea ||--o| AdminArea : "parent / children"
@@ -38,6 +39,7 @@ erDiagram
 
   Locality ||--o| Locality : "parentLocality / childLocalities"
   Locality ||--o{ Place : "rattachement quartier"
+  Locality ||--o{ Building : "rattachement quartier"
 
   Category ||--o| Category : "hiérarchie"
   Category ||--o{ Place : "catégorise"
@@ -45,7 +47,7 @@ erDiagram
   ApiKey ||--o{ ApiKeyUsageDaily : "agrège par jour UTC"
 ```
 
-*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`. La migration [`0004_v1_selfhost_core/migration.sql`](../../prisma/migrations/0004_v1_selfhost_core/migration.sql) ajoute l'index `localities_boundary_gist` et recentre le schéma sur ces 12 modèles cœur.)*
+*(Note : `GeoName` référence `Country`, `AdminArea` ou `Locality` de façon polymorphique via `(entityType, entityId)`. La migration [`0004_v1_selfhost_core/migration.sql`](../../prisma/migrations/0004_v1_selfhost_core/migration.sql) ajoute l'index `localities_boundary_gist` et recentre le schéma sur 12 modèles cœur ; [`0009_buildings`](../../prisma/migrations/0009_buildings/migration.sql) ajoute `Building`.)*
 
 ---
 
@@ -93,6 +95,22 @@ erDiagram
    - Index : `[countryId, categoryId]`, `[countryId, syncedAt]`, `[countryId, source]`, `[osmKey]`, `[adminAreaId]`, `[localityId]`, GiST sur `location`, GIN trigramme sur `nameNormalized` et sur l'adresse sans accents, valeur de `osmKey` (`0006_search_indexes`, qui indexe aussi la forme collée de `geo_names.nameNormalized`).
 9. **`streets`** (`Street`, [`schema.prisma#L363-L383`](../../prisma/schema.prisma#L363-L383))
    - Rues nommées OSM (`id = "w123"`), `roadClass` (`highway=*`), `geom` (`MultiLineString`), `lengthM`, `syncedAt`. Sert exclusivement au géocodage et à l'enrichissement `?detail=address` (OSRM lit le `.osm.pbf` directement).
+
+### Bâtiments (`buildings`, opt-in)
+
+Table **vide par défaut**, remplie seulement par `oam import-buildings` ([07 § 6](./07-lieux-poi-overture-et-custom-places.md)). Un import de pays ne l'écrit pas et ne la vide pas ; `oam remove` la nettoie en cascade.
+
+| Colonne | Rôle |
+| :--- | :--- |
+| `id` | `gob:<Plus Code>` (Google) ou `ovb:<id GERS>` (Overture) |
+| `source` | `GOOGLE` ou `OVERTURE` ; une seule source par pays |
+| `geom` | `geometry(MultiPolygon,4326)`, index `buildings_geom_gist` |
+| `centroid`, `areaM2` | Calculés par PostGIS à l'écriture |
+| `confidence` | 0 à 1, `NULL` si la source ne la publie pas |
+| `countryId`, `localityId` | Cascade avec le pays, `SET NULL` avec la localité |
+| `syncedAt` | Import qui a écrit la ligne en dernier (sert à `--replace`) |
+
+Ordre de grandeur mesuré : 441 000 bâtiments (Bamako) occupent 179 Mo, index compris.
 
 ### C. File de travaux (`geo_jobs`)
 

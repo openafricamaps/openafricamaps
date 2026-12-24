@@ -81,6 +81,12 @@ describe('@openafricamaps/sdk', () => {
     expect(calls[0][0]).toContain('language=en');
     expect(calls[0][0]).toContain('destination_name=Point+G');
     expect(calls[1][0]).toContain('language=en');
+    await client.reverse([12.6, -8], { includeBuilding: true });
+    await client.buildings({ bbox: [-8.01, 12.6, -8, 12.61], limit: 50 });
+    expect(calls[3][0]).toContain('includeBuilding=true');
+    expect(decodeURIComponent(calls[4][0])).toBe(
+      'https://maps.example.org/v1/buildings?bbox=-8.01,12.6,-8,12.61&limit=50',
+    );
     expect(client.offlinePackSearchUrl('bamako')).toBe(
       'https://maps.example.org/v1/offline/packs/bamako/search',
     );

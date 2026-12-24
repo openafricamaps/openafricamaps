@@ -47,8 +47,12 @@ export function invalidCursor(): PublicApiError {
 export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 100;
 
-export function normalizeLimit(raw: unknown): number {
-  if (raw === undefined || raw === null || raw === '') return DEFAULT_LIMIT;
+export function normalizeLimit(
+  raw: unknown,
+  defaultLimit = DEFAULT_LIMIT,
+  maxLimit = MAX_LIMIT,
+): number {
+  if (raw === undefined || raw === null || raw === '') return defaultLimit;
   const value = Number(raw);
   if (!Number.isFinite(value) || value < 1) {
     throw PublicApiError.badRequest(
@@ -57,5 +61,5 @@ export function normalizeLimit(raw: unknown): number {
       'limit',
     );
   }
-  return Math.min(Math.floor(value), MAX_LIMIT);
+  return Math.min(Math.floor(value), maxLimit);
 }

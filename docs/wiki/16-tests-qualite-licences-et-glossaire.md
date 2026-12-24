@@ -89,7 +89,7 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | `docker/` | Recettes conteneurs & profils OSRM | `worker.Dockerfile`, `osmium.Dockerfile`, `Caddyfile`, `bin/{oam,planetiler}`, `osrm/{car,moto,tricycle,truck,foot,bicycle}.lua`, `osrm/serve.sh` |
 | `docs/` | Documentation officielle & Wiki | `errors.md`, `migration-from-google-mapbox.md`, `deployment-cdn.md`, **`wiki/`** (`README.md`, `_Sidebar.md`, 16 chapitres) |
 | `packages/sdk/` | SDK TypeScript officiel | `package.json`, `tsconfig.json`, `README.md`, `src/{client,errors,index,maplibre,types,widgets}.ts`, `src/adapters/{google-maps,mapbox}.ts` |
-| `prisma/` | Schéma PostGIS & amorçage SQL | `schema.prisma`, `seed.ts`, `migrations/{0001_init,0002_p1_p2_features,0003_v2_geofencing_console,0004_v1_selfhost_core,0005_api_key_expiration,0006_search_indexes,0007_place_prominence,0008_refresh_traffic_job}/` |
+| `prisma/` | Schéma PostGIS & amorçage SQL | `schema.prisma`, `seed.ts`, `migrations/{0001_init,0002_p1_p2_features,0003_v2_geofencing_console,0004_v1_selfhost_core,0005_api_key_expiration,0006_search_indexes,0007_place_prominence,0008_refresh_traffic_job,0009_buildings}/` |
 | `scripts/` | Automatisation installation hôte | `install.sh` |
 | `src/app-modules/` & `src/bootstrap/` | Câblage NestJS & démarrage HTTP | `domain.modules.ts`, `infrastructure.modules.ts`, `cors.ts`, `http-config.ts`, `swagger.ts` (`main.ts`, `worker.ts`, `app.module.ts`, `worker.module.ts`) |
 | `src/cli/` | Interface ligne de commande `oam` | `oam.ts`, `doctor.ts` (+ `oam.spec.ts`) |

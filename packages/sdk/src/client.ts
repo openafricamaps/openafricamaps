@@ -1,6 +1,7 @@
 import { OamApiError } from './errors';
 import type {
   AvoidFeature,
+  Building,
   CoordinateInput,
   DirectionsResult,
   EtaResult,
@@ -132,11 +133,15 @@ export class OamClient {
     );
   }
 
-  reverse(at: CoordinateInput, opts?: { detail?: 'address'; lang?: string }) {
+  reverse(
+    at: CoordinateInput,
+    opts?: { detail?: 'address'; lang?: string; includeBuilding?: boolean },
+  ) {
     return this.getJson<OamEnvelope<ReverseGeocodeResult>>('/geocode/reverse', {
       at: formatCoordinate(at),
       detail: opts?.detail,
       language: opts?.lang,
+      includeBuilding: opts?.includeBuilding,
     });
   }
 
@@ -277,6 +282,32 @@ export class OamClient {
     return this.getJson<OamEnvelope<Record<string, unknown>[]>>(
       '/localities',
       params,
+    );
+  }
+
+  /**
+   * Building footprints at a point (or the nearest within 25 m), or in a box
+   * `[west, south, east, north]` of at most 0.05° per side. Empty where the
+   * operator imported none.
+   */
+  buildings(
+    params:
+      | { at: CoordinateInput }
+      | {
+          bbox: readonly [number, number, number, number];
+          limit?: number;
+          cursor?: string;
+        },
+  ) {
+    return this.getJson<OamEnvelope<Building[]>>(
+      '/buildings',
+      'at' in params
+        ? { at: formatCoordinate(params.at) }
+        : {
+            bbox: params.bbox.join(','),
+            limit: params.limit,
+            cursor: params.cursor,
+          },
     );
   }
 

@@ -1,3 +1,5 @@
+import { readLines } from '../read-lines';
+
 /** Un objet GeoJSON tel qu'osmium le produit. */
 export interface OsmiumFeature {
   type: 'Feature';
@@ -11,7 +13,7 @@ export interface OsmiumFeature {
 }
 
 /**
- * Parcourt un fichier GeoJSON par lignes, objet par objet.
+ * Parcourt un fichier GeoJSON par lignes, objet par objet (`.gz` accepté).
  *
  * À MÉMOIRE CONSTANTE, quelle que soit la taille du fichier : c'est tout
  * l'intérêt du format `geojsonseq`. Un `JSON.parse` du fichier entier
@@ -20,22 +22,16 @@ export interface OsmiumFeature {
 export async function* readFeatures(
   path: string,
 ): AsyncGenerator<OsmiumFeature> {
-  const { createReadStream } = await import('fs');
-  const { createInterface } = await import('readline');
-
-  const lines = createInterface({
-    input: createReadStream(path, { encoding: 'utf8' }),
-    crlfDelay: Infinity,
-  });
-
-  for await (const line of lines) {
+  for await (const line of readLines(path)) {
     const trimmed = line.trim();
     // `geojsonseq` autorise un séparateur RS (U+001E) en tête de ligne.
     const clean = trimmed.startsWith('') ? trimmed.slice(1) : trimmed;
-    if (clean.length === 0) continue;
+    // Un `FeatureCollection` écrit un objet par ligne, séparé par des virgules.
+    const json = clean.replace(/,$/, '');
+    if (json.length === 0) continue;
 
     try {
-      yield JSON.parse(clean) as OsmiumFeature;
+      yield JSON.parse(json) as OsmiumFeature;
     } catch {
       // Une ligne illisible ne doit pas interrompre l'import de dix mille
       // autres. Elle est ignorée ; le compteur d'objets écartés la reflétera.

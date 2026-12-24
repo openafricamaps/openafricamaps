@@ -58,7 +58,7 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
   - lecteur local `OamOfflineSearch` interrogeant `search.sqlite` (FTS5 + R-Tree) via `sqflite` sans connexion internet.
 
 ### Bloc E — Bâtiments interrogeables (opt-in par pays)
-- [ ] **8. Ajouter l'importeur opt-in de bâtiments (`Google Open Buildings` / `Overture Buildings`)** : créer la table PostGIS `buildings` (géométrie polygone, centroïde, surface m², `countryId`, `localityId`, index GiST), la commande CLI `oam import-buildings <code> --file <path>` (sans impacter le profil VPS Light par défaut), et un paramètre optionnel `?includeBuilding=true` sur `GET /v1/geocode/reverse` + `GET /v1/buildings` (requête par point / `bbox`).
+- [x] **8. Ajouter l'importeur opt-in de bâtiments (`Google Open Buildings` / `Overture Buildings`)** : créer la table PostGIS `buildings` (géométrie polygone, centroïde, surface m², `countryId`, `localityId`, index GiST), la commande CLI `oam import-buildings <code> --file <path>` (sans impacter le profil VPS Light par défaut), et un paramètre optionnel `?includeBuilding=true` sur `GET /v1/geocode/reverse` + `GET /v1/buildings` (requête par point / `bbox`).
 
 ### Validation & Lancement Public
 - [ ] **9. Exécuter la batterie complète de validation** :

@@ -26,7 +26,7 @@ flowchart LR
 Monté dans [`src/public-api/controllers/root.controller.ts`](../../src/public-api/controllers/root.controller.ts), avec `EnvelopeInterceptor` et `PublicExceptionFilter` mais **sans `ApiKeyGuard`** :
 - `GET /v1` : retourne la carte des ressources ([`root-resources.ts`](../../src/public-api/controllers/root-resources.ts)) et les instructions d'authentification.
 - `GET /v1/health` : état client rapide (`{ status: 'ok', timestamp }`).
-- `GET /v1/capabilities` : matrice booléenne de découverte des fonctionnalités ([`root-capabilities.ts`](../../src/public-api/controllers/root-capabilities.ts)) : `places`, `search`, `geocoding`, `batchGeocoding`, `reverseGeocoding`, `plusCodes`, `routing`, `navigation`, `eta`, `matrix`, `mapMatching`, `routeOptimization`, `nearest`, `isochrone`, `vectorTiles`, `staticMaps`, `staticMapsRaster`, `offlineMaps` à `true` ; `trafficFlow` à `false`.
+- `GET /v1/capabilities` : matrice booléenne de découverte des fonctionnalités ([`root-capabilities.ts`](../../src/public-api/controllers/root-capabilities.ts)) : `places`, `search`, `geocoding`, `batchGeocoding`, `reverseGeocoding`, `plusCodes`, `buildings`, `routing`, `navigation`, `eta`, `matrix`, `mapMatching`, `routeOptimization`, `nearest`, `isochrone`, `vectorTiles`, `staticMaps`, `staticMapsRaster`, `offlineMaps` à `true` ; `trafficFlow` à `false`.
 
 ---
 

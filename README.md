@@ -28,7 +28,7 @@ Building a location-based app in Africa usually means paying for a commercial ma
 | :--- | :--- | :--- |
 | Geocoding & Search | `/geocode`, `/geocode/batch`, `/geocode/autocomplete`, `/geocode/reverse`, `/geocode/reverse/batch`, `/search` | PostGIS + Plus Codes |
 | Places | `/places`, `/places/along-route`, `/places/aggregate`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
-| Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
+| Geography | `/countries`, `/countries/{iso2}/areas`, `/localities`, `/buildings` (opt-in) | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
 | Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM |
 | Maps & Offline | `/maps/styles`, `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Protomaps / Planetiler + sharp + PostGIS |
 | Operations, Admin API & DX | `/health`, `/health/ready`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/admin/geo/*`, `/admin/console/*` | NestJS |
@@ -109,6 +109,7 @@ service via `GET /v1/maps/styles`.
 | `oam tiles` | Rebuild the basemap for all imported countries |
 | `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline pack (PMTiles map + SQLite search database) |
 | `oam import-overture <code> --file <p>` | Import Overture Maps Places GeoJSON/GeoJSONSeq |
+| `oam import-buildings <code> --file <p>` | Add building footprints (Google Open Buildings or Overture Buildings) |
 | `oam schedule <code> daily` | Update schedule of one country |
 | `oam enable` / `oam disable <code>` | Show or hide a country in the API |
 | `oam status`, `oam jobs`, `oam job <id>` | Follow what runs |

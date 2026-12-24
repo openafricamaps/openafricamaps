@@ -67,7 +67,22 @@ export interface ReverseGeocodeResult {
   } | null;
   /** Spoken-style address, e.g. "À 40 m au nord de Pharmacie X, Bolibana, Bamako". */
   humanAddress?: string;
+  /** Only with `includeBuilding`; null when none is known here. */
+  building?: Building | null;
   resolution: 'POLYGON' | 'VORONOI' | 'NEAREST';
+}
+
+export interface Building {
+  id: string;
+  source: 'GOOGLE' | 'OVERTURE';
+  location: LatLng;
+  areaSquareMeters: number;
+  /** 0 to 1; null when the source does not publish it. */
+  confidence: number | null;
+  locality: { id: string; name: string } | null;
+  geometry: { type: 'MultiPolygon'; coordinates: [number, number][][][] };
+  /** Set on a search by point; 0 inside the building. */
+  distanceMeters?: number;
 }
 
 export interface PlaceItem {

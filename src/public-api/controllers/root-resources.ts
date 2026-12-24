@@ -12,6 +12,7 @@ export const PUBLIC_API_RESOURCES = {
   countries: '/v1/countries',
   areas: '/v1/countries/{iso2}/areas',
   localities: '/v1/localities',
+  buildings: '/v1/buildings?at=lat,lng',
   geocode: '/v1/geocode?q=',
   geocodeBatch: '/v1/geocode/batch',
   autocomplete: '/v1/geocode/autocomplete?q=',

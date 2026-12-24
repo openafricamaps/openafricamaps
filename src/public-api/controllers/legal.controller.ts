@@ -56,6 +56,16 @@ const LEGAL_HTML = `<!DOCTYPE html>
     </section>
 
     <section class="card">
+      <h2><span>Google Open Buildings</span><span class="badge">CC-BY-4.0 / ODbL-1.0</span></h2>
+      <p>Emprises de bâtiments, lorsque l'exploitant les a importées. <a href="https://sites.research.google/gr/open-buildings/" rel="noopener noreferrer" target="_blank">sites.research.google/gr/open-buildings</a></p>
+    </section>
+
+    <section class="card">
+      <h2><span>Overture Maps Foundation</span><span class="badge">ODbL-1.0</span></h2>
+      <p>Bâtiments (ODbL) et lieux (licences par contributeur, détaillées sur la page d'Overture), lorsque l'exploitant les a importés. <a href="https://docs.overturemaps.org/attribution/" rel="noopener noreferrer" target="_blank">docs.overturemaps.org/attribution</a></p>
+    </section>
+
+    <section class="card">
       <h2><span>Protomaps &amp; Planetiler</span><span class="badge">BSD-3 / Apache-2.0</span></h2>
       <p>Schéma de tuiles vectorielles et outillage PMTiles / OpenMapTiles auto-hébergés. <a href="https://protomaps.com" rel="noopener noreferrer" target="_blank">protomaps.com</a></p>
     </section>

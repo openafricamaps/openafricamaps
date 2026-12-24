@@ -35,6 +35,7 @@ La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias 
 | | `oam tiles` | `--wait` | Lance `BUILD_TILES` pour tous les pays importés actifs |
 | | `oam offline-pack <id> --bbox <w,s,e,n>` | `--maxzoom <0..16>`, `--name "..."`, `--country XX` | Extrait une archive PMTiles bornée (`data/offline/<id>.pmtiles`) et la base de recherche SQLite de la même zone (`<id>.search.sqlite`), décrites par `<id>.meta.json` |
 | | `oam import-overture <code> --file <path>` | `--file` *(requis)* | Importe un fichier Overture Places GeoJSON/GeoJSONSeq (dédup 50 m contre OSM) |
+| | `oam import-buildings <code> --file <path>` | `--file` *(requis)*, `--replace` | Ajoute des emprises de bâtiments Google Open Buildings (`.csv.gz`) ou Overture Buildings (`.geojsonseq`) ; `--replace` supprime celles absentes du fichier |
 | **Jobs** | `oam status` | — | Affiche l'état, la date OSM, les compteurs et jobs actifs de chaque pays |
 | | `oam jobs` | `--limit <N>` (défaut `15`) | Liste les travaux récents |
 | | `oam job <id>` | — | Affiche la progression étape par étape (`✔`, `✖`, `–`, `…`) et les 10 derniers logs |
@@ -131,6 +132,11 @@ Search database: 145 localities, 2249 streets, 8338 places (2105344 bytes, sha25
 ### Runbook 6 — Enrichir avec Overture Maps Places
 ```bash
 docker compose exec worker oam import-overture ml --file /data/overture-ml.geojsonseq
+```
+
+Bâtiments, en option (plusieurs millions de lignes par pays, voir [07 § 6](./07-lieux-poi-overture-et-custom-places.md)) :
+```bash
+docker compose exec worker oam import-buildings ml --file /data/0e5_buildings.csv.gz
 ```
 
 ### Runbook 7 — Résolution des incidents courants
