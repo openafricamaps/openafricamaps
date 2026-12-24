@@ -206,19 +206,27 @@ export class LocalGeocodingProvider implements GeocodingProvider {
       });
     }
 
-    // Keep more than asked: OSM often maps a place twice (node and building),
-    // and removing duplicates must not empty the list.
+    // OSM often maps a place twice (node and building): look beyond `limit`,
+    // but only as far as removed duplicates leave room.
     const top = candidates.sort((a, b) => b.rank - a.rank).slice(0, limit * 3);
-    if (top.length === 0) return [];
-
-    const where = await this.whereAll(top.map((c) => [c.lng, c.lat]));
-    return dedupe(
-      top.map((c, i) => ({
-        lng: c.lng,
-        lat: c.lat,
-        result: c.build(where[i]),
-      })),
-    ).slice(0, limit);
+    const kept: LocatedResult[] = [];
+    for (let i = 0; i < top.length && kept.length < limit; i += limit) {
+      const chunk = top.slice(i, i + limit);
+      const where = await this.whereAll(chunk.map((c) => [c.lng, c.lat]));
+      chunk.forEach((c, k) => {
+        const result = c.build(where[k]);
+        const located = {
+          lng: c.lng,
+          lat: c.lat,
+          label: normalizeQuery(result.displayName),
+          result,
+        };
+        if (!kept.some((other) => isSamePlace(other, located))) {
+          kept.push(located);
+        }
+      });
+    }
+    return kept.slice(0, limit).map((k) => k.result);
   }
 
   async reverse(
@@ -301,7 +309,7 @@ export class LocalGeocodingProvider implements GeocodingProvider {
                ST_X(pt) AS lng, ST_Y(pt) AS lat,
                similarity("searchText", ${normalized}) AS sim, dist
           FROM (
-            SELECT s.name, s."roadClass", s."nameNormalized" AS "searchText",
+            SELECT s.id, s.name, s."roadClass", s."nameNormalized" AS "searchText",
                    s."lengthM",
                    ST_LineInterpolatePoint(ST_GeometryN(s.geom, 1), 0.5) AS pt,
                    ${dist} AS dist
@@ -311,9 +319,9 @@ export class LocalGeocodingProvider implements GeocodingProvider {
                AND (${containsAll(normalized, 's."nameNormalized"')}
                     OR s."nameNormalized" % ${normalized})
           ) candidates
-         ORDER BY lower(name), dist NULLS LAST, "lengthM" DESC
+         ORDER BY lower(name), dist NULLS LAST, "lengthM" DESC, id
       ) one
-      ORDER BY sim DESC
+      ORDER BY sim DESC, lower(name)
       LIMIT ${CANDIDATES}`);
   }
 
@@ -333,7 +341,7 @@ export class LocalGeocodingProvider implements GeocodingProvider {
        WHERE ${countryFilter(countries)}
          AND (${containsMost(normalized, 'p."nameNormalized"')}
               OR p."nameNormalized" % ${normalized})
-       ORDER BY sim DESC
+       ORDER BY sim DESC, p.id
        LIMIT ${CANDIDATES}`);
   }
 
@@ -346,36 +354,30 @@ export class LocalGeocodingProvider implements GeocodingProvider {
     const type = typeQuery(normalized);
     if (!type) return Promise.resolve([]);
     const dist = distanceSql(bias, Prisma.sql`p.location::geometry`);
+    const ofType = Prisma.sql`split_part(p."osmKey", '=', 2) = ANY(${type.categories})`;
     // "hôpital point g", "aéroport bamako sénou", "pharmacie badalabougou":
     // of this category AND matching the remaining tokens against the place
     // name OR its resolved locality / administrative area.
-    const tokenMatch = (t: string) => {
-      const pat = `%${escapeLikePattern(t)}%`;
-      return Prisma.sql`(p."nameNormalized" LIKE ${pat} ESCAPE '\'
-        OR coalesce(l."nameNormalized", '') LIKE ${pat} ESCAPE '\'
-        OR coalesce(a."nameNormalized", '') LIKE ${pat} ESCAPE '\')`;
-    };
-    const named =
-      type.rest.length >= 2
-        ? Prisma.sql`AND (${Prisma.join(
-            type.rest.map((t) => Prisma.sql`${tokenMatch(t)}::int`),
-            ' + ',
-          )}) >= ${Math.max(1, type.rest.length - 1)}`
-        : type.rest.length === 1
-          ? Prisma.sql`AND ${tokenMatch(type.rest[0])}`
-          : Prisma.empty;
+    const named = type.rest.length
+      ? Prisma.sql`AND ${mostTokens(type.rest, (t) => {
+          const pattern = likePattern(t);
+          return Prisma.sql`(p."nameNormalized" LIKE ${pattern}
+            OR coalesce(l."nameNormalized", '') LIKE ${pattern}
+            OR coalesce(a."nameNormalized", '') LIKE ${pattern})`;
+        })}`
+      : Prisma.empty;
     return this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
       SELECT ${PLACE_COLUMNS},
              trim(coalesce(l."nameNormalized", '') || ' ' || coalesce(a."nameNormalized", '')) AS "geoContext",
              similarity(p."nameNormalized", ${normalized}) AS sim, ${dist} AS dist
-        FROM places p
+        FROM ${type.rest.length ? placesNearTokens(type.rest, ofType) : Prisma.sql`places p`}
         JOIN countries c ON c.id = p."countryId" AND c.status = 'READY'
         LEFT JOIN localities l ON l.id = p."localityId"
         LEFT JOIN admin_area a ON a.id = p."adminAreaId"
        WHERE ${countryFilter(countries)}
-         AND split_part(p."osmKey", '=', 2) = ANY(${type.categories})
+         AND ${ofType}
          ${named}
-       ORDER BY sim DESC, dist NULLS LAST, p.name
+       ORDER BY sim DESC, dist NULLS LAST, p.name, p.id
        LIMIT ${CANDIDATES}`);
   }
 
@@ -445,20 +447,19 @@ function countryFilter(countries: string[] | null): Prisma.Sql {
 /** Same label within 300 m: the same place, mapped twice. */
 const SAME_PLACE_METERS = 300;
 
-function dedupe(
-  items: { lng: number; lat: number; result: GeocodingResult }[],
-): GeocodingResult[] {
-  const kept: typeof items = [];
-  for (const item of items) {
-    const twin = kept.some(
-      (k) =>
-        normalizeQuery(k.result.displayName) ===
-          normalizeQuery(item.result.displayName) &&
-        metersBetween(k.lat, k.lng, item.lat, item.lng) < SAME_PLACE_METERS,
-    );
-    if (!twin) kept.push(item);
-  }
-  return kept.map((k) => k.result);
+interface LocatedResult {
+  lng: number;
+  lat: number;
+  /** Normalized display name. */
+  label: string;
+  result: GeocodingResult;
+}
+
+function isSamePlace(a: LocatedResult, b: LocatedResult): boolean {
+  return (
+    a.label === b.label &&
+    metersBetween(a.lat, a.lng, b.lat, b.lng) < SAME_PLACE_METERS
+  );
 }
 
 /** Equirectangular distance: accurate enough at the scale of 300 m. */
@@ -473,16 +474,17 @@ function metersBetween(
   return Math.hypot(dLat, dLng);
 }
 
+function likePattern(token: string): string {
+  return `%${escapeLikePattern(token)}%`;
+}
+
 /** `col LIKE '%word%'` for every word: "avenue oua" finds "Avenue de l'OUA". */
 function containsAll(normalized: string, column: string) {
   const tokens = queryTokens(normalized);
   const col = Prisma.raw(column);
-  if (tokens.length === 0) {
-    return Prisma.sql`${col} LIKE ${`%${escapeLikePattern(normalized)}%`} ESCAPE '\'`;
-  }
   return Prisma.join(
-    tokens.map(
-      (t) => Prisma.sql`${col} LIKE ${`%${escapeLikePattern(t)}%`} ESCAPE '\'`,
+    (tokens.length > 0 ? tokens : [normalized]).map(
+      (t) => Prisma.sql`${col} LIKE ${likePattern(t)}`,
     ),
     ' AND ',
   );
@@ -496,15 +498,54 @@ function containsAll(normalized: string, column: string) {
 function containsMost(normalized: string, column: string) {
   const tokens = queryTokens(normalized);
   if (tokens.length < 3) return containsAll(normalized, column);
-  const col = Prisma.raw(column);
+  const contains = (t: string) =>
+    Prisma.sql`${Prisma.raw(column)} LIKE ${likePattern(t)}`;
+  // The count alone cannot use the trigram index and would read the table.
+  return Prisma.sql`(${Prisma.join(unavoidable(tokens).map(contains), ' OR ')})
+    AND ${mostTokens(tokens, contains)}`;
+}
+
+/** Every token matches, or all but one from two tokens up. */
+function mostTokens(
+  tokens: string[],
+  matches: (token: string) => Prisma.Sql,
+): Prisma.Sql {
+  if (tokens.length === 1) return matches(tokens[0]);
   const hits = Prisma.join(
-    tokens.map(
-      (t) =>
-        Prisma.sql`(${col} LIKE ${`%${escapeLikePattern(t)}%`} ESCAPE '\')::int`,
-    ),
+    tokens.map((t) => Prisma.sql`(${matches(t)})::int`),
     ' + ',
   );
   return Prisma.sql`(${hits}) >= ${tokens.length - 1}`;
+}
+
+/**
+ * Since one token at most may be missing, a match holds at least one of any
+ * two. The longest are the rarest, so they leave the fewest rows to check.
+ */
+function unavoidable(tokens: string[]): string[] {
+  return [...tokens].sort((a, b) => b.length - a.length).slice(0, 2);
+}
+
+/**
+ * The places, as `p`, that carry one of the `unavoidable` tokens in their own
+ * name or in that of their locality or area. Each branch reads an index; the
+ * same test written after the joins would go through every place of the type.
+ */
+function placesNearTokens(tokens: string[], filter: Prisma.Sql): Prisma.Sql {
+  const patterns = unavoidable(tokens).map(likePattern);
+  const named = (column: string) =>
+    Prisma.sql`${Prisma.raw(column)} LIKE ANY(${patterns})`;
+  return Prisma.sql`(
+      SELECT p.id FROM places p
+       WHERE ${named('p."nameNormalized"')} AND ${filter}
+      UNION
+      SELECT p.id FROM localities l JOIN places p ON p."localityId" = l.id
+       WHERE ${named('l."nameNormalized"')} AND ${filter}
+      UNION
+      SELECT p.id FROM admin_area a JOIN places p ON p."adminAreaId" = a.id
+       WHERE ${named('a."nameNormalized"')} AND ${filter}
+    ) near
+    JOIN places p ON p.id = near.id`;
 }
 
 function distanceSql(

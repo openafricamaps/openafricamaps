@@ -20,6 +20,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `oam offline-pack` publishes every file at the end: a failed build leaves the previous pack untouched. Offline downloads honour `If-Range`, so a resumed download never mixes two builds.
 - `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
 - `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
+- Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Fixed
 - Isochrones use OSRM's real durations instead of a flat speed, and interpolate between sample rings.

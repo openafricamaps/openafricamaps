@@ -61,10 +61,10 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 - [x] **8. Ajouter l'importeur opt-in de bâtiments (`Google Open Buildings` / `Overture Buildings`)** : créer la table PostGIS `buildings` (géométrie polygone, centroïde, surface m², `countryId`, `localityId`, index GiST), la commande CLI `oam import-buildings <code> --file <path>` (sans impacter le profil VPS Light par défaut), et un paramètre optionnel `?includeBuilding=true` sur `GET /v1/geocode/reverse` + `GET /v1/buildings` (requête par point / `bbox`).
 
 ### Validation & Lancement Public
-- [ ] **9. Exécuter la batterie complète de validation** :
-  - `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm build:ops`, `pnpm build:sdk` ;
-  - re-mesurer le benchmark de charge (vérifier `/v1/search` `> 200 req/s` et RAM `< 2,5 Go` sur Mali) ;
-  - valider `oam offline-pack bamako` (taille `.pmtiles` + `.search.sqlite` et recherche locale sans réseau) ;
+- [ ] **9. Exécuter la batterie complète de validation** (passée le 2026-12-24 sur `bf048e4`, hors Flutter ; deux objectifs de charge restent ouverts) :
+  - `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm build:ops`, `pnpm build:sdk` ; → **OK** (408 tests, 5 e2e)
+  - re-mesurer le benchmark de charge (vérifier `/v1/search` `> 200 req/s` et RAM `< 2,5 Go` sur Mali) ; → **partiel** : 409 à 548 req/s sur recherches répétées (cache), 82 à 90 req/s sur recherches toutes différentes (42 avant optimisation) ; RAM 2,4 Go au repos, 2,7 Go après la charge (hors worker)
+  - valider `oam offline-pack bamako` (taille `.pmtiles` + `.search.sqlite` et recherche locale sans réseau) ; → **OK** (3,5 Mo + 2,1 Mo, recherche en moins de 4 ms)
   - valider `flutter analyze` / `flutter test` si Flutter SDK présent localement (sinon CI GitHub dédiée).
 - [ ] **10. Couper la release publique officielle** : mettre à jour versions + [CHANGELOG.md](CHANGELOG.md), passer le dépôt `openafricamaps/openafricamaps` et les 2 packages GHCR (`api`, `worker`) en **Public**, activer la protection de `main` + Private Vulnerability Reporting, poser le tag officiel et vérifier le workflow release complet + pull anonyme Docker.
 
