@@ -64,7 +64,7 @@ Aucun effet pour les utilisateurs.
 - [x] Planetiler ne démarrait pas dans l'image du worker (Java 21 au lieu de 25).
 - [x] Une quinzaine de réglages écrits dans `.env` n'étaient pas transmis aux conteneurs par `docker-compose.yml` (limite par minute, durées aux heures de pointe, durées de cache…).
 - [x] L'envoi des vitesses de flotte échouait avec Docker : l'API n'avait pas le droit d'écrire dans `data/osrm`. Elle écrit maintenant dans `data/traffic`, et rien d'autre.
-- [ ] Images de carte (`/v1/maps/static`) : textes en carrés avec Docker (aucune police dans l'image de l'API), bandes vides dans l'eau au bord des tuiles, noms de lieux répétés. Touche les deux fonds de carte.
+- [x] Images de carte (`/v1/maps/static`) : textes en carrés avec Docker (aucune police dans l'image de l'API), bandes vides dans l'eau au bord des tuiles, noms de lieux répétés. Touchait les deux fonds de carte.
 
 ## Ce qu'on ne touche pas
 

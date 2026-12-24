@@ -14,6 +14,7 @@ import { buildStyle, type StyleTheme } from './basemap-style';
 import {
   renderStaticMapSvg,
   type StaticMapRequest,
+  STATIC_MAP_RENDERER_VERSION,
 } from './static-map.renderer';
 import { rasterizeStaticSvg, type StaticMapFormat } from './static-map.raster';
 import {
@@ -267,6 +268,7 @@ export class MapsService {
       .update(
         JSON.stringify({
           v: basemap.version,
+          renderer: STATIC_MAP_RENDERER_VERSION,
           centerLat: req.centerLat,
           centerLng: req.centerLng,
           zoom: req.zoom,

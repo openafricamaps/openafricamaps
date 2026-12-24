@@ -28,6 +28,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Fixed
+- Static map images (`/v1/maps/static`): text is readable with Docker (the API image had no font), water has no more gaps along tile edges, and place names are no longer repeated or overlapping.
 - Docker Compose passes every documented setting to the services. About fifteen were silently ignored, `OAM_RATE_LIMIT_PER_MINUTE` among them: check your `.env` before updating, as its values now apply.
 - `POST /v1/admin/geo/routing/traffic-speeds` works with Docker Compose: the API could not write the file.
 - The `oam` basemap builds again with Docker: Planetiler 0.11 needs Java 25 and the worker image had Java 21. The image build and `oam doctor` now start Planetiler, so this cannot go unnoticed.

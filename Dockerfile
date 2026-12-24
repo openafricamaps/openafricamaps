@@ -15,9 +15,24 @@ RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20
 COPY . .
 RUN pnpm prisma:generate && pnpm build && pnpm build:ops && pnpm prune --prod && pnpm prisma:generate
 
+# ── Fonts for the text of static map images (SIL Open Font License 1.1) ──
+# The packages hold every width and weight (54 MB): only the six files used are kept.
+FROM node:22-alpine AS fonts
+RUN apk add --no-cache font-noto font-noto-arabic font-noto-ethiopic \
+ && mkdir /fonts \
+ && cd /usr/share/fonts/noto \
+ && cp NotoSans-Regular.ttf NotoSans-Bold.ttf \
+       NotoSansArabic-Regular.ttf NotoSansArabic-Bold.ttf \
+       NotoSansEthiopic-Regular.ttf NotoSansEthiopic-Bold.ttf /fonts/
+
 # ── Runtime stage ──
 FROM node:22-alpine AS runner
 WORKDIR /app
+
+# Without fontconfig and a font, every letter of a PNG or WebP map is a box.
+RUN apk add --no-cache fontconfig
+COPY --from=fonts /fonts /usr/share/fonts/noto
+RUN fc-cache -f
 
 # Strip unused package managers (npm/yarn/corepack) from the runtime image:
 # reduces attack surface and eliminates bundled npm CLI CVEs.

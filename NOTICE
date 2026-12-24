@@ -17,6 +17,8 @@ Third-party components
 ----------------------
 Fonts: Noto Sans (Regular, Medium, Italic), SIL Open Font License 1.1
 (assets/maps/fonts/OFL.txt), sourced from protomaps/basemaps-assets.
+The API Docker image adds Noto Sans, Noto Sans Arabic and Noto Sans Ethiopic
+(Regular, Bold), same licence, from the Alpine Linux packages.
 
 Map icons (sprites): Protomaps v4 spritesheets (assets/maps/sprites/protomaps/),
 derived from tangrams/icons under the MIT License.

@@ -45,6 +45,76 @@ function packVarints(values: number[]): Buffer {
   return Buffer.concat(values.map(encodeVarint));
 }
 
+/** Square of water covering the whole tile and its buffer, with a hole. */
+function buildWaterTile(): Buffer {
+  const square = (from: number, side: number, clockwise: boolean) => {
+    const [a, b] = clockwise ? [side, 0] : [0, side];
+    return [a, b, b, a, -a, -b]
+      .map(encodeZigzag32)
+      .reduce(
+        (cmds, v) => [...cmds, v],
+        [cmd(1, 1), encodeZigzag32(from), encodeZigzag32(from), cmd(2, 3)],
+      );
+  };
+  // After the first ring the cursor is at (-64, 4160); the hole starts from there.
+  const exterior = [...square(-64, 4224, true), cmd(7, 1)];
+  const hole = square(0, 400, false);
+  hole[1] = encodeZigzag32(64 + 1800);
+  hole[2] = encodeZigzag32(-4160 + 1800);
+  const feature = Buffer.concat([
+    fieldVarint(3, 3),
+    fieldBytes(4, packVarints([...exterior, ...hole, cmd(7, 1)])),
+  ]);
+  return fieldBytes(
+    3,
+    Buffer.concat([
+      fieldVarint(15, 2),
+      fieldBytes(1, Buffer.from('water', 'utf8')),
+      fieldBytes(2, feature),
+      fieldVarint(5, 4096),
+    ]),
+  );
+}
+
+function buildPlacesTile(places: Array<[string, number, number]>): Buffer {
+  return fieldBytes(
+    3,
+    Buffer.concat([
+      fieldVarint(15, 2),
+      fieldBytes(1, Buffer.from('places', 'utf8')),
+      ...places.map(([, x, y], i) =>
+        fieldBytes(
+          2,
+          Buffer.concat([
+            fieldBytes(2, packVarints([0, i])),
+            fieldVarint(3, 1),
+            fieldBytes(
+              4,
+              packVarints([cmd(1, 1), encodeZigzag32(x), encodeZigzag32(y)]),
+            ),
+          ]),
+        ),
+      ),
+      fieldBytes(3, Buffer.from('name', 'utf8')),
+      ...places.map(([name]) =>
+        fieldBytes(4, fieldBytes(1, Buffer.from(name, 'utf8'))),
+      ),
+      fieldVarint(5, 4096),
+    ]),
+  );
+}
+
+const VIEW = {
+  centerLat: 0,
+  centerLng: 0,
+  zoom: 1,
+  width: 400,
+  height: 400,
+  theme: 'light' as const,
+  markers: [],
+  path: [],
+};
+
 function buildSyntheticMvtTile(): Buffer {
   // Value 0: "Bamako" (string_value = field 1)
   const valBamako = fieldBytes(1, Buffer.from('Bamako', 'utf8'));
@@ -191,6 +261,48 @@ describe('MVT decoder & Static Map SVG renderer', () => {
     expect(svg).toContain('#E63946');
     expect(svg).toContain('A&lt;B');
     expect(svg).toContain('OpenStreetMap');
+  });
+
+  it('fills the water where neighbouring tiles overlap, and keeps islands', async () => {
+    const water = buildWaterTile();
+    // Zoom 1, centred on (0, 0): four tiles meet in the middle of the image.
+    const svg = await renderStaticMapSvg(VIEW, () => Promise.resolve(water));
+    const { data, info } = await sharp(Buffer.from(svg))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const pixel = (x: number, y: number) => [
+      ...data.subarray(
+        (y * info.width + x) * info.channels,
+        (y * info.width + x) * info.channels + 3,
+      ),
+    ];
+
+    const waterColor = [0x7a, 0xd7, 0xe6];
+    expect(pixel(200, 100)).toEqual(waterColor);
+    expect(pixel(200, 200)).toEqual(waterColor);
+    // Middle of the hole: (2000, 2000) of 4096, in a 256 px tile starting at 200.
+    expect(pixel(325, 325)).toEqual([0xec, 0xeb, 0xe8]);
+  });
+
+  it('writes each place once, most important first, without overlaps', async () => {
+    const tiles: Record<string, Buffer> = {
+      // The right-hand tile owns Bamako; the left-hand one repeats it.
+      '0,0': buildPlacesTile([
+        ['Bamako', 4096 + 1000, 2048],
+        ['Kati', 2600, 2600],
+      ]),
+      '1,0': buildPlacesTile([
+        ['Bamako', 1000, 2048],
+        ['Trop pres', 1010, 2060],
+      ]),
+    };
+    const svg = await renderStaticMapSvg(VIEW, (_z, x, y) =>
+      Promise.resolve(tiles[`${x},${y}`] ?? null),
+    );
+
+    const labels = [...svg.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]);
+    expect(labels.slice(0, -1)).toEqual(['Bamako', 'Kati']);
   });
 
   it('rasterizes SVG static maps into PNG and WebP buffers with optional retina scaling', async () => {

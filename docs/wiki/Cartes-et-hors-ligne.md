@@ -57,8 +57,7 @@ Mesuré avec Planetiler sur le Mali entier : moins de 6 minutes, une carte de 23
 
 `/v1/maps/static` produit une image sans navigateur : aperçu WhatsApp, courriel, reçu PDF.
 
-> [!WARNING]
-> **Limite connue.** Avec Docker, les textes des images `png` et `webp` s'affichent en carrés, mention « © OpenStreetMap » comprise : l'image de l'API ne contient pas de police. Des bandes vides apparaissent aussi dans l'eau, au bord des tuiles, dans tous les formats. En attendant une correction, demandez `format=svg`, où les textes sont lisibles. La carte interactive n'est pas concernée.
+Les noms viennent de la carte, les plus importants d'abord, 18 au plus et sans se chevaucher. L'image Docker contient les polices latine, arabe et éthiopienne ; un nom écrit en n'ko, tifinagh ou vaï s'affiche en carrés sur ces images, pas sur la carte interactive. Sans Docker, ce sont les polices de votre système qui servent.
 
 ```text
 /v1/maps/static?center=12.6392,-8.0028&zoom=14&size=600x400&format=png&scale=2&markers=12.6392,-8.0028,%23C4502A,A

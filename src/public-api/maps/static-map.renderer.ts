@@ -81,6 +81,13 @@ const PALETTES: Record<StyleTheme, StaticPalette> = {
 
 const WORLD_TILE_PX = 256;
 const MAX_MVT_ZOOM = 14;
+const MAX_LABELS = 18;
+/** Estimated size of a label, to keep labels apart without measuring text. */
+const LABEL_CHAR_PX = 6.6;
+const LABEL_HEIGHT_PX = 14;
+
+/** Part of the cache key of rendered images: raise it when the drawing changes. */
+export const STATIC_MAP_RENDERER_VERSION = 2;
 const SAFE_HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const SAFE_NAMED_COLORS = new Set([
   'red',
@@ -203,6 +210,45 @@ function ringsToSvgPath(
   return parts.join('');
 }
 
+interface PlaceLabel {
+  readonly x: number;
+  readonly y: number;
+  readonly text: string;
+  /** Position in its tile: basemaps write the most important places first. */
+  readonly order: number;
+}
+
+/**
+ * Most important labels first, dropping those cut by the edge or overlapping.
+ * That also removes repeats: a tile carries the places of its neighbours around
+ * its edges, at the same position.
+ */
+function pickLabels(
+  candidates: readonly PlaceLabel[],
+  width: number,
+  height: number,
+): PlaceLabel[] {
+  const halfWidth = (label: PlaceLabel) =>
+    ([...label.text].length * LABEL_CHAR_PX) / 2;
+  const kept: PlaceLabel[] = [];
+  for (const label of [...candidates].sort((a, b) => a.order - b.order)) {
+    if (kept.length === MAX_LABELS) break;
+    const half = halfWidth(label);
+    const fits =
+      label.x - half >= 2 &&
+      label.x + half <= width - 2 &&
+      label.y >= LABEL_HEIGHT_PX &&
+      label.y <= height - 24;
+    const overlaps = kept.some(
+      (other) =>
+        Math.abs(other.x - label.x) < half + halfWidth(other) &&
+        Math.abs(other.y - label.y) < LABEL_HEIGHT_PX,
+    );
+    if (fits && !overlaps) kept.push(label);
+  }
+  return kept;
+}
+
 function roadStyle(
   feature: MvtFeature,
   palette: StaticPalette,
@@ -241,12 +287,12 @@ function renderLayerBuckets(
   const waterPaths: string[] = [];
   const buildingPaths: string[] = [];
   const roadPaths: string[] = [];
-  const labels: Array<{ x: number; y: number; text: string }> = [];
+  const candidates: PlaceLabel[] = [];
 
   for (const { coord, tile } of decodedTiles) {
     for (const layer of tile.layers) {
       const lname = layer.name.toLowerCase();
-      for (const feat of layer.features) {
+      for (const [order, feat] of layer.features.entries()) {
         if (feat.geometry.length === 0) continue;
 
         if (
@@ -323,8 +369,7 @@ function renderLayerBuckets(
           }
         } else if (
           feat.type === 'POINT' &&
-          (lname === 'places' || lname === 'place') &&
-          labels.length < 18
+          (lname === 'places' || lname === 'place')
         ) {
           const name = feat.tags['name'];
           if (typeof name === 'string' && name.trim().length > 0) {
@@ -333,14 +378,7 @@ function renderLayerBuckets(
               const pxScale = tileScalePx / layer.extent;
               const sx = coord.x * tileScalePx - minWorldX + pt[0] * pxScale;
               const sy = coord.y * tileScalePx - minWorldY + pt[1] * pxScale;
-              if (
-                sx >= 12 &&
-                sx <= width - 12 &&
-                sy >= 12 &&
-                sy <= height - 18
-              ) {
-                labels.push({ x: sx, y: sy, text: name.trim() });
-              }
+              candidates.push({ x: sx, y: sy, text: name.trim(), order });
             }
           }
         }
@@ -348,6 +386,9 @@ function renderLayerBuckets(
     }
   }
 
+  // Tiles overlap a little and one path holds them all. The default `nonzero`
+  // rule fills the overlap (holes are wound the other way, as MVT requires);
+  // `evenodd` would leave it empty.
   const out: string[] = [];
   if (earthPaths.length > 0) {
     out.push(`<path d="${earthPaths.join('')}" fill="${palette.land}"/>`);
@@ -356,18 +397,17 @@ function renderLayerBuckets(
     out.push(`<path d="${parkPaths.join('')}" fill="${palette.park}"/>`);
   }
   if (waterPaths.length > 0) {
-    out.push(
-      `<path d="${waterPaths.join('')}" fill="${palette.water}" fill-rule="evenodd"/>`,
-    );
+    out.push(`<path d="${waterPaths.join('')}" fill="${palette.water}"/>`);
   }
   if (buildingPaths.length > 0) {
     out.push(
-      `<path d="${buildingPaths.join('')}" fill="${palette.building}" fill-rule="evenodd"/>`,
+      `<path d="${buildingPaths.join('')}" fill="${palette.building}"/>`,
     );
   }
   if (roadPaths.length > 0) {
     out.push(`<g>${roadPaths.join('')}</g>`);
   }
+  const labels = pickLabels(candidates, width, height);
   if (labels.length > 0) {
     const labelNodes = labels.map(
       (l) =>
