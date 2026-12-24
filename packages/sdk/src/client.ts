@@ -317,6 +317,8 @@ export class OamClient {
     lang?: string;
     avoid?: AvoidFeature[];
     departureTime?: string;
+    /** Named in the arrival instruction. */
+    destinationName?: string;
   }) {
     return this.getJson<OamEnvelope<DirectionsResult>>('/navigation', {
       from: formatCoordinate(params.from),
@@ -325,6 +327,7 @@ export class OamClient {
       language: params.lang,
       avoid: params.avoid?.join(','),
       departure_time: params.departureTime,
+      destination_name: params.destinationName,
     });
   }
 
@@ -477,6 +480,13 @@ export class OamClient {
 
   offlinePackDownloadUrl(id: string): string {
     return this.buildUrl(`/offline/packs/${encodeURIComponent(id)}/download`, {
+      key: this.apiKey,
+    });
+  }
+
+  /** SQLite search database of a pack (see `searchUrl` in `offlinePacks()`). */
+  offlinePackSearchUrl(id: string): string {
+    return this.buildUrl(`/offline/packs/${encodeURIComponent(id)}/search`, {
       key: this.apiKey,
     });
   }

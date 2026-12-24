@@ -68,13 +68,22 @@ describe('@openafricamaps/sdk', () => {
       fetch: fetchMock,
     });
 
-    await client.navigation({ from: '12.6,-8', to: '12.7,-8', lang: 'en' });
+    await client.navigation({
+      from: '12.6,-8',
+      to: '12.7,-8',
+      lang: 'en',
+      destinationName: 'Point G',
+    });
     await client.reverse([12.6, -8], { lang: 'en' });
     await client.aggregatePlaces({ center: [12.6, -8], radiusMeters: 500 });
 
     const calls = fetchMock.mock.calls as Array<[string, { body?: string }]>;
     expect(calls[0][0]).toContain('language=en');
+    expect(calls[0][0]).toContain('destination_name=Point+G');
     expect(calls[1][0]).toContain('language=en');
+    expect(client.offlinePackSearchUrl('bamako')).toBe(
+      'https://maps.example.org/v1/offline/packs/bamako/search',
+    );
     expect(calls[2][0]).toBe('https://maps.example.org/v1/places/aggregate');
     expect(JSON.parse(calls[2][1].body!)).toEqual({
       center: { latitude: 12.6, longitude: -8 },

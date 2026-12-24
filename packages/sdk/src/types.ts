@@ -108,6 +108,18 @@ export interface RouteManeuver {
   voiceInstruction?: string;
   /** Set by `navigation()` on turns without a street name, when one is known. */
   landmark?: ManeuverLandmark;
+  importance?: 'critical' | 'important' | 'normal' | 'low';
+  /** A second turn, too close to the first to be announced on its own. */
+  secondary?: { type: string; modifier?: string; streetName: string | null };
+  /** Headings in degrees (0 = north), absent when unknown. */
+  bearingBefore?: number;
+  bearingAfter?: number;
+  /** Junctions met from this manoeuvre to the next one. */
+  intersections?: Array<{
+    location: LatLng;
+    bearings: number[];
+    lanes?: Array<{ indications: string[]; valid: boolean }>;
+  }>;
 }
 
 export interface RouteLeg {
@@ -126,6 +138,8 @@ export interface Route {
 export interface DirectionsResult {
   routes: Route[];
   engine: string;
+  /** Language of the instructions, set by `navigation()`. */
+  language?: string;
 }
 
 export interface EtaResult {
@@ -212,6 +226,15 @@ export interface OfflinePack {
   sha256: string;
   createdAt: string;
   downloadUrl: string;
+  /** SQLite search database; absent from packs built before it existed. */
+  search?: {
+    fileName: string;
+    sizeBytes: number;
+    sha256: string;
+    schemaVersion: number;
+    counts: { localities: number; streets: number; places: number };
+  };
+  searchUrl?: string;
 }
 
 export interface MapStyleDescriptor {

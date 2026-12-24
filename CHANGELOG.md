@@ -11,8 +11,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `POST /v1/places/aggregate`: counts places by category inside a polygon or a radius. SDK: `aggregatePlaces()`.
 - `REFRESH_TRAFFIC` job (`oam traffic`, or `refresh: true` on `routing/traffic-speeds`): applies segment speeds to the routing data in service without a rebuild. Sending no segments removes them.
 - `/v1/map-matching` returns `segments`, one per continuous stretch of the track.
+- Offline packs ship a SQLite search database (`<id>.search.sqlite`): localities with aliases, streets and places, with an FTS5 name index and an R-Tree. `GET /v1/offline/packs/:id/search` serves it with ETag and Range; the pack list exposes `search` and `searchUrl`. SDK: `offlinePackSearchUrl()`.
+- SDK: `NavigationSession`, a dependency-free real-time navigation engine: route tracking, dynamic ETA, voice announcements, off-route detection, automatic rerouting with cooldown, and intermediate waypoints. `examples/navigation-simulator` shows it on a GPS courier in Bamako (not shipped in the npm package).
+- SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- `oam offline-pack` publishes every file at the end: a failed build leaves the previous pack untouched. Offline downloads honour `If-Range`, so a resumed download never mixes two builds.
 - `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
 - `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
 

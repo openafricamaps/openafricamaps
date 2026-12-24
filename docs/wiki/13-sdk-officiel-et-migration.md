@@ -68,7 +68,7 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 - **Helper `formatCoordinate(input: CoordinateInput)`** :
   - Accepte un objet `{ latitude, longitude }` (`LatLng`), un tuple `readonly [number, number]` ou une chaîne `"lat,lng"` déjà formatée.
 
-### 2.2 Inventaire Complet des 32 Méthodes de `OamClient`
+### 2.2 Inventaire Complet des 33 Méthodes de `OamClient`
 
 | Domaine | Méthodes `OamClient` | Endpoints `/v1` correspondants |
 |---|---|---|
@@ -76,8 +76,8 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 | **Lieux / POI** (5) | `places`, `place`, `categories`, `placesAlongRoute`, `aggregatePlaces` | `/v1/places`, `/v1/places/:id`, `/v1/places/categories`, `/v1/places/along-route`, `/v1/places/aggregate` |
 | **Géographie Administrative** (4) | `countries`, `country`, `areas`, `localities` | `/v1/countries`, `/v1/countries/:iso2`, `/v1/countries/:iso2/areas`, `/v1/localities` |
 | **Routage & Navigation** (8) | `directions`, `navigation`, `eta`, `matrix`, `mapMatching`, `optimize`, `nearest`, `isochrone` | `/v1/directions`, `/v1/navigation`, `/v1/eta`, `/v1/matrix`, `/v1/map-matching`, `/v1/optimize`, `/v1/nearest`, `/v1/isochrone` |
-| **Cartes, Styles & Tuiles** (5) | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl` (`format`, `scale`, `quality`), `pmtilesUrl` | `/v1/maps/styles`, `/v1/maps/metadata`, `/v1/maps/styles/:id`, `/v1/maps/static`, `/v1/tiles/basemap.pmtiles` |
-| **Hors-ligne & Capacités** (3) | `offlinePacks`, `offlinePackDownloadUrl`, `capabilities` | `/v1/offline/packs`, `/v1/offline/packs/:id/download`, `/v1/capabilities` |
+| **Cartes, Styles & Tuiles** (6) | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl` (`format`, `scale`, `quality`), `pmtilesUrl`, `legalUrl` | `/v1/maps/styles`, `/v1/maps/metadata`, `/v1/maps/styles/:id`, `/v1/maps/static`, `/v1/tiles/basemap.pmtiles`, `/legal` |
+| **Hors-ligne & Capacités** (4) | `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl`, `capabilities` | `/v1/offline/packs`, `/v1/offline/packs/:id/download`, `/v1/offline/packs/:id/search`, `/v1/capabilities` |
 
 > [!TIP]
 > `styleUrl`, `staticMapUrl` (avec `format: 'svg' | 'png' | 'webp'`, `scale: 1 | 2`, `quality`), `pmtilesUrl` et `offlinePackDownloadUrl` sont des constructeurs d'URL synchrones prêts pour MapLibre GL, `<img>` ou un téléchargeur client.
