@@ -136,7 +136,7 @@ docker compose exec worker oam import-overture ml --file /data/overture-ml.geojs
 
 Bâtiments, en option (plusieurs millions de lignes par pays, voir [07 § 6](./07-lieux-poi-overture-et-custom-places.md)) :
 ```bash
-docker compose exec worker oam import-buildings ml --file /data/0e5_buildings.csv.gz
+docker compose exec worker oam import-buildings ml --file /data/overture-ml-buildings.geojsonseq
 ```
 
 ### Runbook 7 — Résolution des incidents courants
