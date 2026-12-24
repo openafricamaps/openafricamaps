@@ -16,7 +16,7 @@
 	# benefit from edge caching. `/v1/maps/styles*` is intentionally excluded
 	# because authenticated style responses may contain caller-scoped API keys.
 	@cacheable {
-		path /v1/tiles/* /v1/maps/static* /v1/offline/packs/*/download /static/maps/*
+		path /v1/tiles/* /v1/maps/static* /v1/offline/packs/*/download /v1/offline/packs/*/search /static/maps/*
 	}
 	header @cacheable Cache-Control "public, max-age=3600, stale-while-revalidate=86400"
 

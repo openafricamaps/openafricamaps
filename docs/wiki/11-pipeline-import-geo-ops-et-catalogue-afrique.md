@@ -122,7 +122,7 @@ stateDiagram-v2
   - `extracts/` : fichiers `<region>-latest.osm.pbf` + `.meta.json` et `.geojsonseq`
   - `osrm/` : `<profile>/<version>/` + `current` + `traffic-overrides.csv`
   - `tiles/` : `<version>/basemap.pmtiles` + `meta.json` + `current`
-  - `offline/` : `<packId>.pmtiles` + `<packId>.meta.json`
+  - `offline/` : `<packId>.pmtiles` + `<packId>.search.sqlite` + `<packId>.meta.json`
   - `sources/` : entrées mondiales Planetiler (~1,5 Go)
   - `tmp/` : fichiers temporaires de fusion / builds
 - **Planificateur de mises à jour ([`update-check.service.ts`](../../src/geo-ops/schedule/update-check.service.ts), [`update-schedule.ts`](../../src/geo-ops/schedule/update-schedule.ts))** :

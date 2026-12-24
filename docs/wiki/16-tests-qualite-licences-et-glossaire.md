@@ -140,7 +140,7 @@ Arborescence complète des répertoires du projet vérifiée sur disque :
 | **`oam` (CLI)** | Outil en ligne de commande d'exploitation (`oam add`, `oam import`, `oam doctor`, `oam schedule`, etc.). |
 | **`OAM_PUBLIC_KEYS`** | Clés API à privilèges restreints utilisables côté navigateur (avec `OAM_KEY_ALLOWED_ORIGINS`), sans accès aux endpoints coûteux (`/matrix`, `/optimize`). |
 | **OAuth / `Authorization: Bearer`** | En-tête standard transportant la clé API ou le jeton admin (`X-API-Key` et `X-Admin-Token` également supportés). |
-| **Offline Pack** | Bundle `.pmtiles` borné à une `bbox` et un `maxzoom`, téléchargeable par blocs avec support HTTP `Range 206` et contrôle SHA-256. |
+| **Offline Pack** | Bundle `.pmtiles` borné à une `bbox` et un `maxzoom`, accompagné d'une base de recherche SQLite (`.search.sqlite`), téléchargeable par blocs avec support HTTP `Range 206` et contrôle SHA-256. |
 | **`osm2pgsql`** | Outil C++ chargeant rapidement les entités OSM (rues, localités) dans la table temporaire `osm_staging` avant enrichissement PostGIS. |
 | **`osmium-tool`** | Outil C++ utilisé par `src/sync/pbf/` pour filtrer et exporter en flux continu les POI depuis un `.osm.pbf`. |
 | **OSRM** | *Open Source Routing Machine*, moteur principal de calcul d'itinéraires, matrices, isochrones, *map-matching* et tournées (`trip`). |

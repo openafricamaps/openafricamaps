@@ -42,7 +42,8 @@ Data
                                  datasets in service, without a full rebuild
   tiles [--wait]                 Rebuild the basemap for all imported countries
   offline-pack <id> --bbox <w,s,e,n> [--maxzoom 14] [--name "..."] [--country XX]
-                                 Extract a bounded PMTiles pack for offline use
+                                 Extract a bounded PMTiles pack for offline use,
+                                 with its SQLite search database
   import-overture <code> --file <path>
                                  Import Overture Maps Places GeoJSON/GeoJSONSeq
 
@@ -255,6 +256,12 @@ async function dispatch(
       console.log(
         `Offline pack "${meta.id}" ready (${meta.sizeBytes} bytes, sha256=${meta.sha256.slice(0, 12)}…).`,
       );
+      if (meta.search) {
+        const { counts, sizeBytes, sha256 } = meta.search;
+        console.log(
+          `Search database: ${counts.localities} localities, ${counts.streets} streets, ${counts.places} places (${sizeBytes} bytes, sha256=${sha256.slice(0, 12)}…).`,
+        );
+      }
       return;
     }
     case 'status':

@@ -107,7 +107,7 @@ service via `GET /v1/maps/styles`.
 | `oam routing` | Rebuild OSRM routing for all imported countries |
 | `oam traffic` | Apply uploaded segment speeds without a full routing rebuild |
 | `oam tiles` | Rebuild the basemap for all imported countries |
-| `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline PMTiles pack |
+| `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline pack (PMTiles map + SQLite search database) |
 | `oam import-overture <code> --file <p>` | Import Overture Maps Places GeoJSON/GeoJSONSeq |
 | `oam schedule <code> daily` | Update schedule of one country |
 | `oam enable` / `oam disable <code>` | Show or hide a country in the API |

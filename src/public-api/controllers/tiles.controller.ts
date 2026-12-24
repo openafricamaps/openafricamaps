@@ -9,6 +9,7 @@ import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import { matchesEtag, parseByteRange } from './ranged-file';
 
 const gzipAsync = promisify(gzip);
 
@@ -167,47 +168,6 @@ export function parseTile(
     );
   }
   return { z, x, y };
-}
-
-function matchesEtag(header: string | undefined, etag: string): boolean {
-  if (!header) return false;
-  return header
-    .split(',')
-    .map((part) => part.trim().replace(/^W\//, ''))
-    .some((part) => part === '*' || part === etag);
-}
-
-function parseByteRange(
-  header: string,
-  totalSize: number,
-): { start: number; end: number } | null {
-  const m = header.trim().match(/^bytes=(\d*)-(\d*)$/i);
-  if (!m) return null;
-  const [, rawStart, rawEnd] = m;
-  if (!rawStart && !rawEnd) return null;
-
-  let start: number;
-  let end: number;
-  if (!rawStart) {
-    const suffix = Number(rawEnd);
-    if (!Number.isInteger(suffix) || suffix <= 0) return null;
-    start = Math.max(0, totalSize - suffix);
-    end = totalSize - 1;
-  } else {
-    start = Number(rawStart);
-    end = rawEnd ? Math.min(Number(rawEnd), totalSize - 1) : totalSize - 1;
-  }
-
-  if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(end) ||
-    start < 0 ||
-    start > end ||
-    start >= totalSize
-  ) {
-    return null;
-  }
-  return { start, end };
 }
 
 async function sendTile(

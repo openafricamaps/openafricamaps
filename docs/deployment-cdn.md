@@ -16,7 +16,7 @@ OAM_DOMAIN=maps.yourdomain.org OAM_TLS_EMAIL=ops@yourdomain.org \
 
 ## 2. Cloudflare / BunnyCDN / Fastly Cache Rules
 When fronting OpenAfricaMaps with a CDN:
-- Enable **Range header pass-through** and caching for `GET /v1/tiles/basemap.pmtiles` and `GET /v1/offline/packs/*/download` so mobile clients and `pmtiles` JS range-readers hit edge POPs directly (`206 Partial Content`, `ETag` revalidation).
+- Enable **Range header pass-through** and caching for `GET /v1/tiles/basemap.pmtiles`, `GET /v1/offline/packs/*/download` and `GET /v1/offline/packs/*/search` so mobile clients and `pmtiles` JS range-readers hit edge POPs directly (`206 Partial Content`, `ETag` revalidation).
 - Cache `/v1/tiles/basemap/*`, `/v1/tiles/admin/*`, `/v1/maps/static*`, and `/static/maps/*` at the edge. Both vector tile endpoints emit strong `ETag`s and respond `304 Not Modified` on revalidation.
 - **Do not cache** `/v1/maps/styles*` (when API keys are enabled), `/v1/directions`, `/v1/optimize`, `/v1/geocode*`, `/v1/places*`, `/v1/admin/*`, or `/metrics` with shared public TTL.
 

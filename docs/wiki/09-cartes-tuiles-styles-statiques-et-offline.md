@@ -17,8 +17,9 @@ OpenAfricaMaps héberge l'intégralité de sa pile cartographique sans dépendan
 | `GET /v1/tiles/basemap.pmtiles` | `tiles` | Archive PMTiles brute avec support `Accept-Ranges: bytes`, `206 Partial Content`, `416`, `ETag` / `304` |
 | `GET /v1/tiles/basemap/:z/:x/:y(.pbf)` | `tiles` | Tuile vectorielle du fond de carte (max zoom `14` pour `oam`, `15` pour `protomaps`), `ETag` `304`, `204` si tuile vide, gzip asynchrone si `Accept-Encoding: gzip` |
 | `GET /v1/tiles/admin/:z/:x/:y(.pbf)` | `tiles` | Tuile vectorielle `admin_area` générée par PostGIS (`admin_area_tiles`), mise en cache LRU + Redis (3600 s) |
-| `GET /v1/offline/packs` | `offline` | Liste les packs PMTiles hors-ligne disponibles dans `data/offline/*.meta.json` avec URL de téléchargement |
+| `GET /v1/offline/packs` | `offline` | Liste les packs hors-ligne disponibles dans `data/offline/*.meta.json` avec leurs URL de téléchargement (`downloadUrl` pour la carte, `searchUrl` pour la recherche) |
 | `GET /v1/offline/packs/:id/download` | `offline` | Télécharge `<id>.pmtiles` avec support `ETag` SHA-256 (`304`) et `Range` HTTP (`206 Partial Content`) |
+| `GET /v1/offline/packs/:id/search` | `offline` | Télécharge `<id>.search.sqlite` (recherche hors ligne) avec le même support `ETag` / `Range` ; `404` si le pack n'a pas de base de recherche |
 
 ---
 
@@ -113,16 +114,94 @@ Servis depuis `assets/maps/` avec `maxAge: '30d'` ([`assets/maps/README.md`](../
 
 ---
 
-## 7. Packs hors-ligne PMTiles (`OfflinePackBuilder` & `OfflinePacksService`)
+## 7. Packs hors-ligne PMTiles + SQLite (`OfflinePackBuilder` & `OfflinePacksService`)
 
 1. **Construction côté worker/CLI ([`offline-pack.builder.ts`](../../src/geo-ops/offline/offline-pack.builder.ts))** :
    - `oam offline-pack bamako --bbox -8.1,12.5,-7.9,12.7 --maxzoom 14 --name "Bamako Metro" --country ML`
    - Extrait le rectangle depuis le basemap actif (`data/tiles/current`) via `pmtiles extract` vers `data/offline/<id>.pmtiles`.
-   - Calcule la taille en octets et l'empreinte **SHA-256**, puis écrit atomiquement (`rename`) `data/offline/<id>.meta.json`.
+   - Écrit les localités, rues et lieux des pays `READY` situés dans la `bbox` dans `data/offline/<id>.search.sqlite` ([`search-entries.query.ts`](../../src/geo-ops/offline/search-entries.query.ts) lit PostGIS par lots via un curseur en lecture seule, [`search-database.ts`](../../src/geo-ops/offline/search-database.ts) écrit le fichier avec le module natif `node:sqlite`, Node ≥ 22.13).
+   - Calcule la taille en octets et l'empreinte **SHA-256** des deux fichiers et les consigne dans `data/offline/<id>.meta.json` (bloc `search` pour la base SQLite).
+   - Tout est construit sous des noms temporaires puis renommé, les métadonnées en dernier : si une étape échoue, la version précédente du pack reste intacte.
    - Validation stricte : `id` `^[a-z0-9][a-z0-9-]{0,63}$`, bbox WGS84 valide (`west < east`, `south < north`), `maxzoom` `0..16`.
 2. **Distribution côté API ([`offline.controller.ts`](../../src/public-api/controllers/offline.controller.ts), [`offline-packs.service.ts`](../../src/public-api/offline/offline-packs.service.ts))** :
-   - `GET /v1/offline/packs` expose chaque pack avec son `sha256`, `sizeBytes`, `bbox` et `downloadUrl`.
-   - `GET /v1/offline/packs/:id/download` permet aux applications mobiles de reprendre un téléchargement interrompu grâce au support natif `Range: bytes=start-end` (`206 Partial Content`) et `If-None-Match` (`304`).
+   - `GET /v1/offline/packs` expose chaque pack avec son `sha256`, `sizeBytes`, `bbox` et `downloadUrl`, plus `search` (`fileName`, `sizeBytes`, `sha256`, `schemaVersion`, `counts`) et `searchUrl`. Ces deux champs sont absents des packs construits avant l'ajout de la recherche hors ligne : relancer `oam offline-pack` les complète.
+   - `GET /v1/offline/packs/:id/download` et `GET /v1/offline/packs/:id/search` permettent aux applications mobiles de reprendre un téléchargement interrompu grâce au support natif `Range: bytes=start-end` (`206 Partial Content`) et `If-None-Match` (`304`). Envoyer `If-Range: <etag>` à la reprise : si le pack a été reconstruit entre-temps, le fichier complet est renvoyé (`200`) au lieu d'un mélange de deux versions.
+
+### Base de recherche hors ligne (`<id>.search.sqlite`)
+
+Fichier SQLite autonome, à ouvrir en **lecture seule**. Le schéma est un contrat public : `PRAGMA user_version` (identique à `search.schemaVersion` dans l'API) vaut `1` et augmente à chaque changement incompatible.
+
+> [!IMPORTANT]
+> Le lecteur doit embarquer un SQLite compilé avec **FTS5** et **R-Tree** (version 3.35 ou plus pour les requêtes ci-dessous). Celui fourni par Android ne garantit pas FTS5 : côté mobile, embarquer sa propre bibliothèque SQLite plutôt que d'utiliser celle du système.
+
+| Table | Contenu |
+| :--- | :--- |
+| `metadata` | Couples `key` / `value` : `schema_version`, `pack_id`, `bbox` (`w,s,e,n`), `created_at`, `attribution`, `localities`, `streets`, `places` |
+| `entries` | Une ligne par localité, rue ou lieu (colonnes ci-dessous) |
+| `entries_fts` | Index FTS5 sur `name`, `aliases`, `search_extra` ; `rowid` = `entries.id` |
+| `entries_rtree` | Index R-Tree `id`, `min_lng`, `max_lng`, `min_lat`, `max_lat` ; `id` = `entries.id` |
+
+| Colonne de `entries` | Rôle |
+| :--- | :--- |
+| `id` | Clé interne au fichier, change à chaque construction |
+| `kind` | `locality`, `street` ou `place` |
+| `importance` | Poids dans la recherche textuelle : `5` `city`, `4` `town`, `3` `suburb` ou `village`, `2` autre localité, `1` rue ou lieu |
+| `source_id` | Identifiant de l'entité dans l'API publique (`n123`, `w456`…) |
+| `name` | Nom à afficher |
+| `aliases` | Autres noms d'une localité issus de `geo_names`, un par ligne (`NULL` si aucun) |
+| `search_extra` | Graphies réservées à la recherche, à ne pas afficher : formes de `nameNormalized` que FTS5 ne déduit pas seul (`Bɛlɛdugu` → `beledugu`) |
+| `category` | Localité : `city`, `town`, `village`… · Rue : classe OSM (`primary`, `residential`…) · Lieu : slug de catégorie (`pharmacie`, `sante-clinique`…) |
+| `osm_tag` | Tag OSM principal d'un lieu, ex. `amenity=pharmacy` |
+| `area` | Quartier ou zone administrative, pour l'affichage |
+| `country` | Code ISO du pays (`ML`) |
+| `address`, `phone`, `opening_hours` | Détails d'un lieu, si connus |
+| `lat`, `lng` | Position. Pour une rue : le milieu de son plus long tronçon dans le pack |
+
+Une rue occupe **une ligne par tronçon OSM** : la requête ci-dessous les regroupe et garde le plus proche, comme `/v1/search`.
+
+**Recherche textuelle.** La casse et les accents sont ignorés dans l'index comme dans la requête : aucune normalisation côté client. Mettre chaque mot saisi entre guillemets (en doublant ceux qu'il contient) et ajouter `*` au dernier pour l'autocomplétion : `hôpital gab` → `"hôpital" "gab"*`. Ne pas exécuter de requête si la saisie est vide.
+
+```sql
+-- :query  "hôpital" "gab"*      :lat, :lng  position de l'utilisateur
+-- :cos    cos(latitude), calculé par l'application
+WITH hits AS MATERIALIZED (
+  SELECT e.*, f.rank * e.importance AS score,
+         (e.lat - :lat) * (e.lat - :lat)
+       + (e.lng - :lng) * :cos * (e.lng - :lng) * :cos AS d2
+    FROM entries_fts AS f
+    JOIN entries AS e ON e.id = f.rowid
+   WHERE entries_fts MATCH :query
+   ORDER BY score            -- négatif : le plus petit est le meilleur
+   LIMIT 200
+)
+SELECT kind, source_id, name, area, category, lat, lng, min(d2) AS d2
+  FROM hits
+ GROUP BY CASE kind WHEN 'street' THEN name ELSE id END
+ ORDER BY score, d2
+ LIMIT 20;
+```
+
+**Lieux les plus proches.** Le R-Tree limite le calcul à une fenêtre autour du point. S'il y a trop peu de résultats, doubler `:dlat` et `:dlng` et recommencer.
+
+```sql
+-- Fenêtre de 2 km : :dlat = 2 / 111.32   :dlng = :dlat / :cos
+SELECT e.source_id, e.name, e.area, e.lat, e.lng,
+       (e.lat - :lat) * (e.lat - :lat)
+     + (e.lng - :lng) * :cos * (e.lng - :lng) * :cos AS d2
+  FROM entries_rtree AS r
+  JOIN entries AS e ON e.id = r.id
+ WHERE r.max_lng >= :lng - :dlng AND r.min_lng <= :lng + :dlng
+   AND r.max_lat >= :lat - :dlat AND r.min_lat <= :lat + :dlat
+   AND e.kind = 'place' AND e.category = 'pharmacie'
+ ORDER BY d2
+ LIMIT 20;
+```
+
+Dans les deux cas, la distance en mètres vaut environ `sqrt(d2) * 111320`.
+
+**Entités visibles à l'écran.** Même jointure, avec les bords de la carte pour bornes ; une rue ressort dès que son emprise touche la vue.
+
+Ordre de grandeur : 2,1 Mo pour le Grand Bamako (10 732 entrées), 9,5 Mo pour tout le Mali (45 884 entrées).
 
 ---
 
