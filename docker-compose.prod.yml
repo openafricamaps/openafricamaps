@@ -39,8 +39,9 @@ services:
   api:
     environment:
       NODE_ENV: production
-      TRUST_PROXY: '1'
-      LOG_FORMAT: json
+      # Caddy is one hop; set 2 behind a CDN.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production}
     ports: !override
       - '127.0.0.1:${API_PORT:-3000}:3000'
