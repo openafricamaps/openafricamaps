@@ -5,6 +5,9 @@ export interface AutocompleteWidgetOptions {
   country?: string;
   lang?: string;
   at?: CoordinateInput;
+  limit?: number;
+  /** Also search outside the default country. */
+  worldwide?: boolean;
   minChars?: number;
   debounceMs?: number;
   onSelect: (result: {
@@ -55,32 +58,36 @@ export function createAddressAutocomplete(
           country: options.country,
           lang: options.lang,
           at: options.at,
+          limit: options.limit,
+          worldwide: options.worldwide,
         })
         .then((res) => {
           if (callSeq !== seq) return;
           list.innerHTML = '';
-          if (res.data.length === 0) {
-            list.style.display = 'none';
-            return;
-          }
+          list.style.display = 'none';
           for (const item of res.data) {
+            const { location } = item;
+            // An area without a known centre cannot be selected.
+            if (!location) continue;
+            // Several streets share a name: say where each one is.
+            const label = item.displayName ?? item.name;
             const li = document.createElement('li');
             li.setAttribute('role', 'option');
-            li.textContent = item.name;
+            li.textContent = label;
             li.style.cssText =
               'padding:8px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid #f3f4f6;';
             li.addEventListener('click', () => {
-              input.value = item.name;
+              input.value = label;
               clear();
               options.onSelect({
                 name: item.name,
-                latitude: item.location.latitude,
-                longitude: item.location.longitude,
+                latitude: location.latitude,
+                longitude: location.longitude,
               });
             });
             list.appendChild(li);
+            list.style.display = 'block';
           }
-          list.style.display = 'block';
         })
         .catch(() => clear());
     }, debounceMs);

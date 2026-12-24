@@ -20,75 +20,243 @@ export interface ModeFallback {
   message: string;
 }
 
+/**
+ * What an endpoint says about its answer. Every field is optional: each
+ * endpoint sets the ones that apply to it.
+ */
 export interface OamMeta extends Record<string, unknown> {
+  /** Lists: number of items in `data`. */
+  count?: number;
+  /** Lists: limit applied by the server. */
+  limit?: number;
+  /** `places()`: pass it as `cursor` to get the next page; null on the last one. */
+  nextCursor?: string | null;
+  /** `search()`: number of items from each source. */
+  counts?: { places: number; addresses: number };
+  /** `autocomplete()`: shorter queries always return an empty list. */
+  minLength?: number;
+  /** `placesAlongRoute()`: corridor half-width applied. */
+  bufferMeters?: number;
+  /** Batch endpoints. */
+  total?: number;
+  succeeded?: number;
+  failed?: number;
   /** Routing endpoints only; absent when the requested mode was served. */
   modeFallback?: ModeFallback;
+  /** `matrix()`: origins × destinations. */
+  cells?: number;
+  /** `mapMatching()`: a gap between the two means points were discarded. */
+  submitted?: number;
+  matched?: number;
+  confidence?: number | null;
+  /** `optimize()`. */
+  stops?: number;
+  roundtrip?: boolean;
+  /** `isochrone()`. */
+  center?: LatLng;
+  mode?: TransportMode;
+  contours?: number[];
+  approximate?: boolean;
+  engine?: string;
 }
 
+/** A data source to credit wherever the data is shown. */
+export interface Attribution {
+  source: string;
+  license: string;
+  url?: string;
+}
+
+/** Shape of every JSON answer of the API. */
 export interface OamEnvelope<T> {
   data: T;
-  meta?: OamMeta;
+  meta: OamMeta;
+  attribution: Attribution[];
+  /** Quote it when reporting a problem to the operator of the API. */
+  requestId?: string;
 }
 
 export interface PlusCodePair {
   global: string;
-  local?: string;
+  local: string;
+}
+
+/** `[west, south, east, north]` in degrees. */
+export type BoundingBox = [number, number, number, number];
+
+export interface GeocodeAddress {
+  houseNumber?: string;
+  road?: string;
+  neighbourhood?: string;
+  suburb?: string;
+  city?: string;
+  municipality?: string;
+  county?: string;
+  state?: string;
+  country?: string;
+  countryCode?: string;
+  postcode?: string;
 }
 
 export interface GeocodeResultItem {
+  /** `local`: the area and locality index; `osm`: streets and places. */
+  source: 'local' | 'osm';
+  /** `country`, `admin_area`, `locality` or `plus_code`; the OSM type otherwise. */
+  type: string;
+  id: string | null;
+  /** Short label. For a `plus_code` result, the full code. */
   name: string;
-  location: LatLng;
-  source: 'local' | 'osm' | 'plus_code';
-  kind?: string;
-  countryCode?: string;
-  plusCode?: PlusCodePair;
+  /** Label with its surroundings, e.g. "Rue 14, Hamdallaye, Bamako". */
+  displayName?: string;
+  /** ISO 3166-1 alpha-2, in either case. */
+  countryCode: string | null;
+  /** Null for an area whose centre is unknown. */
+  location: LatLng | null;
+  /** 0 to 1; null for `osm` results, which have no comparable score. */
+  confidence: number | null;
+  address?: GeocodeAddress;
+  /** `autocomplete()` only: where the query matches, in `displayName ?? name`. */
   matchedSubstrings?: Array<{ offset: number; length: number }>;
-  bbox?: [number, number, number, number];
+}
+
+/** One entry per item sent, in the same order. */
+export type GeocodeBatchItem =
+  | { index: number; ok: true; results: GeocodeResultItem[] }
+  | { index: number; ok: false; error: string };
+
+export type ReverseGeocodeBatchItem =
+  | { index: number; ok: true; result: ReverseGeocodeResult }
+  | { index: number; ok: false; error: string };
+
+export interface SearchResult {
+  places: PlaceItem[];
+  addresses: GeocodeResultItem[];
+}
+
+export interface StreetAddress {
+  road?: string;
+  houseNumber?: string;
+  postcode?: string;
+  displayName?: string;
 }
 
 export interface ReverseGeocodeResult {
-  location?: LatLng;
-  plusCode?: PlusCodePair;
-  country?: { code: string; name: string };
-  breadcrumb?: Array<{
-    id?: string;
-    name: string;
-    slug?: string;
-    level: number;
-    localType?: string | null;
-    countryCode?: string;
-    parentId?: string | null;
-  }>;
-  /** @deprecated Use `breadcrumb` (returned by the v1 API). */
-  areas?: Array<{ name: string; level: number; localType?: string }>;
-  locality?: {
-    id?: string;
+  country: { code: string; name: string };
+  /** From the widest area to the deepest one. */
+  breadcrumb: Area[];
+  locality: {
+    id: string;
     name: string;
     kind: string;
-    distanceMeters?: number;
+    distanceMeters: number;
   } | null;
-  landmark?: {
-    id?: string;
+  /** Best-known place within 500 m. */
+  landmark: {
+    id: string;
     name: string;
-    category?: string | null;
+    category: string | null;
     distanceMeters: number;
     /** Where the point is, seen from the landmark; null when they coincide. */
-    direction?: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | null;
+    direction: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | null;
   } | null;
   /** Spoken-style address, e.g. "À 40 m au nord de Pharmacie X, Bolibana, Bamako". */
-  humanAddress?: string;
+  humanAddress: string;
+  plusCode: PlusCodePair;
   resolution: 'POLYGON' | 'VORONOI' | 'NEAREST';
+  /** Only with `detail: 'address'`; null when no street is known nearby. */
+  address?: StreetAddress | null;
+}
+
+export interface CategoryRef {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+}
+
+export interface Category extends CategoryRef {
+  description: string | null;
+  parentId: string | null;
 }
 
 export interface PlaceItem {
+  /** OSM identity: "n123", "w456" or "r789". */
   id: string;
   name: string;
   location: LatLng;
-  category?: { slug: string; name: string };
-  address?: string | null;
-  isOpenNow?: boolean | null;
-  source?: string;
+  address: string | null;
+  category: CategoryRef | null;
+  contact: { phone: string | null; website: string | null };
+  /** Raw OSM `opening_hours` value. */
+  openingHours: string | null;
+  /** Null when the opening hours are unknown. */
+  isOpenNow: boolean | null;
+  geo: {
+    country: { code: string; name: string } | null;
+    area: {
+      id: string;
+      name: string;
+      level: number;
+      localType: string | null;
+    } | null;
+    locality: { id: string; name: string; kind: string } | null;
+  };
+  osm: { type: string; id: number; url: string } | null;
+  /** Every OSM tag of the element. */
+  tags: Record<string, string>;
+  /** Only when the search has a position or a route. */
   distanceMeters?: number;
+  /** When this place was last read from OpenStreetMap (ISO 8601). */
+  updatedAt: string;
+}
+
+export interface Country {
+  /** ISO 3166-1 alpha-2, upper case. */
+  code: string;
+  iso3: string | null;
+  name: string;
+  status: string;
+  /** Date of the OSM data served for this country (ISO 8601). */
+  osmDataTimestamp: string | null;
+  timezone: string | null;
+  defaultLocale: string | null;
+  map: { center: LatLng | null; defaultZoom: number | null };
+  /** What this country calls each level: "Région", "Département"… */
+  levelLabels: Array<{ level: number; singular: string; plural: string }>;
+}
+
+export interface Area {
+  id: string;
+  name: string;
+  slug: string;
+  /** 1 (widest) to 4. */
+  level: number;
+  localType: string | null;
+  countryCode: string | null;
+  parentId: string | null;
+}
+
+export interface AreaDetail extends Area {
+  /** From the widest area to this one, included. */
+  breadcrumb: Area[];
+}
+
+export interface Locality {
+  id: string;
+  name: string;
+  slug: string;
+  /** CITY, TOWN, VILLAGE, HAMLET, SUBURB, QUARTER or NEIGHBOURHOOD. */
+  kind: string;
+  countryCode: string | null;
+  areaId: string | null;
+  location: LatLng | null;
+  /** Only with `geometry: true`. GeoJSON, so [longitude, latitude]. */
+  boundary?:
+    | { type: 'Polygon'; coordinates: [number, number][][] }
+    | { type: 'MultiPolygon'; coordinates: [number, number][][][] }
+    | null;
+  /** True when the boundary is an estimate, not an official one. */
+  boundaryIsApproximate?: boolean;
 }
 
 export interface PlacesAggregateResult {
@@ -110,21 +278,43 @@ export interface ManeuverLandmark {
   position: 'after' | 'before' | 'at';
 }
 
+export type ManeuverType =
+  | 'depart'
+  | 'turn'
+  | 'roundabout'
+  | 'fork'
+  | 'merge'
+  | 'ramp'
+  | 'continue'
+  | 'arrive';
+
+export type ManeuverModifier =
+  | 'left'
+  | 'right'
+  | 'slight left'
+  | 'slight right'
+  | 'sharp left'
+  | 'sharp right'
+  | 'straight'
+  | 'uturn';
+
 export interface RouteManeuver {
-  type: string;
-  modifier?: string;
+  type: ManeuverType;
+  modifier?: ManeuverModifier;
+  /** Roundabout exit number, from 1. */
   exit?: number;
   streetName: string | null;
   distanceMeters: number;
   durationSeconds: number;
   location: LatLng;
+  /** Set by `navigation()` only. */
   instruction?: string;
   voiceInstruction?: string;
   /** Set by `navigation()` on turns without a street name, when one is known. */
   landmark?: ManeuverLandmark;
-  importance?: 'critical' | 'important' | 'normal' | 'low';
+  importance: 'critical' | 'important' | 'normal' | 'low';
   /** A second turn, too close to the first to be announced on its own. */
-  secondary?: { type: string; modifier?: string; streetName: string | null };
+  secondary?: Pick<RouteManeuver, 'type' | 'modifier' | 'streetName'>;
   /** Headings in degrees (0 = north), absent when unknown. */
   bearingBefore?: number;
   bearingAfter?: number;
@@ -167,7 +357,13 @@ export interface EtaResult {
 }
 
 export interface MatrixResult {
+  mode: TransportMode;
+  origins: LatLng[];
+  /** The origins again when no destination was given. */
+  destinations: LatLng[];
+  /** `durations[i][j]`: seconds from origin i to destination j; null without a road. */
   durations: Array<Array<number | null>>;
+  /** Same indices, in metres. */
   distances: Array<Array<number | null>>;
   engine: string;
 }
@@ -184,7 +380,7 @@ export interface MapMatchResult {
    * One entry per continuous stretch: a GPS gap splits the track. `geometry`
    * joins them all, so draw `segments` to avoid a straight line over the gap.
    */
-  segments?: Array<{
+  segments: Array<{
     geometry: { type: 'LineString'; coordinates: [number, number][] };
     distanceMeters: number;
     confidence: number | null;
@@ -234,11 +430,12 @@ export interface OfflinePack {
   id: string;
   name: string;
   countryCode?: string;
-  bbox: [number, number, number, number];
+  bbox: BoundingBox;
   maxzoom: number;
   sizeBytes: number;
   sha256: string;
   createdAt: string;
+  fileName: string;
   downloadUrl: string;
   /** SQLite search database; absent from packs built before it existed. */
   search?: {
@@ -256,6 +453,59 @@ export interface MapStyleDescriptor {
   name: string;
   description: string;
   url: string;
+}
+
+/** Tile addresses, for clients that build their own style. */
+export interface MapMetadata {
+  stylesUrl: string;
+  basemap: {
+    /** URL template with `{z}`, `{x}` and `{y}`. */
+    tiles: string;
+    provider: 'oam' | 'protomaps';
+    schema: 'openmaptiles' | 'protomaps-v4';
+    maxzoom: number;
+    /** Null until the first basemap is built. */
+    version: string | null;
+    bbox?: BoundingBox;
+  };
+  /** Administrative boundaries. */
+  overlay: { tiles: string; layers: string[] };
+  glyphs: string;
+  sprites: string;
+  /** ISO codes of the countries served. */
+  coverage: { countries: string[] };
+}
+
+export type ApiFeature =
+  | 'places'
+  | 'search'
+  | 'geocoding'
+  | 'batchGeocoding'
+  | 'reverseGeocoding'
+  | 'plusCodes'
+  | 'routing'
+  | 'navigation'
+  | 'eta'
+  | 'matrix'
+  | 'mapMatching'
+  | 'routeOptimization'
+  | 'nearest'
+  | 'isochrone'
+  | 'vectorTiles'
+  | 'staticMaps'
+  | 'staticMapsRaster'
+  | 'offlineMaps'
+  | 'trafficFlow';
+
+export interface Capabilities {
+  version: string;
+  /** A feature this server does not know is absent. */
+  features: Partial<Record<ApiFeature, boolean>>;
+}
+
+export interface HealthStatus {
+  status: string;
+  timestamp: string;
 }
 
 export type StaticMapFormat = 'svg' | 'png' | 'webp';

@@ -223,8 +223,8 @@ const REROUTED = recorded(
 );
 
 type ManeuverRow = [
-  type: string,
-  modifier: string | undefined,
+  type: RouteManeuver['type'],
+  modifier: RouteManeuver['modifier'],
   distanceMeters: number,
   durationSeconds: number,
   latitude: number,
@@ -257,6 +257,7 @@ function recorded(
             distanceMeters: meters,
             durationSeconds: seconds,
             location: { latitude, longitude },
+            importance: 'normal',
             instruction: `Dans ${meters} mètres, ${voice}`,
             voiceInstruction: voice,
           }),
@@ -371,7 +372,11 @@ class Rig {
               from: point(from),
               to: point(to),
               resolve: (found) => {
-                resolve({ data: { engine: 'osrm', routes: [found] } });
+                resolve({
+                  data: { engine: 'osrm', routes: [found] },
+                  meta: {},
+                  attribution: [],
+                });
                 return settle();
               },
               reject: (error) => {

@@ -1,5 +1,6 @@
 import type { OamClient } from './client';
 
+/** `white`, `grayscale` and `black` need a Protomaps basemap: see `mapStyles()`. */
 export type OamMapTheme = 'light' | 'dark' | 'white' | 'grayscale' | 'black';
 
 export interface MapLibreInitOptions {
@@ -89,7 +90,8 @@ export function createOamAttributionControl(
 ): OamAttributionControl {
   let theme: OamMapTheme = opts?.theme ?? 'light';
   const legalHref = opts?.legalUrl ?? client.legalUrl();
-  const label = opts?.ariaLabel ?? 'OpenAfricaMaps — Licences et mentions légales';
+  const label =
+    opts?.ariaLabel ?? 'OpenAfricaMaps — Licences et mentions légales';
 
   let container: HTMLDivElement | null = null;
   let button: HTMLButtonElement | null = null;
