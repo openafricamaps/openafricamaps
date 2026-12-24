@@ -220,13 +220,14 @@ const STOPWORDS = new Set([
 
 export function typeQuery(
   normalized: string,
-): { categories: string[]; rest: string[] } | null {
+): { word: string; categories: string[]; rest: string[] } | null {
   const tokens = queryTokens(normalized);
   const typeIndex = tokens.findIndex((t) => categoriesFor(t).length > 0);
   if (typeIndex === -1) return null;
   const rest = tokens.filter((t, i) => i !== typeIndex && !STOPWORDS.has(t));
   if (rest.some((t) => categoriesFor(t).length > 0)) return null;
-  return { categories: categoriesFor(tokens[typeIndex]), rest };
+  const word = tokens[typeIndex];
+  return { word, categories: categoriesFor(word), rest };
 }
 
 export function tokenCoverage(nameSearch: string, normalized: string): number {

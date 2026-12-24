@@ -11,6 +11,7 @@ import {
   bboxFilter,
 } from './place-filters.sql';
 import { hydratePlacePage, type RankedPlaceRow } from './place-hydrate';
+import { typedPlaceFilter } from './typed-place-filter.sql';
 import {
   DEFAULT_RADIUS_METERS,
   MAX_RADIUS_METERS,
@@ -20,19 +21,47 @@ import {
 } from './place-query.types';
 
 /**
+ * « pharmacie hamdallaye » cherche d'abord un type dans un lieu nommé ; sans
+ * résultat (faute de frappe, quartier inconnu), la recherche par nom reprend.
+ */
+async function searchText(
+  text: string | undefined,
+  search: (filter: Prisma.Sql, typed: boolean) => Promise<PlacePage>,
+): Promise<PlacePage> {
+  const typed = typedPlaceFilter(text);
+  if (typed) {
+    const page = await search(typed, true);
+    if (page.places.length > 0) return page;
+  }
+  return search(textFilter({ query: text, limit: 0 }), false);
+}
+
+/**
  * Recherche par proximité — triée par distance croissante.
  *
  * Pagination par curseur sur (distance, id) : contrairement à OFFSET, le coût
  * ne croît pas avec le numéro de page, et aucun `COUNT(*) OVER()` n'est
  * calculé à chaque appel.
  */
-export async function listPlacesByProximity(
+export function listPlacesByProximity(
   prisma: PrismaService,
   query: PlaceQuery,
 ): Promise<PlacePage> {
+  return searchText(query.query, (filter, typed) =>
+    // Le quartier demandé peut être plus loin que le rayon par défaut.
+    nearestPlaces(prisma, query, filter, typed ? MAX_RADIUS_METERS : undefined),
+  );
+}
+
+async function nearestPlaces(
+  prisma: PrismaService,
+  query: PlaceQuery,
+  text: Prisma.Sql,
+  defaultRadius = DEFAULT_RADIUS_METERS,
+): Promise<PlacePage> {
   const near = query.near!;
   const radius = Math.min(
-    query.radiusMeters ?? DEFAULT_RADIUS_METERS,
+    query.radiusMeters ?? defaultRadius,
     MAX_RADIUS_METERS,
   );
 
@@ -53,7 +82,7 @@ export async function listPlacesByProximity(
       ${areaFilter(query)}
       ${localityFilter(query)}
       ${categoryFilter(query)}
-      ${textFilter(query)}
+      ${text}
       ${
         afterDistance !== null
           ? Prisma.sql`AND (ST_Distance(p.location, ${point}) > ${afterDistance}
@@ -79,9 +108,19 @@ export async function listPlacesByProximity(
  * identifiant. Le curseur porte la valeur de tri : sans elle, la page suivante
  * sauterait ou répéterait des lieux.
  */
-export async function listPlacesByFilters(
+export function listPlacesByFilters(
   prisma: PrismaService,
   query: PlaceQuery,
+): Promise<PlacePage> {
+  return searchText(query.query, (filter) =>
+    filteredPlaces(prisma, query, filter),
+  );
+}
+
+async function filteredPlaces(
+  prisma: PrismaService,
+  query: PlaceQuery,
+  text: Prisma.Sql,
 ): Promise<PlacePage> {
   const after = query.cursor ? decodeCursor(query.cursor) : null;
   const relevance = textRelevance(query);
@@ -105,7 +144,7 @@ export async function listPlacesByFilters(
       ${areaFilter(query)}
       ${localityFilter(query)}
       ${categoryFilter(query)}
-      ${textFilter(query)}
+      ${text}
       ${bboxFilter(query)}
       ${resume}
     ORDER BY ${relevance ? Prisma.sql`sort DESC, p.id ASC` : Prisma.sql`p.id ASC`}
@@ -116,9 +155,19 @@ export async function listPlacesByFilters(
 }
 
 /** Places within `bufferMeters` of a GeoJSON LineString route, ordered by route distance. */
-export async function listPlacesAlongRoute(
+export function listPlacesAlongRoute(
   prisma: PrismaService,
   query: AlongRoutePlaceQuery,
+): Promise<PlacePage> {
+  return searchText(query.query, (filter) =>
+    placesAlongRoute(prisma, query, filter),
+  );
+}
+
+async function placesAlongRoute(
+  prisma: PrismaService,
+  query: AlongRoutePlaceQuery,
+  text: Prisma.Sql,
 ): Promise<PlacePage> {
   const lineGeoJson = JSON.stringify({
     type: 'LineString',
@@ -137,7 +186,7 @@ export async function listPlacesAlongRoute(
       LEFT JOIN categories c ON c.id = p."categoryId"
      WHERE ST_DWithin(p.location, route.geog, ${query.bufferMeters})
        ${categoryFilter({ categorySlug: query.categorySlug, limit: query.limit })}
-       ${textFilter({ query: query.query, limit: query.limit })}
+       ${text}
      ORDER BY sort ASC, p.id ASC
      LIMIT ${query.limit + 1}
   `;

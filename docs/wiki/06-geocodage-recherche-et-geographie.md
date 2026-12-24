@@ -64,6 +64,8 @@ curl "http://localhost:3000/v1/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0
 
 Pour `/v1/search` ([`geo-search-unified.ts`](../../src/public-api/geocoding/geo-search-unified.ts)), `PublicPlacesService.list()` et `GeocodingService.searchOrEmpty()` sont exécutés **en parallèle** (`Promise.all`) et renvoyés dans deux tableaux séparés (`places` et `addresses`). Une défaillance du sous-moteur d'adresses ne vide jamais `places`.
 
+Dans `places`, un type suivi d'un nom ou d'un quartier (`"pharmacie hamdallaye"`) est filtré par [`typed-place-filter.sql.ts`](../../src/public-api/places/typed-place-filter.sql.ts) : lieux de ce type dont le nom, la localité ou l'aire porte tous les autres mots, jusqu'à 50 km de `near` si `radius` est absent. Sans résultat, la recherche par nom reprend. `/v1/places?q=` et `/v1/places/along-route` suivent la même règle.
+
 ---
 
 ## 4. Moteur linguistique multilingue (`local-query.ts` & `LocalGeocodingProvider`)

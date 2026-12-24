@@ -48,6 +48,7 @@ describe('categoriesFor', () => {
 describe('typeQuery', () => {
   it('un type seul : toute la catégorie', () => {
     expect(typeQuery('pharmacie')).toEqual({
+      word: 'pharmacie',
       categories: ['pharmacy'],
       rest: [],
     });
@@ -55,6 +56,7 @@ describe('typeQuery', () => {
 
   it('un type et un nom : la catégorie, et le nom à retrouver', () => {
     expect(typeQuery('hopital du point g')).toEqual({
+      word: 'hopital',
       categories: ['hospital'],
       rest: ['point'],
     });
@@ -154,6 +156,7 @@ describe('multilingual normalization, categories & highlighting', () => {
     expect(categoriesFor('farmacia')).toEqual(['pharmacy']);
     expect(categoriesFor('hospitali')).toEqual(['hospital']);
     expect(typeQuery(normalizeQuery('hospital in lagos'))).toEqual({
+      word: 'hospital',
       categories: ['hospital'],
       rest: ['lagos'],
     });

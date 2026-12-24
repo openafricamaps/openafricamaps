@@ -23,6 +23,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Fixed
+- `/v1/search` and `/v1/places?q=` understand a place type followed by a name or a neighbourhood: "pharmacie hamdallaye" lists the pharmacies of Hamdallaye instead of the nearest ones or places called "Hamdallaye". With `near` and no `radius`, such a search reaches 50 km instead of 5. Mosques and churches are told apart.
+- `GET /v1/admin/console/overview` returned zero for every country, place and job counter.
 - Isochrones use OSRM's real durations instead of a flat speed, and interpolate between sample rings.
 - `/v1/map-matching` no longer drops everything after the first GPS gap.
 - The urban traffic profile uses the time zone of the departure country instead of UTC.
