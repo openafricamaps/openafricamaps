@@ -237,18 +237,14 @@ export function toolAvailable(tool: ToolName): Promise<boolean> {
   const [executable, args]: [string, string[]] =
     toolMode() === 'docker'
       ? ['docker', ['image', 'inspect', TOOL_IMAGES[tool]]]
-      : // Planetiler has no harmless "--version": an unknown argument would
-        // start a build. Only check that the launcher is on the PATH.
-        tool === 'planetiler'
-        ? ['sh', ['-c', 'command -v planetiler']]
-        : [
-            tool,
-            tool === 'osm2pgsql' || tool === 'osmium'
-              ? ['--version']
-              : tool === 'pmtiles'
-                ? ['version']
-                : ['--help'],
-          ];
+      : [
+          tool,
+          tool === 'osm2pgsql' || tool === 'osmium'
+            ? ['--version']
+            : tool === 'pmtiles'
+              ? ['version']
+              : ['--help'],
+        ];
   return new Promise((resolve) => {
     const child = spawn(executable, args, {
       stdio: 'ignore',

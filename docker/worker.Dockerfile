@@ -18,8 +18,8 @@ RUN pnpm prisma:generate && pnpm build && pnpm prune --prod && pnpm prisma:gener
 # ── Node runtime, copied into the OSRM image ──
 FROM node:22-bookworm-slim AS node
 
-# ── Java 21 for Planetiler (jammy: its glibc is older than bookworm's) ──
-FROM eclipse-temurin:21-jre-jammy AS java
+# ── Java 25, required by Planetiler 0.11 (jammy: its glibc is older than bookworm's) ──
+FROM eclipse-temurin:25-jre-jammy AS java
 
 # ── Planetiler, pinned and checked against its published SHA-256 ──
 FROM debian:bookworm-slim AS planetiler
@@ -69,6 +69,8 @@ COPY --from=pmtiles /usr/local/bin/pmtiles /usr/local/bin/pmtiles
 COPY docker/bin/planetiler /usr/local/bin/planetiler
 COPY docker/bin/oam /usr/local/bin/oam
 RUN chmod +x /usr/local/bin/planetiler /usr/local/bin/oam
+# Fails the build when Planetiler needs a newer Java than the one copied above.
+RUN planetiler --help >/dev/null
 
 WORKDIR /app
 COPY --from=builder --chown=1000:1000 /app/node_modules ./node_modules

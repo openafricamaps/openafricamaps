@@ -36,7 +36,7 @@ import {
  * - `oam` (default): Planetiler turns the merged extract of the imported
  *   countries into tiles in the OpenMapTiles schema. Planetiler also needs
  *   water polygons, Natural Earth and lake centerlines; `--download` fetches
- *   them once into data/sources (about 1.5 GB).
+ *   the parts it needs into data/sources (about 40 MB for Mali).
  * - `protomaps`: the rectangle covering the imported countries is cut out of
  *   the world file Protomaps publishes every day (see protomaps-extract).
  *
