@@ -8,8 +8,10 @@ import { ApiKeysService } from './api-keys.service';
 @Injectable()
 export class ConsoleOverviewService {
   constructor(
-    @Optional() private readonly prisma: PrismaService | undefined,
     private readonly apiKeys: ApiKeysService,
+    // `prisma: PrismaService | undefined` would compile to an `Object` token
+    // that Nest cannot resolve: every counter then reads zero, silently.
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   async getOverview() {
