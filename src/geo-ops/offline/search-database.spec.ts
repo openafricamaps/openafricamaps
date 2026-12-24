@@ -14,7 +14,7 @@ const PACK = {
   createdAt: '2026-12-24T00:00:00.000Z',
 };
 
-/** The queries documented for mobile clients (docs/wiki/09-…-offline.md). */
+/** The queries documented for mobile clients (docs/wiki/Cartes-et-hors-ligne.md). */
 const TEXT_SEARCH = `
   WITH hits AS MATERIALIZED (
     SELECT e.*, f.rank * e.importance AS score,

@@ -1,0 +1,152 @@
+# Données
+
+## D'où viennent les données
+
+| Source | Ce qu'on y prend | Licence |
+| :--- | :--- | :--- |
+| **OpenStreetMap**, par les extraits quotidiens de Geofabrik | Routes, villes, quartiers, rues, lieux | ODbL |
+| **COD-AB** (OCHA, Nations unies) | Frontières officielles : régions, cercles, communes | CC BY-IGO, selon le pays |
+| **geoBoundaries** | Frontières, si COD-AB n'a pas le pays | CC BY 4.0 |
+| **Protomaps** | Fond de carte prêt à découper | ODbL (données) |
+| **Overture Maps** | Lieux en plus, si vous les importez | Selon le contributeur |
+
+La mention « © OpenStreetMap contributors » est **obligatoire** dans toute application. L'API la joint à ses réponses et aux styles de carte. La page `/legal` de votre installation présente toutes les licences.
+
+## Importer un pays
+
+```bash
+docker compose exec worker oam add sn
+docker compose exec worker oam import sn --wait
+```
+
+L'import suit sept étapes :
+
+| Étape | Ce qui se passe |
+| :--- | :--- |
+| 1. Frontières | COD-AB d'abord, sinon geoBoundaries, sinon les frontières d'OpenStreetMap |
+| 2. Téléchargement | Extrait du pays chez Geofabrik, seulement s'il a changé |
+| 3. Chargement | `osm2pgsql` verse l'extrait dans un espace temporaire de la base |
+| 4. Localités | Villes, villages, quartiers et tous leurs noms ; calcul des zones de quartier |
+| 5. Rues | Rues qui ont un nom. L'espace temporaire est ensuite effacé |
+| 6. Lieux | `osmium` extrait les lieux, qui sont classés puis enregistrés |
+| 7. Bilan | Le pays passe à l'état `READY` : l'API le sert |
+
+Deux travaux partent ensuite tout seuls : le calcul des routes et la fabrication de la carte, **pour tous les pays importés à la fois**. Avec `--no-follow-ups`, ils ne partent pas : c'est utile quand on importe plusieurs pays à la suite.
+
+Un pays est `PENDING` (ajouté, pas encore importé), `READY` (servi) ou `DISABLED` (données gardées, mais cachées).
+
+### Les 54 pays
+
+Tous les pays d'Afrique sont décrits dans `src/geo-ops/catalog/africa-countries.ts` : code, extrait Geofabrik, langue, côté de conduite, fuseau horaire. À savoir :
+
+- Le Sénégal et la Gambie partagent le même extrait.
+- **14 pays roulent à gauche** : `BW`, `KE`, `LS`, `MU`, `MW`, `MZ`, `NA`, `SC`, `SZ`, `TZ`, `UG`, `ZA`, `ZM`, `ZW`. Les trajets en tiennent compte quand *tous* les pays importés roulent à gauche.
+- Seul le Mali a été vérifié en entier jusqu'ici.
+
+### Choisir ce qu'on importe
+
+Par défaut, tout est importé. L'administration peut envoyer une liste de `datasets` pour n'en prendre qu'une partie : frontières (`boundaries.*`), localités (`localities.osm`), ou familles de lieux (`places.pharmacies`, `places.health`, `places.schools`…). La liste complète est donnée par `GET /v1/admin/geo/datasets`.
+
+## Les zones de quartier
+
+Dans OpenStreetMap, un quartier est parfois une surface, souvent un simple point. Pour ces points, l'import calcule des **cellules de Voronoï** : chaque endroit est rattaché au quartier dont il est le plus proche, à 2,5 km au plus et sans sortir du pays. Un vrai contour, quand il existe, passe toujours avant.
+
+Les grandes frontières sont aussi coupées en morceaux de 256 sommets au plus. Trouver la commune d'un point devient beaucoup plus rapide, car PostgreSQL n'examine que les morceaux proches.
+
+## Les lieux
+
+Chaque élément nommé d'OpenStreetMap est rangé dans l'une des **18 catégories** :
+
+`restaurant-alimentation`, `boulangerie-patisserie`, `pharmacie`, `sante-clinique`, `lieu-de-culte`, `supermarche`, `boutique-kiosque`, `marche-commerce`, `banque-transfert`, `station-service`, `hotel-hebergement`, `coiffure-beaute`, `mode-habillement`, `garage-reparation`, `education-ecole`, `telephonie-electronique`, `services-administration`, `sport-loisirs`.
+
+Le classement suit cinq règles, dans cet ordre :
+
+1. écarter ce qui n'est pas une destination (bancs, poubelles, toilettes, abris…) ;
+2. reconnaître les lieux de culte, sans se tromper sur « Pharmacie de la Mosquée » ;
+3. lire les étiquettes d'OpenStreetMap ;
+4. sinon, lire le nom (CSCOM, dépôt pharmaceutique, garage…) ;
+5. sinon, ranger les commerces et artisans restants. Ce qui ne correspond à rien est ignoré.
+
+Chaque lieu reçoit aussi un **score de notoriété** de 0 à 100, qui sert à choisir les bons repères : un hôpital compte plus qu'une boutique.
+
+### Ajouter des lieux d'Overture
+
+```bash
+docker compose exec worker oam import-overture ml --file /data/overture-ml.geojsonseq
+```
+
+Le fichier (GeoJSON ou GeoJSONSeq) est à préparer vous-même. OpenStreetMap garde la priorité : un lieu d'Overture situé à moins de 50 m d'un lieu OpenStreetMap au nom proche est ignoré.
+
+### Ajouter vos propres lieux
+
+Agences, entrepôts, points relais : envoyez-les par l'administration, 500 au plus par requête. Ils apparaissent aussitôt dans la recherche et **survivent à tous les imports**.
+
+```bash
+curl -X POST http://localhost:3000/v1/admin/geo/places \
+  -H "Authorization: Bearer $OAM_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"country":"ML","items":[{"externalId":"agence-1","name":"Agence Hamdallaye","latitude":12.6392,"longitude":-8.0028,"categorySlug":"banque-transfert"}]}'
+```
+
+Champs facultatifs : `address`, `phone`, `website`, `openingHours`, `tags`.
+
+L'identifiant d'un lieu dit d'où il vient : `n123`, `w456` ou `r789` pour OpenStreetMap, `ov:…` pour Overture, `custom:…` pour les vôtres.
+
+## Mettre à jour
+
+Le worker regarde toutes les dix minutes si un pays doit être vérifié. Il ne le réimporte que si Geofabrik a publié un extrait plus récent. Un nouvel import remplace les données du pays et efface ce qui a disparu d'OpenStreetMap, sans toucher à Overture ni à vos lieux.
+
+```bash
+oam schedule ml daily          # manual, daily, weekly, monthly, cron ou default
+oam update                     # vérifier maintenant
+oam update ml --force          # réimporter même sans nouveauté
+```
+
+## Les travaux
+
+Les travaux attendent dans la table `geo_jobs`, et le worker les prend un par un. Pourquoi pas un outil spécialisé ? PostgreSQL suffit, et rien ne se perd si le serveur redémarre.
+
+| Type | Rôle |
+| :--- | :--- |
+| `IMPORT_COUNTRY` | Importer un pays |
+| `REBUILD_ROUTING` | Recalculer les routes de tous les pays |
+| `REFRESH_TRAFFIC` | Appliquer de nouvelles vitesses, sans tout recalculer |
+| `BUILD_TILES` | Refaire la carte |
+
+Un pays ne peut avoir qu'un travail en cours (`409` sinon). Un travail sans nouvelles depuis 15 minutes est marqué en échec au démarrage du worker. Trois autres types existent dans la base sans être programmés : `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` et `VALIDATE_DATA`.
+
+## La base de données
+
+PostgreSQL 16 avec PostGIS 3.4. Le schéma est dans `prisma/schema.prisma`.
+
+| Table | Contenu |
+| :--- | :--- |
+| `countries`, `admin_level_labels` | Pays, et nom de leurs niveaux (« Région », « Cercle »…) |
+| `admin_area`, `admin_area_parts` | Zones administratives, et leurs morceaux pour la recherche rapide |
+| `localities` | Villes, villages, quartiers |
+| `geo_names` | Tous les noms d'un endroit : langues, surnoms, anciens noms |
+| `categories`, `places` | Catégories et lieux |
+| `streets` | Rues nommées. Elles servent aux adresses ; les trajets utilisent d'autres fichiers |
+| `geo_jobs` | Travaux |
+| `api_keys`, `api_key_usage_daily` | Clés créées par l'administration, et leur usage par jour |
+| `buildings` | Vide et inutilisée : une prochaine migration la retirera |
+
+Extensions utilisées : `postgis` (géométrie), `ltree` (arbre pays › région › commune), `pg_trgm` (recherche malgré les fautes de frappe), `unaccent` (accents ignorés), `btree_gist` (index combinés).
+
+Deux types de position cohabitent : `geography` pour mesurer des distances en mètres, `geometry` pour les surfaces et le dessin. Les tuiles des frontières sont produites par la fonction SQL `admin_area_tiles`.
+
+Les migrations et les 18 catégories sont appliquées à chaque démarrage de l'API avec Docker.
+
+**À sauvegarder** : la base, à cause de vos lieux et de vos clés. Le reste se reconstruit.
+
+## Les fichiers
+
+| Dossier de `data/` | Contenu |
+| :--- | :--- |
+| `extracts/` | Extraits OpenStreetMap |
+| `osrm/<mode>/<version>/` | Réseau routier, et `traffic-overrides.csv` pour les vitesses |
+| `tiles/<version>/` | Carte (`basemap.pmtiles`) et sa fiche (`meta.json`) |
+| `offline/` | Packs hors ligne |
+| `sources/` | Données mondiales de Planetiler, environ 1,5 Go |
+| `tmp/` | Fichiers temporaires |
+
+Un petit fichier `current` indique la version en service. Une nouvelle version est préparée à côté, puis `current` change d'un coup ; les deux dernières versions sont gardées.

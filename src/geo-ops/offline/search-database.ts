@@ -6,7 +6,7 @@ import type { DatabaseSync } from 'node:sqlite';
  * for proximity and viewport queries.
  *
  * The schema is a public contract, read directly by mobile clients: it is
- * documented in docs/wiki/09-cartes-tuiles-styles-statiques-et-offline.md.
+ * documented in docs/wiki/Cartes-et-hors-ligne.md.
  * Bump SEARCH_SCHEMA_VERSION on any incompatible change.
  */
 export const SEARCH_SCHEMA_VERSION = 1;

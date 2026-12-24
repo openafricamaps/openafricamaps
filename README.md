@@ -2,207 +2,95 @@
 
 **Mapping Africa. Empowering developers.**
 
-OpenAfricaMaps is a self-hosted geospatial stack built on
-[OpenStreetMap](https://www.openstreetmap.org). From a country code, it
-imports OSM data and serves geocoding, reverse geocoding down to the
-neighbourhood, place search, routing for car, motorbike, tricycle and truck,
-distance matrices and vector maps.
-
-> **Status: v1.0 Self-Hosted Core — open-source headless Maps API & geospatial backend for Africa.** Covers all 54 African countries with boundary cascade (`COD-AB` → `geoBoundaries` → `OSM`), multilingual geocoding, neighbourhood + landmark + Plus Code reverse geocoding, POI & Overture/custom places search, Africa-calibrated OSRM routing (`driving` & `motorcycle` by default in VPS Light mode; `tricycle`, `truck`, `walking`, `cycling` opt-in via `--profile full`), TSP route optimization, snap-to-road, self-hosted vector maps (`protomaps` default / `oam` Planetiler), SVG / PNG / WebP static maps (`1x`/`2x`), downloadable offline PMTiles packs, scoped API keys & usage metrics (`/v1/admin/console/*`), Prometheus metrics, Swagger OpenAPI (`/v1/docs`), and TypeScript SDK (`@openafricamaps/sdk`). This repository is backend-only; any web console or admin UI lives in a separate frontend project.
+OpenAfricaMaps is a maps API you host yourself, built on
+[OpenStreetMap](https://www.openstreetmap.org). Give it a country code: it
+imports the data and serves search, addresses, routes and maps.
 
 [Français plus bas](#en-français)
 
 ## Why
 
-Building a location-based app in Africa usually means paying for a commercial maps API (Google Maps, Mapbox) or wiring half a dozen geospatial services by hand. OpenAfricaMaps gives you an Africa-first sovereign self-hosted stack that runs comfortably on an **8 GB / 4 vCPU VPS** (VPS Light default: ~3.7 GB RAM at rest for Mali with `car` + `moto` + `protomaps`):
+Many African streets have no name or number, motorbikes and tricycles are
+everywhere, and commercial maps APIs are expensive. OpenAfricaMaps answers with:
 
-- **African urban & rural routing**: `driving` & `motorcycle` out of the box (plus `tricycle`, `truck`, `walking`, `cycling` via `--profile full`), calibrated speeds, `avoid` rules (`tolls`, `ferries`, `highways`, `unpaved`), left/right driving side per country, and turn-by-turn voice instructions in `fr`, `en`, `ar`, `pt`, and `sw`.
-- **Neighbourhood-level reverse geocoding**: resolves admin areas, 2.5 km Voronoi locality polygons, nearby landmarks, and Google Plus Codes (`7C4HJXQ9+22`) even where streets are unnamed.
-- **No third-party runtime dependencies**: vector tiles, SVG/PNG/WebP static maps, offline packs, Noto fonts (Latin, Arabic, Ethiopic, Tifinagh, N'Ko, Vai), and POI sprites are all self-hosted.
-- **Admin API & scoped keys**: dynamic scoped API keys, usage metrics, and catalog management via `/v1/admin/*` for any external frontend console.
-- **Drop-in SDK migration**: `@openafricamaps/sdk` ships Google Maps and Mapbox compatibility adapters plus `MapLibre` helpers.
+- **addresses people recognise**: neighbourhood, nearby landmark and Plus Code;
+- **routing for car and motorbike** by default; tricycle, truck, walking and
+  cycling as options;
+- **search that forgives typos**, in several languages;
+- **vector maps, static images and offline packs**, served by your own server;
+- **no third-party service at runtime**: once data is imported, nothing leaves
+  your server.
+
+All 54 African countries are in the catalogue. Mali is the one tested end to
+end so far. This repository is the backend only: it has no web console.
 
 ## What it serves
 
-| Area | Endpoints (under `/v1` unless noted) | Engine |
-| :--- | :--- | :--- |
-| Geocoding & Search | `/geocode`, `/geocode/batch`, `/geocode/autocomplete`, `/geocode/reverse`, `/geocode/reverse/batch`, `/search` | PostGIS + Plus Codes |
-| Places | `/places`, `/places/along-route`, `/places/aggregate`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
-| Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
-| Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM |
-| Maps & Offline | `/maps/styles`, `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Protomaps / Planetiler + sharp + PostGIS |
-| Operations, Admin API & DX | `/health`, `/health/ready`, `/metrics` (Prometheus), `/v1/docs` (Swagger), `/admin/geo/*`, `/admin/console/*` | NestJS |
+| Area | Endpoints (under `/v1`) |
+| :--- | :--- |
+| Addresses and search | `/geocode`, `/geocode/autocomplete`, `/geocode/reverse`, `/search` |
+| Places | `/places`, `/places/along-route`, `/places/aggregate` |
+| Geography | `/countries`, `/areas/{id}`, `/localities` |
+| Routes | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/isochrone`, `/nearest`, `/map-matching` |
+| Maps | `/maps/styles`, `/maps/static`, `/tiles/*`, `/offline/packs` |
 
-Interactive OpenAPI / Swagger docs live at `/v1/docs`. This repository is strictly backend-only; any web console or admin UI is designed to run as a separate frontend project consuming `/v1/*` and `/v1/admin/*`.
+## Quick start
 
-## Quick start (one command)
-
-> **Prerequisites**: Docker Engine + Docker Compose plugin on a **`linux/amd64`** host (4–8 GB RAM VPS recommended). `install.sh` pulls prebuilt `ghcr.io/openafricamaps/openafricamaps/{api,worker}` images automatically when available and falls back to a local build otherwise (`OAM_BUILD_LOCAL=true` to force local build).
+You need Docker with Compose on a `linux/amd64` host; 8 GB of RAM is
+recommended.
 
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
 cd openafricamaps
-./scripts/install.sh ml sn
+./scripts/install.sh ml
 ```
 
-Or manually with Docker Compose:
+The script writes random secrets to `.env`, starts the services and imports the
+country. Then:
 
 ```bash
-cp .env.example .env            # set OAM_ADMIN_TOKEN, POSTGRES_PASSWORD
-docker compose up -d
-docker compose exec worker oam doctor
-docker compose exec worker oam add ml
-docker compose exec worker oam import ml --wait
+API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
+curl -H "Authorization: Bearer $API_KEY" \
+  "http://localhost:3000/v1/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0028"
 ```
 
-`oam import` downloads the country extract from
-[Geofabrik](https://download.geofabrik.de/africa.html), loads boundaries
-(OCHA COD-AB), neighbourhoods, named streets and places, then rebuilds routing
-for every profile and the basemap. OSRM and the API pick up the new data on
-their own.
-
-Two basemap providers are supported via `OAM_BASEMAP_PROVIDER`:
-
-- **`protomaps` (default — VPS Light)**: cuts the bounding box of your imported
-  countries (zoom 0 to 15) from [Protomaps](https://protomaps.com)' daily world
-  PMTiles build using `pmtiles extract` (v4 schema, styles `light`, `dark`,
-  `white`, `grayscale`, `black`), with our COD-AB boundaries overlaid. Fast to
-  bring up and light on 8 GB VPS; Protomaps is only contacted when building or
-  updating. If a Protomaps cut fails, the basemap currently in service is kept
-  (or an `oam` build runs if none exists yet).
-- **`oam`**: built locally from your OSM extracts with
-  [Planetiler](https://github.com/onthegomap/planetiler) (OpenMapTiles schema,
-  styles `light` and `dark`). Total independence from external tile hosts; the
-  first build downloads Planetiler's world-wide inputs (~1.5 GB) into
-  `data/sources`, once.
-
-### Showing a map
-
-```html
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<div id="map" style="height: 400px"></div>
-<script>
-  new maplibregl.Map({
-    container: 'map',
-    style: 'http://localhost:3000/v1/maps/styles/light?lang=fr',
-    center: [-8.0, 12.64],
-    zoom: 12,
-  });
-</script>
-```
-
-Because `oam` and `protomaps` use different tile schemas, styles are not
-interchangeable: discover the styles available for the basemap currently in
-service via `GET /v1/maps/styles`.
-
-### The `oam` command
-
-| Command | What it does |
-| :--- | :--- |
-| `oam countries` | The 54 African countries and which are installed |
-| `oam add sn gm` | Install countries (Senegal and The Gambia share one extract) |
-| `oam import <code> [--wait]` | Import or re-import a country |
-| `oam update [code] [--force]` | Re-import countries whose OSM extract changed |
-| `oam routing` | Rebuild OSRM routing for all imported countries |
-| `oam traffic` | Apply uploaded segment speeds without a full routing rebuild |
-| `oam tiles` | Rebuild the basemap for all imported countries |
-| `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline pack (PMTiles map + SQLite search database) |
-| `oam import-overture <code> --file <p>` | Import Overture Maps Places GeoJSON/GeoJSONSeq |
-| `oam schedule <code> daily` | Update schedule of one country |
-| `oam enable` / `oam disable <code>` | Show or hide a country in the API |
-| `oam status`, `oam jobs`, `oam job <id>` | Follow what runs |
-| `oam doctor` | Check database, tools, disk, memory and network |
-
-### Keeping data up to date
-
-The worker checks each imported country on its schedule and re-imports it
-only when Geofabrik has published a newer extract (Geofabrik rebuilds them
-daily):
-
-- `OAM_UPDATE_SCHEDULE`: `manual`, `daily`, `weekly` (default), `monthly`
-  or a cron expression such as `0 3 * * 1`;
-- `OAM_UPDATE_WINDOW`: hours when checks may run, e.g. `02:00-05:00`;
-- per country: `oam schedule <code> <schedule>`.
-
-Each re-import replaces the country's data in place and queues a routing and
-basemap rebuild. Routing switches to the new data with a few seconds of
-downtime; the basemap switches without any.
-
-### Development without containers for the API
-
-```bash
-docker compose up -d postgres redis
-pnpm install
-pnpm prisma migrate deploy && pnpm seed
-pnpm start:dev                  # API, imports run in-process
-pnpm oam import ml --wait       # tools run in Docker containers (OAM_TOOLS=docker)
-```
-
-In this mode, build the osmium image once:
-`docker build -f docker/osmium.Dockerfile -t openafricamaps-osmium .`
-The other tools (osm2pgsql, OSRM, Planetiler, pmtiles) are pulled as public images.
-
-## Configuration
-
-Everything is configured through environment variables; see
-[`.env.example`](.env.example). The main ones:
-
-| Variable | Purpose |
-| :--- | :--- |
-| `OAM_API_KEYS` | Comma-separated API keys. Empty = open API, rate-limited per IP. |
-| `OAM_RATE_LIMIT_PER_MINUTE` | Requests per minute per key (or IP). |
-| `OAM_ADMIN_TOKEN` | Enables the admin API. |
-| `CORS_ORIGIN` | Restricts browser origins. Empty = any. |
-| `OAM_UPDATE_SCHEDULE`, `OAM_UPDATE_WINDOW` | When OSM updates are checked. |
-| `OAM_PROFILES` | Routing profiles to build (default: `car,moto`; optional `--profile full`: `tricycle,truck,foot,bicycle`). |
-| `OAM_PUBLIC_URL` | Public URL used in style and tile links (behind a proxy). |
-| `OAM_BASEMAP_PROVIDER` | Basemap provider: `protomaps` (default, VPS Light) or `oam` (Planetiler). |
-| `OAM_PLANETILER_MEMORY` | Java heap of the `oam` basemap build (default 2g). |
+The Docker stack runs in production mode: without any key configured, the API
+refuses requests. Set `OAM_AUTH_MODE=open` only if you want a public API.
 
 ## Documentation
 
+Everything is in the **[wiki](docs/wiki/Home.md)** (in French): installation,
+data, API reference, search, routing, maps, operations, SDK and glossary.
+
+- [TypeScript SDK](packages/sdk/README.md)
 - [Changelog](CHANGELOG.md)
-- [Complete Project Wiki (in French)](docs/wiki/README.md)
-- [Error Codes Reference](docs/errors.md)
-- [Migrating from Google Maps & Mapbox](docs/migration-from-google-mapbox.md)
-- [Production Deployment, TLS & CDN Caching](docs/deployment-cdn.md)
-- [Official TypeScript SDK (`@openafricamaps/sdk`)](packages/sdk/README.md)
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
-## Data and licences
+## Licences
 
-- Code: [Apache License 2.0](LICENSE).
-- Map data: © OpenStreetMap contributors, under the
-  [Open Database License](https://opendatacommons.org/licenses/odbl/). Any
-  service built with OpenAfricaMaps must display this attribution; the API
-  includes it in its responses and map styles. See [NOTICE](NOTICE).
+Code: [Apache License 2.0](LICENSE). Map data: © OpenStreetMap contributors,
+under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
+Any application built with OpenAfricaMaps must display this attribution. See
+[NOTICE](NOTICE).
 
-Map corrections belong in OpenStreetMap itself: edit there, and your
-installation picks the change up at its next update.
+Map corrections belong in OpenStreetMap: edit there, and your installation picks
+the change up at its next update.
 
 ---
 
 ## En français
 
-OpenAfricaMaps est une infrastructure géospatiale libre, à héberger soi-même,
-construite sur OpenStreetMap. À partir d'un code pays, elle importe les
-données OSM et sert :
+OpenAfricaMaps est une API de cartes que vous installez sur votre propre
+serveur, construite sur OpenStreetMap. Donnez-lui un code pays : elle importe
+les données, puis sert la recherche, les adresses, les trajets et les cartes.
 
-- le géocodage et le géocodage inverse jusqu'au quartier ;
-- la recherche de lieux ;
-- les itinéraires voiture, moto, tricycle et camion ;
-- les matrices de distances ;
-- les cartes vectorielles.
+Elle est pensée pour l'Afrique : adresses par quartier et par repère quand la
+rue n'a pas de nom, trajets à moto, cartes utilisables sans réseau. Une fois les
+données importées, elle n'appelle aucun service extérieur.
 
-**État : v1.0 Self-Hosted Core — plateforme backend & API cartographique libre pour l'Afrique (headless).** Couvre les 54 pays africains : géocodage multilingue, géocodage inverse quartier + repère + Plus Code, recherche de lieux (OSM, Overture, Custom Places), routage OSRM calibré Afrique (`car` et `moto` par défaut en mode VPS Light ; `tricycle`, `truck`, `foot`, `bicycle` optionnels via `--profile full`), cartes vectorielles auto-hébergées (`protomaps` par défaut / Planetiler `oam`), cartes statiques **SVG / PNG / WebP (`1x`/`2x`)**, packs offline PMTiles, documentation OpenAPI (`/v1/docs`) et API d'administration (`/v1/admin/geo/*`, `/v1/admin/console/*`). Conçu pour tourner sur un VPS 8 Go / 4 vCPU.
+```bash
+./scripts/install.sh ml
+```
 
-Installation : `docker compose up -d`, puis `docker compose exec worker oam add ml`
-et `docker compose exec worker oam import ml`. La fréquence de mise à jour se
-règle avec `OAM_UPDATE_SCHEDULE` (`manual`, `daily`, `weekly`, `monthly` ou une
-expression cron) et, pays par pays, avec `oam schedule`.
-
-Le démarrage rapide et la configuration sont décrits plus haut. Les
-corrections de carte se font directement dans OpenStreetMap : chaque
-installation les récupère à sa prochaine mise à jour.
-
-- [Wiki complet du projet (architecture, API, pipeline, SDK, déploiement)](docs/wiki/README.md)
+**[Toute la documentation est dans le wiki](docs/wiki/Home.md).** Commencez par
+l'accueil : il explique comment le projet marche et pourquoi il est fait ainsi.

@@ -1,27 +1,12 @@
-# Navigation — Wiki OpenAfricaMaps
+**OpenAfricaMaps**
 
-- [Accueil du Wiki](./README.md)
-
-## Onboarding & Démarrage
-- [01. Guide Principal (Architecture & Compromis)](./01-onboarding-principal.md)
-- [02. Parcours Zéro-à-Héros](./02-parcours-zero-a-heros.md)
-- [03. Démarrage Rapide & Configuration](./03-demarrage-rapide-et-configuration.md)
-
-## Cœur Applicatif & API Publique
-- [04. Modèle de Données & PostGIS](./04-modele-de-donnees-postgis.md)
-- [05. Architecture API Publique, Sécurité & Redis](./05-architecture-api-publique-et-securite.md)
-- [06. Géocodage, Recherche & Géographie](./06-geocodage-recherche-et-geographie.md)
-- [07. Lieux (POI), Overture, Custom Places & Horaires](./07-lieux-poi-overture-et-custom-places.md)
-- [08. Routage, Navigation & OSRM](./08-routage-navigation-osrm.md)
-- [09. Cartes, Tuiles, Statiques SVG/PNG/WebP & Offline](./09-cartes-tuiles-styles-statiques-et-offline.md)
-
-## Pipeline de Données & Opérations
-- [11. Pipeline d'Import (geo-ops) & Catalogue Afrique](./11-pipeline-import-geo-ops-et-catalogue-afrique.md)
-- [12. CLI oam, Doctor & Runbooks](./12-cli-oam-et-operations.md)
-
-## Écosystème & Production
-- [13. SDK @openafricamaps/sdk & Migration](./13-sdk-officiel-et-migration.md)
-- [14. Swagger & Identité de Marque](./14-swagger-et-identite-de-marque.md)
-- [15. Déploiement Docker, Production & Observabilité](./15-deploiement-docker-observabilite-et-ci.md)
-- [16. Tests, Qualité, Licences & Glossaire A–Z](./16-tests-qualite-licences-et-glossaire.md)
-- [18. API Admin, Clés & Usage](./18-api-admin-cles-et-usage.md)
+- [Accueil](Home.md)
+- [Installation](Installation.md)
+- [Données](Donnees.md)
+- [API](API.md)
+- [Recherche et lieux](Recherche-et-lieux.md)
+- [Itinéraires](Itineraires.md)
+- [Cartes et hors ligne](Cartes-et-hors-ligne.md)
+- [Exploitation](Exploitation.md)
+- [SDK](SDK.md)
+- [Projet](Projet.md)

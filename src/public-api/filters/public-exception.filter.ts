@@ -51,6 +51,6 @@ export class PublicExceptionFilter implements ExceptionFilter {
 export function errorDocsUrl(code: string): string {
   const base =
     process.env.OAM_ERRORS_DOCS_URL?.trim() ||
-    'https://github.com/openafricamaps/openafricamaps/blob/main/docs/errors.md';
+    'https://github.com/openafricamaps/openafricamaps/blob/main/docs/wiki/API.md';
   return `${base}#${code.toLowerCase()}`;
 }

@@ -1,0 +1,76 @@
+# Plan de simplification — OpenAfricaMaps
+
+Issu de l'audit du 2026-12-24. **Fait : étape 0, partie 1, étapes 3 et 13.**
+
+**But** : garder un cœur simple et fiable (recherche, adresses, lieux, itinéraires, cartes) et enlever ce qui ne sert pas, avant l'ouverture au public.
+
+## Règles
+
+- Une étape = un commit. Si une étape pose problème, on annule seulement celle-là.
+- Après chaque étape : style, tests, tests complets, constructions (API, outils, SDK). Pour les étapes qui touchent la carte ou les itinéraires, essai sur les données du Mali.
+- Le code enlevé reste récupérable dans l'historique Git.
+- Wiki, README et CHANGELOG sont corrigés dans la même étape que le code.
+- Rien n'est poussé sur GitHub sans accord.
+
+## Étape 0 — Mettre à l'abri le travail en cours
+
+- [x] Commiter l'avertissement « trajet voiture à la place du camion ou du tricycle » (`3599073`).
+
+## Partie 1 — Enlever ce que rien n'utilise
+
+Aucun effet pour les utilisateurs.
+
+- [x] **1. Code mort** (1 121 lignes enlevées, `3b8cc44`)
+  - Fichiers : `bbox-query.dto.ts`, `pagination.dto.ts`, `country-filter.util.ts`, `is-greater-than-field.validator.ts`, `staging-rows.ts`, `geo-ops/pois/` (avec son test), `route-bbox.ts`, `osm-name.ts`, `target-categories.ts`, `categories-daily.ts`, `categories-services.ts`.
+  - Fonctions : `RedisGeoService`, `setNxWithTtl`, `getMany`, `getByPattern`, `@Public()`, `@PublicAsset()`, `slugifyWithSuffix`, `parseKeys`, types `RouteWarning` et `RouteRestrictionWarning`.
+- [x] **2. Copies de travail et branches déjà fusionnées**
+  - `bloc-b-offline-search`, `bloc-c-navigation-session` (copies et branches) et `feat/protomaps-basemap` (branche).
+  - Vérifié : aucun commit manquant dans `main`, aucun fichier modifié.
+
+## Partie 2 — Enlever des fonctions (une décision par étape)
+
+- [x] **3. Bâtiments** — **enlevés** (décision du 2026-12-24, `551392a`)
+  - `geo-ops/buildings/`, `/v1/buildings`, `includeBuilding`, commande `oam import-buildings`, `buildings()` du SDK. Environ 940 lignes avec les tests, plus les raccords.
+  - Les bâtiments **dessinés sur la carte** restent : ils viennent du fond de carte.
+- [x] **4. Vitesses de trafic d'une flotte** — **gardé** (décision du 2026-12-24)
+  - Base utile pour un futur trafic réel. Il manque la collecte : transformer les positions GPS d'une application en vitesses par route.
+- [x] **5. Deuxième fond de carte (Planetiler)** — **gardé** (décision du 2026-12-24)
+  - Ne pas dépendre d'un tiers pour fabriquer la carte. Protomaps reste le choix par défaut, plus léger.
+  - **En panne avec Docker** (vérifié le 2026-12-24) : Planetiler 0.11.2 demande Java 25, l'image du worker contient Java 21. À corriger, puis à vérifier par une construction complète de la carte du Mali.
+- [ ] **6. Nettoyer la base** (une seule migration, après l'étape 3)
+  - Table `buildings`, tâches jamais programmées (`REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`), `UPDATE_BOUNDARIES`, colonne `parentLocalityId` (jamais remplie).
+  - La migration s'arrête si `buildings` contient des données. Essai sur une base neuve **et** sur une copie de la base du Mali.
+- [ ] **7. SDK Flutter** — *conseil : le retirer de `PLAN.md`*, à reprendre si quelqu'un le demande.
+
+## Partie 3 — Simplifier ce qui reste
+
+- [ ] **8. Clés d'accès : de quatre façons à deux**
+  - Garder `OAM_API_KEYS` et les clés créées par l'administration.
+  - Enlever `OAM_API_KEYS_FILE`, `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS` et les options écrites dans la clé (`|scopes=…`).
+  - Étape de sécurité : une installation qui utilise un ancien réglage doit refuser de démarrer avec un message clair, jamais s'ouvrir à tous.
+- [ ] **9. Camion, tricycle, piéton, vélo : de trois réglages à deux**
+  - Adresses des moteurs remplies d'avance dans `docker-compose.yml`. Il reste `OAM_PROFILES` et `--profile full`.
+- [ ] **10. Couches prévues pour d'autres moteurs**
+  - Enlever `routing-provider.ts` et l'équivalent pour les adresses : il n'y a qu'un moteur de chaque.
+- [ ] **11. Choix des données à importer**
+  - Les 18 cases du catalogue sont toutes cochées par défaut. Garder deux choix : pays complet, ou frontières seulement. La liste des types de lieux reste, l'import s'en sert.
+- [ ] **12. Réglages** : `.env.example` réduit aux essentiels, les autres expliqués dans le wiki.
+- [x] **13. Documentation** : un seul wiki de 10 pages dans `docs/wiki/`, environ 10 000 mots au lieu de 26 700.
+- [ ] **14. Logos et charte** : `brand/` (environ 7 Mo) déplacé dans un autre dépôt.
+- [ ] **15. Mises à jour automatiques** : les 20 demandes sont triées (9 à accepter, 6 à tester, 5 à refuser ou reporter). Reste à les appliquer et à les regrouper.
+
+## Défauts trouvés en vérifiant la documentation
+
+- [ ] Planetiler ne démarre pas dans l'image du worker (Java 21 au lieu de 25).
+- [ ] Une vingtaine de réglages écrits dans `.env` ne sont pas transmis aux conteneurs par `docker-compose.yml` (limite par minute, durées aux heures de pointe, durées de cache…).
+- [ ] L'envoi des vitesses de flotte échoue avec Docker : l'API n'a pas le droit d'écrire dans `data/osrm`.
+
+## Ce qu'on ne touche pas
+
+Recherche, adresses, lieux, tous les calculs d'itinéraire, les deux fonds de carte, vitesses de trafic, mode hors ligne, navigation GPS, import et mise à jour des pays, sécurité, SDK TypeScript.
+
+## Et ensuite
+
+1. Votre audit, sur un projet plus petit.
+2. Ce qui n'a jamais été vérifié : installation sur un serveur neuf, import d'un autre pays, navigation sur un vrai téléphone.
+3. Ouverture au public (étape 10 de `PLAN.md`), avec votre accord.

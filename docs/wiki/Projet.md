@@ -1,0 +1,110 @@
+# Projet
+
+## Le code
+
+Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
+
+| Dossier | Contenu |
+| :--- | :--- |
+| `src/public-api/` | L'API publique : recherche, lieux, trajets, cartes, clés, limites, erreurs |
+| `src/geo-ops/` | Imports, catalogue des pays, frontières, travaux, mises à jour, administration |
+| `src/sync/` | Lecture d'OpenStreetMap et classement des lieux |
+| `src/console/` | Clés d'accès et statistiques |
+| `src/cli/` | Commande `oam` |
+| `src/tools/` | Lancement des outils, dossiers à versions |
+| `src/bootstrap/`, `src/app-modules/`, `src/common/` | Démarrage, assemblage, code partagé |
+| `src/prisma/`, `src/redis/` | Base et cache |
+| `src/health/`, `src/observability/` | Santé, mesures, journaux |
+| `packages/sdk/` | SDK TypeScript |
+| `prisma/` | Schéma, migrations, catégories |
+| `docker/` | Images, Caddy, règles de conduite d'OSRM |
+| `assets/maps/` | Polices et icônes de la carte |
+| `brand/` | Logo et charte |
+| `test/` | Tests de l'API complète |
+
+### Le chemin d'une requête
+
+Numéro de requête → clé, droits et limite (`ApiKeyGuard`) → contrôle des paramètres → contrôleur → mise en forme `{ data, meta, attribution, requestId }`. En cas d'erreur, `PublicExceptionFilter` donne un code stable et ne laisse sortir aucun détail interne.
+
+### Par où commencer
+
+1. `src/main.ts`, puis `src/bootstrap/http-config.ts` ;
+2. `prisma/schema.prisma` ;
+3. `src/public-api/public-api.module.ts` et `guards/api-key.guard.ts` ;
+4. un domaine : `geocoding/geo-search.service.ts`, `routing/routing.service.ts` ou `maps/maps.service.ts` ;
+5. `src/geo-ops/pipeline/territory.pipeline.ts`, pour suivre un import.
+
+## Les tests
+
+| Commande | Rôle |
+| :--- | :--- |
+| `pnpm test` | Tests unitaires, sans base ni moteur |
+| `pnpm test:e2e` | API complète, avec des données simulées |
+| `pnpm lint` | Style |
+| `pnpm build`, `pnpm build:ops`, `pnpm build:sdk` | Constructions : service, outils, SDK |
+
+Ces tests ne remplacent pas un essai sur de vraies données. Après un changement de la carte ou des trajets, essayez-le sur un pays importé.
+
+## Contribuer
+
+Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/CONTRIBUTING.md). En bref :
+
+- garder les calculs dans des fonctions simples, hors des contrôleurs ;
+- déclarer chaque nouvelle adresse dans `root-resources.ts` et `root-capabilities.ts` (un test le vérifie) ;
+- corriger ce wiki dans le même changement que le code ;
+- signaler une faille **en privé** : voir [SECURITY](https://github.com/openafricamaps/openafricamaps/blob/main/SECURITY.md).
+
+Une erreur sur la carte se corrige dans [OpenStreetMap](https://www.openstreetmap.org).
+
+## Les licences
+
+| Élément | Licence |
+| :--- | :--- |
+| Code et SDK | Apache 2.0 |
+| Données OpenStreetMap | ODbL 1.0 : « © OpenStreetMap contributors » obligatoire |
+| Frontières COD-AB | CC BY-IGO le plus souvent, selon le pays |
+| Frontières geoBoundaries | CC BY 4.0 |
+| Lieux Overture | Selon le contributeur |
+| Police Noto Sans | SIL OFL 1.1 |
+| Styles et icônes Protomaps | BSD 3 et CC0 ; MIT |
+
+Le détail est dans `NOTICE`.
+
+## Le logo et les couleurs
+
+Le dossier `brand/` contient les logos, les icônes web, iOS et Android, et la charte. L'idée du logo : un point couleur latérite dans le contour d'un quartier, pour dire où l'on est même quand la rue n'a pas de nom. Couleurs : latérite `#C4502A`, encre `#241C19`, ivoire `#FBF5F4`. Polices : Readex Pro et Fira Sans. Les règles sont dans `brand/BRAND.md`.
+
+## Glossaire
+
+| Mot | Sens |
+| :--- | :--- |
+| **API** | Adresses web qu'un programme appelle pour obtenir des données |
+| **Bbox** | Rectangle sur la carte : ouest, sud, est, nord |
+| **Cache** | Copie d'une réponse, gardée un moment pour aller plus vite |
+| **CDN** | Serveurs qui gardent des copies près des utilisateurs |
+| **COD-AB** | Frontières officielles réunies par les Nations unies |
+| **CORS** | Règle des navigateurs : quel site peut appeler l'API |
+| **ETag, 304** | Marque de version d'un fichier ; « vous avez déjà la bonne version » |
+| **Extrait (`.osm.pbf`)** | Fichier OpenStreetMap d'un pays |
+| **FTS5, R-Tree** | Index de SQLite, pour le texte et pour les positions |
+| **Geofabrik** | Site qui publie ces extraits chaque jour |
+| **GeoJSON** | Format courant pour les formes géographiques |
+| **Géocodage** | Passer d'un nom à une position ; « inverse » : d'une position à un nom |
+| **Isochrone** | Zone atteignable en un temps donné |
+| **Localité** | Ville, village ou quartier |
+| **Map matching** | Recaler une trace GPS sur les routes |
+| **MapLibre** | Bibliothèque libre qui dessine la carte |
+| **Matrice** | Tableau des durées entre plusieurs points |
+| **OSRM** | Moteur de calcul des trajets |
+| **Pack** | Zone à télécharger pour l'utiliser sans réseau |
+| **Planetiler** | Outil qui fabrique la carte depuis OpenStreetMap |
+| **Plus Code** | Adresse courte calculée à partir de la position |
+| **PMTiles** | Fichier unique qui contient toutes les tuiles |
+| **POI** | « Point d'intérêt » : un lieu, comme une pharmacie |
+| **PostGIS** | Extension de PostgreSQL pour la géographie |
+| **Protomaps** | Projet qui publie un fond de carte mondial chaque jour |
+| **Range** | Demander seulement un morceau de fichier |
+| **SDK** | Bibliothèque prête à l'emploi pour appeler l'API |
+| **Tuile** | Petit carré de carte |
+| **Voronoï** | Découpage où chaque endroit va au point le plus proche |
+| **Worker** | Programme qui fait les travaux longs |

@@ -17,6 +17,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- Documentation rewritten as one short wiki in `docs/wiki/` (10 pages, in French). It replaces the 16 former chapters, `docs/errors.md`, `docs/deployment-cdn.md` and `docs/migration-from-google-mapbox.md`. The `docs` link of API errors now points to `docs/wiki/API.md`.
 - `oam offline-pack` publishes every file at the end: a failed build leaves the previous pack untouched. Offline downloads honour `If-Range`, so a resumed download never mixes two builds.
 - `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
 - `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
