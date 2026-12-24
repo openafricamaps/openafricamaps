@@ -27,7 +27,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
+### Removed
+- Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
+
 ### Fixed
+- `GET /v1/admin/geo/jobs` answers 400, not 500, to an unknown `type` or `status`.
 - Static map images (`/v1/maps/static`): text is readable with Docker (the API image had no font), water has no more gaps along tile edges, and place names are no longer repeated or overlapping.
 - Docker Compose passes every documented setting to the services. About fifteen were silently ignored, `OAM_RATE_LIMIT_PER_MINUTE` among them: check your `.env` before updating, as its values now apply.
 - `POST /v1/admin/geo/routing/traffic-speeds` works with Docker Compose: the API could not write the file.

@@ -29,11 +29,6 @@ export const JOB_STEPS: Record<
     { key: 'places', label: 'Places (points of interest)' },
     { key: 'stats', label: 'Statistics' },
   ],
-  UPDATE_BOUNDARIES: [
-    { key: 'boundaries', label: 'Administrative boundaries' },
-  ],
-  REBUILD_SEARCH_INDEX: [{ key: 'index', label: 'Search index' }],
-  VALIDATE_DATA: [{ key: 'report', label: 'Data checks' }],
   REBUILD_ROUTING: [
     {
       key: 'merge',

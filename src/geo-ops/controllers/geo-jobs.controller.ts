@@ -1,4 +1,4 @@
-import { Get, Param, Post, Query } from '@nestjs/common';
+import { Get, Param, ParseEnumPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation } from '@nestjs/swagger';
 import { GeoJobStatus, GeoJobType } from '@prisma/client';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
@@ -16,8 +16,10 @@ export class GeoJobsController {
   @ApiOperation({ summary: 'Travaux en cours et récents' })
   listJobs(
     @Query('countryId') countryId?: string,
-    @Query('type') type?: GeoJobType,
-    @Query('status') status?: GeoJobStatus,
+    @Query('type', new ParseEnumPipe(GeoJobType, { optional: true }))
+    type?: GeoJobType,
+    @Query('status', new ParseEnumPipe(GeoJobStatus, { optional: true }))
+    status?: GeoJobStatus,
     @Query('limit') limit?: string,
   ) {
     return this.jobs.list({

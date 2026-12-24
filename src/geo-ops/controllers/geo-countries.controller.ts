@@ -44,9 +44,6 @@ export class GeoCountriesController {
     return {
       groups: publicDatasetCatalog(),
       statusLabels: COUNTRY_OPS_LABELS,
-      // Ce que l'interface doit savoir pour ne JAMAIS proposer un bouton qui
-      // ne peut qu'échouer. Servi depuis la même source que la garde du
-      // service : les deux ne peuvent pas se contredire.
       jobTypes: JOB_TYPE_AVAILABILITY,
     };
   }

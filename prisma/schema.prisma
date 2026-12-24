@@ -110,7 +110,6 @@ model Country {
   levelLabels AdminLevelLabel[]
   places      Place[]
   streets     Street[]
-  buildings   Building[]
   jobs        GeoJob[]
 
   @@map("countries")
@@ -203,12 +202,10 @@ model AdminAreaPart {
 /// Their Voronoi cells give reverse geocoding a neighbourhood-level answer where
 /// streets have no names or numbers.
 model Locality {
-  id               String  @id @default(cuid())
-  countryId        String
+  id          String  @id @default(cuid())
+  countryId   String
   /// Deepest administrative area containing `center`.
-  adminAreaId      String?
-  /// Informative only: a neighbourhood may straddle two areas.
-  parentLocalityId String?
+  adminAreaId String?
 
   kind           LocalityKind
   name           String
@@ -227,17 +224,13 @@ model Locality {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  country         Country    @relation(fields: [countryId], references: [id], onDelete: Cascade)
-  adminArea       AdminArea? @relation(fields: [adminAreaId], references: [id])
-  parentLocality  Locality?  @relation("LocalityChildren", fields: [parentLocalityId], references: [id])
-  childLocalities Locality[] @relation("LocalityChildren")
-  places          Place[]
-  buildings       Building[]
+  country   Country    @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  adminArea AdminArea? @relation(fields: [adminAreaId], references: [id])
+  places    Place[]
 
   @@unique([countryId, slug])
   @@index([countryId, kind])
   @@index([adminAreaId])
-  @@index([parentLocalityId])
   @@index([center], type: Gist, name: "localities_center_gist")
   @@index([boundary], type: Gist, name: "localities_boundary_gist")
   @@index([nameNormalized(ops: raw("gin_trgm_ops"))], type: Gin, name: "localities_name_trgm")
@@ -360,39 +353,6 @@ model Place {
 }
 
 // ─────────────────────────────────────────────────
-// BUILDINGS
-// ─────────────────────────────────────────────────
-
-/// No longer read or written: the feature was removed. The table stays until
-/// the migration that drops it (step 6 of PLAN-SIMPLIFICATION.md).
-model Building {
-  /// "gob:<Plus Code>" (Google Open Buildings) or "ovb:<GERS id>" (Overture).
-  id     String @id
-  /// "GOOGLE" | "OVERTURE". A country holds one source at a time.
-  source String
-
-  geom       Unsupported("geometry(MultiPolygon,4326)")
-  centroid   Unsupported("geography(Point,4326)")
-  areaM2     Float                                      @db.Real
-  /// 0 to 1, as published by the source.
-  confidence Float?                                     @db.Real
-
-  countryId  String
-  localityId String?
-
-  /// Import run that last wrote the row.
-  syncedAt DateTime
-
-  country  Country   @relation(fields: [countryId], references: [id], onDelete: Cascade)
-  locality Locality? @relation(fields: [localityId], references: [id], onDelete: SetNull)
-
-  @@index([geom], type: Gist, name: "buildings_geom_gist")
-  @@index([countryId])
-  @@index([localityId])
-  @@map("buildings")
-}
-
-// ─────────────────────────────────────────────────
 // STREETS
 // ─────────────────────────────────────────────────
 
@@ -428,10 +388,6 @@ model Street {
 enum GeoJobType {
   /// Full import of a country: boundaries, localities, streets, places.
   IMPORT_COUNTRY
-  /// Refresh of administrative boundaries only.
-  UPDATE_BOUNDARIES
-  REBUILD_SEARCH_INDEX
-  VALIDATE_DATA
   /// OSM extract → OSRM datasets for every enabled profile.
   REBUILD_ROUTING
   /// OSM extract → PMTiles basemap.

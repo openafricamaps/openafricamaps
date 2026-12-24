@@ -12,7 +12,6 @@ import { PbfPlacesEngine } from './engines/pbf-places.engine';
 import { GeoJobsService } from './geo-jobs.service';
 import { GeoJobLogService } from './jobs/geo-job-log.service';
 import { GeoJobProgressService } from './jobs/geo-job-progress.service';
-import { assertJobTypeAvailable } from './jobs/job-type-availability';
 import { countryCounts, type PipelineDeps } from './pipeline/pipeline.deps';
 import { runRoutingRebuild } from './pipeline/routing.pipeline';
 import { runTerritoryImport } from './pipeline/territory.pipeline';
@@ -72,9 +71,9 @@ export class GeoPipelineService {
       await this.invalidateCache(TILES_BUILD_CACHE_PATTERNS, jobId);
       return;
     }
-    // Declared but not implemented yet: refuse clearly.
-    assertJobTypeAvailable(job.type);
-    throw new Error(`Job type "${job.type}" has no implementation.`);
+    // Does not compile when a job type is added without a branch above.
+    const unhandled: never = job.type;
+    throw new Error(`Job type "${String(unhandled)}" has no implementation.`);
   }
 
   private async invalidateCache(

@@ -112,7 +112,7 @@ Les travaux attendent dans la table `geo_jobs`, et le worker les prend un par un
 | `REFRESH_TRAFFIC` | Appliquer de nouvelles vitesses, sans tout recalculer |
 | `BUILD_TILES` | Refaire la carte |
 
-Un pays ne peut avoir qu'un travail en cours (`409` sinon). Un travail sans nouvelles depuis 15 minutes est marqué en échec au démarrage du worker. Trois autres types existent dans la base sans être programmés : `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` et `VALIDATE_DATA`.
+Un pays ne peut avoir qu'un travail en cours (`409` sinon). Un travail sans nouvelles depuis 15 minutes est marqué en échec au démarrage du worker.
 
 ## La base de données
 
@@ -128,7 +128,6 @@ PostgreSQL 16 avec PostGIS 3.4. Le schéma est dans `prisma/schema.prisma`.
 | `streets` | Rues nommées. Elles servent aux adresses ; les trajets utilisent d'autres fichiers |
 | `geo_jobs` | Travaux |
 | `api_keys`, `api_key_usage_daily` | Clés créées par l'administration, et leur usage par jour |
-| `buildings` | Vide et inutilisée : une prochaine migration la retirera |
 
 Extensions utilisées : `postgis` (géométrie), `ltree` (arbre pays › région › commune), `pg_trgm` (recherche malgré les fautes de frappe), `unaccent` (accents ignorés), `btree_gist` (index combinés).
 

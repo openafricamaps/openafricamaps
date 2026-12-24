@@ -37,9 +37,9 @@ Aucun effet pour les utilisateurs.
 - [x] **5. Deuxième fond de carte (Planetiler)** — **gardé** (décision du 2026-12-24)
   - Ne pas dépendre d'un tiers pour fabriquer la carte. Protomaps reste le choix par défaut, plus léger.
   - Réparé avec Docker (Java 25), puis vérifié le 2026-12-24 par une construction complète de la carte du Mali.
-- [ ] **6. Nettoyer la base** (une seule migration, après l'étape 3)
+- [x] **6. Nettoyer la base** — fait le 2026-12-24, migration `0010_remove_unused`
   - Table `buildings`, tâches jamais programmées (`REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`), `UPDATE_BOUNDARIES`, colonne `parentLocalityId` (jamais remplie).
-  - La migration s'arrête si `buildings` contient des données. Essai sur une base neuve **et** sur une copie de la base du Mali.
+  - La migration s'arrête, sans rien changer, si l'un de ces éléments contient des données. Essayée sur une base neuve et sur une copie de la base du Mali : contenu des 12 autres tables identique avant et après. Votre vraie base la recevra au prochain démarrage de l'API.
 - [ ] **7. SDK Flutter** — *conseil : le retirer de `PLAN.md`*, à reprendre si quelqu'un le demande.
 
 ## Partie 3 — Simplifier ce qui reste
