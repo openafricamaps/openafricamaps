@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenAfricaMaps — Simuler un livreur GPS</title>
+    <link rel="icon" href="data:," />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css"
+      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script
+      defer
+      src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"
+      integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <div id="map" aria-label="Carte du trajet"></div>
+
+      <section id="panel" aria-label="Commandes de la simulation">
+        <h1>Simuler un livreur GPS</h1>
+
+        <form id="setup">
+          <label>
+            URL de l'API
+            <input id="api" type="url" required spellcheck="false" />
+          </label>
+          <label>
+            Clé API (facultative, jamais enregistrée)
+            <input id="key" type="password" autocomplete="off" />
+          </label>
+          <div class="row">
+            <label>
+              Trajet
+              <select id="trip"></select>
+            </label>
+            <label>
+              Véhicule
+              <select id="mode">
+                <option value="motorcycle">Moto</option>
+                <option value="driving">Voiture</option>
+              </select>
+            </label>
+          </div>
+          <button id="start" class="primary" type="submit">Démarrer</button>
+        </form>
+
+        <div id="guidance" hidden>
+          <p id="instruction" aria-live="polite"></p>
+          <dl>
+            <div>
+              <dt>Reste</dt>
+              <dd id="remaining"></dd>
+            </div>
+            <div>
+              <dt>Arrivée</dt>
+              <dd id="eta"></dd>
+            </div>
+            <div>
+              <dt>Écart</dt>
+              <dd id="lateral"></dd>
+            </div>
+          </dl>
+          <p id="status" role="status"></p>
+        </div>
+
+        <div class="row" id="controls">
+          <button id="deviate" type="button" disabled>Dévier</button>
+          <button id="pause" type="button" disabled>Pause</button>
+        </div>
+        <div class="row">
+          <label>
+            Vitesse
+            <select id="speed">
+              <option value="20">20 km/h</option>
+              <option value="36" selected>36 km/h</option>
+              <option value="60">60 km/h</option>
+            </select>
+          </label>
+          <label>
+            Temps
+            <select id="scale">
+              <option value="1">×1</option>
+              <option value="4" selected>×4</option>
+              <option value="10">×10</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"
+          ><input id="noise" type="checkbox" /> Bruit GPS (environ 8 m)</label
+        >
+        <label class="check"
+          ><input id="offline" type="checkbox" /> Couper le réseau</label
+        >
+        <label class="check"
+          ><input id="voice" type="checkbox" /> Annonces vocales</label
+        >
+
+        <h2>Journal</h2>
+        <ol id="log"></ol>
+      </section>
+    </main>
+  </body>
+</html>

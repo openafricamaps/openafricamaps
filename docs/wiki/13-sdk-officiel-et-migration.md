@@ -2,7 +2,7 @@
 
 # 13. SDK Officiel `@openafricamaps/sdk` & Migration
 
-> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`1.0.0-rc.1`, licence Apache-2.0) regroupant `OamClient` (**30 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
+> **Résumé rapide :** Le workspace [packages/sdk](../../packages/sdk) fournit un SDK TypeScript **zéro dépendance** (`@openafricamaps/sdk`, v`1.0.0-rc.1`, licence Apache-2.0) regroupant `OamClient` (**30 méthodes** typées avec retry/backoff automatique et parsing `OamApiError`), un helper MapLibre GL JS (`createMapLibreOptions`), deux widgets DOM (`createAddressAutocomplete`, `renderPlacesList`), un moteur de navigation GPS temps réel (`NavigationSession`) ainsi que deux adaptateurs *drop-in* (`GoogleMapsAdapter` et `MapboxAdapter`) pour migrer sans réécriture immédiate.
 
 ---
 
@@ -18,6 +18,7 @@ Le package vit dans [packages/sdk/](../../packages/sdk) (déclaré comme workspa
 - **Exports publics** ([packages/sdk/src/index.ts](../../packages/sdk/src/index.ts#L1-L14)) :
   - Client & erreurs : `OamClient`, `formatCoordinate`, `OamClientOptions`, `OamApiError`
   - MapLibre & Widgets UI : `createMapLibreOptions`, `MapLibreInitOptions`, `createAddressAutocomplete`, `renderPlacesList`, `AutocompleteWidgetOptions`
+  - Navigation temps réel : `NavigationSession`, `NavigationError` et leurs types (`NavigationState`, `NavigationAnnouncement`, `NavigationSessionOptions`…)
   - Adaptateurs de migration : `GoogleMapsAdapter`, `MapboxAdapter`
   - Contrats TypeScript : réexportation complète de [packages/sdk/src/types.ts](../../packages/sdk/src/types.ts)
 
@@ -29,6 +30,7 @@ flowchart LR
   MAdapter["MapboxAdapter (GeoJSON + LngLat)"]
   MapLibre["createMapLibreOptions (MapLibre GL)"]
   Widgets["Widgets DOM (Autocomplete + Places)"]
+  Nav["NavigationSession (GPS temps reel)"]
   API["API Publique OpenAfricaMaps (/v1)"]
 
   App --> Native
@@ -36,6 +38,8 @@ flowchart LR
   App --> MAdapter
   App --> MapLibre
   App --> Widgets
+  App --> Nav
+  Nav --> Native
   GAdapter --> Native
   MAdapter --> Native
   Native -- "Authorization: Bearer + Retry 429/503" --> API
@@ -102,11 +106,60 @@ Deux briques prêtes à l'emploi pour les pages web ou tableaux de bord légers 
 
 ---
 
-## 4. Adaptateurs *Drop-In* & Guide de Migration
+## 4. Navigation GPS Temps Réel `NavigationSession`
+
+[packages/sdk/src/navigation.ts](../../packages/sdk/src/navigation.ts) suit un véhicule le long d'un itinéraire de `GET /v1/navigation`. L'application transmet chaque point GPS ; la session rappelle l'application. Elle n'utilise ni minuteur, ni API DOM ou Node.
+
+```ts
+const session = new NavigationSession(client, {
+  destination: [12.65, -7.98],
+  mode: 'motorcycle',
+});
+session.on('progress', (etat) => afficher(etat));
+session.on('announcement', ({ stage, distanceMeters, text }) => {
+  if (text) parler(stage === 'now' ? text : `Dans ${distanceMeters} mètres, ${text}`);
+});
+session.on('rerouted', ({ route }) => tracer(route.geometry));
+await session.start([12.6392, -8.0028]);
+session.updatePosition(latitude, longitude, cap, vitesse); // degrés depuis le nord, m/s
+```
+
+### 4.1 Fonctionnement
+
+| Fonction | Règle |
+|---|---|
+| **Projection** | Recherche limitée à ce que le véhicule a pu parcourir depuis le dernier point : pas de saut vers un second passage quand la route se croise ou revient dans la même rue |
+| **ETA dynamique** | Durées des étapes de l'API, ajustées au rythme réellement observé (hors arrêts), puis ajoutées à l'heure courante |
+| **Annonces** | Environ 200 m (`far`), 50 m (`near`) et à la manœuvre (`now`), une seule fois chacune |
+| **Hors itinéraire** | Plus de 45 m pendant 5 s, ou retour en arrière net sur la route ; un point GPS isolé est ignoré |
+| **Recalcul** | `client.navigation(...)` depuis la position courante vers le prochain arrêt, avec 10 s minimum entre deux essais |
+| **Arrivée** | À 25 m de la fin du tracé, ou de l'arrêt lui-même si le véhicule y parvient par une autre rue |
+
+Tous ces seuils sont configurables : voir le [README du SDK](../../packages/sdk/README.md#options).
+
+> [!IMPORTANT]
+> `announcement.text` reprend `voiceInstruction`, sans distance. Ne lisez pas `instruction` à voix haute : elle contient la distance depuis la manœuvre **précédente** (« Dans 1,6 kilomètres, tu tournes à gauche »), fausse à 200 m du virage. `text` vaut `null` avant l'arrivée, car la phrase de l'API annonce alors une arrivée déjà faite dans certaines langues.
+
+### 4.2 Pannes et cas limites
+
+- **Recalcul en échec ou hors connexion** : l'ancien itinéraire est conservé, l'événement `error` (`REROUTE_FAILED`) est émis, et un nouvel essai part au premier point GPS suivant le délai. Revenir sur l'ancien tracé relance le guidage sans réseau.
+- **Réponse tardive** : ignorée si un itinéraire plus récent est appliqué, si le véhicule est revenu sur la route ou après `stop()`.
+- **GPS dégradé** : coordonnées invalides (`INVALID_POSITION`) et sauts impossibles (`GPS_JUMP`) sont signalés et ignorés ; trois points cohérents au nouvel endroit sont acceptés.
+- **Départ dans une cour, loin de la route** : pas de recalcul tant que le véhicule ne s'en éloigne pas davantage.
+- **Étapes intermédiaires (`waypoints`)** : une requête par étape. Le recalcul ne remplace que l'étape en cours, donc un arrêt déjà fait n'est jamais revisité. `skipWaypoint()` en abandonne un.
+
+### 4.3 Tests et simulateur
+
+- [src/sdk/navigation.spec.ts](../../src/sdk/navigation.spec.ts) rejoue des traces GPS dans Bamako avec une horloge injectée.
+- [packages/sdk/examples/navigation-simulator](../../packages/sdk/examples/navigation-simulator/README.md) montre le suivi, la déviation et le recalcul sur la carte. Cette démo n'est pas incluse dans le package npm.
+
+---
+
+## 5. Adaptateurs *Drop-In* & Guide de Migration
 
 Pour réduire le coût d'adoption sur des bases de code existantes, le SDK embarque deux adaptateurs traduisant les formats Google Maps et Mapbox vers `OamClient`.
 
-### 4.1 `GoogleMapsAdapter` ([packages/sdk/src/adapters/google-maps.ts](../../packages/sdk/src/adapters/google-maps.ts#L7-L174))
+### 5.1 `GoogleMapsAdapter` ([packages/sdk/src/adapters/google-maps.ts](../../packages/sdk/src/adapters/google-maps.ts#L7-L174))
 
 Accepte `{ lat, lng }` (format Google) ou `CoordinateInput` et convertit automatiquement via le helper interne `toCoord`.
 
@@ -118,7 +171,7 @@ Accepte `{ lat, lng }` (format Google) ou `CoordinateInput` et convertit automat
 | `distanceMatrix({ origins, destinations, mode? })` | `client.matrix(...)` | `{ status: 'OK', rows: [{ elements: [{ status: 'OK' \| 'ZERO_RESULTS', duration, distance }] }] }` |
 | `staticMapUrl({ center, zoom?, size?, markers? })` | `client.staticMapUrl(...)` | URL prête pour `<img src="...">` |
 
-### 4.2 `MapboxAdapter` ([packages/sdk/src/adapters/mapbox.ts](../../packages/sdk/src/adapters/mapbox.ts#L9-L147))
+### 5.2 `MapboxAdapter` ([packages/sdk/src/adapters/mapbox.ts](../../packages/sdk/src/adapters/mapbox.ts#L9-L147))
 
 Prend des paires `MapboxLngLat` (`[longitude, latitude]`, ordre GeoJSON/Mapbox) et effectue automatiquement la conversion vers `{ latitude, longitude }` attendu par OpenAfricaMaps.
 
@@ -129,7 +182,7 @@ Prend des paires `MapboxLngLat` (`[longitude, latitude]`, ordre GeoJSON/Mapbox) 
 | `getDirections({ waypoints, profile?, alternatives?, language? })` | `client.directions(...)` | Premier point = `from`, dernier = `to`, intermédiaires = `via`; mappe `'driving-traffic'` → `'driving'`; retourne `{ code: 'Ok', routes }` |
 | `getIsochrone({ coordinates, contoursMinutes, profile? })` | `client.isochrone(...)` | Filtre les contours `polygon !== null` et retourne un `FeatureCollection` GeoJSON (`properties.contour` en minutes) |
 
-### 4.3 Tableau Récapitulatif de Migration (Direct vs Adaptateur)
+### 5.3 Tableau Récapitulatif de Migration (Direct vs Adaptateur)
 
 > Référence complémentaire : [docs/migration-from-google-mapbox.md](../../docs/migration-from-google-mapbox.md).
 
