@@ -9,7 +9,6 @@ import { GeoJobsController } from './controllers/geo-jobs.controller';
 import { CustomPlacesService } from './places/custom-places.service';
 import { OfflinePackBuilder } from './offline/offline-pack.builder';
 import { OverturePlacesEngine } from './engines/overture-places.engine';
-import { BuildingImportService } from './buildings/building-import.service';
 import { GeoCountryAdminService } from './countries/geo-country-admin.service';
 import { GeoCountryQueryService } from './countries/geo-country-query.service';
 import { GeoJobLauncherService } from './countries/geo-job-launcher.service';
@@ -62,7 +61,6 @@ import { UpdateCheckService } from './schedule/update-check.service';
     UpdateCheckService,
     PbfPlacesEngine,
     OverturePlacesEngine,
-    BuildingImportService,
     CustomPlacesService,
     OfflinePackBuilder,
   ],
@@ -77,7 +75,6 @@ import { UpdateCheckService } from './schedule/update-check.service';
     UpdateCheckService,
     GeoJobExecutorService,
     OverturePlacesEngine,
-    BuildingImportService,
     CustomPlacesService,
     OfflinePackBuilder,
   ],

@@ -1,7 +1,6 @@
 import { PublicPlacesController } from './controllers/places.controller';
 import { CountriesController } from './controllers/geo/countries.controller';
 import { AreasController } from './controllers/geo/areas.controller';
-import { BuildingsController } from './controllers/geo/buildings.controller';
 import { LocalitiesController } from './controllers/geo/localities.controller';
 import { GeocodeForwardController } from './controllers/geocode/forward.controller';
 import { GeocodeAutocompleteController } from './controllers/geocode/autocomplete.controller';
@@ -28,7 +27,6 @@ export const PUBLIC_API_CONTROLLERS = [
   CountriesController,
   AreasController,
   LocalitiesController,
-  BuildingsController,
   GeocodeForwardController,
   GeocodeAutocompleteController,
   GeocodeReverseController,

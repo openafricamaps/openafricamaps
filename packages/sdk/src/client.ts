@@ -1,7 +1,6 @@
 import { OamApiError } from './errors';
 import type {
   AvoidFeature,
-  Building,
   CoordinateInput,
   DirectionsResult,
   EtaResult,
@@ -105,7 +104,9 @@ export class OamClient {
     }>,
   ) {
     return this.postJson<
-      OamEnvelope<Array<{ query: string; results: GeocodeResultItem[]; error?: string }>>
+      OamEnvelope<
+        Array<{ query: string; results: GeocodeResultItem[]; error?: string }>
+      >
     >('/geocode/batch', {
       items: items.map((item) => ({
         ...item,
@@ -133,24 +134,19 @@ export class OamClient {
     );
   }
 
-  reverse(
-    at: CoordinateInput,
-    opts?: { detail?: 'address'; lang?: string; includeBuilding?: boolean },
-  ) {
+  reverse(at: CoordinateInput, opts?: { detail?: 'address'; lang?: string }) {
     return this.getJson<OamEnvelope<ReverseGeocodeResult>>('/geocode/reverse', {
       at: formatCoordinate(at),
       detail: opts?.detail,
       language: opts?.lang,
-      includeBuilding: opts?.includeBuilding,
     });
   }
 
-  reverseBatch(
-    points: CoordinateInput[],
-    opts?: { detail?: 'address' },
-  ) {
+  reverseBatch(points: CoordinateInput[], opts?: { detail?: 'address' }) {
     return this.postJson<
-      OamEnvelope<Array<{ result: ReverseGeocodeResult | null; error?: string }>>
+      OamEnvelope<
+        Array<{ result: ReverseGeocodeResult | null; error?: string }>
+      >
     >('/geocode/reverse/batch', {
       points: points.map((p) => ({
         ...toLatLngObject(p),
@@ -285,32 +281,6 @@ export class OamClient {
     );
   }
 
-  /**
-   * Building footprints at a point (or the nearest within 25 m), or in a box
-   * `[west, south, east, north]` of at most 0.05° per side. Empty where the
-   * operator imported none.
-   */
-  buildings(
-    params:
-      | { at: CoordinateInput }
-      | {
-          bbox: readonly [number, number, number, number];
-          limit?: number;
-          cursor?: string;
-        },
-  ) {
-    return this.getJson<OamEnvelope<Building[]>>(
-      '/buildings',
-      'at' in params
-        ? { at: formatCoordinate(params.at) }
-        : {
-            bbox: params.bbox.join(','),
-            limit: params.limit,
-            cursor: params.cursor,
-          },
-    );
-  }
-
   // ── Routing & Navigation ──────────────────────────────────────────────────
 
   directions(params: {
@@ -385,9 +355,7 @@ export class OamClient {
   }) {
     return this.getJson<OamEnvelope<MatrixResult>>('/matrix', {
       origins: params.origins.map(formatCoordinate).join(';'),
-      destinations: params.destinations
-        ?.map(formatCoordinate)
-        .join(';'),
+      destinations: params.destinations?.map(formatCoordinate).join(';'),
       mode: params.mode,
     });
   }
@@ -395,7 +363,11 @@ export class OamClient {
   mapMatching(params: {
     path: Array<
       | CoordinateInput
-      | { location: CoordinateInput; timestamp?: number; accuracyMeters?: number }
+      | {
+          location: CoordinateInput;
+          timestamp?: number;
+          accuracyMeters?: number;
+        }
     >;
     mode?: TransportMode;
   }) {
@@ -434,7 +406,10 @@ export class OamClient {
     });
   }
 
-  nearest(at: CoordinateInput, opts?: { mode?: TransportMode; number?: number }) {
+  nearest(
+    at: CoordinateInput,
+    opts?: { mode?: TransportMode; number?: number },
+  ) {
     return this.getJson<OamEnvelope<NearestResult>>('/nearest', {
       at: formatCoordinate(at),
       mode: opts?.mode,
@@ -589,9 +564,10 @@ export class OamClient {
           response.headers.get('retry-after') ?? '',
           10,
         );
-        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
-          ? Math.min(retryAfter * 1000, 10_000)
-          : 200 * 2 ** attempt;
+        const delayMs =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter * 1000, 10_000)
+            : 200 * 2 ** attempt;
         await sleep(delayMs);
         continue;
       }

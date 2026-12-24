@@ -363,8 +363,8 @@ model Place {
 // BUILDINGS
 // ─────────────────────────────────────────────────
 
-/// A building footprint, from `oam import-buildings`. Optional: country imports
-/// neither write nor delete them.
+/// No longer read or written: the feature was removed. The table stays until
+/// the migration that drops it (step 6 of PLAN-SIMPLIFICATION.md).
 model Building {
   /// "gob:<Plus Code>" (Google Open Buildings) or "ovb:<GERS id>" (Overture).
   id     String @id
@@ -380,7 +380,7 @@ model Building {
   countryId  String
   localityId String?
 
-  /// Import run that last wrote the row (see `--replace`).
+  /// Import run that last wrote the row.
   syncedAt DateTime
 
   country  Country   @relation(fields: [countryId], references: [id], onDelete: Cascade)

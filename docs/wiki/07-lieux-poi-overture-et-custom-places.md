@@ -110,28 +110,4 @@ Pour ingérer des points propriétaires (entrepôts, agences, points relais, liv
 
 ---
 
-## 6. Importateur de bâtiments, opt-in (`BuildingImportService`)
-
-Implémenté dans [`src/geo-ops/buildings/`](../../src/geo-ops/buildings/building-import.service.ts). Aucun import de pays ne le lance : sans cette commande, la table `buildings` reste vide et le profil VPS Light ne change pas.
-
-```bash
-oam import-buildings sn --file /data/google-sn.csv.gz
-oam import-buildings ml --file /data/overture-ml-buildings.geojsonseq
-```
-
-| Source | Fichier attendu | Licence |
-| :--- | :--- | :--- |
-| [Google Open Buildings](https://sites.research.google/gr/open-buildings/) | `.csv` ou `.csv.gz` « polygons » (les fichiers « points » n'ont pas d'emprise : refusés) | CC BY 4.0 ou ODbL, au choix |
-| [Overture Buildings](https://docs.overturemaps.org/guides/buildings/) | GeoJSONSeq, ou GeoJSON avec un objet par ligne ; `.gz` accepté. Le GeoParquet doit être converti avant | ODbL |
-
-- **Google ne couvre pas tous les pays** : il écarte les zones de conflit. Six pays d'Afrique manquent à [sa liste](https://sites.research.google/gr/open-buildings/) (v3, consultée en décembre 2026) : Angola, Libye, Mali, Maroc, Soudan du Sud et Tchad. Un fichier dont la grille recouvre le Mali n'y apporte que quelques bâtiments de frontière. Pour ces pays, utiliser Overture.
-- **Plusieurs fichiers par pays** : Google découpe par cellule de grille. Un import **ajoute** donc à l'existant, et relancer le même fichier ne crée aucun doublon.
-- **`--replace`** repart du seul fichier donné : les bâtiments qu'il ne contient pas sont supprimés, une fois le fichier lu jusqu'au bout. Un fichier tronqué, absent ou sans bâtiment du pays ne supprime rien.
-- **Une seule source par pays** : Overture inclut déjà les bâtiments de Google, les deux ensemble dessineraient chaque maison deux fois. Changer de source exige `--replace`.
-- **Filtrage** : seuls les bâtiments dont le centre est dans le pays sont écrits ; une géométrie inexploitable est comptée (`invalid`) sans arrêter l'import. Le pays doit déjà avoir ses frontières (`oam import <code>`).
-- **Ordre de grandeur** : 441 000 bâtiments en 79 s et 179 Mo (poste de développement). Un pays entier en compte plusieurs millions : prévoir le disque.
-- **Lecture** : `GET /v1/buildings` et `GET /v1/geocode/reverse?includeBuilding=true` ([06](./06-geocodage-recherche-et-geographie.md)). Le bloc `attribution` de la réponse crédite la source.
-
----
-
 [← 06. Géocodage, Recherche & Géographie](./06-geocodage-recherche-et-geographie.md) | [Accueil](./README.md) | [08. Routage, Navigation & OSRM →](./08-routage-navigation-osrm.md)

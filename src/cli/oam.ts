@@ -9,7 +9,6 @@ import { GeoJobLauncherService } from '../geo-ops/countries/geo-job-launcher.ser
 import { GeoJobsService } from '../geo-ops/geo-jobs.service';
 import { GeoJobExecutorService } from '../geo-ops/jobs/geo-job-executor.service';
 import type { JobStep } from '../geo-ops/jobs/job-steps';
-import { BuildingImportService } from '../geo-ops/buildings/building-import.service';
 import { OverturePlacesEngine } from '../geo-ops/engines/overture-places.engine';
 import { OfflinePackBuilder } from '../geo-ops/offline/offline-pack.builder';
 import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
@@ -47,10 +46,6 @@ Data
                                  with its SQLite search database
   import-overture <code> --file <path>
                                  Import Overture Maps Places GeoJSON/GeoJSONSeq
-  import-buildings <code> --file <path> [--replace]
-                                 Add building footprints: Google Open Buildings
-                                 (.csv.gz) or Overture Buildings (.geojsonseq);
-                                 --replace deletes the ones not in the file
 
 Jobs
   status                         Installed countries and running jobs
@@ -239,18 +234,6 @@ async function dispatch(
         .importFile(country.id, file);
       console.log(
         `Overture (${country.code}): ${res.created} created, ${res.updated} updated, ${res.deduped} deduped, ${res.skipped} skipped.`,
-      );
-      return;
-    }
-    case 'import-buildings': {
-      requireArgs(args, 1, 'oam import-buildings <code> --file <path>');
-      const file = stringFlag(flags, 'file');
-      if (!file) throw new Error('Missing --file <path> argument.');
-      const res = await app
-        .get(BuildingImportService)
-        .importFile(args[0], file, { replace: flags.has('replace') });
-      console.log(
-        `Buildings (${args[0].toUpperCase()}, ${res.source}): ${res.written} written, ${res.outside} outside the country, ${res.invalid} invalid, ${res.removed} removed.`,
       );
       return;
     }

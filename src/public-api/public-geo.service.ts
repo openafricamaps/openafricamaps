@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import type { BoundingBox, LatLng } from './coordinates';
+import type { LatLng } from './coordinates';
 import {
   findArea,
   listAreas,
   type AreaListParams,
 } from './geo/admin-areas.query';
-import { buildingAt, buildingsInBox } from './geo/buildings.query';
 import { loadPublicCountries } from './geo/country-catalog.query';
 import {
   forwardGeocode,
@@ -80,15 +79,6 @@ export class PublicGeoService {
   /** Point vers aire la plus profonde et localité la plus spécifique. */
   reverseGeocode(point: LatLng, language?: InstructionLanguage) {
     return reverseGeocode(this.prisma, point, language);
-  }
-
-  /** Bâtiment sous le point, ou le plus proche dans la marge d'erreur du GPS. */
-  buildingAt(point: LatLng) {
-    return buildingAt(this.prisma, point);
-  }
-
-  buildingsInBox(bbox: BoundingBox, page: { limit: number; cursor?: string }) {
-    return buildingsInBox(this.prisma, bbox, page);
   }
 
   /** Recherche d'un nom de lieu géographique dans `geo_names`. */
