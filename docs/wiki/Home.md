@@ -11,6 +11,8 @@ OpenAfricaMaps est un service de cartes que vous installez sur **votre** serveur
 
 Le dépôt contient seulement le service (le « backend »). Il n'y a ni site web ni écran d'administration : une application séparée peut les construire avec l'API.
 
+> Vous découvrez le projet ? La page `docs/comprendre.html` explique les notions et les choix sans vocabulaire technique. Ouvrez-la dans un navigateur.
+
 ## Comment ça marche
 
 ```mermaid
