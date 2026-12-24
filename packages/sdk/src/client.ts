@@ -1,12 +1,22 @@
 import { OamApiError } from './errors';
 import type {
+  Area,
+  AreaDetail,
   AvoidFeature,
+  BoundingBox,
+  Capabilities,
+  Category,
   CoordinateInput,
+  Country,
   DirectionsResult,
   EtaResult,
+  GeocodeBatchItem,
   GeocodeResultItem,
+  HealthStatus,
   IsochroneResult,
+  Locality,
   MapMatchResult,
+  MapMetadata,
   MapStyleDescriptor,
   MatrixResult,
   NearestResult,
@@ -15,7 +25,9 @@ import type {
   OptimizeResult,
   PlaceItem,
   PlacesAggregateResult,
+  ReverseGeocodeBatchItem,
   ReverseGeocodeResult,
+  SearchResult,
   StaticMapFormat,
   TransportMode,
 } from './types';
@@ -33,6 +45,7 @@ interface ApiErrorPayload {
     code?: string;
     message?: string;
     field?: string;
+    docs?: string;
     requestId?: string;
   };
 }
@@ -103,11 +116,7 @@ export class OamClient {
       limit?: number;
     }>,
   ) {
-    return this.postJson<
-      OamEnvelope<
-        Array<{ query: string; results: GeocodeResultItem[]; error?: string }>
-      >
-    >('/geocode/batch', {
+    return this.postJson<OamEnvelope<GeocodeBatchItem[]>>('/geocode/batch', {
       items: items.map((item) => ({
         ...item,
         ...(item.at ? { at: toLatLngObject(item.at) } : {}),
@@ -121,6 +130,7 @@ export class OamClient {
     lang?: string;
     at?: CoordinateInput;
     limit?: number;
+    worldwide?: boolean;
   }) {
     return this.getJson<OamEnvelope<GeocodeResultItem[]>>(
       '/geocode/autocomplete',
@@ -130,10 +140,12 @@ export class OamClient {
         lang: params.lang,
         at: params.at ? formatCoordinate(params.at) : undefined,
         limit: params.limit,
+        worldwide: params.worldwide,
       },
     );
   }
 
+  /** `detail: 'address'` adds the street, in `address`. */
   reverse(at: CoordinateInput, opts?: { detail?: 'address'; lang?: string }) {
     return this.getJson<OamEnvelope<ReverseGeocodeResult>>('/geocode/reverse', {
       at: formatCoordinate(at),
@@ -143,52 +155,71 @@ export class OamClient {
   }
 
   reverseBatch(points: CoordinateInput[], opts?: { detail?: 'address' }) {
-    return this.postJson<
-      OamEnvelope<
-        Array<{ result: ReverseGeocodeResult | null; error?: string }>
-      >
-    >('/geocode/reverse/batch', {
-      points: points.map((p) => ({
-        ...toLatLngObject(p),
-        ...(opts?.detail ? { detail: opts.detail } : {}),
-      })),
-    });
+    return this.postJson<OamEnvelope<ReverseGeocodeBatchItem[]>>(
+      '/geocode/reverse/batch',
+      {
+        points: points.map((p) => ({
+          ...toLatLngObject(p),
+          ...(opts?.detail ? { detail: opts.detail } : {}),
+        })),
+      },
+    );
   }
 
+  /** Places and addresses in one call; `limit` applies to each. */
   search(params: {
     q: string;
     country?: string;
-    at?: CoordinateInput;
+    /** Nearest places first, and closer addresses preferred. */
+    near?: CoordinateInput;
+    /** Keeps the places within this distance; needs `near`. */
+    radiusMeters?: number;
     limit?: number;
+    /** Also search addresses outside the default country. */
+    worldwide?: boolean;
+    /** @deprecated Use `near`, the name `places()` and the API use. */
+    at?: CoordinateInput;
   }) {
-    return this.getJson<
-      OamEnvelope<{ places: PlaceItem[]; addresses: GeocodeResultItem[] }>
-    >('/search', {
+    const near = params.near ?? params.at;
+    return this.getJson<OamEnvelope<SearchResult>>('/search', {
       q: params.q,
       country: params.country,
-      at: params.at ? formatCoordinate(params.at) : undefined,
+      near: near ? formatCoordinate(near) : undefined,
+      radius: params.radiusMeters,
       limit: params.limit,
+      worldwide: params.worldwide,
     });
   }
 
   // ── Places & Geography ────────────────────────────────────────────────────
 
+  /** One page of places; the next one starts at `meta.nextCursor`. */
   places(params?: {
     country?: string;
+    /** Area id; the areas it contains are included. */
+    area?: string;
+    /** Locality id. */
+    locality?: string;
     q?: string;
+    /** Category slug, see `categories()`. */
     category?: string;
     near?: CoordinateInput;
+    /** Needs `near`. */
     radiusMeters?: number;
+    bbox?: Readonly<BoundingBox>;
     openNow?: boolean;
     limit?: number;
     cursor?: string;
   }) {
     return this.getJson<OamEnvelope<PlaceItem[]>>('/places', {
       country: params?.country,
+      area: params?.area,
+      locality: params?.locality,
       q: params?.q,
       category: params?.category,
       near: params?.near ? formatCoordinate(params.near) : undefined,
       radius: params?.radiusMeters,
+      bbox: params?.bbox?.join(','),
       openNow: params?.openNow,
       limit: params?.limit,
       cursor: params?.cursor,
@@ -202,9 +233,7 @@ export class OamClient {
   }
 
   categories() {
-    return this.getJson<OamEnvelope<Array<{ slug: string; name: string }>>>(
-      '/places/categories',
-    );
+    return this.getJson<OamEnvelope<Category[]>>('/places/categories');
   }
 
   placesAlongRoute(params: {
@@ -253,32 +282,65 @@ export class OamClient {
   }
 
   countries() {
-    return this.getJson<OamEnvelope<Record<string, unknown>[]>>('/countries');
+    return this.getJson<OamEnvelope<Country[]>>('/countries');
   }
 
   country(iso2: string) {
-    return this.getJson<OamEnvelope<Record<string, unknown>>>(
+    return this.getJson<OamEnvelope<Country>>(
       `/countries/${encodeURIComponent(iso2)}`,
     );
   }
 
-  areas(iso2: string, opts?: { level?: number; limit?: number }) {
-    return this.getJson<OamEnvelope<Record<string, unknown>[]>>(
+  /** Administrative areas of a country, widest first. */
+  areas(
+    iso2: string,
+    opts?: {
+      /** 1 (widest) to 4. */
+      level?: number;
+      /** Id of the area that directly contains them. */
+      parent?: string;
+      q?: string;
+      limit?: number;
+    },
+  ) {
+    return this.getJson<OamEnvelope<Area[]>>(
       `/countries/${encodeURIComponent(iso2)}/areas`,
-      { level: opts?.level, limit: opts?.limit },
+      {
+        level: opts?.level,
+        parent: opts?.parent,
+        q: opts?.q,
+        limit: opts?.limit,
+      },
     );
   }
 
+  /** One area, with the areas that contain it. */
+  area(idOrSlug: string) {
+    return this.getJson<OamEnvelope<AreaDetail>>(
+      `/areas/${encodeURIComponent(idOrSlug)}`,
+    );
+  }
+
+  /** Cities, villages and neighbourhoods. */
   localities(params?: {
     country?: string;
     q?: string;
+    /** One kind or several separated by commas, e.g. `QUARTER,SUBURB`. */
     kind?: string;
+    /** Area id; the areas it contains are included. */
+    area?: string;
     limit?: number;
+    /** Adds `boundary`, and leaves out localities without one. Heavy. */
+    geometry?: boolean;
   }) {
-    return this.getJson<OamEnvelope<Record<string, unknown>[]>>(
-      '/localities',
-      params,
-    );
+    return this.getJson<OamEnvelope<Locality[]>>('/localities', {
+      country: params?.country,
+      q: params?.q,
+      kind: params?.kind,
+      area: params?.area,
+      limit: params?.limit,
+      geometry: params?.geometry,
+    });
   }
 
   // ── Routing & Navigation ──────────────────────────────────────────────────
@@ -436,7 +498,7 @@ export class OamClient {
   }
 
   mapMetadata() {
-    return this.getJson<OamEnvelope<Record<string, unknown>>>('/maps/metadata');
+    return this.getJson<OamEnvelope<MapMetadata>>('/maps/metadata');
   }
 
   styleUrl(styleId = 'light', opts?: { lang?: string }): string {
@@ -497,8 +559,16 @@ export class OamClient {
     });
   }
 
+  // ── Service ───────────────────────────────────────────────────────────────
+
+  /** What this server can do; needs no key. */
   capabilities() {
-    return this.getJson<OamEnvelope<Record<string, unknown>>>('/capabilities');
+    return this.getJson<OamEnvelope<Capabilities>>('/capabilities');
+  }
+
+  /** Whether the API answers; needs no key. */
+  health() {
+    return this.getJson<OamEnvelope<HealthStatus>>('/health');
   }
 
   // ── Transport ─────────────────────────────────────────────────────────────
@@ -512,14 +582,6 @@ export class OamClient {
 
   private postJson<T>(path: string, body: unknown): Promise<T> {
     return this.request<T>('POST', this.buildUrl(path), body);
-  }
-
-  private patchJson<T>(path: string, body: unknown): Promise<T> {
-    return this.request<T>('PATCH', this.buildUrl(path), body);
-  }
-
-  private deleteJson<T>(path: string): Promise<T> {
-    return this.request<T>('DELETE', this.buildUrl(path));
   }
 
   private buildUrl(
@@ -536,7 +598,7 @@ export class OamClient {
   }
 
   private async request<T>(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST',
     url: string,
     body?: unknown,
   ): Promise<T> {
@@ -576,6 +638,7 @@ export class OamClient {
       let message = `Request failed with HTTP ${response.status}`;
       let field: string | undefined;
       let requestId: string | undefined;
+      let docs: string | undefined;
       try {
         const errPayload = (await response.json()) as ApiErrorPayload;
         if (errPayload?.error) {
@@ -583,11 +646,19 @@ export class OamClient {
           message = errPayload.error.message ?? message;
           field = errPayload.error.field;
           requestId = errPayload.error.requestId;
+          docs = errPayload.error.docs;
         }
       } catch {
         // Non-JSON error body
       }
-      throw new OamApiError(code, message, response.status, field, requestId);
+      throw new OamApiError(
+        code,
+        message,
+        response.status,
+        field,
+        requestId,
+        docs,
+      );
     }
 
     throw new OamApiError('RETRY_EXHAUSTED', 'Retries exhausted.', 503);

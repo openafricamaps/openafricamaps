@@ -1,5 +1,6 @@
 import type { OamClient } from '../client';
 import type { TransportMode } from '../types';
+import { baseLanguage, locatedMatches } from './geocode-match';
 
 type MapboxLngLat = readonly [number, number];
 
@@ -22,14 +23,14 @@ export class MapboxAdapter {
       at: params.proximity
         ? { latitude: params.proximity[1], longitude: params.proximity[0] }
         : undefined,
-      lang: params.language,
+      lang: baseLanguage(params.language),
       limit: params.limit,
     });
     return {
       type: 'FeatureCollection' as const,
-      features: res.data.map((item) => ({
+      features: locatedMatches(res.data).map((item) => ({
         type: 'Feature' as const,
-        place_name: item.name,
+        place_name: item.displayName ?? item.name,
         text: item.name,
         center: [item.location.longitude, item.location.latitude] as [
           number,
@@ -44,7 +45,7 @@ export class MapboxAdapter {
         },
         properties: {
           source: item.source,
-          ...(item.plusCode ? { plus_code: item.plusCode.global } : {}),
+          ...(item.type === 'plus_code' ? { plus_code: item.name } : {}),
         },
       })),
     };
@@ -53,23 +54,15 @@ export class MapboxAdapter {
   async reverseGeocode(lngLat: MapboxLngLat, opts?: { language?: string }) {
     const res = await this.client.reverse(
       { latitude: lngLat[1], longitude: lngLat[0] },
-      { lang: opts?.language },
+      { lang: baseLanguage(opts?.language) },
     );
-    const label = [
-      res.data.landmark?.name,
-      res.data.locality?.name,
-      res.data.country?.name,
-    ]
-      .filter((s): s is string => Boolean(s))
-      .join(', ');
-    const lon = res.data.location?.longitude ?? lngLat[0];
-    const lat = res.data.location?.latitude ?? lngLat[1];
+    const [lon, lat] = lngLat;
     return {
       type: 'FeatureCollection' as const,
       features: [
         {
           type: 'Feature' as const,
-          place_name: label,
+          place_name: res.data.humanAddress,
           center: [lon, lat] as [number, number],
           geometry: {
             type: 'Point' as const,
@@ -87,6 +80,10 @@ export class MapboxAdapter {
     waypoints: MapboxLngLat[];
     profile?: 'driving' | 'driving-traffic' | 'walking' | 'cycling';
     alternatives?: boolean;
+    /**
+     * Adds `instruction` and `voiceInstruction` to the steps. Only between two
+     * points and without `alternatives`: the API writes no text otherwise.
+     */
     language?: string;
   }) {
     const profileMap: Record<string, TransportMode> = {
@@ -97,13 +94,20 @@ export class MapboxAdapter {
     };
     const [from, ...rest] = params.waypoints;
     const to = rest.pop() ?? from;
-    const res = await this.client.directions({
+    const trip = {
       from: { latitude: from[1], longitude: from[0] },
       to: { latitude: to[1], longitude: to[0] },
-      via: rest.map((p) => ({ latitude: p[1], longitude: p[0] })),
       mode: profileMap[params.profile ?? 'driving'] ?? 'driving',
-      alternatives: params.alternatives,
-    });
+    };
+    const lang = baseLanguage(params.language);
+    const res =
+      lang && rest.length === 0 && !params.alternatives
+        ? await this.client.navigation({ ...trip, lang })
+        : await this.client.directions({
+            ...trip,
+            via: rest.map((p) => ({ latitude: p[1], longitude: p[0] })),
+            alternatives: params.alternatives,
+          });
     return {
       code: 'Ok',
       routes: res.data.routes.map((r) => ({
@@ -125,13 +129,16 @@ export class MapboxAdapter {
     profile?: 'driving' | 'walking' | 'cycling';
   }) {
     const res = await this.client.isochrone({
-      center: { latitude: params.coordinates[1], longitude: params.coordinates[0] },
+      center: {
+        latitude: params.coordinates[1],
+        longitude: params.coordinates[0],
+      },
       contours: params.contoursMinutes,
       mode: params.profile ?? 'driving',
     });
     return {
       type: 'FeatureCollection' as const,
-      features: (res.data.features ?? [])
+      features: res.data.features
         .filter((f) => f.geometry !== null)
         .map((f) => ({
           type: 'Feature' as const,

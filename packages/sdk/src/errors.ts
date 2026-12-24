@@ -5,6 +5,8 @@ export class OamApiError extends Error {
     public readonly status: number,
     public readonly field?: string,
     public readonly requestId?: string,
+    /** Page describing this error code. */
+    public readonly docs?: string,
   ) {
     super(message);
     this.name = 'OamApiError';

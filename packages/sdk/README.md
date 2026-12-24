@@ -26,13 +26,65 @@ const map = new maplibregl.Map({
 });
 ```
 
+## Methods
+
+Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`. GeoJSON (`route`, `polygon`, `geometry`, `boundary`) and `bbox` keep the GeoJSON order, longitude first.
+
+| Method | Endpoint | Returns |
+|---|---|---|
+| `geocode({ q, country, lang, at, limit, worldwide })` | `GET /geocode` | Areas, localities, streets, places |
+| `autocomplete({ q, … })` | `GET /geocode/autocomplete` | Same, with `matchedSubstrings`; empty under 3 characters |
+| `geocodeBatch(items)` | `POST /geocode/batch` | One `{ index, ok, results }` or `{ index, ok, error }` per item |
+| `reverse(at, { detail, lang })` | `GET /geocode/reverse` | Areas, locality, landmark, `humanAddress`; the street with `detail: 'address'` |
+| `reverseBatch(points, { detail })` | `POST /geocode/reverse/batch` | One `{ index, ok, result }` or `{ index, ok, error }` per point |
+| `search({ q, near, radiusMeters, country, limit, worldwide })` | `GET /search` | `{ places, addresses }` |
+| `places({ area, locality, category, q, near, radiusMeters, bbox, openNow, limit, cursor, … })` | `GET /places` | One page of places |
+| `place(id)` | `GET /places/{id}` | One place |
+| `categories()` | `GET /places/categories` | Place categories |
+| `placesAlongRoute({ route, bufferMeters, … })` | `POST /places/along-route` | Places near a route |
+| `aggregatePlaces({ center, radiusMeters })` or `({ polygon })` | `POST /places/aggregate` | Number of places per category |
+| `countries()`, `country(iso2)` | `GET /countries`, `GET /countries/{iso2}` | Countries served |
+| `areas(iso2, { level, parent, q, limit })` | `GET /countries/{iso2}/areas` | Administrative areas |
+| `area(idOrSlug)` | `GET /areas/{idOrSlug}` | One area and its `breadcrumb` |
+| `localities({ country, area, kind, q, limit, geometry })` | `GET /localities` | Cities, villages, neighbourhoods |
+| `directions({ from, to, via, mode, alternatives, avoid, departureTime })` | `GET` or `POST /directions` | Routes |
+| `navigation({ from, to, mode, lang, avoid, departureTime, destinationName })` | `GET /navigation` | Route with written and spoken instructions |
+| `eta({ from, to, mode, avoid, departAt })` | `GET /eta` | Arrival time |
+| `matrix({ origins, destinations, mode })` | `GET /matrix` | Durations and distances |
+| `mapMatching({ path, mode })` | `POST /map-matching` | GPS track placed on the roads |
+| `optimize({ waypoints, mode, roundtrip, source, destination })` | `POST /optimize` | Best order of the stops |
+| `nearest(at, { mode, number })` | `GET /nearest` | Nearest road points |
+| `isochrone({ center, contours, mode })` | `GET /isochrone` | Area reachable in some minutes |
+| `mapStyles()`, `mapMetadata()` | `GET /maps/styles`, `GET /maps/metadata` | Map styles, tile addresses |
+| `offlinePacks()` | `GET /offline/packs` | Downloadable packs |
+| `capabilities()`, `health()` | `GET /capabilities`, `GET /health` | What the server can do, whether it answers |
+
+These return an address, without calling the API: `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `offlinePackDownloadUrl`, `offlinePackSearchUrl`, `legalUrl`. Except for `legalUrl`, it contains your API key: use a public key in a web page.
+
+### Answers
+
+Every method resolves to `{ data, meta, attribution, requestId }`. Show `attribution` next to the data: its licences require it. `meta` holds `count`, `limit` and, for `places()`, the cursor of the next page:
+
+```ts
+let cursor: string | undefined;
+do {
+  const page = await oam.places({ country: 'ml', category: 'pharmacie', cursor });
+  page.data.forEach(show);
+  cursor = page.meta.nextCursor ?? undefined;
+} while (cursor);
+```
+
+A geocoding result without a known centre has `location: null`. `displayName`, when present, tells apart streets with the same name.
+
+A refused request throws an `OamApiError` with `code`, `status`, `field`, `requestId` and `docs`. Answers 429 and 503 are retried first (`maxRetries`, 2 by default).
+
 ## Car route served instead of the requested mode
 
 When the installation has no motorcycle, tricycle or truck engine available, the API answers with a car route and says so in `meta.modeFallback`. Check it before guiding a truck, which may not fit on that road:
 
 ```ts
 const res = await oam.navigation({ from, to, mode: 'truck' });
-if (res.meta?.modeFallback) {
+if (res.meta.modeFallback) {
   showWarning('This route was computed for a car.');
 }
 ```
@@ -41,6 +93,8 @@ if (res.meta?.modeFallback) {
 
 - `GoogleMapsAdapter`: compatible with `geocode`, `reverseGeocode`, `directions`, `distanceMatrix`, `staticMapUrl`.
 - `MapboxAdapter`: compatible with `forwardGeocode`, `reverseGeocode`, `getDirections`, `getIsochrone`.
+
+Languages may carry a region (`pt-BR`). A car route served to a motorcycle is reported in the `warnings` of the Google route. Mapbox steps carry an `instruction` when `language` is set, between two points and without `alternatives`.
 
 ## Real-time navigation
 

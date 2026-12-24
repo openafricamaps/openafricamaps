@@ -1,4 +1,5 @@
 import {
+  createAddressAutocomplete,
   createMapLibreOptions,
   GoogleMapsAdapter,
   MapboxAdapter,
@@ -25,10 +26,13 @@ describe('@openafricamaps/sdk', () => {
           Promise.resolve({
             data: [
               {
-                name: 'Badalabougou',
-                location: { latitude: 12.6392, longitude: -8.0028 },
                 source: 'local',
-                plusCode: { global: '7C4HJXQ9+22' },
+                type: 'locality',
+                id: '8261cdab-6fca-449b-b4f7-dfb72ac6cf0d',
+                name: 'Badalabougou',
+                countryCode: 'ML',
+                location: { latitude: 12.6392, longitude: -8.0028 },
+                confidence: 1,
               },
             ],
           }),
@@ -43,7 +47,7 @@ describe('@openafricamaps/sdk', () => {
 
     const res = await client.geocode({ q: 'Badalabougou', country: 'ml' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(res.data[0].plusCode?.global).toBe('7C4HJXQ9+22');
+    expect(res.data[0].type).toBe('locality');
     expect(client.styleUrl('dark', { lang: 'fr' })).toBe(
       'https://maps.example.org/v1/maps/styles/dark?lang=fr&key=oam_test_key',
     );
@@ -123,10 +127,13 @@ describe('@openafricamaps/sdk', () => {
             Promise.resolve({
               data: [
                 {
-                  name: 'Bamako',
-                  location: { latitude: 12.6392, longitude: -8.0028 },
                   source: 'local',
-                  plusCode: { global: '7C4HJXQ9+22', local: 'JXQ9+22' },
+                  type: 'admin_area',
+                  id: 'aba8d122-8048-41fd-9d7b-fd212100a0ae',
+                  name: 'Bamako',
+                  countryCode: 'ML',
+                  location: { latitude: 12.6392, longitude: -8.0028 },
+                  confidence: 1,
                 },
               ],
             }),
@@ -137,6 +144,7 @@ describe('@openafricamaps/sdk', () => {
           ok: true,
           json: () =>
             Promise.resolve({
+              meta: {},
               data: {
                 engine: 'osrm',
                 routes: [
@@ -185,6 +193,7 @@ describe('@openafricamaps/sdk', () => {
                 breadcrumb: [{ name: 'Bamako', level: 1 }],
                 locality: { name: 'Bolibana', kind: 'QUARTER' },
                 landmark: { name: 'BNDA', distanceMeters: 10 },
+                humanAddress: 'À côté de BNDA, Bolibana, Bamako',
                 plusCode: { global: '7C4HJXQW+PV', local: '+PV' },
                 resolution: 'VORONOI',
               },
@@ -351,5 +360,216 @@ describe('@openafricamaps/sdk', () => {
 
     await client.capabilities();
     expect(fetchMock.mock.calls[0][0]).toContain('/v1/capabilities');
+  });
+
+  /** A client answering `data`, and the requests it made. */
+  function answering(data: unknown, meta: object = {}) {
+    const fetchMock = jest.fn((_url: string, _init: { body?: string }) =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ data, meta, attribution: [] }),
+      }),
+    );
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const sent = (index = 0) => new URL(fetchMock.mock.calls[index][0]);
+    return { client, sent };
+  }
+
+  // Trimmed from real answers of the API (Mali data).
+  const RUE_14 = {
+    source: 'osm',
+    type: 'residential',
+    id: 'street:rue 14',
+    name: 'Rue 14',
+    displayName: "Rue 14, Kayes N'Di Ouest, Kayes",
+    countryCode: 'ml',
+    location: { latitude: 14.457658, longitude: -11.438913 },
+    confidence: null,
+    matchedSubstrings: [{ offset: 0, length: 6 }],
+  };
+  const PLUS_CODE = {
+    source: 'local',
+    type: 'plus_code',
+    id: 'olc:7C4HJXQW+MV',
+    name: '7C4HJXQW+MV',
+    displayName: '7C4HJXQW+MV, Bolibana, Mali',
+    countryCode: 'ml',
+    location: { latitude: 12.6391875, longitude: -8.0028125 },
+    confidence: 1,
+  };
+  const WITHOUT_CENTRE = { ...RUE_14, id: 'a1', location: null };
+
+  it('sends the position of a search as `near`, the name the API reads', async () => {
+    const { client, sent } = answering({ places: [], addresses: [] });
+    await client.search({ q: 'pharmacie', at: [12.6392, -8.0028] });
+    await client.search({
+      q: 'pharmacie',
+      near: [12.6392, -8.0028],
+      radiusMeters: 2000,
+      worldwide: true,
+    });
+
+    expect(sent(0).searchParams.get('near')).toBe('12.6392,-8.0028');
+    expect(sent(0).searchParams.has('at')).toBe(false);
+    expect(sent(1).search).toBe(
+      '?q=pharmacie&near=12.6392%2C-8.0028&radius=2000&worldwide=true',
+    );
+  });
+
+  it('sends the area, locality and geometry filters', async () => {
+    const { client, sent } = answering([]);
+    await client.places({ area: 'a1', bbox: [-8.1, 12.55, -7.9, 12.7] });
+    await client.areas('ml', { level: 2, parent: 'a1', q: 'kati' });
+    await client.area('bamako adm2');
+    await client.localities({ area: 'a1', geometry: true });
+
+    expect(sent(0).search).toBe('?area=a1&bbox=-8.1%2C12.55%2C-7.9%2C12.7');
+    expect(sent(1).search).toBe('?level=2&parent=a1&q=kati');
+    expect(sent(2).pathname).toBe('/v1/areas/bamako%20adm2');
+    expect(sent(3).search).toBe('?area=a1&geometry=true');
+  });
+
+  it('keeps the documentation link of an error', async () => {
+    const docs = 'https://example.org/errors.md#invalid_parameter';
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      fetch: jest.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        headers: new Headers(),
+        json: () =>
+          Promise.resolve({ error: { code: 'INVALID_PARAMETER', docs } }),
+      }),
+    });
+    await expect(client.countries()).rejects.toMatchObject({ docs });
+  });
+
+  it('adapts results with a full label, a Plus Code or no position', async () => {
+    const { client } = answering([RUE_14, PLUS_CODE, WITHOUT_CENTRE]);
+
+    const google = await new GoogleMapsAdapter(client).geocode({
+      address: 'rue 14',
+    });
+    expect(google.results.map((r) => r.formatted_address)).toEqual([
+      RUE_14.displayName,
+      PLUS_CODE.displayName,
+    ]);
+    expect(google.results.map((r) => r.plus_code)).toEqual([
+      undefined,
+      { global_code: '7C4HJXQW+MV' },
+    ]);
+
+    const mapbox = await new MapboxAdapter(client).forwardGeocode({
+      query: 'rue 14',
+    });
+    expect(mapbox.features.map((f) => f.place_name)).toEqual([
+      RUE_14.displayName,
+      PLUS_CODE.displayName,
+    ]);
+    expect(mapbox.features[0].text).toBe('Rue 14');
+    expect(mapbox.features[1].properties.plus_code).toBe('7C4HJXQW+MV');
+  });
+
+  it('asks for the language of the adapters without its region', async () => {
+    const reverse = answering({
+      humanAddress: 'Next to BNDA, Bolibana, Bamako',
+      plusCode: { global: '7C4HJXQW+MV', local: '+MV' },
+    });
+    const google = await new GoogleMapsAdapter(reverse.client).reverseGeocode({
+      latlng: { lat: 12.6392, lng: -8.0028 },
+      language: 'en-US',
+    });
+    expect(reverse.sent().searchParams.get('language')).toBe('en');
+    expect(google.results[0]).toMatchObject({
+      formatted_address: 'Next to BNDA, Bolibana, Bamako',
+      plus_code: { global_code: '7C4HJXQW+MV' },
+    });
+
+    const routes = answering({ engine: 'osrm', routes: [] });
+    const mapbox = new MapboxAdapter(routes.client);
+    const waypoints = [
+      [-8.0028, 12.6392],
+      [-7.98, 12.65],
+    ] as Array<[number, number]>;
+    await mapbox.getDirections({ waypoints, language: 'pt-BR' });
+    await mapbox.getDirections({ waypoints });
+    expect(routes.sent(0).pathname).toBe('/v1/navigation');
+    expect(routes.sent(0).searchParams.get('language')).toBe('pt');
+    expect(routes.sent(1).pathname).toBe('/v1/directions');
+  });
+
+  it('warns Google callers when a car route replaces the requested mode', async () => {
+    const { client } = answering(
+      {
+        engine: 'osrm',
+        routes: [{ legs: [], geometry: { type: 'LineString' } }],
+      },
+      { modeFallback: { message: 'computed for a car' } },
+    );
+    const res = await new GoogleMapsAdapter(client).directions({
+      origin: '12.6392,-8.0028',
+      destination: '12.65,-7.98',
+      mode: 'motorcycle',
+    });
+    expect(res.routes[0].warnings).toEqual(['computed for a car']);
+  });
+
+  it('lists suggestions with their full label, without those that have no position', async () => {
+    interface FakeElement {
+      children: FakeElement[];
+      textContent: string;
+      click?: () => void;
+    }
+    const element = (): FakeElement & Record<string, unknown> => {
+      const el: FakeElement & Record<string, unknown> = {
+        children: [],
+        textContent: '',
+        style: {},
+        setAttribute: () => undefined,
+        appendChild: (child: FakeElement) => el.children.push(child),
+        addEventListener: (_: string, listener: () => void) =>
+          (el.click = listener),
+      };
+      return el;
+    };
+    const list = element();
+    const created = [list];
+    const host = globalThis as { document?: unknown };
+    host.document = {
+      createElement: () => created.shift() ?? element(),
+    };
+    try {
+      const { client, sent } = answering([WITHOUT_CENTRE, RUE_14]);
+      let type = () => undefined as void;
+      const input = {
+        value: 'rue 14',
+        addEventListener: (_: string, listener: () => void) =>
+          (type = listener),
+      };
+      const onSelect = jest.fn();
+      createAddressAutocomplete(input as never, client, {
+        debounceMs: 0,
+        worldwide: true,
+        onSelect,
+      });
+      type();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(sent().searchParams.get('worldwide')).toBe('true');
+      expect(list.children.map((li) => li.textContent)).toEqual([
+        RUE_14.displayName,
+      ]);
+      list.children[0].click?.();
+      expect(input.value).toBe(RUE_14.displayName);
+      expect(onSelect).toHaveBeenCalledWith({
+        name: 'Rue 14',
+        ...RUE_14.location,
+      });
+    } finally {
+      delete host.document;
+    }
   });
 });

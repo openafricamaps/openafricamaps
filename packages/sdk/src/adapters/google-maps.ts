@@ -1,5 +1,6 @@
 import type { OamClient } from '../client';
 import type { CoordinateInput, TransportMode } from '../types';
+import { baseLanguage, locatedMatches } from './geocode-match';
 
 /**
  * Drop-in adapter mimicking Google Maps Platform REST/SDK shapes over OpenAfricaMaps.
@@ -7,30 +8,29 @@ import type { CoordinateInput, TransportMode } from '../types';
 export class GoogleMapsAdapter {
   constructor(private readonly client: OamClient) {}
 
-  async geocode(params: { address: string; region?: string; language?: string }) {
+  async geocode(params: {
+    address: string;
+    region?: string;
+    language?: string;
+  }) {
     const res = await this.client.geocode({
       q: params.address,
       country: params.region,
-      lang: params.language,
+      lang: baseLanguage(params.language),
     });
+    const matches = locatedMatches(res.data);
     return {
-      status: res.data.length > 0 ? 'OK' : 'ZERO_RESULTS',
-      results: res.data.map((item) => ({
-        formatted_address: item.name,
+      status: matches.length > 0 ? 'OK' : 'ZERO_RESULTS',
+      results: matches.map((item) => ({
+        formatted_address: item.displayName ?? item.name,
         geometry: {
           location: {
             lat: item.location.latitude,
             lng: item.location.longitude,
           },
         },
-        plus_code: item.plusCode
-          ? {
-              global_code: item.plusCode.global,
-              ...(item.plusCode.local
-                ? { compound_code: item.plusCode.local }
-                : {}),
-            }
-          : undefined,
+        plus_code:
+          item.type === 'plus_code' ? { global_code: item.name } : undefined,
       })),
     };
   }
@@ -41,24 +41,19 @@ export class GoogleMapsAdapter {
   }) {
     const res = await this.client.reverse(
       { latitude: params.latlng.lat, longitude: params.latlng.lng },
-      { lang: params.language },
+      { lang: baseLanguage(params.language) },
     );
-    const parts = [
-      res.data.landmark?.name,
-      res.data.locality?.name,
-      ...(res.data.breadcrumb ?? res.data.areas ?? []).map((a) => a.name),
-      res.data.country?.name,
-    ].filter((s): s is string => Boolean(s));
+    const { humanAddress, plusCode } = res.data;
     return {
-      status: parts.length > 0 ? 'OK' : 'ZERO_RESULTS',
+      status: 'OK',
       results: [
         {
-          formatted_address: parts.join(', '),
+          formatted_address: humanAddress,
           geometry: {
-            location: {
-              lat: res.data.location?.latitude ?? params.latlng.lat,
-              lng: res.data.location?.longitude ?? params.latlng.lng,
-            },
+            location: { lat: params.latlng.lat, lng: params.latlng.lng },
+          },
+          plus_code: {
+            global_code: plusCode.global,
           },
         },
       ],
@@ -81,11 +76,14 @@ export class GoogleMapsAdapter {
       from: toCoord(params.origin),
       to: toCoord(params.destination),
       mode: modeMap[params.mode ?? 'driving'] ?? 'driving',
-      lang: params.language,
+      lang: baseLanguage(params.language),
     });
+    const fallback = res.meta.modeFallback;
     return {
       status: res.data.routes.length > 0 ? 'OK' : 'ZERO_RESULTS',
       routes: res.data.routes.map((route) => ({
+        // Says when a motorcycle route was computed for a car.
+        warnings: fallback ? [fallback.message] : [],
         legs: route.legs.map((leg) => ({
           distance: {
             value: leg.distanceMeters,
@@ -134,7 +132,12 @@ export class GoogleMapsAdapter {
         elements: row.map((dur, j) => ({
           status: dur === null ? 'ZERO_RESULTS' : 'OK',
           duration:
-            dur === null ? undefined : { value: Math.round(dur), text: `${Math.round(dur / 60)} mins` },
+            dur === null
+              ? undefined
+              : {
+                  value: Math.round(dur),
+                  text: `${Math.round(dur / 60)} mins`,
+                },
           distance:
             res.data.distances[i]?.[j] == null
               ? undefined
