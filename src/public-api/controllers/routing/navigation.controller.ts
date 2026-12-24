@@ -1,10 +1,9 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { parseLatLng } from '../../coordinates';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
-import type { PublicRequest } from '../../guards/api-key.guard';
 import { SUPPORTED_LANGUAGES } from '../../routing/instructions';
 import {
   parseAvoid,
@@ -65,7 +64,7 @@ export class PublicNavigationController {
     example: '2026-11-23T08:00:00Z',
     description: 'ISO 8601 ; maintenant par défaut',
   })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseMode(query.mode);

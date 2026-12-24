@@ -32,19 +32,6 @@ export class RedisService {
     }
   }
 
-  /** Valeurs JSON de plusieurs clés (MGET), `null` pour chaque absente ; `[]` sans Redis. */
-  async getMany<T = unknown>(keys: readonly string[]): Promise<(T | null)[]> {
-    const client = this.connection.connectedClient();
-    if (!client || keys.length === 0) return [];
-    try {
-      const values = await client.mget(...keys);
-      return values.map((v) => (v ? (JSON.parse(v) as T) : null));
-    } catch (err) {
-      this.logger.warn(`Redis MGET error: ${message(err)}`);
-      return [];
-    }
-  }
-
   async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     const client = this.connection.connectedClient();
     if (!client) return;
@@ -71,36 +58,6 @@ export class RedisService {
     }
   }
 
-  /**
-   * Valeurs JSON des clés d'un motif (SCAN non bloquant, jamais `KEYS *`,
-   * puis MGET) — au plus `limit` ; `[]` si Redis est indisponible.
-   */
-  async getByPattern<T = unknown>(pattern: string, limit = 500): Promise<T[]> {
-    const client = this.connection.connectedClient();
-    if (!client) return [];
-    try {
-      const keys: string[] = [];
-      let cursor = '0';
-      do {
-        const [next, batch] = await client.scan(
-          cursor,
-          'MATCH',
-          pattern,
-          'COUNT',
-          100,
-        );
-        cursor = next;
-        keys.push(...batch);
-      } while (cursor !== '0' && keys.length < limit);
-      if (keys.length === 0) return [];
-      const values = await client.mget(...keys.slice(0, limit));
-      return values.flatMap((v) => (v ? [JSON.parse(v) as T] : []));
-    } catch (err) {
-      this.logger.warn(`Redis SCAN error for "${pattern}": ${message(err)}`);
-      return [];
-    }
-  }
-
   /** Supprime les clés d'un motif (SCAN non bloquant, jamais `KEYS *`). */
   async delByPattern(pattern: string): Promise<number> {
     const client = this.connection.connectedClient();
@@ -109,8 +66,7 @@ export class RedisService {
 
   /**
    * Supprime les clés de PLUSIEURS motifs en un seul balayage sur leur préfixe
-   * commun (le tri fin se fait côté Node). Élargir à `oam:places:*` emporterait
-   * aussi les fiches `detail:` des autres lieux, les plus longues à reconstruire.
+   * commun (le tri fin se fait côté Node).
    */
   async delByPatterns(patterns: readonly string[]): Promise<number> {
     const client = this.connection.connectedClient();

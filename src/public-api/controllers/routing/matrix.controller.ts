@@ -1,10 +1,9 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
-import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import {
@@ -48,7 +47,7 @@ export class PublicMatrixController {
     description: 'Défaut : identique à `origins`',
   })
   @ApiQuery({ name: 'mode', required: false, example: 'driving' })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const origins = parsePointList(query.origins, 'origins', MAX_MATRIX_SIDE);
     const destinations = query.destinations
       ? parsePointList(query.destinations, 'destinations', MAX_MATRIX_SIDE)

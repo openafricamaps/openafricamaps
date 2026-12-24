@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisConnection } from './redis-connection';
 
-/** Opérations atomiques côté serveur Redis : compteurs et verrous à usage unique. */
+/** Opérations atomiques côté serveur Redis : compteurs. */
 @Injectable()
 export class RedisAtomicService {
   private readonly logger = new Logger(RedisAtomicService.name);
@@ -48,26 +48,6 @@ export class RedisAtomicService {
         `incrementByWithTtl a échoué pour ${key}: ${String(error)}`,
       );
       return null;
-    }
-  }
-
-  /**
-   * Pose une clé SEULEMENT si elle n'existe pas, avec expiration — un verrou à
-   * usage unique (ticket WebSocket de suivi).
-   *
-   * FAIL-CLOSED, à la différence de `incrementWithTtl` : une panne Redis empêche
-   * de GARANTIR l'unicité, et laisser passer accepterait un ticket rejoué. Le
-   * ticket ne vit que quelques secondes : la panne dégrade l'expérience
-   * (reconnexion à retenter), jamais la sécurité.
-   */
-  async setNxWithTtl(key: string, ttlSeconds: number): Promise<boolean> {
-    const client = this.connection.connectedClient();
-    if (!client) return false;
-    try {
-      return (await client.set(key, '1', 'EX', ttlSeconds, 'NX')) === 'OK';
-    } catch (error) {
-      this.logger.warn(`setNxWithTtl a échoué pour ${key}: ${String(error)}`);
-      return false;
     }
   }
 }

@@ -1,10 +1,9 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { GeoSearchService } from '../geocoding/geo-search.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
-import type { PublicRequest } from '../guards/api-key.guard';
 import { parseUnifiedSearchQuery } from '../search-request';
 
 /**
@@ -65,10 +64,7 @@ export class PublicSearchController {
     example: 10,
     description: 'Appliqué à CHAQUE source',
   })
-  async search(
-    @Req() req: PublicRequest,
-    @Query() query: Record<string, string>,
-  ) {
+  async search(@Query() query: Record<string, string>) {
     const params = parseUnifiedSearchQuery(query);
     const result = await this.geoSearch.search(params);
 

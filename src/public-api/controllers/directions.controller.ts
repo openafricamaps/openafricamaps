@@ -1,10 +1,9 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { RoutingService } from '../routing/routing.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { parseLatLng } from '../coordinates';
-import type { PublicRequest } from '../guards/api-key.guard';
 import {
   MAX_WAYPOINTS,
   parseAvoid,
@@ -69,7 +68,7 @@ export class PublicDirectionsController {
     description:
       'ISO 8601 departure timestamp for historical congestion profile',
   })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseDirectionsMode(query.mode);
@@ -124,7 +123,6 @@ export class PublicDirectionsController {
     },
   })
   async post(
-    @Req() req: PublicRequest,
     @Body()
     body: {
       waypoints?: Array<{ latitude?: number; longitude?: number }>;

@@ -9,14 +9,12 @@ import type { RedisAtomicService } from '../../redis/redis-atomic.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { ENDPOINT_SCOPE_KEY } from '../decorators/endpoint-scope.decorator';
 import { RATE_LIMIT_COST_KEY } from '../decorators/rate-limit-cost.decorator';
-import { PUBLIC_ASSET_KEY } from '../decorators/public-asset.decorator';
 
 function makeContext(opts: {
   headers?: Record<string, string>;
   query?: Record<string, string>;
   scope?: string;
   cost?: number;
-  isPublicAsset?: boolean;
 }) {
   const headersSet = new Map<string, string>();
   const req: Record<string, unknown> = {
@@ -32,7 +30,6 @@ function makeContext(opts: {
   const cls = class {};
   if (opts.scope) Reflect.defineMetadata(ENDPOINT_SCOPE_KEY, opts.scope, cls);
   if (opts.cost) Reflect.defineMetadata(RATE_LIMIT_COST_KEY, opts.cost, cls);
-  if (opts.isPublicAsset) Reflect.defineMetadata(PUBLIC_ASSET_KEY, true, cls);
 
   const ctx = {
     switchToHttp: () => ({

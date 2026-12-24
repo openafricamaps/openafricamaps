@@ -67,7 +67,7 @@ Les deux attributions par défaut (`DEFAULT_ATTRIBUTION`) sont incluses systéma
 ### A. Surface Publique (`ApiKeyGuard`, [`src/public-api/guards/api-key.guard.ts`](../../src/public-api/guards/api-key.guard.ts))
 1. **Mode ouvert vs Mode protégé** :
    - Si `OAM_API_KEYS`, `OAM_PUBLIC_KEYS`, `OAM_API_KEYS_FILE` et la table PostgreSQL `api_keys` ne contiennent aucune clé active, l'API est **ouverte** et le rate limiting s'applique par adresse IP client (`ip:<ip>`).
-   - Dès qu'au moins une clé est configurée, toute route non marquée `@PublicAsset()` exige une clé valide via `Authorization: Bearer <key>`, `X-API-Key` ou `?key=<key>` ([`api-key-extract.ts`](../../src/public-api/guards/api-key-extract.ts)).
+   - Dès qu'au moins une clé est configurée, toute route publique exige une clé valide via `Authorization: Bearer <key>`, `X-API-Key` ou `?key=<key>` ([`api-key-extract.ts`](../../src/public-api/guards/api-key-extract.ts)).
    - La vérification compare systématiquement les empreintes SHA-256 de **toutes** les clés configurées avec `crypto.timingSafeEqual` sans court-circuit (`api-key.guard.ts`).
 2. **Quatre sources de configuration de clés** :
    - **`OAM_API_KEYS`** : clés serveur (tous scopes autorisés par défaut). Supporte des modificateurs inline séparés par `|` (et les listes par `,`, `;` ou saut de ligne) :
@@ -120,11 +120,10 @@ L'architecture Redis repose sur 4 composants conçus pour **ne jamais bloquer l'
 | :--- | :--- |
 | [`redis-client.factory.ts`](../../src/redis/redis-client.factory.ts) | `maxRetriesPerRequest: 1`, `enableOfflineQueue: false`, `connectTimeout: 2000`, `commandTimeout: 2000`, `lazyConnect: true`, abandon après 3 essais |
 | [`redis-connection.ts`](../../src/redis/redis-connection.ts) | Connexion asynchrone au démarrage (`onModuleInit`) sans bloquer le boot de l'application ; fermeture gracieuse (`quit`) |
-| [`redis.service.ts`](../../src/redis/redis.service.ts) | `get`, `getMany` (`MGET`), `set`, `del`, `getByPattern` (`SCAN`, jamais `KEYS *`), `delByPattern`/`delByPatterns` (un seul `SCAN` sur `commonPrefix` via [`redis-key-scan.ts`](../../src/redis/redis-key-scan.ts)), et **`remember(key, ttl, fn)`** (écriture cache en arrière-plan non bloquante) |
-| [`redis-atomic.service.ts`](../../src/redis/redis-atomic.service.ts) | Pipeline `MULTI (INCRBY + EXPIRE NX)` pour les compteurs atomiques ; `SET NX EX` fail-closed pour verrous à usage unique |
-| [`redis-geo.service.ts`](../../src/redis/redis-geo.service.ts) | Index spatial Redis (`GEOADD` / `GEOSEARCH BYBOX` / `ZRANGEBYSCORE` prune) prêt pour indexation temps réel |
+| [`redis.service.ts`](../../src/redis/redis.service.ts) | `get`, `set`, `del`, `delByPattern`/`delByPatterns` (un seul `SCAN`, jamais `KEYS *`, sur `commonPrefix` via [`redis-key-scan.ts`](../../src/redis/redis-key-scan.ts)), et **`remember(key, ttl, fn)`** (écriture cache en arrière-plan non bloquante) |
+| [`redis-atomic.service.ts`](../../src/redis/redis-atomic.service.ts) | Pipeline `MULTI (INCRBY + EXPIRE NX)` pour les compteurs atomiques |
 
-Motifs d'invalidation groupée dans [`src/common/cache-keys.ts`](../../src/common/cache-keys.ts) : `oam:places:nearby:*`, `oam:places:search:*`, `oam:places:list:*`, `oam:places:map-pins:*` (préservant `oam:places:detail:*` dont le TTL est de 30 min). `PLACE_WRITE_CACHE_PATTERNS` (`oam:public:places:*`, `oam:public:geocode:*`) est effacé après chaque import, import Overture et écriture de Custom Places.
+Motifs d'invalidation groupée dans [`src/common/cache-keys.ts`](../../src/common/cache-keys.ts) : `PLACE_WRITE_CACHE_PATTERNS` (`oam:public:places:*`, `oam:public:geocode:*`) est effacé après chaque import, import Overture et écriture de Custom Places.
 
 ---
 

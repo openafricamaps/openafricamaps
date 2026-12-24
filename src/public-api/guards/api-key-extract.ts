@@ -27,11 +27,6 @@ export function extractApiKeyWithSource(
   return null;
 }
 
-/** Returns the key presented with the request, or null. */
-export function extractApiKey(req: PublicRequest): string | null {
-  return extractApiKeyWithSource(req)?.key ?? null;
-}
-
 export function clientIp(req: PublicRequest): string {
   // `trust proxy` is configured in bootstrap: Express already resolves
   // X-Forwarded-For into `req.ip` when the deployment sits behind a proxy.

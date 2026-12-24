@@ -6,14 +6,12 @@ import {
   Param,
   Post,
   Query,
-  Req,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
 import { PublicPlacesService } from '../public-places.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { serializeCategory } from '../serializers/category.serializer';
-import type { PublicRequest } from '../guards/api-key.guard';
 import { normalizeLimit } from '../pagination';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PlacesAlongRouteDto } from '../dto/places-along-route.dto';
@@ -87,10 +85,7 @@ export class PublicPlacesController {
     required: false,
     description: 'Valeur `meta.nextCursor` de la page précédente',
   })
-  async list(
-    @Req() req: PublicRequest,
-    @Query() query: Record<string, string>,
-  ) {
+  async list(@Query() query: Record<string, string>) {
     const params = parsePlacesListQuery(query);
     const page = await this.places.list(params);
 
@@ -236,10 +231,7 @@ export class PublicPlacesController {
 
   @Get(':idOrSlug')
   @ApiOperation({ summary: 'Détail d’un lieu par identifiant ou slug' })
-  async findOne(
-    @Req() req: PublicRequest,
-    @Param('idOrSlug') idOrSlug: string,
-  ) {
+  async findOne(@Param('idOrSlug') idOrSlug: string) {
     const place = await this.places.findOne(idOrSlug);
     return { data: place };
   }

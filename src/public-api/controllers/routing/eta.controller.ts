@@ -1,10 +1,9 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { parseLatLng } from '../../coordinates';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
-import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { parseAvoid } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
@@ -43,7 +42,7 @@ export class PublicEtaController {
     example: '2026-09-07T08:30:00Z',
     description: 'Date ISO 8601. Défaut : maintenant.',
   })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
     const mode = parseMode(query.mode);

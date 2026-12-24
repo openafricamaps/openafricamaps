@@ -14,7 +14,6 @@ import { RateLimitService } from '../rate-limit.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { PublicRequest } from './public-request.types';
 import { clientIp, extractApiKeyWithSource } from './api-key-extract';
-import { PUBLIC_ASSET_KEY } from '../decorators/public-asset.decorator';
 import {
   ENDPOINT_SCOPE_KEY,
   type ApiKeyScope,
@@ -100,11 +99,6 @@ export class ApiKeyGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<PublicRequest>();
     const res = context.switchToHttp().getResponse<Response>();
-    const isPublicAsset =
-      this.reflector.getAllAndOverride<boolean>(PUBLIC_ASSET_KEY, [
-        context.getHandler(),
-        context.getClass(),
-      ]) ?? false;
     const requiredScope = this.reflector.getAllAndOverride<ApiKeyScope>(
       ENDPOINT_SCOPE_KEY,
       [context.getHandler(), context.getClass()],
@@ -115,7 +109,7 @@ export class ApiKeyGuard implements CanActivate {
         context.getClass(),
       ]) ?? 1;
 
-    if (this.fileLoadFailed && !isPublicAsset) {
+    if (this.fileLoadFailed) {
       throw PublicApiError.unavailable(
         PublicErrorCode.INTERNAL_ERROR,
         'API key file store is temporarily unavailable.',
@@ -130,14 +124,14 @@ export class ApiKeyGuard implements CanActivate {
 
     const authMode = process.env.OAM_AUTH_MODE?.trim().toLowerCase();
     const isProd = process.env.NODE_ENV?.trim().toLowerCase() === 'production';
-    if (!isPublicAsset && keys.length === 0 && isProd && authMode !== 'open') {
+    if (keys.length === 0 && isProd && authMode !== 'open') {
       throw PublicApiError.unavailable(
         PublicErrorCode.INTERNAL_ERROR,
         'API authentication is required in production: configure API keys or explicitly set OAM_AUTH_MODE=open.',
       );
     }
 
-    const keyRequired = keys.length > 0 && !isPublicAsset;
+    const keyRequired = keys.length > 0;
 
     if (keyRequired && !presented) {
       throw PublicApiError.unauthorized(
@@ -165,7 +159,7 @@ export class ApiKeyGuard implements CanActivate {
       );
     }
 
-    if (matchedKey && !isPublicAsset) {
+    if (matchedKey) {
       if (
         requiredScope &&
         matchedKey.scopes !== null &&
@@ -350,13 +344,6 @@ export class ApiKeyGuard implements CanActivate {
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
-}
-
-export function parseKeys(raw: string | undefined): string[] {
-  return (raw ?? '')
-    .split(',')
-    .map((key) => key.trim())
-    .filter((key) => key !== '');
 }
 
 function splitKeySpecs(raw: string): string[] {

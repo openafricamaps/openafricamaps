@@ -38,19 +38,13 @@ export function osrmBaseUrls(): string[] {
   return splitUrls(process.env.OSRM_BASE_URL) ?? [DEFAULT_OSRM_URL];
 }
 
-export const DEFAULT_OSRM_MOTO_URL = 'http://localhost:5003';
-
 export function osrmMotoUrls(): string[] {
   return splitUrls(process.env.OSRM_MOTO_URL) ?? [];
 }
 
-export const DEFAULT_OSRM_TRICYCLE_URL = 'http://localhost:5004';
-
 export function osrmTricycleUrls(): string[] {
   return splitUrls(process.env.OSRM_TRICYCLE_URL) ?? [];
 }
-
-export const DEFAULT_OSRM_TRUCK_URL = 'http://localhost:5005';
 
 export function osrmTruckUrls(): string[] {
   return splitUrls(process.env.OSRM_TRUCK_URL) ?? [];

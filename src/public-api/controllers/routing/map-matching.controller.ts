@@ -1,9 +1,8 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
-import type { PublicRequest } from '../../guards/api-key.guard';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import type { MapMatchPoint } from '../../routing/routing-operations.types';
@@ -42,9 +41,9 @@ export class PublicMapMatchingController {
     description: 'Points dans l’ordre du parcours, séparés par `;`',
   })
   @ApiQuery({ name: 'mode', required: false, example: 'driving' })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const path = parsePointList(query.path, 'path', MAX_MATCH_POINTS);
-    return this.run(req, path, parseMode(query.mode));
+    return this.run(path, parseMode(query.mode));
   }
 
   @Post()
@@ -55,19 +54,14 @@ export class PublicMapMatchingController {
   })
   @ApiBody({ schema: MAP_MATCH_BODY_SCHEMA })
   async post(
-    @Req() req: PublicRequest,
     @Body()
     body: MapMatchBody,
   ) {
     const path = parseMatchPath(body?.path);
-    return this.run(req, path, parseMode(body.mode));
+    return this.run(path, parseMode(body.mode));
   }
 
-  private async run(
-    req: PublicRequest,
-    path: MapMatchPoint[],
-    mode: TransportMode,
-  ) {
+  private async run(path: MapMatchPoint[], mode: TransportMode) {
     if (path.length < 2) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,

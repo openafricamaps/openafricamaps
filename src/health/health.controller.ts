@@ -1,7 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { CountryStatus } from '@prisma/client';
-import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { dataPath } from '../tools/data-dir';
@@ -21,14 +20,12 @@ export class HealthController {
    * `GET /health` reports detailed status for DB, Redis, OSRM and basemap.
    */
   @Get('live')
-  @Public()
   @ApiOperation({ summary: 'Liveness probe (no dependency checked)' })
   live() {
     return { status: 'ok' };
   }
 
   @Get('ready')
-  @Public()
   @ApiOperation({
     summary: 'Readiness probe (HTTP 503 when PostgreSQL is unavailable)',
   })
@@ -50,7 +47,6 @@ export class HealthController {
   }
 
   @Get()
-  @Public()
   @ApiOperation({ summary: 'Health check endpoint' })
   async check() {
     let dbStatus = 'ok';

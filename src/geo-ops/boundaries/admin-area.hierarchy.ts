@@ -4,7 +4,6 @@ import type { AreaRow } from './cod-ab.parser';
 
 export async function rattacherParents(
   client: PoolClient,
-  countryId: string,
   rows: AreaRow[],
   parPcode: Map<string, string>,
 ): Promise<void> {

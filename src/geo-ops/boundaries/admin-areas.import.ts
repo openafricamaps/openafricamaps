@@ -62,7 +62,7 @@ export async function writeAdminAreas(
     }
 
     const parPcode = await idsByRef(client, country.id, source);
-    await rattacherParents(client, country.id, totalRows, parPcode);
+    await rattacherParents(client, totalRows, parPcode);
 
     const profondeur = Math.max(...levels.map((n) => n.level));
     await attachParentsSpatially(client, country.id, profondeur);

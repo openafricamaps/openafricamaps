@@ -106,7 +106,7 @@ flowchart LR
 
   subgraph DataAccess["Accès Données & Exécution Externe"]
     Prisma["PrismaService (adaptateur pg + SQL PostGIS brut)"]
-    Redis["RedisService / RedisAtomicService / RedisGeoService"]
+    Redis["RedisService / RedisAtomicService"]
     ToolRun["ToolRunner (local PATH vs docker run)"]
   end
 

@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { RoutingService } from '../routing/routing.service';
@@ -6,7 +6,6 @@ import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import { parseLatLng } from '../coordinates';
-import type { PublicRequest } from '../guards/api-key.guard';
 import {
   ISOCHRONE_MODES,
   MAX_CONTOURS,
@@ -63,7 +62,7 @@ export class PublicIsochroneController {
     example: 'driving',
     description: ISOCHRONE_MODES.join(' · '),
   })
-  async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
+  async get(@Query() query: Record<string, string>) {
     const center = parseLatLng(query.center, 'center');
     const contourMinutes = parseContours(query.contours);
     const mode = parseIsochroneMode(query.mode);
