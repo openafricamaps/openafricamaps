@@ -44,7 +44,7 @@ La réponse contient :
 | `locality` | Quartier ou village |
 | `landmark` | Meilleur repère à moins de 500 m, avec distance et direction |
 | `humanAddress` | Adresse comme on la dirait : « À 220 m au sud-ouest de Cscom de Médine, Medine, Segou » |
-| `plusCode` | Code complet et code court |
+| `plusCode` | `global` : code complet, à afficher. `local` : code raccourci par rapport au quartier, parfois réduit à `+22`, donc inutilisable seul |
 | `resolution` | Façon dont l'endroit a été trouvé |
 
 **Le repère est le plus connu, pas le plus proche** : un hôpital à 60 m passe devant une boutique à 30 m. À moins de 15 m, aucune direction n'est donnée, car l'erreur du GPS est plus grande que la distance.

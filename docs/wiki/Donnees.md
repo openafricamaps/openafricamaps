@@ -143,10 +143,11 @@ Les migrations et les 18 catégories sont appliquées à chaque démarrage de l'
 | Dossier de `data/` | Contenu |
 | :--- | :--- |
 | `extracts/` | Extraits OpenStreetMap |
-| `osrm/<mode>/<version>/` | Réseau routier, et `traffic-overrides.csv` pour les vitesses |
+| `osrm/<mode>/<version>/` | Réseau routier |
+| `traffic/` | Vitesses de votre flotte. Seul dossier où l'API écrit |
 | `tiles/<version>/` | Carte (`basemap.pmtiles`) et sa fiche (`meta.json`) |
 | `offline/` | Packs hors ligne |
-| `sources/` | Données mondiales de Planetiler, environ 1,5 Go |
+| `sources/` | Données mondiales de Planetiler, moins de 1 Go pour le Mali |
 | `tmp/` | Fichiers temporaires |
 
 Un petit fichier `current` indique la version en service. Une nouvelle version est préparée à côté, puis `current` change d'un coup ; les deux dernières versions sont gardées.

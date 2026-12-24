@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- SDK: `area()` and `health()`, the missing filters of `search()`, `autocomplete()`, `places()`, `areas()` and `localities()`, real types for every answer, and `docs` on `OamApiError`. Tests fail when the SDK and the API drift apart.
 - `GET /v1/geocode/reverse` returns `humanAddress`, a spoken-style address in 5 languages (`language`), and the landmark's `direction`. The landmark is now the best-known place nearby rather than the nearest one, using the new generated column `places.prominenceScore`.
 - `GET /v1/navigation` names a landmark on turns without a street name ("turn right after Pharmacie X") and reads `departure_time`.
 - `POST /v1/places/aggregate`: counts places by category inside a polygon or a radius. SDK: `aggregatePlaces()`.
@@ -17,6 +18,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- Fleet speeds are stored in `data/traffic/traffic-overrides.csv` instead of `data/osrm/`. Move the file if you had placed one by hand.
+- `docker-compose.prod.yml` lets `.env` override `TRUST_PROXY` (default 1; 2 behind a CDN) and `LOG_FORMAT` (default `json`).
+- SDK, breaking: answer types now match what the API sends. Geocoding results have `type` (not `kind`) and may have `location: null`; batch entries are `{ index, ok, results | result | error }`; `meta` and `attribution` are always present.
 - Documentation rewritten as one short wiki in `docs/wiki/` (10 pages, in French). It replaces the 16 former chapters, `docs/errors.md`, `docs/deployment-cdn.md` and `docs/migration-from-google-mapbox.md`. The `docs` link of API errors now points to `docs/wiki/API.md`.
 - `oam offline-pack` publishes every file at the end: a failed build leaves the previous pack untouched. Offline downloads honour `If-Range`, so a resumed download never mixes two builds.
 - `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
@@ -24,6 +28,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Fixed
+- Docker Compose passes every documented setting to the services. About fifteen were silently ignored, `OAM_RATE_LIMIT_PER_MINUTE` among them: check your `.env` before updating, as its values now apply.
+- `POST /v1/admin/geo/routing/traffic-speeds` works with Docker Compose: the API could not write the file.
+- The `oam` basemap builds again with Docker: Planetiler 0.11 needs Java 25 and the worker image had Java 21. The image build and `oam doctor` now start Planetiler, so this cannot go unnoticed.
+- SDK: `search()` takes the position into account; it was sent under a name the API ignores. Use `near`; `at` still works.
+- SDK: the Google and Mapbox adapters return the full label, honour the requested language and report a car route served to a motorcycle.
 - `/v1/search` and `/v1/places?q=` understand a place type followed by a name or a neighbourhood: "pharmacie hamdallaye" lists the pharmacies of Hamdallaye instead of the nearest ones or places called "Hamdallaye". With `near` and no `radius`, such a search reaches 50 km instead of 5. Mosques and churches are told apart.
 - `GET /v1/admin/console/overview` returned zero for every country, place and job counter.
 - Isochrones use OSRM's real durations instead of a flat speed, and interpolate between sample rings.

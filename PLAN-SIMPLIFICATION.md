@@ -36,7 +36,7 @@ Aucun effet pour les utilisateurs.
   - Base utile pour un futur trafic réel. Il manque la collecte : transformer les positions GPS d'une application en vitesses par route.
 - [x] **5. Deuxième fond de carte (Planetiler)** — **gardé** (décision du 2026-12-24)
   - Ne pas dépendre d'un tiers pour fabriquer la carte. Protomaps reste le choix par défaut, plus léger.
-  - **En panne avec Docker** (vérifié le 2026-12-24) : Planetiler 0.11.2 demande Java 25, l'image du worker contient Java 21. À corriger, puis à vérifier par une construction complète de la carte du Mali.
+  - Réparé avec Docker (Java 25), puis vérifié le 2026-12-24 par une construction complète de la carte du Mali.
 - [ ] **6. Nettoyer la base** (une seule migration, après l'étape 3)
   - Table `buildings`, tâches jamais programmées (`REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`), `UPDATE_BOUNDARIES`, colonne `parentLocalityId` (jamais remplie).
   - La migration s'arrête si `buildings` contient des données. Essai sur une base neuve **et** sur une copie de la base du Mali.
@@ -61,9 +61,10 @@ Aucun effet pour les utilisateurs.
 
 ## Défauts trouvés en vérifiant la documentation
 
-- [ ] Planetiler ne démarre pas dans l'image du worker (Java 21 au lieu de 25).
-- [ ] Une vingtaine de réglages écrits dans `.env` ne sont pas transmis aux conteneurs par `docker-compose.yml` (limite par minute, durées aux heures de pointe, durées de cache…).
-- [ ] L'envoi des vitesses de flotte échoue avec Docker : l'API n'a pas le droit d'écrire dans `data/osrm`.
+- [x] Planetiler ne démarrait pas dans l'image du worker (Java 21 au lieu de 25).
+- [x] Une quinzaine de réglages écrits dans `.env` n'étaient pas transmis aux conteneurs par `docker-compose.yml` (limite par minute, durées aux heures de pointe, durées de cache…).
+- [x] L'envoi des vitesses de flotte échouait avec Docker : l'API n'avait pas le droit d'écrire dans `data/osrm`. Elle écrit maintenant dans `data/traffic`, et rien d'autre.
+- [ ] Images de carte (`/v1/maps/static`) : textes en carrés avec Docker (aucune police dans l'image de l'API), bandes vides dans l'eau au bord des tuiles, noms de lieux répétés. Touche les deux fonds de carte.
 
 ## Ce qu'on ne touche pas
 

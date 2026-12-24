@@ -27,6 +27,8 @@ curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/countries"
 
 ```bash
 cp .env.example .env                              # puis remplir les secrets, voir plus bas
+mkdir -p data/{extracts,osrm,traffic,tiles,offline,sources,tmp}
+sudo chown -R 1000:1000 data                      # les services tournent avec l'utilisateur 1000
 docker compose up -d
 docker compose exec worker oam doctor             # vérifie que tout est prêt
 docker compose exec worker oam add ml
@@ -63,15 +65,7 @@ Un CDN garde des copies près des utilisateurs.
 
 Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets sont indispensables.
 
-> [!WARNING]
-> **Limite connue.** Avec Docker Compose, les variables marquées ◆ ne sont pas transmises aux services : les écrire dans `.env` n'a aucun effet. En attendant une correction, ajoutez-les dans un fichier `docker-compose.override.yml` :
-> ```yaml
-> services:
->   api:
->     environment:
->       OAM_RATE_LIMIT_PER_MINUTE: '1200'
-> ```
-> Si vous lancez Compose avec `-f`, ajoutez aussi ce fichier avec `-f`.
+Après un changement dans `.env`, relancez `docker compose up -d` : les services concernés redémarrent avec la nouvelle valeur.
 
 ### Serveur
 
@@ -79,15 +73,15 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | :--- | :--- | :--- |
 | `PORT`, `API_PORT` | `3000` | Port de l'API ; port vu de la machine avec Docker |
 | `NODE_ENV` | `development` | `production` avec Docker |
-| `TRUST_PROXY` ◆ | vide | Nombre de proxys devant l'API, pour connaître la vraie adresse du client. Mis à `1` par le fichier de production |
+| `TRUST_PROXY` | vide | Nombre de proxys devant l'API, pour connaître la vraie adresse du client. `1` par défaut avec le fichier de production (Caddy) ; mettez `2` derrière un CDN |
 | `CORS_ORIGIN` | tous | Sites autorisés à appeler l'API depuis un navigateur |
 | `ADMIN_CORS_ORIGIN` | aucun | Sites autorisés à appeler l'administration depuis un navigateur |
 | `OAM_PUBLIC_URL` | déduite | Adresse publique, utilisée dans les liens de la carte |
 | `OAM_SWAGGER_ENABLED` | fermé en production | `true` ouvre la documentation interactive `/v1/docs` |
-| `OAM_SWAGGER_INCLUDE_ADMIN` ◆ | non en production | `true` y ajoute l'administration |
-| `LOG_FORMAT` ◆ | texte | `json` pour des journaux structurés. Mis à `json` par le fichier de production |
-| `OAM_ERRORS_DOCS_URL` ◆ | page [API](API.md#les-erreurs) | Adresse citée dans les erreurs |
-| `THROTTLE_TTL`, `THROTTLE_LIMIT` ◆ | `60`, `100` | Limite par adresse IP, hors API publique |
+| `OAM_SWAGGER_INCLUDE_ADMIN` | non en production | `true` y ajoute l'administration |
+| `LOG_FORMAT` | texte | `json` pour des journaux structurés. `json` par défaut avec le fichier de production |
+| `OAM_ERRORS_DOCS_URL` | page [API](API.md#les-erreurs) | Adresse citée dans les erreurs |
+| `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Limite par adresse IP, hors API publique |
 
 ### Base et cache
 
@@ -96,8 +90,8 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `postgres`, `postgres`, `oam` | Accès à la base. **Changez le mot de passe** |
 | `POSTGRES_PORT`, `REDIS_PORT` | `5433`, `6379` | Ports sur la machine |
 | `DATABASE_URL` | base locale | Adresse de la base, hors Docker |
-| `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_SSL_INSECURE` | vide | Connexion chiffrée à une base distante ; certificat ; désactivation du contrôle (développement seulement ; `DATABASE_SSL_REJECT_UNAUTHORIZED=false` ◆ fait la même chose) |
-| `PRISMA_LOG_QUERIES` ◆ | non | Affiche les requêtes SQL |
+| `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_SSL_INSECURE` | vide | Connexion chiffrée à une base distante ; certificat ; désactivation du contrôle (développement seulement) |
+| `PRISMA_LOG_QUERIES` | non | Affiche les requêtes SQL |
 | `REDIS_URL`, ou `REDIS_HOST` + `REDIS_PORT` + `REDIS_PASSWORD` | local | Accès au cache |
 
 ### Accès
@@ -109,7 +103,7 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | `OAM_PUBLIC_KEYS` | vide | Clés publiques, pour navigateurs et applications |
 | `OAM_KEY_ALLOWED_ORIGINS` | vide | Sites autorisés à utiliser les clés publiques |
 | `OAM_API_KEYS_FILE` | vide | Fichier JSON de clés, relu toutes les 15 s |
-| `OAM_RATE_LIMIT_PER_MINUTE` ◆ | `600` | Requêtes par minute et par clé ; `0` enlève la limite |
+| `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Requêtes par minute et par clé ; `0` enlève la limite |
 | `OAM_ADMIN_TOKEN` | vide = fermée | Ouvre l'administration |
 | `OAM_METRICS_TOKEN` | vide = fermées | Ouvre les métriques en production |
 
@@ -121,9 +115,9 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | `OSRM_BASE_URL`, `OSRM_MOTO_URL` | local | Moteurs voiture et moto. Plusieurs adresses possibles, séparées par des virgules : la suivante sert de secours |
 | `OSRM_TRICYCLE_URL`, `OSRM_TRUCK_URL`, `OSRM_FOOT_URL`, `OSRM_BIKE_URL` | vide | Moteurs des autres modes : voir [Itinéraires](Itineraires.md#ajouter-un-mode) |
 | `OSRM_CAR_PORT`, `OSRM_MOTO_PORT`, `OSRM_TRICYCLE_PORT`, `OSRM_TRUCK_PORT`, `OSRM_FOOT_PORT`, `OSRM_BIKE_PORT` | `5001`, `5003` à `5007` | Ports sur la machine |
-| `OAM_ROUTING_AFTER_IMPORT` ◆ | `true` | Recalculer les routes après un import |
-| `OAM_TRAFFIC_PROFILE` ◆ | éteint | `urban` allonge les durées aux heures de pointe |
-| `OAM_ETA_FACTOR` ◆ | `1` | Multiplie toutes les durées, si vos trajets réels sont plus lents ou plus rapides |
+| `OAM_ROUTING_AFTER_IMPORT` | `true` | Recalculer les routes après un import |
+| `OAM_TRAFFIC_PROFILE` | éteint | `urban` allonge les durées aux heures de pointe |
+| `OAM_ETA_FACTOR` | `1` | Multiplie toutes les durées, si vos trajets réels sont plus lents ou plus rapides |
 
 ### Carte
 
@@ -132,7 +126,7 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | `OAM_BASEMAP_PROVIDER` | `protomaps` | `protomaps` ou `oam` : voir [Cartes](Cartes-et-hors-ligne.md#les-deux-façons-de-fabriquer-la-carte). Hors Docker et sans réglage, le code prend `oam` |
 | `OAM_PROTOMAPS_BUILDS_URL`, `OAM_PROTOMAPS_FILES_URL` | serveurs Protomaps | Copie personnelle des fichiers Protomaps |
 | `OAM_PLANETILER_MEMORY` | `2g` | Mémoire donnée à Planetiler |
-| `OAM_TILES_AFTER_IMPORT` ◆ | `true` | Refaire la carte après un import |
+| `OAM_TILES_AFTER_IMPORT` | `true` | Refaire la carte après un import |
 
 ### Import et recherche
 
@@ -143,13 +137,13 @@ Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets son
 | `TZ` | `UTC` | Fuseau horaire de ces heures |
 | `GEO_WORKER_ENABLED` | `true` | Faire les travaux dans ce programme. `false` pour l'API avec Docker |
 | `OAM_DATA_DIR` | `./data` | Dossier des fichiers. Pour les conteneurs, il est fixé par Compose |
-| `OAM_EXTRACTS_BASE_URL` ◆ | Geofabrik | Copie des extraits OpenStreetMap |
+| `OAM_EXTRACTS_BASE_URL` | Geofabrik | Copie des extraits OpenStreetMap |
 | `OAM_TOOLS` | `docker` | `docker` lance un conteneur par outil, `local` utilise les outils installés (cas du worker) |
 | `OAM_DOCKER_NETWORK`, `OAM_DOCKER_DB_HOST` | `openafricamaps_default`, `postgres` | Réseau et base vus par les outils en mode `docker` |
 | `OAM_OSMIUM_IMAGE`, `OAM_OSM2PGSQL_IMAGE`, `OAM_OSRM_IMAGE`, `OAM_PLANETILER_IMAGE`, `OAM_PMTILES_IMAGE` | images fixées | Autres images pour ces outils, en mode `docker` |
 | `OAM_OSRM_PROFILES_DIR` | `/opt` | Dossier des règles de conduite, en mode `local` |
-| `GEOCODING_LIMIT` ◆ | `6` | Nombre de réponses du moteur d'adresses |
-| `GEOCODING_CACHE_TTL_SECONDS` ◆ | `86400` | Durée de garde des réponses d'adresses |
+| `GEOCODING_LIMIT` | `6` | Nombre de réponses du moteur d'adresses |
+| `GEOCODING_CACHE_TTL_SECONDS` | `86400` | Durée de garde des réponses d'adresses |
 
 ### Docker et installation
 

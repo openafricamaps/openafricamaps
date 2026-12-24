@@ -25,7 +25,7 @@ La clé est recopiée automatiquement dans les adresses des tuiles. `lang` chois
 | | `protomaps` (par défaut) | `oam` |
 | :--- | :--- | :--- |
 | Outil | `pmtiles`, qui découpe un fichier mondial publié chaque jour | Planetiler, qui fabrique tout depuis OpenStreetMap |
-| Besoin | Peu de mémoire | Java 25, 2 Go de mémoire, 1,5 Go de fichiers à télécharger une fois |
+| Besoin | Peu de mémoire | 2 Go de mémoire, et des données mondiales (eau, relief) dont seule la partie utile est téléchargée : environ 40 Mo pour le Mali |
 | Zoom maximum | 15 | 14 |
 | Styles | `light`, `dark`, `white`, `grayscale`, `black` | `light`, `dark` |
 | Dépendance | Protomaps, au moment de la fabrication seulement | Aucune, une fois les fichiers en place |
@@ -44,8 +44,7 @@ Les deux cartes n'ont pas la même organisation, donc leurs styles ne sont pas i
 
 Si Protomaps ne répond pas, la carte en service est gardée. S'il n'y en a pas encore, elle est fabriquée avec Planetiler. L'API adopte une nouvelle carte en 15 secondes, sans redémarrer.
 
-> [!WARNING]
-> **Limite connue.** Avec Docker, `oam` ne fonctionne pas pour l'instant : Planetiler 0.11.2 demande Java 25, et l'image du worker contient Java 21. Gardez `protomaps` en attendant la correction.
+Mesuré avec Planetiler sur le Mali entier : moins de 6 minutes, une carte de 236 Mo. Si le réseau coupe pendant le téléchargement, le travail échoue et la carte en service reste ; relancez `oam tiles --wait`.
 
 ## Ce que sert l'API
 
@@ -57,6 +56,9 @@ Si Protomaps ne répond pas, la carte en service est gardée. S'il n'y en a pas 
 ## Une image de carte
 
 `/v1/maps/static` produit une image sans navigateur : aperçu WhatsApp, courriel, reçu PDF.
+
+> [!WARNING]
+> **Limite connue.** Avec Docker, les textes des images `png` et `webp` s'affichent en carrés, mention « © OpenStreetMap » comprise : l'image de l'API ne contient pas de police. Des bandes vides apparaissent aussi dans l'eau, au bord des tuiles, dans tous les formats. En attendant une correction, demandez `format=svg`, où les textes sont lisibles. La carte interactive n'est pas concernée.
 
 ```text
 /v1/maps/static?center=12.6392,-8.0028&zoom=14&size=600x400&format=png&scale=2&markers=12.6392,-8.0028,%23C4502A,A

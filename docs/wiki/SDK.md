@@ -18,23 +18,23 @@ try {
     to: [12.65, -7.98],
     mode: 'motorcycle',
   });
-  if (trajet.meta?.modeFallback) prevenirLeConducteur();
+  if (trajet.meta.modeFallback) prevenirLeConducteur();
 } catch (erreur) {
   if (erreur instanceof OamApiError) console.log(erreur.code, erreur.requestId);
 }
 ```
 
-Une position s'écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `"latitude,longitude"`. Une requête s'arrête après 15 secondes. Les réponses `429` et `503` sont réessayées deux fois.
+Une position s'écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `"latitude,longitude"`. Une requête s'arrête après 15 secondes. Les réponses `429` et `503` sont réessayées deux fois. Pour lire la page suivante d'une liste de lieux, renvoyez `meta.nextCursor` dans `cursor`.
 
 | Domaine | Méthodes |
 | :--- | :--- |
 | Recherche | `geocode`, `geocodeBatch`, `autocomplete`, `reverse`, `reverseBatch`, `search` |
 | Lieux | `places`, `place`, `categories`, `placesAlongRoute`, `aggregatePlaces` |
-| Géographie | `countries`, `country`, `areas`, `localities` |
+| Géographie | `countries`, `country`, `areas`, `area`, `localities` |
 | Trajets | `directions`, `navigation`, `eta`, `matrix`, `mapMatching`, `optimize`, `nearest`, `isochrone` |
 | Cartes | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `legalUrl` |
 | Hors ligne | `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
-| Découverte | `capabilities` |
+| Service | `capabilities`, `health` |
 
 Deux aides pour l'affichage : `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare une carte MapLibre ; `createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
 

@@ -104,8 +104,7 @@ curl -X POST http://localhost:3000/v1/admin/geo/routing/traffic-speeds \
 
 `refresh` applique les vitesses sans tout recalculer : environ 40 s par mode pour le Mali. Une liste vide les retire. Ce qui manque encore : transformer les positions GPS brutes d'une application en vitesses par morceau de route.
 
-> [!WARNING]
-> **Limite connue.** Avec Docker Compose, cet envoi échoue : l'API n'a pas le droit d'écrire dans `data/osrm`. En attendant une correction, déposez vous-même le fichier `data/osrm/traffic-overrides.csv` (une ligne `nœud départ,nœud arrivée,km/h` par morceau), puis lancez `oam traffic`.
+L'API garde ces vitesses dans `data/traffic/traffic-overrides.csv` (une ligne `nœud départ,nœud arrivée,km/h` par morceau). Vous pouvez aussi déposer ce fichier vous-même, puis lancer `oam traffic`.
 
 ## La mise à jour des routes
 
