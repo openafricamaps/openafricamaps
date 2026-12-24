@@ -2,7 +2,7 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { BadRequestException, Body, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { dataPath } from '../../tools/data-dir';
+import { dataPath, relativeDataPath, TRAFFIC_FILE } from '../../tools/data-dir';
 import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
 import { TrafficSpeedsDto } from '../dto/traffic-speeds.dto';
 import { GeoAdminController } from '../geo-admin-controller.decorator';
@@ -30,7 +30,7 @@ export class GeoRoutingController {
   @ApiOperation({
     summary: 'Upload segment traffic speed overrides for OSRM customization',
     description:
-      'Atomically writes data/osrm/traffic-overrides.csv. `refresh: true` then applies it to the datasets in service (fast); `rebuild: true` rebuilds them from the OSM extracts instead.',
+      'Atomically writes data/traffic/traffic-overrides.csv. `refresh: true` then applies it to the datasets in service (fast); `rebuild: true` rebuilds them from the OSM extracts instead.',
   })
   async updateTrafficSpeeds(@Body() body: TrafficSpeedsDto) {
     if (!body || !Array.isArray(body.segments)) {
@@ -66,7 +66,7 @@ export class GeoRoutingController {
       lines.push(`${fromId},${toId},${Math.round(speed)}`);
     }
 
-    const csvPath = dataPath('osrm', 'traffic-overrides.csv');
+    const csvPath = dataPath('traffic', TRAFFIC_FILE);
     await mkdir(dirname(csvPath), { recursive: true });
     const tmpPath = `${csvPath}.tmp.${process.pid}`;
     await writeFile(
@@ -85,7 +85,7 @@ export class GeoRoutingController {
 
     return {
       updatedSegments: lines.length,
-      filePath: 'osrm/traffic-overrides.csv',
+      filePath: relativeDataPath('traffic', TRAFFIC_FILE),
       ...(job ? { jobId: job.id } : {}),
     };
   }

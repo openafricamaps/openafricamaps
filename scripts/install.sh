@@ -18,7 +18,7 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$DATA_DIR"/{extracts,osrm,tiles,offline,sources,tmp}
+mkdir -p "$DATA_DIR"/{extracts,osrm,traffic,tiles,offline,sources,tmp}
 if [ "$(id -u)" -eq 0 ]; then
   chown -R 1000:1000 "$DATA_DIR"
 elif [ "$(id -u)" -ne 1000 ]; then

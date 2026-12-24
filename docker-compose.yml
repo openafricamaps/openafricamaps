@@ -238,6 +238,8 @@ services:
       - ./data/tiles:/data/tiles:ro
       - ./data/offline:/data/offline:ro
       - ./data/osrm:/data/osrm:ro
+      # The only area the API writes to: segment speeds uploaded by an operator.
+      - ./data/traffic:/data/traffic
 
 volumes:
   postgres_data:

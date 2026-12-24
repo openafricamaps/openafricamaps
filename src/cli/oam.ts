@@ -38,7 +38,7 @@ Data
   update [code...] [--force] [--wait]
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
-  traffic [--wait]               Apply data/osrm/traffic-overrides.csv to the routing
+  traffic [--wait]               Apply data/traffic/traffic-overrides.csv to the routing
                                  datasets in service, without a full rebuild
   tiles [--wait]                 Rebuild the basemap for all imported countries
   offline-pack <id> --bbox <w,s,e,n> [--maxzoom 14] [--name "..."] [--country XX]

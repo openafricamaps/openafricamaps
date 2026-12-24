@@ -20,7 +20,7 @@ import { runStep, type PipelineDeps } from './pipeline.deps';
 
 /**
  * REBUILD_ROUTING: builds OSRM MLD datasets per enabled profile across all
- * imported countries, supports `data/osrm/traffic-overrides.csv` via
+ * imported countries, supports `data/traffic/traffic-overrides.csv` via
  * `--segment-speed-file` during `osrm-customize`, and passes
  * `OAM_LEFT_HAND_DRIVING=true` when every imported country drives on the left.
  */

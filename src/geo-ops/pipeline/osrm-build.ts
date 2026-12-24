@@ -1,14 +1,12 @@
 import { access, chmod, copyFile, link, readdir, rm, stat } from 'fs/promises';
 import { join } from 'path';
-import { dataPath, relativeDataPath } from '../../tools/data-dir';
+import { dataPath, relativeDataPath, TRAFFIC_FILE } from '../../tools/data-dir';
 import { runTool } from '../../tools/tool-runner';
 import { publishVersion, pruneVersions } from '../../tools/versioned-dir';
 import { profileRoot, type OsrmProfile } from '../routing/osrm-datasets';
 import type { PipelineDeps } from './pipeline.deps';
 
 /** Steps shared by the full routing rebuild and the traffic refresh. */
-
-const TRAFFIC_FILE = 'traffic-overrides.csv';
 
 type Log = (message: string) => Promise<unknown>;
 
@@ -55,7 +53,7 @@ export async function customizeDatasets(
           ...(withSpeeds
             ? [
                 '--segment-speed-file',
-                data(relativeDataPath('osrm', TRAFFIC_FILE)),
+                data(relativeDataPath('traffic', TRAFFIC_FILE)),
               ]
             : []),
         ],
@@ -111,7 +109,7 @@ export async function fileExists(path: string): Promise<boolean> {
 /** An empty file means the operator removed every override. */
 async function hasTrafficSpeeds(): Promise<boolean> {
   try {
-    return (await stat(dataPath('osrm', TRAFFIC_FILE))).size > 0;
+    return (await stat(dataPath('traffic', TRAFFIC_FILE))).size > 0;
   } catch {
     return false;
   }

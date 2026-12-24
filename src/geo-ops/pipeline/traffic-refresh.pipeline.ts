@@ -26,7 +26,7 @@ const CUSTOMIZED_SUFFIXES = [
 ];
 
 /**
- * REFRESH_TRAFFIC: applies `data/osrm/traffic-overrides.csv` to the datasets in
+ * REFRESH_TRAFFIC: applies `data/traffic/traffic-overrides.csv` to the datasets in
  * service. The road network does not change, so extraction and partitioning
  * (most of a rebuild) are skipped.
  *
