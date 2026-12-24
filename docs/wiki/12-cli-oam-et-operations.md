@@ -32,7 +32,7 @@ La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias 
 | | `oam update [code...]` | `--force`, `--wait` | Vérifie Geofabrik (`HEAD`) pour les pays importés et ne ré-importe que ceux modifiés (ou tous avec `--force`) |
 | | `oam routing` | `--wait` | Lance `REBUILD_ROUTING` pour tous les pays importés actifs |
 | | `oam tiles` | `--wait` | Lance `BUILD_TILES` pour tous les pays importés actifs |
-| | `oam offline-pack <id> --bbox <w,s,e,n>` | `--maxzoom <0..16>`, `--name "..."`, `--country XX` | Extrait une archive PMTiles bornée dans `data/offline/<id>.pmtiles` + `.meta.json` |
+| | `oam offline-pack <id> --bbox <w,s,e,n>` | `--maxzoom <0..16>`, `--name "..."`, `--country XX` | Extrait une archive PMTiles bornée (`data/offline/<id>.pmtiles`) et la base de recherche SQLite de la même zone (`<id>.search.sqlite`), décrites par `<id>.meta.json` |
 | | `oam import-overture <code> --file <path>` | `--file` *(requis)* | Importe un fichier Overture Places GeoJSON/GeoJSONSeq (dédup 50 m contre OSM) |
 | **Jobs** | `oam status` | — | Affiche l'état, la date OSM, les compteurs et jobs actifs de chaque pays |
 | | `oam jobs` | `--limit <N>` (défaut `15`) | Liste les travaux récents |
@@ -116,6 +116,15 @@ docker compose exec worker oam offline-pack bamako \
   --name "Grand Bamako" \
   --country ML
 ```
+
+La commande affiche la taille et l'empreinte des deux fichiers, avec le nombre de localités, rues et lieux indexés :
+
+```text
+Offline pack "bamako" ready (3453786 bytes, sha256=1845775e44b0…).
+Search database: 145 localities, 2249 streets, 8338 places (2105344 bytes, sha256=30bb5fe289f6…).
+```
+
+`0 localities, 0 streets, 0 places` signifie que la `bbox` ne couvre aucun pays importé (`READY`). Les packs créés avant la recherche hors ligne restent téléchargeables ; relancer la commande leur ajoute la base SQLite. Schéma et exemples de requêtes : [09. Cartes & Offline](./09-cartes-tuiles-styles-statiques-et-offline.md).
 
 ### Runbook 6 — Enrichir avec Overture Maps Places
 ```bash

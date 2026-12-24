@@ -98,7 +98,7 @@ Le `Caddyfile` configure automatiquement HTTPS, **HTTP/3**, la compression **`en
 
 | Catégorie d'URL | En-tête / Comportement Caddy & API | Pourquoi ? |
 |---|---|---|
-| `/v1/tiles/*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN (`/v1/maps/styles*` est exclu du cache partagé pour protéger les clés API) |
+| `/v1/tiles/*`, `/v1/maps/static*`, `/v1/offline/packs/*/download`, `/v1/offline/packs/*/search`, `/static/maps/*` | `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` + `ETag` (`304`) / `Range` (`206`) | Données cartographiques semi-statiques / versionnées ; absorbent 90 %+ de la bande passante via CDN (`/v1/maps/styles*` est exclu du cache partagé pour protéger les clés API) |
 | `/v1/geocode*`, `/v1/directions`, `/v1/navigation`, `/v1/places*` | Pass-through non caché publiquement (cache applicatif Redis côté API) | Préserve la vérification de clé API et les quotas de rate-limiting |
 | `/v1/admin/geo/*`, `/v1/admin/console/*`, `/metrics`, `/health*` | Pass-through strict (+ firewall / token admin/metrics) | Sécurité et fraîcheur immédiate des états |
 
