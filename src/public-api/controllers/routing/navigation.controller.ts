@@ -6,7 +6,10 @@ import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import type { PublicRequest } from '../../guards/api-key.guard';
 import { SUPPORTED_LANGUAGES } from '../../routing/instructions';
-import { parseAvoid } from '../../routing/directions-request';
+import {
+  parseAvoid,
+  parseDepartureTime,
+} from '../../routing/directions-request';
 import { withInstructions } from '../../routing/route-instructions-enrich';
 import { RoutingService } from '../../routing/routing.service';
 import { parseLanguage, parseMode } from './routing-params';
@@ -34,7 +37,7 @@ export class PublicNavigationController {
   @ApiOperation({
     summary: 'Itinéraire avec instructions de navigation',
     description:
-      'Chaque manœuvre porte `instruction` (à afficher) et `voiceInstruction` (à faire dire, volontairement plus brève). Les champs structurés de `/directions` restent présents à l’identique.',
+      'Chaque manœuvre porte `instruction` (à afficher) et `voiceInstruction` (à faire dire, volontairement plus brève). Les champs structurés de `/directions` restent présents à l’identique. Un virage sans nom de rue porte, si possible, un `landmark` : « tu tournes à droite après Pharmacie X ».',
   })
   @ApiQuery({ name: 'from', required: true, example: '12.6392,-8.0028' })
   @ApiQuery({ name: 'to', required: true, example: '12.6500,-7.9800' })
@@ -56,6 +59,12 @@ export class PublicNavigationController {
     required: false,
     example: 'tolls,unpaved',
   })
+  @ApiQuery({
+    name: 'departure_time',
+    required: false,
+    example: '2026-11-23T08:00:00Z',
+    description: 'ISO 8601 ; maintenant par défaut',
+  })
   async get(@Req() req: PublicRequest, @Query() query: Record<string, string>) {
     const from = parseLatLng(query.from, 'from');
     const to = parseLatLng(query.to, 'to');
@@ -63,11 +72,12 @@ export class PublicNavigationController {
     const language = parseLanguage(query.language);
     const avoid = parseAvoid(query.avoid);
 
-    const result = await this.routing.route({
+    const result = await this.routing.navigate({
       waypoints: [from, to],
       mode,
       alternatives: false,
       avoid,
+      departureTime: parseDepartureTime(query.departure_time),
     });
 
     return {

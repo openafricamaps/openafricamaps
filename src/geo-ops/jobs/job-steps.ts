@@ -53,6 +53,11 @@ export const JOB_STEPS: Record<
     { key: 'generate', label: 'Basemap (PMTiles)' },
     { key: 'switch', label: 'Switch to the new basemap' },
   ],
+  REFRESH_TRAFFIC: [
+    { key: 'prepare', label: 'Copy of the datasets in service' },
+    { key: 'customize', label: 'osrm-customize' },
+    { key: 'switch', label: 'Switch to the new datasets' },
+  ],
 };
 
 /** Initial steps of a job, all pending. */

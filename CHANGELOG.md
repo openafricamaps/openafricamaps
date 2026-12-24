@@ -3,6 +3,26 @@
 All notable changes to OpenAfricaMaps are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `GET /v1/geocode/reverse` returns `humanAddress`, a spoken-style address in 5 languages (`language`), and the landmark's `direction`. The landmark is now the best-known place nearby rather than the nearest one, using the new generated column `places.prominenceScore`.
+- `GET /v1/navigation` names a landmark on turns without a street name ("turn right after Pharmacie X") and reads `departure_time`.
+- `POST /v1/places/aggregate`: counts places by category inside a polygon or a radius. SDK: `aggregatePlaces()`.
+- `REFRESH_TRAFFIC` job (`oam traffic`, or `refresh: true` on `routing/traffic-speeds`): applies segment speeds to the routing data in service without a rebuild. Sending no segments removes them.
+- `/v1/map-matching` returns `segments`, one per continuous stretch of the track.
+
+### Changed
+- `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
+- `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
+
+### Fixed
+- Isochrones use OSRM's real durations instead of a flat speed, and interpolate between sample rings.
+- `/v1/map-matching` no longer drops everything after the first GPS gap.
+- The urban traffic profile uses the time zone of the departure country instead of UTC.
+- Overture deduplication runs one query per batch instead of one per place.
+- SDK: `navigation()` and `reverse()` sent the language under a name the API ignores, so instructions were always in French.
+
 ## [1.0.0-rc.1] - 2026-12-08
 
 ### Added

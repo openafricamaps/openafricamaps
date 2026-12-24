@@ -3,7 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { PLACE_WRITE_CACHE_PATTERNS } from '../../common/cache-keys';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
 import { upsertPlaceBatch } from '../../sync/places/place-batch-upsert';
 import { resolveGeoBatch } from '../../sync/places/place-geo-batch';
 import type { PreparedPlace } from '../../sync/places/prepared-place';
@@ -32,7 +34,10 @@ const MAX_CUSTOM_BATCH = 500;
  */
 @Injectable()
 export class CustomPlacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
 
   async listCustomPlaces(filters?: {
     country?: string;
@@ -138,7 +143,7 @@ export class CustomPlacesService {
     });
 
     const geo = await resolveGeoBatch(this.prisma, prepared);
-    return upsertPlaceBatch(this.prisma, {
+    const written = await upsertPlaceBatch(this.prisma, {
       places: prepared,
       geo,
       categoryIds: prepared.map((p) => categories.get(p.categorySlug) ?? null),
@@ -146,6 +151,8 @@ export class CustomPlacesService {
       syncedAt: new Date(),
       source: 'CUSTOM',
     });
+    await this.redis.delByPatterns(PLACE_WRITE_CACHE_PATTERNS);
+    return written;
   }
 
   async deleteByExternalId(externalId: string): Promise<{ deleted: number }> {
@@ -160,6 +167,7 @@ export class CustomPlacesService {
     if (res.count === 0) {
       throw new NotFoundException(`Custom place "${clean}" was not found.`);
     }
+    await this.redis.delByPatterns(PLACE_WRITE_CACHE_PATTERNS);
     return { deleted: res.count };
   }
 }

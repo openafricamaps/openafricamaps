@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { LatLng } from '../coordinates';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { landmarkRank } from './landmark-rank.sql';
 
 /** Point PostGIS (SRID 4326) d'un couple lat/lng. */
 export function pointGeom(point: LatLng): Prisma.Sql {
@@ -122,30 +123,32 @@ export function specificLocalityNear(
   `;
 }
 
-/** Nearest named Place within 500m, useful as an informal African landmark reference. */
-export function nearestLandmarkNear(
+/** Best-known named place within 500 m, as an informal landmark reference. */
+export function bestLandmarkNear(
   prisma: PrismaService,
   geom: Prisma.Sql,
   countryId: string,
 ): Promise<
-  Array<{ id: string; name: string; category: string | null; distance: number }>
+  Array<{
+    id: string;
+    name: string;
+    category: string | null;
+    distance: number;
+    /** From the landmark to the point, in degrees; null when they coincide. */
+    bearing: number | null;
+  }>
 > {
-  return prisma.$queryRaw<
-    Array<{
-      id: string;
-      name: string;
-      category: string | null;
-      distance: number;
-    }>
-  >`
+  const distance = Prisma.sql`ST_Distance(p.location, ${geom}::geography)`;
+  return prisma.$queryRaw`
     SELECT p.id, p.name, c.slug AS category,
-           ST_Distance(p.location, ${geom}::geography) AS distance
+           ${distance} AS distance,
+           degrees(ST_Azimuth(p.location, ${geom}::geography)) AS bearing
       FROM places p
       LEFT JOIN categories c ON c.id = p."categoryId"
      WHERE p."countryId" = ${countryId}
        AND ST_DWithin(p.location, ${geom}::geography, 500)
        AND btrim(p.name) <> ''
-     ORDER BY p.location <-> ${geom}::geography ASC
+     ORDER BY ${landmarkRank(distance)}, p.id
      LIMIT 1
   `;
 }

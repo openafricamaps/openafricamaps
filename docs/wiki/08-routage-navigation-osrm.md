@@ -11,10 +11,10 @@ OpenAfricaMaps expose 8 endpoints de calcul d'itinéraires et d'analyse réseau 
 | Méthode & Route | Coût | Limites & Paramètres clés |
 | :--- |---:| :--- |
 | `GET \| POST /v1/directions` | `1` | `GET`: `from`, `to`. `POST`: `waypoints` (`2..25`). Options : `mode`, `alternatives`, `avoid` (`tolls,ferries,highways,unpaved`), `departure_time` (ISO 8601) |
-| `GET /v1/navigation` | `1` | Comme `GET /directions` + `language` (`fr` défaut, `en`, `ar`, `pt`, `sw`) et `destination_name`. Ajoute `instruction` et `voiceInstruction` sur chaque manœuvre |
+| `GET /v1/navigation` | `1` | Comme `GET /directions` (sans `alternatives`) + `language` (`fr` défaut, `en`, `ar`, `pt`, `sw`) et `destination_name`. Ajoute `instruction` et `voiceInstruction` sur chaque manœuvre, et `landmark` sur les virages sans nom de rue |
 | `GET /v1/eta` | `1` | `from`, `to`, `mode`, `avoid`, `depart_at` (ISO 8601, défaut maintenant). Renvoie `departAt`, `arriveAt`, `trafficAware: false` |
 | `GET /v1/matrix` | `5` | `origins` (`;`), `destinations` (`;`, défaut = `origins`), `mode`. Max **25 points par côté**, **300 cellules** au total. Cache Redis 300 s |
-| `GET \| POST /v1/map-matching` | `1` | Recalage GPS. `GET`: `path` (2..100 pts `;`). `POST`: `path` avec `{ location, timestamp?, accuracyMeters? }`. **Sans cache** |
+| `GET \| POST /v1/map-matching` | `1` | Recalage GPS. `GET`: `path` (2..100 pts `;`). `POST`: `path` avec `{ location, timestamp?, accuracyMeters? }`. Une coupure GPS découpe la trace : `segments` donne chaque tronçon continu, `geometry` les met bout à bout. **Sans cache** |
 | `GET \| POST /v1/optimize` | `5` | Tournée TSP jusqu'à **50 waypoints**, `mode`, `roundtrip` (`true` défaut), `source` (`any \| first`), `destination` (`any \| last`). Cache Redis 300 s |
 | `GET /v1/nearest` | `1` | Snap-to-road : `at` (`lat,lng`), `mode`, `number` (`1..10`, défaut `1`). **Sans cache** |
 | `GET /v1/isochrone` | `5` | `center` (`lat,lng`), `contours` (`1..5` valeurs en min de `1` à `60`, ex. `5,10,15`), `mode`. GeoJSON `FeatureCollection`. Cache Redis **3600 s** |
@@ -69,9 +69,9 @@ Lors de `REBUILD_ROUTING`, `enabledProfiles()` ([`osrm-datasets.ts`](../../src/g
 ## 4. Isochrones OSRM par échantillonnage radial ([`osrm-isochrone.ts`](../../src/public-api/routing/osrm/osrm-isochrone.ts))
 
 Parce qu'OSRM ne fournit pas nativement d'isochrones, OpenAfricaMaps utilise un algorithme pur autour du service `/table` :
-1. [`isochrone-samples.ts`](../../src/public-api/routing/osrm/isochrone-samples.ts) génère **16 rayons × 6 anneaux = 96 points** autour du centre (total 97 coordonnées avec le centre, juste sous la limite de 100 d'OSRM `/table`), dimensionnés avec une marge `ISOCHRONE_REACH_MARGIN = 1.35` sur `SPEED_KMH[mode]`.
-2. Un unique appel `table` récupère distances et durées, converties via `correctedSeconds(meters, mode)`.
-3. [`isochrone-geometry.ts`](../../src/public-api/routing/osrm/isochrone-geometry.ts) retient le point le plus éloigné atteignable sur chaque rayon et ferme le polygone GeoJSON. *(Limitation assumée et documentée : pas d'évidement des enclaves internes comme les lacs.)*
+1. [`isochrone-samples.ts`](../../src/public-api/routing/osrm/isochrone-samples.ts) génère **16 rayons × 6 anneaux = 96 points** autour du centre (total 97 coordonnées avec le centre, juste sous la limite de 100 d'OSRM `/table`), dimensionnés avec une marge `ISOCHRONE_REACH_MARGIN = 1.8` sur `SPEED_KMH[mode]`.
+2. Un unique appel `table` récupère distances et durées, avec les durées réelles d'OSRM (`resolveDurationSeconds`) ; la vitesse de secours ne sert que si OSRM renvoie une durée nulle.
+3. [`isochrone-geometry.ts`](../../src/public-api/routing/osrm/isochrone-geometry.ts) cherche sur chaque rayon où la durée demandée est atteinte, en interpolant entre deux anneaux, et ferme le polygone GeoJSON. *(Limitation assumée et documentée : pas d'évidement des enclaves internes comme les lacs.)*
 
 ---
 
@@ -83,16 +83,18 @@ Parce qu'OSRM ne fournit pas nativement d'isochrones, OpenAfricaMaps utilise un 
 - **Normalisation & dictionnaire vocal** :
   - [`maneuver-normalizer.ts`](../../src/public-api/routing/osrm/maneuver-normalizer.ts), `maneuver-collect.ts`, `maneuver-combine.ts` : regroupent les ronds-points avec leur numéro de sortie, absorbent les micro-manœuvres `< 25 m` (`MICRO_MANEUVER_MAX_METERS`), et fusionnent les enchaînements rapprochés `< 45 m` (`COMBINED_MANEUVER_MAX_METERS`).
   - [`instruction-phrases.ts`](../../src/public-api/routing/instruction-phrases.ts) & [`instructions.ts`](../../src/public-api/routing/instructions.ts) génèrent pour chaque manœuvre deux chaînes : `instruction` (complète à afficher) et `voiceInstruction` (brève à prononcer), en **`fr`**, **`en`**, **`ar`**, **`pt`** et **`sw`**.
+- **Navigation par repères ([`maneuver-landmarks.ts`](../../src/public-api/routing/maneuver-landmarks.ts))** : un virage sans nom de rue reçoit le lieu connu le plus parlant à moins de 50 m (`prominenceScore >= 20`), avec sa position par rapport au sens de marche : « tu tournes à droite **après** / **juste avant** / **au niveau de** Pharmacie X ». Une seule requête SQL par itinéraire ; si la base ne répond pas, l'itinéraire est servi sans repères.
 
 ---
 
 ## 6. Congestion urbaine, Surcharges flotte & Rechargement OSRM
 
 1. **Profil de congestion historique (`OAM_TRAFFIC_PROFILE=urban`, [`traffic-profile.ts`](../../src/public-api/routing/traffic-profile.ts))** :
-   - Désactivé par défaut (`1.0`). En mode `urban`, les jours de semaine (`Mon`–`Fri`) aux heures de pointe **07:30–09:30** et **17:00–19:30** (heure locale du fuseau), applique un multiplicateur **`1.35`** sur voiture/camion et **`1.15`** sur moto/tricycle (`1.0` pour piéton/vélo).
+   - Désactivé par défaut (`1.0`). En mode `urban`, les jours de semaine (`Mon`–`Fri`) aux heures de pointe **07:30–09:30** et **17:00–19:30** (heure locale du pays de départ, `Country.timezone`), applique un multiplicateur **`1.35`** sur voiture/camion et **`1.15`** sur moto/tricycle (`1.0` pour piéton/vélo).
 2. **Surcharges de vitesses issues de traces flotte (`GeoRoutingController`, [`geo-routing.controller.ts`](../../src/geo-ops/controllers/geo-routing.controller.ts))** :
    - `POST /v1/admin/geo/routing/traffic-speeds` accepte jusqu'à **100 000 segments** `{ fromOsmNodeId, toOsmNodeId, speedKmh (1..150) }` et écrit atomiquement `data/osrm/traffic-overrides.csv`.
    - Lors de l'étape `customize` de [`routing.pipeline.ts`](../../src/geo-ops/pipeline/routing.pipeline.ts), ce fichier est passé à `osrm-customize --segment-speed-file`.
+   - `refresh: true` (ou `oam traffic`) lance `REFRESH_TRAFFIC` ([`traffic-refresh.pipeline.ts`](../../src/geo-ops/pipeline/traffic-refresh.pipeline.ts)) : seul `osrm-customize` est rejoué, sur une nouvelle version qui partage les fichiers inchangés avec celle en service. Une liste `segments` vide retire les surcharges.
 3. **Conduite à gauche automatique (`OAM_LEFT_HAND_DRIVING`)** :
    - Lorsque tous les pays importés roulent à gauche (`driveSide === 'left'`, 14 pays africains), `routing.pipeline.ts` injecte `OAM_LEFT_HAND_DRIVING=true` dans `osrm-extract`.
 4. **Rechargement avec validation Standby (`docker/osrm/serve.sh`)** :

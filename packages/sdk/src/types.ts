@@ -60,9 +60,13 @@ export interface ReverseGeocodeResult {
   landmark?: {
     id?: string;
     name: string;
-    category?: string;
+    category?: string | null;
     distanceMeters: number;
+    /** Where the point is, seen from the landmark; null when they coincide. */
+    direction?: 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | null;
   } | null;
+  /** Spoken-style address, e.g. "À 40 m au nord de Pharmacie X, Bolibana, Bamako". */
+  humanAddress?: string;
   resolution: 'POLYGON' | 'VORONOI' | 'NEAREST';
 }
 
@@ -77,6 +81,21 @@ export interface PlaceItem {
   distanceMeters?: number;
 }
 
+export interface PlacesAggregateResult {
+  total: number;
+  /** Most frequent first; `slug: null` groups places without a category. */
+  categories: Array<{ slug: string | null; name: string | null; count: number }>;
+}
+
+export interface ManeuverLandmark {
+  id: string;
+  name: string;
+  category: string | null;
+  distanceMeters: number;
+  /** Turn after passing it, just before reaching it, or level with it. */
+  position: 'after' | 'before' | 'at';
+}
+
 export interface RouteManeuver {
   type: string;
   modifier?: string;
@@ -87,6 +106,8 @@ export interface RouteManeuver {
   location: LatLng;
   instruction?: string;
   voiceInstruction?: string;
+  /** Set by `navigation()` on turns without a street name, when one is known. */
+  landmark?: ManeuverLandmark;
 }
 
 export interface RouteLeg {
@@ -131,6 +152,15 @@ export interface MapMatchResult {
     sourceIndex: number;
   }>;
   geometry: { type: 'LineString'; coordinates: [number, number][] };
+  /**
+   * One entry per continuous stretch: a GPS gap splits the track. `geometry`
+   * joins them all, so draw `segments` to avoid a straight line over the gap.
+   */
+  segments?: Array<{
+    geometry: { type: 'LineString'; coordinates: [number, number][] };
+    distanceMeters: number;
+    confidence: number | null;
+  }>;
   distanceMeters: number;
   confidence: number | null;
   engine: string;

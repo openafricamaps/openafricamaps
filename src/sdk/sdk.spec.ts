@@ -56,6 +56,32 @@ describe('@openafricamaps/sdk', () => {
     ).toContain('/v1/maps/static?');
   });
 
+  it('sends the language under the name the API reads, and aggregates places', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: () => Promise.resolve({ data: { total: 0, categories: [] } }),
+    });
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      fetch: fetchMock,
+    });
+
+    await client.navigation({ from: '12.6,-8', to: '12.7,-8', lang: 'en' });
+    await client.reverse([12.6, -8], { lang: 'en' });
+    await client.aggregatePlaces({ center: [12.6, -8], radiusMeters: 500 });
+
+    const calls = fetchMock.mock.calls as Array<[string, { body?: string }]>;
+    expect(calls[0][0]).toContain('language=en');
+    expect(calls[1][0]).toContain('language=en');
+    expect(calls[2][0]).toBe('https://maps.example.org/v1/places/aggregate');
+    expect(JSON.parse(calls[2][1].body!)).toEqual({
+      center: { latitude: 12.6, longitude: -8 },
+      radiusMeters: 500,
+    });
+  });
+
   it('throws typed OamApiError on non-retriable HTTP errors', async () => {
     const client = new OamClient({
       baseUrl: 'https://maps.example.org/v1',

@@ -27,7 +27,7 @@ Building a location-based app in Africa usually means paying for a commercial ma
 | Area | Endpoints (under `/v1` unless noted) | Engine |
 | :--- | :--- | :--- |
 | Geocoding & Search | `/geocode`, `/geocode/batch`, `/geocode/autocomplete`, `/geocode/reverse`, `/geocode/reverse/batch`, `/search` | PostGIS + Plus Codes |
-| Places | `/places`, `/places/along-route`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
+| Places | `/places`, `/places/along-route`, `/places/aggregate`, `/places/{id}`, `/places/categories` (`?openNow=true`) | PostGIS (OSM, Overture, Custom) |
 | Geography | `/countries`, `/countries/{iso2}/areas`, `/localities` | PostGIS (`COD-AB` / `geoBoundaries` / `OSM`) |
 | Routing & Optimization | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/nearest`, `/isochrone`, `/map-matching` | OSRM |
 | Maps & Offline | `/maps/styles`, `/maps/static` (`svg`/`png`/`webp`), `/tiles/basemap/{z}/{x}/{y}.pbf`, `/tiles/admin/{z}/{x}/{y}.pbf`, `/offline/packs` | Protomaps / Planetiler + sharp + PostGIS |
@@ -105,6 +105,7 @@ service via `GET /v1/maps/styles`.
 | `oam import <code> [--wait]` | Import or re-import a country |
 | `oam update [code] [--force]` | Re-import countries whose OSM extract changed |
 | `oam routing` | Rebuild OSRM routing for all imported countries |
+| `oam traffic` | Apply uploaded segment speeds without a full routing rebuild |
 | `oam tiles` | Rebuild the basemap for all imported countries |
 | `oam offline-pack <id> --bbox w,s,e,n` | Extract a downloadable offline PMTiles pack |
 | `oam import-overture <code> --file <p>` | Import Overture Maps Places GeoJSON/GeoJSONSeq |

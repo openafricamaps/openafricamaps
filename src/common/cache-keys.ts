@@ -19,9 +19,15 @@ export const PLACE_LIST_CACHE_PATTERNS = [
   'oam:places:map-pins:*',
 ] as const satisfies readonly string[];
 
+/** Public API families holding places, invalidated by any write to `places`. */
+export const PLACE_WRITE_CACHE_PATTERNS = [
+  'oam:public:places:*',
+  'oam:public:geocode:*',
+] as const satisfies readonly string[];
+
 /** Cache families invalidated after a country import or re-import completes. */
 export const COUNTRY_IMPORT_CACHE_PATTERNS = [
-  'oam:public:geocode:*',
+  ...PLACE_WRITE_CACHE_PATTERNS,
   'oam:public:countries',
   'oam:places:*',
   'oam:tiles:admin:*',

@@ -17,6 +17,7 @@ export interface TrafficSpeedSegment {
 
 export interface TrafficSpeedsPayload {
   segments: TrafficSpeedSegment[];
+  refresh?: boolean;
   rebuild?: boolean;
 }
 
@@ -29,7 +30,7 @@ export class GeoRoutingController {
   @ApiOperation({
     summary: 'Upload segment traffic speed overrides for OSRM customization',
     description:
-      'Atomically writes data/osrm/traffic-overrides.csv and optionally queues a routing rebuild.',
+      'Atomically writes data/osrm/traffic-overrides.csv. `refresh: true` then applies it to the datasets in service (fast); `rebuild: true` rebuilds them from the OSM extracts instead.',
   })
   async updateTrafficSpeeds(@Body() body: TrafficSpeedsDto) {
     if (!body || !Array.isArray(body.segments)) {
@@ -75,9 +76,12 @@ export class GeoRoutingController {
     );
     await rename(tmpPath, csvPath);
 
+    // A rebuild applies the speeds too: it covers a refresh asked with it.
     const job = body.rebuild
       ? await this.launcher.startRoutingRebuild('api')
-      : null;
+      : body.refresh
+        ? await this.launcher.startTrafficRefresh('api')
+        : null;
 
     return {
       updatedSegments: lines.length,

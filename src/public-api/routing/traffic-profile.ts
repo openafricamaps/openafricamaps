@@ -10,10 +10,7 @@ export function congestionMultiplier(
   timezone?: string,
   mode: TransportMode = 'driving',
 ): number {
-  const profile = process.env.OAM_TRAFFIC_PROFILE?.trim().toLowerCase();
-  if (!profile || profile === 'off' || profile === 'none') {
-    return 1.0;
-  }
+  if (!trafficProfileEnabled()) return 1.0;
   if (mode === 'walking' || mode === 'cycling') {
     return 1.0;
   }
@@ -37,6 +34,11 @@ export function congestionMultiplier(
     return 1.15;
   }
   return 1.35;
+}
+
+export function trafficProfileEnabled(): boolean {
+  const profile = process.env.OAM_TRAFFIC_PROFILE?.trim().toLowerCase();
+  return Boolean(profile) && profile !== 'off' && profile !== 'none';
 }
 
 function localClock(

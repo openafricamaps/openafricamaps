@@ -7,6 +7,12 @@ import {
 import { encodeCursor } from '../pagination';
 import type { PlacePage } from './place-query.types';
 
+/** Identifiant retenu et sa valeur de tri (distance ou pertinence), reprise par le curseur. */
+export interface RankedPlaceRow {
+  id: string;
+  sort: number | null;
+}
+
 /**
  * Deuxième temps : on ne charge les champs complets que des lignes retenues.
  *
@@ -16,12 +22,9 @@ import type { PlacePage } from './place-query.types';
  */
 export async function hydratePlacePage(
   prisma: PrismaService,
-  rows: Array<{ id: string; distance: number | null }>,
+  rows: RankedPlaceRow[],
   limit: number,
-  distanceOf: (row: {
-    id: string;
-    distance: number | null;
-  }) => number | undefined,
+  distanceOf: (row: RankedPlaceRow) => number | undefined,
 ): Promise<PlacePage> {
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -44,7 +47,7 @@ export async function hydratePlacePage(
   const nextCursor = hasMore
     ? encodeCursor({
         id: last.id,
-        ...(last.distance !== null ? { sort: last.distance } : {}),
+        ...(last.sort !== null ? { sort: last.sort } : {}),
       })
     : null;
 

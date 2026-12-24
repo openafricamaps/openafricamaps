@@ -57,7 +57,7 @@ erDiagram
 - `GeoEntityType` : `COUNTRY`, `ADMIN_AREA`, `LOCALITY`.
 - `GeoNameKind` : `OFFICIAL`, `COMMON`, `ALIAS`, `ABBREVIATION`, `HISTORICAL`, `EXONYM`.
 - `GeoResolutionSource` : `POLYGON`, `AREA_ONLY`, `NEAREST`.
-- `GeoJobType` : `IMPORT_COUNTRY`, `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`, `REBUILD_ROUTING`, `BUILD_TILES`.
+- `GeoJobType` : `IMPORT_COUNTRY`, `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`, `REBUILD_ROUTING`, `BUILD_TILES`, `REFRESH_TRAFFIC`.
 - `GeoJobStatus` : `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `CANCELLED`.
 - `ApiKeyKind` : `SECRET` (`oam_live_*`), `PUBLIC` (`oam_pk_*`).
 
@@ -89,7 +89,8 @@ erDiagram
    - Clé primaire déterministe : `"n123"` / `"w456"` / `"r789"` (OSM), `"ov:<id>"` (Overture), `"custom:<externalId>"` (Custom Places).
    - Colonne `source` (`'OSM' | 'OVERTURE' | 'CUSTOM'`, défaut `'OSM'`, ajoutée en `0002_p1_p2_features`).
    - Données : `name`, `nameNormalized`, `categoryId`, `osmKey` (tag primaire ex. `amenity=pharmacy`), `location` (`geography(Point,4326)`), `latitude`, `longitude`, `address`, `phone`, `website`, `openingHours`, `tags` (`Json`), `countryId`, `adminAreaId`, `localityId`, `geoResolutionSource` (`POLYGON | AREA_ONLY | NEAREST`), `syncedAt`.
-   - Index : `[countryId, categoryId]`, `[countryId, syncedAt]`, `[countryId, source]`, `[osmKey]`, `[adminAreaId]`, `[localityId]`, GiST sur `location`, GIN trigramme sur `nameNormalized`.
+   - `prominenceScore` (`REAL`, 0–100) : notoriété du lieu en tant que repère, calculée par PostgreSQL (colonne générée par `place_prominence(osmKey, tags)`, migration `0007_place_prominence`). Aucun import ne l'écrit.
+   - Index : `[countryId, categoryId]`, `[countryId, syncedAt]`, `[countryId, source]`, `[osmKey]`, `[adminAreaId]`, `[localityId]`, GiST sur `location`, GIN trigramme sur `nameNormalized` et sur l'adresse sans accents, valeur de `osmKey` (`0006_search_indexes`, qui indexe aussi la forme collée de `geo_names.nameNormalized`).
 9. **`streets`** (`Street`, [`schema.prisma#L363-L383`](../../prisma/schema.prisma#L363-L383))
    - Rues nommées OSM (`id = "w123"`), `roadClass` (`highway=*`), `geom` (`MultiLineString`), `lengthM`, `syncedAt`. Sert exclusivement au géocodage et à l'enrichissement `?detail=address` (OSRM lit le `.osm.pbf` directement).
 

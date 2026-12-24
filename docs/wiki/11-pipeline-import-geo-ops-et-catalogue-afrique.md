@@ -74,7 +74,7 @@ stateDiagram-v2
 ```
 
 - **Types de jobs disponibles ([`job-type-availability.ts`](../../src/geo-ops/jobs/job-type-availability.ts))** :
-  - Actifs : `IMPORT_COUNTRY`, `REBUILD_ROUTING`, `BUILD_TILES`.
+  - Actifs : `IMPORT_COUNTRY`, `REBUILD_ROUTING`, `BUILD_TILES`, `REFRESH_TRAFFIC`.
   - Déclarés mais non activés (renvoient `501 NotImplementedException`) : `UPDATE_BOUNDARIES` (utiliser un import pays limité aux frontières), `REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`.
 - **Verrou par pays & atomicité** ([`geo-job-queue.service.ts`](../../src/geo-ops/jobs/geo-job-queue.service.ts)) : interdit deux jobs actifs simultanés sur un même `countryId` (`409 ConflictException`), et réclame le plus ancien job `PENDING` en une requête atomique `UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1)`.
 - **Reprise après crash ([`geo-job-recovery.service.ts`](../../src/geo-ops/jobs/geo-job-recovery.service.ts))** : au démarrage du worker, seuls les jobs `RUNNING` dont `updatedAt` est silencieux depuis plus de **15 minutes** (`STALE_JOB_TIMEOUT_MS`) sont marqués `FAILED` (`Interrompu par un redémarrage du serveur`), ce qui préserve les jobs réellement actifs sur d'autres instances.
@@ -82,7 +82,7 @@ stateDiagram-v2
 
 ---
 
-## 5. Les 3 pipelines d'exécution ([`job-steps.ts`](../../src/geo-ops/jobs/job-steps.ts))
+## 5. Les 4 pipelines d'exécution ([`job-steps.ts`](../../src/geo-ops/jobs/job-steps.ts))
 
 ### A. `IMPORT_COUNTRY` (`territory.pipeline.ts` — 7 étapes)
 1. **`boundaries`** : cascade `COD-AB → geoBoundaries` (ou différé à l'étape `staging`).
@@ -99,6 +99,13 @@ stateDiagram-v2
 3. **`partition`** : exécute `osrm-partition`.
 4. **`customize`** : exécute `osrm-customize` (en passant `--segment-speed-file data/osrm/traffic-overrides.csv` s'il existe).
 5. **`switch`** : publie atomiquement `<profile>/current` (`publishVersion`) et élague les anciens builds (`pruneVersions`, garde les 2 derniers + le servi).
+
+### `REFRESH_TRAFFIC` (`traffic-refresh.pipeline.ts` — 3 étapes)
+1. **`prepare`** : crée une version à partir de celle en service. Les fichiers inchangés sont partagés par liens physiques ; ceux que `osrm-customize` réécrit ne le sont jamais, car `osrm-routed` les lit en mémoire partagée.
+2. **`customize`** : exécute `osrm-customize` avec `traffic-overrides.csv`. OSRM écrit les vitesses dans `.osrm.geometry` sans savoir les retirer : une copie vierge (`.osrm.geometry.pristine`) sert de point de départ à chaque fois.
+3. **`switch`** : comme `REBUILD_ROUTING`.
+
+> Un jeu de données construit avec des surcharges **avant** cette version n'a pas de copie vierge : un `oam routing` complet est nécessaire une fois pour pouvoir les retirer.
 
 ### C. `BUILD_TILES` (`tiles.pipeline.ts` — 4 étapes)
 1. **`source`** : sélectionne `protomaps` (`planProtomapsExtract`, défaut VPS Light) ou `oam` (Planetiler).
@@ -147,7 +154,7 @@ Tous protégés par `AdminTokenGuard` (`Authorization: Bearer <OAM_ADMIN_TOKEN>`
 | | `POST /v1/admin/geo/jobs/:jobId/cancel` | Annule un job `PENDING` |
 | [`GeoCustomPlacesController`](../../src/geo-ops/controllers/geo-custom-places.controller.ts) | `POST /v1/admin/geo/places` | Upsert jusqu'à 500 Custom Places (`source=CUSTOM`) |
 | | `DELETE /v1/admin/geo/places/:externalId` | Supprime un Custom Place par `externalId` |
-| [`GeoRoutingController`](../../src/geo-ops/controllers/geo-routing.controller.ts) | `POST /v1/admin/geo/routing/traffic-speeds` | Écrit `data/osrm/traffic-overrides.csv` (max 100 000 segments) + `rebuild` optionnel |
+| [`GeoRoutingController`](../../src/geo-ops/controllers/geo-routing.controller.ts) | `POST /v1/admin/geo/routing/traffic-speeds` | Écrit `data/osrm/traffic-overrides.csv` (max 100 000 segments) + `refresh` (application rapide) ou `rebuild` optionnel |
 
 ---
 

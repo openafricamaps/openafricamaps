@@ -102,7 +102,7 @@ Implémenté dans [`src/public-api/rate-limit.service.ts`](../../src/public-api/
 - **Fenêtre fixe de 60 s** : clé Redis `oam:ratelimit:<callerId>:<windowStart>`.
 - **Coût pondéré (`@RateLimitCost`)** :
   - **Coût 1** (défaut) : géocodage unitaire, places, tuiles, styles, directions, eta, map-matching, nearest, offline.
-  - **Coût 5** : `/v1/matrix`, `/v1/isochrone`, `/v1/optimize`.
+  - **Coût 5** : `/v1/matrix`, `/v1/isochrone`, `/v1/optimize`, `/v1/places/aggregate`.
   - **Coût 10** : `/v1/geocode/batch`, `/v1/geocode/reverse/batch`.
 - **Repli en mémoire borné** : si Redis est indisponible (`incrementByWithTtl` retourne `null`), un `Map<string, MemoryBucket>` borné à **10 000 entrées** prend le relais en purgeant les fenêtres expirées puis les plus anciennes.
 - **En-têtes HTTP émis** : `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (timestamp Unix) et `Retry-After` en cas de `429`. Une limite à `0` (`OAM_RATE_LIMIT_PER_MINUTE=0` ou `rpm=0`) désactive le quota.
@@ -121,7 +121,7 @@ L'architecture Redis repose sur 4 composants conçus pour **ne jamais bloquer l'
 | [`redis-atomic.service.ts`](../../src/redis/redis-atomic.service.ts) | Pipeline `MULTI (INCRBY + EXPIRE NX)` pour les compteurs atomiques ; `SET NX EX` fail-closed pour verrous à usage unique |
 | [`redis-geo.service.ts`](../../src/redis/redis-geo.service.ts) | Index spatial Redis (`GEOADD` / `GEOSEARCH BYBOX` / `ZRANGEBYSCORE` prune) prêt pour indexation temps réel |
 
-Motifs d'invalidation groupée dans [`src/common/cache-keys.ts`](../../src/common/cache-keys.ts) : `oam:places:nearby:*`, `oam:places:search:*`, `oam:places:list:*`, `oam:places:map-pins:*` (préservant `oam:places:detail:*` dont le TTL est de 30 min).
+Motifs d'invalidation groupée dans [`src/common/cache-keys.ts`](../../src/common/cache-keys.ts) : `oam:places:nearby:*`, `oam:places:search:*`, `oam:places:list:*`, `oam:places:map-pins:*` (préservant `oam:places:detail:*` dont le TTL est de 30 min). `PLACE_WRITE_CACHE_PATTERNS` (`oam:public:places:*`, `oam:public:geocode:*`) est effacé après chaque import, import Overture et écriture de Custom Places.
 
 ---
 

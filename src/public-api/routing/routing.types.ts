@@ -30,6 +30,11 @@ export interface RouteRequest {
   language?: string;
   avoid?: AvoidFeature[];
   departureTime?: Date;
+  /**
+   * Fuseau IANA du point de départ, posé par `RoutingService` : les heures de
+   * pointe se lisent à l'heure LOCALE. Absent, le calcul se fait en UTC.
+   */
+  timezone?: string;
 }
 
 export interface RouteLeg {

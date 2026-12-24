@@ -2,22 +2,28 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { LatLng } from '../coordinates';
 import { encodePlusCode, shortenPlusCode } from '../geocoding/plus-code';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import type { InstructionLanguage } from '../routing/instruction-phrases';
 import { breadcrumb as areaBreadcrumb } from './area-breadcrumb.query';
+import { cardinalOf, humanAddress } from './human-address';
 import {
+  bestLandmarkNear,
   coveredCountryAt,
   deepestAreaAt,
   localityCovering,
-  nearestLandmarkNear,
   pointGeom,
   specificLocalityNear,
 } from './reverse-geocode.sql';
 
 /**
  * Reverse geocoding: coordinates -> deepest administrative area, neighbourhood
- * (OSM polygon / clipped Voronoi cell / nearest fallback), nearest landmark
- * within 500m, and Plus Code.
+ * (OSM polygon / clipped Voronoi cell / nearest fallback), best-known landmark
+ * within 500m, a spoken-style address, and Plus Code.
  */
-export async function reverseGeocode(prisma: PrismaService, point: LatLng) {
+export async function reverseGeocode(
+  prisma: PrismaService,
+  point: LatLng,
+  language: InstructionLanguage = 'fr',
+) {
   const geom = pointGeom(point);
 
   const countryRows = await coveredCountryAt(prisma, geom);
@@ -32,7 +38,7 @@ export async function reverseGeocode(prisma: PrismaService, point: LatLng) {
   const [areaRows, coverRows, landmarkRows] = await Promise.all([
     deepestAreaAt(prisma, geom, country.id),
     localityCovering(prisma, geom, country.id),
-    nearestLandmarkNear(prisma, geom, country.id),
+    bestLandmarkNear(prisma, geom, country.id),
   ]);
 
   const breadcrumb = areaRows[0]
@@ -44,7 +50,17 @@ export async function reverseGeocode(prisma: PrismaService, point: LatLng) {
     ? null
     : (await specificLocalityNear(prisma, geom, country.id))[0];
   const locality = coveredLocality ?? nearLocality ?? null;
-  const landmark = landmarkRows[0] ?? null;
+  const nearby = landmarkRows[0];
+  const landmark = nearby
+    ? {
+        id: nearby.id,
+        name: nearby.name,
+        category: nearby.category,
+        distanceMeters: Math.round(Number(nearby.distance)),
+        /** Where the point is, seen from the landmark. */
+        direction: nearby.bearing === null ? null : cardinalOf(nearby.bearing),
+      }
+    : null;
 
   const globalCode = encodePlusCode(point.latitude, point.longitude);
   const localCode = shortenPlusCode(
@@ -72,14 +88,18 @@ export async function reverseGeocode(prisma: PrismaService, point: LatLng) {
           distanceMeters: Math.round(Number(locality.distance)),
         }
       : null,
-    landmark: landmark
-      ? {
-          id: landmark.id,
-          name: landmark.name,
-          category: landmark.category,
-          distanceMeters: Math.round(Number(landmark.distance)),
-        }
-      : null,
+    landmark,
+    humanAddress: humanAddress(
+      {
+        landmark,
+        areas: [
+          ...(locality ? [locality.name] : []),
+          ...breadcrumb.map((area) => area.name).reverse(),
+          ...(locality || breadcrumb.length > 0 ? [] : [country.name]),
+        ],
+      },
+      language,
+    ),
     plusCode: {
       global: globalCode,
       local: localCode,

@@ -2,6 +2,7 @@ import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import type {
   MapMatchRequest,
   MapMatchResult,
+  MatchedSegment,
 } from '../routing-operations.types';
 import type { OsrmServiceCall } from './osrm-client';
 import type { OsrmLeg } from './osrm.types';
@@ -59,8 +60,8 @@ export async function osrmMatch(
     } | null>;
   }>('match', request.mode, coords, query);
 
-  const matching = payload.matchings?.[0];
-  if (!matching) {
+  const matchings = payload.matchings ?? [];
+  if (matchings.length === 0) {
     throw PublicApiError.unprocessable(
       PublicErrorCode.NO_ROUTE_FOUND,
       "Cette trace n'a pu être recalée sur aucune route. Vérifiez l'ordre des points et leur espacement.",
@@ -83,8 +84,10 @@ export async function osrmMatch(
     ];
   });
 
-  return {
-    points,
+  // OSRM coupe la trace en plusieurs `matchings` dès qu'elle devient incohérente
+  // (tunnel, perte de signal, long arrêt). Ne garder que le premier ferait
+  // disparaître tout le reste du trajet.
+  const segments = matchings.map((matching): MatchedSegment => ({
     geometry: {
       type: 'LineString',
       coordinates: matching.geometry?.coordinates ?? [],
@@ -92,6 +95,31 @@ export async function osrmMatch(
     distanceMeters: Math.round(matching.distance ?? 0),
     confidence:
       typeof matching.confidence === 'number' ? matching.confidence : null,
+  }));
+
+  return {
+    points,
+    geometry: {
+      type: 'LineString',
+      coordinates: segments.flatMap((s) => s.geometry.coordinates),
+    },
+    segments,
+    distanceMeters: Math.round(
+      matchings.reduce((sum, m) => sum + (m.distance ?? 0), 0),
+    ),
+    confidence: overallConfidence(segments),
     engine,
   };
+}
+
+/** Moyenne pondérée par la distance : un bref segment douteux ne condamne pas la trace. */
+function overallConfidence(segments: MatchedSegment[]): number | null {
+  const known = segments.filter((s) => s.confidence !== null);
+  if (known.length === 0) return null;
+  if (known.length === 1) return known[0].confidence;
+  const weight = (s: MatchedSegment) => Math.max(1, s.distanceMeters);
+  const total = known.reduce((sum, s) => sum + weight(s), 0);
+  return (
+    known.reduce((sum, s) => sum + (s.confidence ?? 0) * weight(s), 0) / total
+  );
 }

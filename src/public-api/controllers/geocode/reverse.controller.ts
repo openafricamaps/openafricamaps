@@ -5,6 +5,8 @@ import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { parseLatLng } from '../../coordinates';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
+import { SUPPORTED_LANGUAGES } from '../../routing/instructions';
+import { parseLanguage } from '../routing/routing-params';
 
 @ApiTags('Public · Geocoding')
 @Controller('geocode/reverse')
@@ -20,7 +22,7 @@ export class GeocodeReverseController {
   @ApiOperation({
     summary: 'Géocodage inverse — coordonnées vers lieu',
     description:
-      'Le champ `resolution` indique si le résultat provient d’un polygone administratif (`POLYGON`) ou d’une approximation par proximité (`NEAREST`).',
+      'Le champ `resolution` indique si le résultat provient d’un polygone administratif (`POLYGON`) ou d’une approximation par proximité (`NEAREST`). `humanAddress` situe le point par rapport au repère le plus parlant à moins de 500 m.',
   })
   @ApiQuery({
     name: 'at',
@@ -35,9 +37,19 @@ export class GeocodeReverseController {
     description:
       '`address` ajoute la rue et le numéro depuis le moteur d’adresses. Le rattachement administratif, lui, reste celui de OpenAfricaMaps.',
   })
-  async reverse(@Query('at') at: string, @Query('detail') detail?: string) {
+  @ApiQuery({
+    name: 'language',
+    required: false,
+    example: 'fr',
+    description: `Langue de \`humanAddress\` : ${SUPPORTED_LANGUAGES.join(', ')}`,
+  })
+  async reverse(
+    @Query('at') at: string,
+    @Query('detail') detail?: string,
+    @Query('language') language?: string,
+  ) {
     const point = parseLatLng(at, 'at');
-    const data = await this.geo.reverseGeocode(point);
+    const data = await this.geo.reverseGeocode(point, parseLanguage(language));
 
     if (detail !== 'address') return { data };
 

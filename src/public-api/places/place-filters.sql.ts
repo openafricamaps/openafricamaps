@@ -44,17 +44,30 @@ export function categoryFilter(q: PlaceQuery): Prisma.Sql {
  * Recherche textuelle par trigrammes, insensible aux accents.
  *
  * `nameNormalized` est alimenté par le backfill et indexé en GIN trigramme :
- * « segou » trouve « Ségou » sans que le client ait à s'en préoccuper.
+ * « segou » trouve « Ségou » sans que le client ait à s'en préoccuper. Chaque
+ * branche du OR a son index : une seule sans index, et toute la table est lue.
  */
 export function textFilter(q: PlaceQuery): Prisma.Sql {
-  if (!q.query || q.query.trim().length === 0) return Prisma.empty;
-  const needle = boundSearchQuery(q.query).toLowerCase();
+  const needle = searchNeedle(q);
+  if (!needle) return Prisma.empty;
   const escaped = escapeLikePattern(needle);
   return Prisma.sql`AND (
     p."nameNormalized" % lower(immutable_unaccent(${needle}))
     OR p."nameNormalized" LIKE '%' || lower(immutable_unaccent(${escaped})) || '%' ESCAPE '\'
-    OR p.address ILIKE '%' || ${escaped} || '%' ESCAPE '\'
+    OR lower(immutable_unaccent(p.address)) LIKE '%' || lower(immutable_unaccent(${escaped})) || '%' ESCAPE '\'
   )`;
+}
+
+/** Pertinence du nom face au texte cherché, `null` sans texte. */
+export function textRelevance(q: PlaceQuery): Prisma.Sql | null {
+  const needle = searchNeedle(q);
+  return needle
+    ? Prisma.sql`similarity(p."nameNormalized", lower(immutable_unaccent(${needle})))::float8`
+    : null;
+}
+
+function searchNeedle(q: PlaceQuery): string {
+  return boundSearchQuery(q.query ?? '').toLowerCase();
 }
 
 export function bboxFilter(q: PlaceQuery): Prisma.Sql {

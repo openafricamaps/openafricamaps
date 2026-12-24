@@ -27,26 +27,34 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 ## Plan d'action (10 étapes atomiques)
 
 ### Bloc A — Performance, justesse SIG & avantage Afrique (Backend)
-- [ ] **1. Optimiser `/v1/search` et `/v1/places`** : ajouter une migration Prisma créant des index GIN `pg_trgm` sur `places.address` et la forme collée sans espaces de `geo_names.nameNormalized` ; ajouter un cache Redis court (`60 s`, invalidé post-import) dans [public-places.service.ts](src/public-api/public-places.service.ts) et trier `listPlacesByFilters` ([place-search.query.ts](src/public-api/places/place-search.query.ts)) par `similarity()` quand `q` est présent.
-- [ ] **2. Corriger les 4 défauts SIG/Routage relevés par l'audit** :
+- [x] **1. Optimiser `/v1/search` et `/v1/places`** : ajouter une migration Prisma créant des index GIN `pg_trgm` sur `places.address` et la forme collée sans espaces de `geo_names.nameNormalized` ; ajouter un cache Redis court (`60 s`, invalidé post-import) dans [public-places.service.ts](src/public-api/public-places.service.ts) et trier `listPlacesByFilters` ([place-search.query.ts](src/public-api/places/place-search.query.ts)) par `similarity()` quand `q` est présent.
+- [x] **2. Corriger les 4 défauts SIG/Routage relevés par l'audit** :
   - utiliser `resolveDurationSeconds(raw, meters, mode)` dans [osrm-isochrone.ts](src/public-api/routing/osrm/osrm-isochrone.ts) au lieu d'une vitesse plate ;
   - transmettre `Country.timezone` à `congestionMultiplier()` dans [osrm-route.ts](src/public-api/routing/osrm/osrm-route.ts) ;
   - fusionner tous les sous-segments `payload.matchings` dans [osrm-match.ts](src/public-api/routing/osrm/osrm-match.ts) ;
   - remplacer la boucle N+1 `hasNearbyOsmTwin` par une seule requête SQL batch dans [overture-places.engine.ts](src/geo-ops/engines/overture-places.engine.ts).
-- [ ] **3. Ajouter les repères intelligents, la navigation par repères, `Places Aggregate` et `REFRESH_TRAFFIC`** :
+- [x] **3. Ajouter les repères intelligents, la navigation par repères, `Places Aggregate` et `REFRESH_TRAFFIC`** :
   - ajouter `prominenceScore` sur `Place` (migration + calcul à l'import) et retourner direction cardinale (`ST_Azimuth`) + `humanAddress` dans [reverse-geocode.sql.ts](src/public-api/geo/reverse-geocode.sql.ts) ;
   - enrichir les virages sans nom de rue dans [route-instructions-enrich.ts](src/public-api/routing/route-instructions-enrich.ts) et [instruction-phrases.ts](src/public-api/routing/instruction-phrases.ts) (*« Tournez à droite après Pharmacie X »*) ;
   - exposer `POST /v1/places/aggregate` dans [places.controller.ts](src/public-api/controllers/places.controller.ts) (comptages par polygone/rayon/catégorie) ;
   - ajouter un mode incrémental `osrm-customize` seul (`< 30 s`) sur [routing.pipeline.ts](src/geo-ops/pipeline/routing.pipeline.ts) pour `traffic-overrides.csv`.
 
+> **Mesuré le 2026-12-24 (Mali, poste Windows, 20 requêtes simultanées)** : `/v1/search` à 506 req/s sur requêtes répétées, mais **61 à 81 req/s sur requêtes toutes différentes** (avant : 26 et 15). L'objectif de 200 n'est donc atteint que grâce au cache. `REFRESH_TRAFFIC` : **41 s par profil** (objectif 30 s), contre 3 min 50 s pour une reconstruction. RAM totale : 2,3 Go.
+
 ### Bloc B — Recherche hors ligne (`PMTiles` + `SQLite FTS5`)
+> Étape 4 développée sur la branche `claude/bloc-b-offline-search-6a90eb`, à fusionner.
+
 - [ ] **4. Enrichir `oam offline-pack` d'un index `search.sqlite` (FTS5 + R-Tree)** : étendre [offline-pack.builder.ts](src/geo-ops/offline/offline-pack.builder.ts), [offline-packs.service.ts](src/public-api/offline/offline-packs.service.ts) et [offline.controller.ts](src/public-api/controllers/offline.controller.ts) pour exporter les `localities`, `streets` et `places` de la `bbox` dans un fichier `<id>.search.sqlite` (checksum SHA-256 dans le manifeste + téléchargement HTTP Range `/v1/offline/packs/:id/search`).
 
 ### Bloc C — Navigation GPS temps réel & recalcul automatique (SDK TypeScript)
+> Étapes 5 et 6 développées sur la branche `claude/bloc-c-navigation-session-5c9c45`, à fusionner.
+
 - [ ] **5. Implémenter `NavigationSession` dans `@openafricamaps/sdk`** : créer `packages/sdk/src/navigation.ts` (pur TS, zéro dépendance) gérant suivi de position GPS (`updatePosition(lat, lng, heading, speed)`), projection sur la polyligne, distance restante / ETA dynamique, passage automatique d'une manœuvre à la suivante, callbacks d'annonces vocales (200 m / 50 m / manœuvre), détection hors-itinéraire (`> 45 m` sur fenêtre configurable) et **recalcul automatique** via `client.navigation(...)` avec cooldown anti-spam.
 - [ ] **6. Valider la navigation temps réel par tests unitaires et simulateur Bamako** : écrire une suite Jest de traces GPS simulées (trajet nominal + déviation volontaire → recalcul automatique + reprise) dans `src/sdk/navigation.spec.ts`, et ajouter un mode « Simuler livreur GPS » dans la démo Bamako pour vérifier visuellement le suivi et le recalcul.
 
 ### Bloc D — SDK Mobile Flutter (`packages/sdk-flutter`)
+> Mis de côté pour l'instant (décision du 2026-12-24). À prévoir : le SQLite d'Android ne garantit pas FTS5, `sqflite` seul ne suffira pas.
+
 - [ ] **7. Créer le package `packages/sdk-flutter` (`openafricamaps_flutter`)** :
   - client Dart typé (`OamClient`) couvrant géocodage, recherche, directions, navigation, isochrones, matrice et offline packs ;
   - composant carte prêt à l'emploi sur `maplibre_gl` avec injection de clé API et **badge compact OpenAfricaMaps + `/legal`** ;

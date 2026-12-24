@@ -35,6 +35,11 @@ export class TrafficSpeedsDto {
   @Type(() => TrafficSpeedSegmentDto)
   segments: TrafficSpeedSegmentDto[];
 
+  /** Applies the speeds to the datasets in service, without a full rebuild. */
+  @IsOptional()
+  @IsBoolean()
+  refresh?: boolean;
+
   @IsOptional()
   @IsBoolean()
   rebuild?: boolean;

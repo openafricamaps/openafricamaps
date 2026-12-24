@@ -1,4 +1,4 @@
-import type { RouteManeuver } from './route-maneuver.types';
+import type { ManeuverLandmark, RouteManeuver } from './route-maneuver.types';
 
 export const SUPPORTED_LANGUAGES = ['fr', 'en', 'ar', 'pt', 'sw'] as const;
 export type InstructionLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -32,6 +32,7 @@ interface LanguagePhrases {
   combinedText: (distance: string, first: string, second: string) => string;
   combinedVoice: (first: string, second: string) => string;
   stepText: (distance: string, action: string, streetPart: string) => string;
+  landmark: Record<ManeuverLandmark['position'], (name: string) => string>;
 }
 
 function roundedMeters(meters: number): number {
@@ -86,6 +87,11 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
     combinedVoice: (first, second) => `${first} puis ${second}`,
     stepText: (distance, action, streetPart) =>
       `Dans ${distance}, ${action}${streetPart}`,
+    landmark: {
+      after: (name) => `après ${name}`,
+      before: (name) => `juste avant ${name}`,
+      at: (name) => `au niveau de ${name}`,
+    },
   },
   en: {
     ordinals: ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'],
@@ -123,6 +129,11 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
     combinedVoice: (first, second) => `${first}, then ${second}`,
     stepText: (distance, action, streetPart) =>
       `In ${distance}, ${action}${streetPart}`,
+    landmark: {
+      after: (name) => `after ${name}`,
+      before: (name) => `just before ${name}`,
+      at: (name) => `at ${name}`,
+    },
   },
   ar: {
     ordinals: [
@@ -170,6 +181,11 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
     combinedVoice: (first, second) => `${first} ثم ${second}`,
     stepText: (distance, action, streetPart) =>
       `بعد ${distance}، ${action}${streetPart}`,
+    landmark: {
+      after: (name) => `بعد ${name}`,
+      before: (name) => `قبل ${name}`,
+      at: (name) => `عند ${name}`,
+    },
   },
   pt: {
     ordinals: [
@@ -217,6 +233,11 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
     combinedVoice: (first, second) => `${first}, depois ${second}`,
     stepText: (distance, action, streetPart) =>
       `Em ${distance}, ${action}${streetPart}`,
+    landmark: {
+      after: (name) => `depois de ${name}`,
+      before: (name) => `logo antes de ${name}`,
+      at: (name) => `junto a ${name}`,
+    },
   },
   sw: {
     ordinals: [
@@ -264,6 +285,11 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
     combinedVoice: (first, second) => `${first} kisha ${second}`,
     stepText: (distance, action, streetPart) =>
       `Baada ya ${distance}, ${action}${streetPart}`,
+    landmark: {
+      after: (name) => `baada ya ${name}`,
+      before: (name) => `kabla ya ${name}`,
+      at: (name) => `kwenye ${name}`,
+    },
   },
 };
 

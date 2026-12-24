@@ -32,12 +32,16 @@ export function decodeCursor(cursor: string): CursorPayload {
       throw new Error('forme invalide');
     return parsed;
   } catch {
-    throw PublicApiError.badRequest(
-      PublicErrorCode.INVALID_CURSOR,
-      "Le curseur fourni est invalide. Utilisez la valeur `meta.nextCursor` renvoyée par l'appel précédent.",
-      'cursor',
-    );
+    throw invalidCursor();
   }
+}
+
+export function invalidCursor(): PublicApiError {
+  return PublicApiError.badRequest(
+    PublicErrorCode.INVALID_CURSOR,
+    "Le curseur fourni est invalide. Utilisez la valeur `meta.nextCursor` renvoyée par l'appel précédent.",
+    'cursor',
+  );
 }
 
 export const DEFAULT_LIMIT = 20;

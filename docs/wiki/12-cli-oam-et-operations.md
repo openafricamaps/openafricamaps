@@ -31,6 +31,7 @@ La ligne de commande **`oam`** ([`src/cli/oam.ts`](../../src/cli/oam.ts), alias 
 | **Données** | `oam import <code>` | `--wait` | Lance `IMPORT_COUNTRY` (frontières, PBF, staging, localités, rues, lieux) puis suit avec routage & tuiles |
 | | `oam update [code...]` | `--force`, `--wait` | Vérifie Geofabrik (`HEAD`) pour les pays importés et ne ré-importe que ceux modifiés (ou tous avec `--force`) |
 | | `oam routing` | `--wait` | Lance `REBUILD_ROUTING` pour tous les pays importés actifs |
+| | `oam traffic` | `--wait` | Lance `REFRESH_TRAFFIC` : applique `data/osrm/traffic-overrides.csv` aux données en service, sans reconstruction |
 | | `oam tiles` | `--wait` | Lance `BUILD_TILES` pour tous les pays importés actifs |
 | | `oam offline-pack <id> --bbox <w,s,e,n>` | `--maxzoom <0..16>`, `--name "..."`, `--country XX` | Extrait une archive PMTiles bornée dans `data/offline/<id>.pmtiles` + `.meta.json` |
 | | `oam import-overture <code> --file <path>` | `--file` *(requis)* | Importe un fichier Overture Places GeoJSON/GeoJSONSeq (dédup 50 m contre OSM) |
@@ -104,9 +105,10 @@ curl -X POST http://localhost:3000/v1/admin/geo/routing/traffic-speeds \
     "segments": [
       { "fromOsmNodeId": 123456789, "toOsmNodeId": 987654321, "speedKmh": 18 }
     ],
-    "rebuild": true
+    "refresh": true
   }'
 ```
+`refresh` ne rejoue que `osrm-customize` (environ 40 s par profil pour le Mali sur un poste Windows). Envoyer `"segments": []` avec `"refresh": true` retire toutes les surcharges.
 
 ### Runbook 5 — Générer un pack cartographique hors-ligne pour une ville
 ```bash

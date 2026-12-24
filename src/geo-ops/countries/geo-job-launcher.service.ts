@@ -56,6 +56,11 @@ export class GeoJobLauncherService {
     return this.enqueueOnce(GeoJobType.REBUILD_ROUTING, trigger);
   }
 
+  /** Applies the uploaded segment speeds to the datasets in service (same rule). */
+  async startTrafficRefresh(trigger: JobTrigger = 'api') {
+    return this.enqueueOnce(GeoJobType.REFRESH_TRAFFIC, trigger);
+  }
+
   /** Rebuilds the basemap of all imported countries (same rule). */
   async startTilesBuild(trigger: JobTrigger = 'api') {
     return this.enqueueOnce(GeoJobType.BUILD_TILES, trigger);

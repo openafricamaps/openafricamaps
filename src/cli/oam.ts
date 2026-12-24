@@ -38,6 +38,8 @@ Data
   update [code...] [--force] [--wait]
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
+  traffic [--wait]               Apply data/osrm/traffic-overrides.csv to the routing
+                                 datasets in service, without a full rebuild
   tiles [--wait]                 Rebuild the basemap for all imported countries
   offline-pack <id> --bbox <w,s,e,n> [--maxzoom 14] [--name "..."] [--country XX]
                                  Extract a bounded PMTiles pack for offline use
@@ -207,6 +209,10 @@ async function dispatch(
     }
     case 'routing': {
       const job = await launcher.startRoutingRebuild('cli');
+      return afterQueue(app, job.id, wait);
+    }
+    case 'traffic': {
+      const job = await launcher.startTrafficRefresh('cli');
       return afterQueue(app, job.id, wait);
     }
     case 'tiles': {

@@ -149,6 +149,47 @@ describe('OsrmRoutingProvider — matrice et recalage', () => {
       ],
     };
 
+    it('réunit tous les segments quand le moteur coupe la trace', async () => {
+      fetchMock.mockResolvedValue(
+        jsonResponse({
+          ...MATCH_PAYLOAD,
+          matchings: [
+            {
+              distance: 300,
+              confidence: 0.9,
+              geometry: {
+                coordinates: [
+                  [-8.0, 12.6],
+                  [-8.01, 12.61],
+                ],
+              },
+            },
+            {
+              distance: 100,
+              confidence: 0.5,
+              geometry: {
+                coordinates: [
+                  [-8.03, 12.63],
+                  [-8.04, 12.64],
+                ],
+              },
+            },
+          ],
+        }),
+      );
+
+      const result = await provider.match({
+        mode: 'driving',
+        path: [BAMAKO, KALABAN],
+      });
+
+      expect(result.distanceMeters).toBe(400);
+      expect(result.geometry.coordinates).toHaveLength(4);
+      expect(result.segments.map((s) => s.distanceMeters)).toEqual([300, 100]);
+      // Pondérée par la distance : (0,9 × 300 + 0,5 × 100) / 400.
+      expect(result.confidence).toBeCloseTo(0.8, 5);
+    });
+
     it('transmet les horodatages quand la trace en porte', async () => {
       fetchMock.mockResolvedValue(jsonResponse(MATCH_PAYLOAD));
 

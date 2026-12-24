@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
 import { PublicPlacesService } from '../public-places.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
@@ -8,6 +17,9 @@ import type { PublicRequest } from '../guards/api-key.guard';
 import { normalizeLimit } from '../pagination';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PlacesAlongRouteDto } from '../dto/places-along-route.dto';
+import { PlacesAggregateDto } from '../dto/places-aggregate.dto';
+import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
+import { parseAggregateZone } from '../places/place-aggregate.query';
 import { parsePlacesListQuery } from '../places/place-list-request';
 
 /**
@@ -30,7 +42,7 @@ export class PublicPlacesController {
   @ApiOperation({
     summary: 'Lister et rechercher des lieux',
     description:
-      'Filtres composables. `near` trie par distance croissante ; sans lui, le tri est stable par identifiant.',
+      'Filtres composables. `near` trie par distance croissante ; sinon `q` trie par pertinence du nom ; sinon, le tri est stable par identifiant.',
   })
   @ApiQuery({
     name: 'country',
@@ -176,6 +188,43 @@ export class PublicPlacesController {
       data: page.places,
       meta: { count: page.places.length, limit, bufferMeters },
     };
+  }
+
+  @Post('aggregate')
+  @HttpCode(200)
+  @RateLimitCost(5)
+  @ApiOperation({
+    summary: 'Count places by category inside a zone',
+    description:
+      'Zone: a GeoJSON `polygon`, or a `center` with `radiusMeters` (default 5000, max 50000). Returns counts only, most frequent category first.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        center: {
+          type: 'object',
+          properties: {
+            latitude: { type: 'number', example: 12.6392 },
+            longitude: { type: 'number', example: -8.0028 },
+          },
+        },
+        radiusMeters: { type: 'number', example: 2000 },
+        polygon: {
+          type: 'object',
+          description: 'GeoJSON Polygon, 1000 points at most',
+        },
+        categories: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['pharmacie', 'banque-transfert'],
+        },
+      },
+    },
+  })
+  async aggregate(@Body() body: PlacesAggregateDto) {
+    const zone = parseAggregateZone(body);
+    return { data: await this.places.aggregate(zone, body.categories) };
   }
 
   @Get('categories')

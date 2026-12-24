@@ -2,6 +2,16 @@ import { RoutePoint } from './route-point.types';
 
 export type ManeuverImportance = 'critical' | 'important' | 'normal' | 'low';
 
+export interface ManeuverLandmark {
+  id: string;
+  name: string;
+  category: string | null;
+  /** Distance entre le repère et le carrefour. */
+  distanceMeters: number;
+  /** On tourne après l'avoir dépassé, juste avant lui, ou à sa hauteur. */
+  position: 'after' | 'before' | 'at';
+}
+
 export interface RouteManeuver {
   /** Type normalisé OpenAfricaMaps, jamais le type brut du moteur. */
   type:
@@ -30,6 +40,11 @@ export interface RouteManeuver {
   durationSeconds: number;
   location: RoutePoint;
   importance: ManeuverImportance;
+  /**
+   * Repère visible au carrefour, posé par `/navigation` sur les virages sans
+   * nom de rue : « après Pharmacie X » se comprend là où « à droite » hésite.
+   */
+  landmark?: ManeuverLandmark;
   /** Seconde action, quand deux virages sont trop rapprochés pour être séparés. */
   secondary?: Pick<RouteManeuver, 'type' | 'modifier' | 'streetName'>;
 

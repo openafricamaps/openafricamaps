@@ -6,6 +6,7 @@
 export const PUBLIC_API_RESOURCES = {
   places: '/v1/places',
   placesAlongRoute: '/v1/places/along-route',
+  placesAggregate: '/v1/places/aggregate',
   place: '/v1/places/{id}',
   categories: '/v1/places/categories',
   countries: '/v1/countries',

@@ -45,13 +45,25 @@ export interface MatchedPoint {
   sourceIndex: number;
 }
 
-export interface MapMatchResult {
-  points: MatchedPoint[];
-  /** Tracé recalé, prêt à être affiché. */
+/** Portion continue de la trace : le moteur coupe là où elle devient incohérente. */
+export interface MatchedSegment {
   geometry: { type: 'LineString'; coordinates: [number, number][] };
   distanceMeters: number;
+  confidence: number | null;
+}
+
+export interface MapMatchResult {
+  points: MatchedPoint[];
   /**
-   * Confiance du moteur, 0 à 1. Une trace bruitée ou trop espacée descend
+   * Tracé recalé complet. Entre deux `segments`, il franchit la coupure en
+   * ligne droite : pour l'afficher sans ce raccord, dessiner `segments`.
+   */
+  geometry: { type: 'LineString'; coordinates: [number, number][] };
+  segments: MatchedSegment[];
+  /** Somme des segments ; la longueur des coupures, inconnue, n'y est pas. */
+  distanceMeters: number;
+  /**
+   * Confiance du moteur, 0 à 1, pondérée par la longueur des segments. Une trace bruitée ou trop espacée descend
    * vite : au-dessous de 0,5, mieux vaut afficher la trace brute.
    */
   confidence: number | null;

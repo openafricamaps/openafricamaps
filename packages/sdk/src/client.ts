@@ -14,6 +14,7 @@ import type {
   OfflinePack,
   OptimizeResult,
   PlaceItem,
+  PlacesAggregateResult,
   ReverseGeocodeResult,
   StaticMapFormat,
   TransportMode,
@@ -135,7 +136,7 @@ export class OamClient {
     return this.getJson<OamEnvelope<ReverseGeocodeResult>>('/geocode/reverse', {
       at: formatCoordinate(at),
       detail: opts?.detail,
-      lang: opts?.lang,
+      language: opts?.lang,
     });
   }
 
@@ -230,6 +231,26 @@ export class OamClient {
     });
   }
 
+  /** Counts places by category inside a polygon, or around a center. */
+  aggregatePlaces(
+    params: (
+      | { polygon: { type: 'Polygon'; coordinates: [number, number][][] } }
+      | { center: CoordinateInput; radiusMeters?: number }
+    ) & { categories?: string[] },
+  ) {
+    const zone =
+      'polygon' in params
+        ? { polygon: params.polygon }
+        : {
+            center: toLatLngObject(params.center),
+            radiusMeters: params.radiusMeters,
+          };
+    return this.postJson<OamEnvelope<PlacesAggregateResult>>(
+      '/places/aggregate',
+      { ...zone, categories: params.categories },
+    );
+  }
+
   countries() {
     return this.getJson<OamEnvelope<Record<string, unknown>[]>>('/countries');
   }
@@ -301,7 +322,7 @@ export class OamClient {
       from: formatCoordinate(params.from),
       to: formatCoordinate(params.to),
       mode: params.mode,
-      lang: params.lang,
+      language: params.lang,
       avoid: params.avoid?.join(','),
       departure_time: params.departureTime,
     });

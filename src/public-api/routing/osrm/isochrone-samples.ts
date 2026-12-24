@@ -19,8 +19,9 @@ const ISOCHRONE_RINGS = 6;
  * La vitesse de référence est une MOYENNE : sur un axe rapide, le budget de
  * temps porte plus loin. Sans marge, le contour serait tronqué net au bord de
  * la grille — un artefact que l'utilisateur lirait comme une limite réelle.
+ * À 1,35, des rayons butaient sur ce bord à Bamako (30 min en voiture).
  */
-const ISOCHRONE_REACH_MARGIN = 1.35;
+const ISOCHRONE_REACH_MARGIN = 1.8;
 
 /** Grille radiale autour du centre, dimensionnée pour le plus grand budget. */
 export function isochroneSamples(

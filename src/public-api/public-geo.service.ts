@@ -16,6 +16,7 @@ import { listLocalities } from './geo/localities.query';
 import type { LocalityListParams } from './geo/locality-filters';
 import { reverseGeocode } from './geo/reverse-geocode.query';
 import { PublicApiError } from './public-api.errors';
+import type { InstructionLanguage } from './routing/instruction-phrases';
 import type {
   PublicArea,
   PublicCountry,
@@ -76,8 +77,8 @@ export class PublicGeoService {
   }
 
   /** Point vers aire la plus profonde et localité la plus spécifique. */
-  reverseGeocode(point: LatLng) {
-    return reverseGeocode(this.prisma, point);
+  reverseGeocode(point: LatLng, language?: InstructionLanguage) {
+    return reverseGeocode(this.prisma, point, language);
   }
 
   /** Recherche d'un nom de lieu géographique dans `geo_names`. */

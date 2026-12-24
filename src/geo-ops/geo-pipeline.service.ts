@@ -17,6 +17,7 @@ import { countryCounts, type PipelineDeps } from './pipeline/pipeline.deps';
 import { runRoutingRebuild } from './pipeline/routing.pipeline';
 import { runTerritoryImport } from './pipeline/territory.pipeline';
 import { runTilesBuild } from './pipeline/tiles.pipeline';
+import { runTrafficRefresh } from './pipeline/traffic-refresh.pipeline';
 
 /**
  * Runs a job step by step. No OpenStreetMap logic lives here: the work belongs
@@ -58,6 +59,11 @@ export class GeoPipelineService {
     }
     if (job.type === GeoJobType.REBUILD_ROUTING) {
       await runRoutingRebuild(this.deps, jobId);
+      await this.invalidateCache(ROUTING_REBUILD_CACHE_PATTERNS, jobId);
+      return;
+    }
+    if (job.type === GeoJobType.REFRESH_TRAFFIC) {
+      await runTrafficRefresh(this.deps, jobId);
       await this.invalidateCache(ROUTING_REBUILD_CACHE_PATTERNS, jobId);
       return;
     }

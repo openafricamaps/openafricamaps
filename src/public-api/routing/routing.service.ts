@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import { timezoneAt } from './departure-timezone';
+import { withLandmarks } from './maneuver-landmarks';
 import { OsrmRoutingProvider } from './osrm.provider';
 import {
   routeCacheKey,
@@ -29,6 +32,7 @@ import type {
 } from './routing-operations.types';
 import type { RouteRequest, RouteResult } from './routing.types';
 import type { RoutingProvider } from './routing-provider';
+import { trafficProfileEnabled } from './traffic-profile';
 
 /**
  * Sélectionne le moteur d'itinéraires et met les résultats en cache.
@@ -51,21 +55,39 @@ const ISOCHRONE_CACHE_TTL_SECONDS = 3600;
 
 @Injectable()
 export class RoutingService {
+  private readonly logger = new Logger(RoutingService.name);
+
   constructor(
     private readonly redis: RedisService,
     private readonly osrm: OsrmRoutingProvider,
+    private readonly prisma: PrismaService,
   ) {}
 
   async route(request: RouteRequest): Promise<RouteResult> {
     // La garde vit dans `providerFor` : un mode non pris en charge est une
     // erreur explicite, et une seule règle sert les trois services.
     const provider = this.providerFor(request.mode);
+    const localized = await this.withLocalTime(request);
 
     return this.redis.remember(
-      routeCacheKey(request, provider.name),
+      routeCacheKey(localized, provider.name),
       ROUTE_CACHE_TTL_SECONDS,
-      () => provider.route(request),
+      () => provider.route(localized),
     );
+  }
+
+  /**
+   * Un itinéraire dont les virages sans nom de rue portent un repère visible.
+   * Les repères sont un plus : sans eux, l'itinéraire est servi tel quel.
+   */
+  async navigate(request: RouteRequest): Promise<RouteResult> {
+    const result = await this.route(request);
+    try {
+      return await withLandmarks(this.prisma, result);
+    } catch (error) {
+      this.logger.warn(`Repères de navigation indisponibles: ${String(error)}`);
+      return result;
+    }
   }
 
   /**
@@ -158,6 +180,23 @@ export class RoutingService {
       );
     }
     return provider.nearest(request);
+  }
+
+  /**
+   * Ajoute le fuseau du départ, uniquement quand le profil de trafic en dépend.
+   * Une base indisponible dégrade l'ETA (heures lues en UTC), jamais l'itinéraire.
+   */
+  private async withLocalTime(request: RouteRequest): Promise<RouteRequest> {
+    if (request.timezone || !trafficProfileEnabled()) return request;
+    try {
+      const timezone = await timezoneAt(this.prisma, request.waypoints[0]);
+      return timezone ? { ...request, timezone } : request;
+    } catch (error) {
+      this.logger.warn(
+        `Fuseau horaire du départ indisponible, heures lues en UTC: ${String(error)}`,
+      );
+      return request;
+    }
   }
 
   private providerFor(mode: RouteRequest['mode']): RoutingProvider {

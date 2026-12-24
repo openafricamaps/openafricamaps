@@ -5,7 +5,7 @@ import type {
 import { buildContour } from './isochrone-geometry';
 import { isochroneSamples } from './isochrone-samples';
 import type { OsrmServiceCall } from './osrm-client';
-import { correctedSeconds } from './osrm.config';
+import { resolveDurationSeconds } from './duration';
 
 /**
  * Zone atteignable en un temps donné — dérivée du service `/table`.
@@ -15,8 +15,8 @@ import { correctedSeconds } from './osrm.config';
  * RADIAL : on tire `BEARINGS` rayons depuis le centre, on pose `RINGS` points
  * sur chacun, et un seul appel `/table` (une source, tous les points en
  * destination) donne la durée réelle par la route jusqu'à chacun. Pour chaque
- * contour, on retient le point le plus éloigné encore dans le budget sur
- * chaque rayon, et ces points forment le polygone.
+ * contour, on interpole sur chaque rayon jusqu'où porte le budget, et ces
+ * points forment le polygone.
  *
  * CE QUE CELA VAUT, ET CE QUE CELA NE VAUT PAS
  * Le résultat est une APPROXIMATION : sa finesse est celle de la grille, et
@@ -60,19 +60,22 @@ export async function osrmIsochrone(
   const durationRow = payload.durations?.[0] ?? [];
   const distanceRow = payload.distances?.[0] ?? [];
 
-  // Même correction de vitesse que les itinéraires et les matrices. Sans
-  // elle, une isochrone « 15 minutes » couvrirait une zone qu'aucun véhicule
-  // ne parcourt en quinze minutes à Bamako — et contredirait l'ETA du même
-  // trajet, calculé par la même API.
+  // Même durée que les itinéraires et les matrices : celle du profil OSRM, qui
+  // distingue une voie rapide d'une piste. Une vitesse moyenne unique donnerait
+  // un contour qui contredit l'ETA du même trajet, calculé par la même API.
   const seconds = samples.map((_, i) => {
     const raw = durationRow[i];
     if (raw === null || raw === undefined) return null;
     const meters = distanceRow[i];
     if (typeof meters !== 'number') return raw;
-    return meters === 0 ? 0 : correctedSeconds(meters, request.mode);
+    return resolveDurationSeconds(raw, meters, request.mode, {
+      allowZero: true,
+    });
   });
 
-  const contours = minutes.map((m) => buildContour(m, samples, seconds));
+  const contours = minutes.map((m) =>
+    buildContour(m, request.center, samples, seconds),
+  );
 
   return {
     center: request.center,

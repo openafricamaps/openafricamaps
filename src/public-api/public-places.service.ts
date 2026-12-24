@@ -9,6 +9,12 @@ import {
 import { PUBLIC_CATEGORY_SELECT } from './serializers/category.serializer';
 import { PublicApiError } from './public-api.errors';
 import {
+  aggregatePlaces,
+  type AggregateZone,
+  type PlaceAggregate,
+} from './places/place-aggregate.query';
+import { placeListCacheKey } from './places/place-list-cache-key';
+import {
   listPlacesAlongRoute,
   listPlacesByFilters,
   listPlacesByProximity,
@@ -26,6 +32,12 @@ export type {
 } from './places/place-query.types';
 
 const CACHE_TTL_SECONDS = 120;
+
+/**
+ * Court : `isOpenNow` et le statut d'un pays changent sans passer par un import.
+ * Les écritures de lieux, elles, vident ce cache (`PLACE_WRITE_CACHE_PATTERNS`).
+ */
+const LIST_CACHE_TTL_SECONDS = 60;
 
 /**
  * Lecture publique des lieux.
@@ -47,6 +59,14 @@ export class PublicPlacesService {
   ) {}
 
   async list(query: PlaceQuery): Promise<PlacePage> {
+    return this.redis.remember(
+      placeListCacheKey(query),
+      LIST_CACHE_TTL_SECONDS,
+      () => this.loadList(query),
+    );
+  }
+
+  private async loadList(query: PlaceQuery): Promise<PlacePage> {
     const effective = query.openNow
       ? { ...query, limit: Math.min(query.limit * 3, 150) }
       : query;
@@ -73,6 +93,13 @@ export class PublicPlacesService {
         .slice(0, query.limit),
       nextCursor: page.nextCursor,
     };
+  }
+
+  aggregate(
+    zone: AggregateZone,
+    categories?: string[],
+  ): Promise<PlaceAggregate> {
+    return aggregatePlaces(this.prisma, zone, categories);
   }
 
   async findOne(id: string): Promise<PublicPlace> {

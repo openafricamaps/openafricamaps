@@ -33,6 +33,10 @@ export const JOB_TYPE_AVAILABILITY: Record<
     available: true,
     label: 'Basemap build (all imported countries)',
   },
+  REFRESH_TRAFFIC: {
+    available: true,
+    label: 'Traffic speeds refresh (datasets in service, every profile)',
+  },
 };
 
 /** Refuses a job type that has no implementation, with 501 (not 400). */

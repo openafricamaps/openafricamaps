@@ -47,7 +47,7 @@ export async function osrmRoute(
   const profile = PROFILE_BY_MODE[request.mode];
   const congestion = congestionMultiplier(
     request.departureTime,
-    undefined,
+    request.timezone,
     request.mode,
   );
 

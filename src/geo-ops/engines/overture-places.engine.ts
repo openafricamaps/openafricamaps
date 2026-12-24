@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { PLACE_WRITE_CACHE_PATTERNS } from '../../common/cache-keys';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
 import { readFeatures, type OsmiumFeature } from '../../sync/pbf/features';
 import {
   deleteStalePlaces,
@@ -32,7 +34,10 @@ export interface OvertureImportResult {
 export class OverturePlacesEngine {
   private readonly logger = new Logger(OverturePlacesEngine.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
 
   async importFile(
     countryId: string,
@@ -75,6 +80,7 @@ export class OverturePlacesEngine {
     }
 
     await deleteStalePlaces(this.prisma, countryId, runStartedAt, 'OVERTURE');
+    await this.redis.delByPatterns(PLACE_WRITE_CACHE_PATTERNS);
     this.logger.log(
       `Overture import finished for ${countryId}: ${stats.created} created, ${stats.updated} updated, ${stats.deduped} deduped against OSM, ${stats.skipped} skipped.`,
     );
@@ -88,20 +94,9 @@ export class OverturePlacesEngine {
     syncedAt: Date,
     stats: OvertureImportResult,
   ): Promise<void> {
-    const unique: PreparedPlace[] = [];
-    for (const candidate of batch) {
-      const hasOsmTwin = await this.hasNearbyOsmTwin(
-        countryId,
-        candidate.latitude,
-        candidate.longitude,
-        candidate.name,
-      );
-      if (hasOsmTwin) {
-        stats.deduped += 1;
-      } else {
-        unique.push(candidate);
-      }
-    }
+    const twins = await this.indexesWithOsmTwin(countryId, batch);
+    const unique = batch.filter((_, i) => !twins.has(i));
+    stats.deduped += twins.size;
     if (unique.length === 0) return;
 
     const geo = await resolveGeoBatch(this.prisma, unique);
@@ -118,26 +113,32 @@ export class OverturePlacesEngine {
     stats.skipped += written.outside;
   }
 
-  private async hasNearbyOsmTwin(
+  /** Batch positions already mapped in OSM, resolved in one query for the whole batch. */
+  private async indexesWithOsmTwin(
     countryId: string,
-    lat: number,
-    lng: number,
-    name: string,
-  ): Promise<boolean> {
-    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT p.id
-        FROM places p
-       WHERE p."countryId" = ${countryId}
-         AND p.source = 'OSM'
-         AND ST_DWithin(
-               p.location,
-               ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography,
-               ${DEDUPE_RADIUS_METERS}
+    batch: PreparedPlace[],
+  ): Promise<Set<number>> {
+    const rows = await this.prisma.$queryRaw<Array<{ i: number }>>`
+      SELECT (t.i - 1)::int AS i
+        FROM unnest(
+               ${batch.map((p) => p.longitude)}::float8[],
+               ${batch.map((p) => p.latitude)}::float8[],
+               ${batch.map((p) => p.name)}::text[]
+             ) WITH ORDINALITY AS t(lng, lat, name, i)
+       WHERE EXISTS (
+               SELECT 1
+                 FROM places p
+                WHERE p."countryId" = ${countryId}
+                  AND p.source = 'OSM'
+                  AND ST_DWithin(
+                        p.location,
+                        ST_SetSRID(ST_MakePoint(t.lng, t.lat), 4326)::geography,
+                        ${DEDUPE_RADIUS_METERS}
+                      )
+                  AND similarity(p."nameNormalized", lower(immutable_unaccent(t.name))) >= ${DEDUPE_MIN_SIMILARITY}
              )
-         AND similarity(p."nameNormalized", lower(immutable_unaccent(${name}))) >= ${DEDUPE_MIN_SIMILARITY}
-       LIMIT 1
     `;
-    return rows.length > 0;
+    return new Set(rows.map((row) => row.i));
   }
 }
 

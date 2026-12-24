@@ -1,5 +1,4 @@
-import { access, chmod, copyFile, link, mkdir, readdir, rm } from 'fs/promises';
-import { join } from 'path';
+import { mkdir, rm } from 'fs/promises';
 import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
 import {
   dataPath,
@@ -7,17 +6,16 @@ import {
   relativeDataPath,
 } from '../../tools/data-dir';
 import { runTool, toolAvailable } from '../../tools/tool-runner';
-import {
-  newVersion,
-  publishVersion,
-  pruneVersions,
-} from '../../tools/versioned-dir';
+import { newVersion } from '../../tools/versioned-dir';
 import { africanCountry } from '../catalog/africa-countries';
+import { enabledProfiles, type OsrmProfile } from '../routing/osrm-datasets';
 import {
-  enabledProfiles,
-  profileRoot,
-  type OsrmProfile,
-} from '../routing/osrm-datasets';
+  customizeDatasets,
+  datasetBase,
+  jobLog,
+  linkOrCopy,
+  publishDatasets,
+} from './osrm-build';
 import { runStep, type PipelineDeps } from './pipeline.deps';
 
 /**
@@ -30,7 +28,7 @@ export async function runRoutingRebuild(
   deps: PipelineDeps,
   jobId: string,
 ): Promise<void> {
-  const log = (message: string) => deps.logs.log(jobId, message, 'info');
+  const log = jobLog(deps, jobId);
   const profiles = enabledProfiles();
   const version = newVersion();
 
@@ -92,9 +90,6 @@ export async function runRoutingRebuild(
     return regions.join(', ');
   });
 
-  const base = (profile: OsrmProfile) =>
-    relativeDataPath('osrm', profile, version, `${profile}.osrm`);
-
   await runStep(deps, jobId, 'extract', async () => {
     for (const profile of profiles) {
       await log(`osrm-extract (${profile})…`);
@@ -120,7 +115,7 @@ export async function runRoutingRebuild(
       await runTool(
         {
           tool: 'osrm-partition',
-          args: ({ data }) => [data(base(profile))],
+          args: ({ data }) => [data(datasetBase(profile, version))],
         },
         (line) => void log(line),
       );
@@ -128,69 +123,16 @@ export async function runRoutingRebuild(
     return profiles.join(', ');
   });
 
-  const hasSpeedOverrides = await fileExists(
-    dataPath('osrm', 'traffic-overrides.csv'),
-  );
-
   await runStep(deps, jobId, 'customize', async () => {
-    for (const profile of profiles) {
-      await runTool(
-        {
-          tool: 'osrm-customize',
-          args: ({ data }) => [
-            data(base(profile)),
-            ...(hasSpeedOverrides
-              ? [
-                  '--segment-speed-file',
-                  data(relativeDataPath('osrm', 'traffic-overrides.csv')),
-                ]
-              : []),
-          ],
-        },
-        (line) => void log(line),
-      );
-    }
+    await customizeDatasets(profiles, version, log);
     return profiles.join(', ');
   });
 
   await runStep(deps, jobId, 'switch', async () => {
-    for (const profile of profiles) {
-      const root = profileRoot(profile);
-      await makeReadable(dataPath('osrm', profile, version));
-      await publishVersion(root, version);
-      const pruned = await pruneVersions(root);
-      if (pruned.length > 0) {
-        await log(`${profile}: removed old version(s) ${pruned.join(', ')}`);
-      }
-    }
+    await publishDatasets(profiles, version, log);
     await cleanupMerged();
     return `version ${version}`;
   });
-}
-
-/**
- * `osrm-extract` creates some artefacts (notably `*.osrm.fileIndex`) with mode
- * `0700`. Ensure every generated file is world-readable (`0644`) so `osrm-routed`
- * can `mmap` them even under restricted capabilities or a different UID.
- */
-async function makeReadable(dir: string): Promise<void> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  await Promise.all(
-    entries
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        chmod(join(dir, entry.name), 0o644).catch(() => undefined),
-      ),
-  );
-}
-
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function stageInput(
@@ -202,11 +144,6 @@ async function stageInput(
   const [area, ...rest] = input.split('/');
   const source = dataPath(area as Parameters<typeof dataPath>[0], ...rest);
   const target = dataPath('osrm', profile, version, `${profile}.osm.pbf`);
-  await rm(target, { force: true });
-  try {
-    await link(source, target);
-  } catch {
-    await copyFile(source, target);
-  }
+  await linkOrCopy(source, target);
   return relativeDataPath('osrm', profile, version, `${profile}.osm.pbf`);
 }

@@ -12,8 +12,9 @@ Implémentés dans [`PublicPlacesController`](../../src/public-api/controllers/p
 
 | Méthode & Route | Description | Paramètres principaux |
 | :--- | :--- | :--- |
-| `GET /v1/places` | Collection unifiée composable (remplace `/nearby` et `/search` séparés) | `country`, `area` (inclut descendantes via `ltree <@`), `locality`, `category` (slug ou id), `q`, `near` (`lat,lng`), `radius` (défaut `5000` m, max `50000` m, exige `near`), `bbox` (`w,s,e,n`), `openNow=true`, `limit`, `cursor` |
+| `GET /v1/places` | Collection unifiée composable (remplace `/nearby` et `/search` séparés) | `country`, `area` (inclut descendantes via `ltree <@`), `locality`, `category` (slug ou id), `q`, `near` (`lat,lng`), `radius` (défaut `5000` m, max `50000` m, exige `near`), `bbox` (`w,s,e,n`), `openNow=true`, `limit`, `cursor`. Tri : distance avec `near`, sinon pertinence du nom avec `q`, sinon identifiant. Cache Redis 60 s |
 | `POST /v1/places/along-route` | Recherche de POI dans un corridor le long d'un itinéraire | Body `{ route: GeoJSON LineString (2..1000 pts [lng,lat]), bufferMeters (25..5000, défaut 300), category?, q?, openNow?, limit? }` |
+| `POST /v1/places/aggregate` | Compte les lieux par catégorie dans une zone, sans les renvoyer (coût `5`) | Body `{ polygon: GeoJSON Polygon (1000 points max) }` **ou** `{ center: { latitude, longitude }, radiusMeters (1..50000, défaut 5000) }`, plus `categories?` (slugs). Renvoie `{ total, categories: [{ slug, name, count }] }` |
 | `GET /v1/places/categories` | Liste les catégories actives triées par `sortOrder` (cache Redis 120 s `oam:public:categories`) | — |
 | `GET /v1/places/:idOrSlug` | Fiche détaillée d'un lieu appartenant à un pays `READY` | `:idOrSlug` (`n123`, `w456`, `ov:...`, `custom:...`) |
 
@@ -92,7 +93,7 @@ oam import-overture ml --file /data/overture-mali-places.geojsonseq
 ```
 - **Streaming** : lit des fichiers GeoJSON / GeoJSONSeq (`Point`) par lots de `BATCH_SIZE = 300`.
 - **Identifiant & Source** : `id = 'ov:<id>'`, `source = 'OVERTURE'`, `osmKey = 'overture=<primaryCategory>'`.
-- **Déduplication anti-doublon contre OSM (`hasNearbyOsmTwin`)** : avant d'insérer un lieu Overture, vérifie s'il existe déjà un lieu `source = 'OSM'` dans un rayon de **50 m** (`ST_DWithin`) dont la similarité trigramme normalisée est `>= 0.6` (`similarity(p."nameNormalized", lower(immutable_unaccent(name))) >= 0.6`). Si oui, l'élément Overture est compté dans `deduped` et ignoré afin qu'**OSM garde toujours la priorité**.
+- **Déduplication anti-doublon contre OSM (`indexesWithOsmTwin`)** : avant d'insérer un lot de lieux Overture, vérifie en une seule requête SQL, pour chacun, s'il existe déjà un lieu `source = 'OSM'` dans un rayon de **50 m** (`ST_DWithin`) dont la similarité trigramme normalisée est `>= 0.6` (`similarity(p."nameNormalized", lower(immutable_unaccent(name))) >= 0.6`). Si oui, l'élément Overture est compté dans `deduped` et ignoré afin qu'**OSM garde toujours la priorité**.
 - **Purge isolée** : en fin d'import, `deleteStalePlaces(..., 'OVERTURE')` nettoie uniquement les anciens lieux Overture absents du nouveau fichier.
 
 ---

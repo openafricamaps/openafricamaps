@@ -190,28 +190,52 @@ describe('OsrmRoutingProvider — isochrone', () => {
     });
   });
 
-  it('applique la correction de vitesse ouest-africaine', async () => {
-    // OSRM annonce 60 s pour 1 km ; à 28 km/h, la réalité est ~129 s. Un
-    // contour de 1 minute ne doit donc RIEN contenir.
-    fetchMock.mockResolvedValue(
-      jsonResponse(
-        tableWith(
-          Array.from({ length: 96 }, () => 60),
-          1000,
+  /** Demi-hauteur du contour, en degrés de latitude. */
+  function reach(polygon: { coordinates: [number, number][][] } | null) {
+    return Math.max(
+      ...polygon!.coordinates[0].map(([, lat]) => lat - BAMAKO.latitude),
+    );
+  }
+
+  it('utilise la durée du profil OSRM, pas une vitesse moyenne', async () => {
+    // 10 km de voie rapide en 5 min : à 28 km/h de moyenne, il en faudrait 21.
+    // Le contour doit s'accorder avec l'ETA de /directions pour ce trajet.
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        jsonResponse(
+          tableWith(
+            Array.from({ length: 96 }, () => 300),
+            10_000,
+          ),
         ),
       ),
     );
+    const ask = (minutes: number) =>
+      provider.isochrone({
+        center: BAMAKO,
+        contourMinutes: [minutes],
+        mode: 'driving',
+      });
 
-    const result = await provider.isochrone({
+    const grid = 28_000 * (5 / 60) * 1.8;
+    const { contours } = await ask(5);
+    expect(reach(contours[0].polygon) * 111_195).toBeCloseTo(grid, -2);
+  });
+
+  it('interpole un petit contour demandé avec un grand', async () => {
+    // Un anneau toutes les 10 min : à 5 min, on est à mi-chemin du premier.
+    const seconds = Array.from({ length: 96 }, (_, i) => ((i % 6) + 1) * 600);
+    fetchMock.mockResolvedValue(jsonResponse(tableWith(seconds)));
+
+    const { contours } = await provider.isochrone({
       center: BAMAKO,
-      contourMinutes: [1],
+      contourMinutes: [5, 10, 25],
       mode: 'driving',
     });
 
-    // Sans la correction, l'isochrone couvrirait une zone qu'aucun véhicule ne
-    // parcourt en une minute à Bamako — et contredirait l'ETA du même trajet,
-    // calculé par la même API.
-    expect(result.contours[0].reachable).toBe(false);
+    const [five, ten, twentyFive] = contours.map((c) => reach(c.polygon));
+    expect(five).toBeCloseTo(ten / 2, 4);
+    expect(twentyFive).toBeCloseTo(ten * 2.5, 4);
   });
 
   it('remonte l’indisponibilité du moteur plutôt qu’un contour vide', async () => {

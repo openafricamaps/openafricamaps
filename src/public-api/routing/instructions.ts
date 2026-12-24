@@ -52,6 +52,15 @@ export function phraseManeuver(
     };
   }
 
+  if (!maneuver.streetName && maneuver.landmark) {
+    const { name, position } = maneuver.landmark;
+    const where = ` ${phrases.landmark[position](name)}`;
+    return {
+      text: phrases.stepText(distance, action.full, where),
+      voice: `${action.full}${where}`,
+    };
+  }
+
   return {
     text: phrases.stepText(
       distance,

@@ -20,7 +20,7 @@ export function routeCacheKey(request: RouteRequest, engine: string): string {
     : '';
   const congestion = congestionMultiplier(
     request.departureTime,
-    undefined,
+    request.timezone,
     request.mode,
   );
   const traffic = congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';

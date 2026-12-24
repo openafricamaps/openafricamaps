@@ -27,9 +27,14 @@ Ce module rassemble les référentiels territoriaux (`/countries`, `/areas`, `/l
 | `GET /v1/geocode` | `geocode` | `1` | `q` *(requis)*, `country`, `lang`, `at` (`lat,lng`), `worldwide`, `limit` (défaut `20`, max `100`) |
 | `POST /v1/geocode/batch` | `geocode` | `10` | Body `{ items: [{ q, country?, lang?, at?, limit? }] }`, max **100 items**, parallélisme borné **5** ([`batch.controller.ts`](../../src/public-api/controllers/geocode/batch.controller.ts)) |
 | `GET /v1/geocode/autocomplete` | `geocode` | `1` | Identique à `/geocode` ; sous `MIN_AUTOCOMPLETE_LENGTH = 3` caractères, renvoie `[]` sans interroger la BDD ; ajoute `matchedSubstrings` |
-| `GET /v1/geocode/reverse` | `geocode` | `1` | `at` *(requis, `lat,lng`)*, `detail=address` (optionnel, ajoute rue/numéro sans jamais remplacer le quartier OAM) |
+| `GET /v1/geocode/reverse` | `geocode` | `1` | `at` *(requis, `lat,lng`)*, `detail=address` (optionnel, ajoute rue/numéro sans jamais remplacer le quartier OAM), `language` (`fr` défaut, `en`, `ar`, `pt`, `sw`, pour `humanAddress`) |
 | `POST /v1/geocode/reverse/batch` | `geocode` | `10` | Body `{ points: [{ latitude, longitude, detail? }] }`, max **100 points**, parallélisme borné **5** |
 | `GET /v1/search` | `places` | `1` | `q` *(requis)*, `near`, `radius`, `country`, `worldwide`, `limit` (appliqué à **chaque** source : `places` et `addresses`) |
+
+### Repère et adresse parlée (`/v1/geocode/reverse`)
+
+- **`landmark`** : à moins de 500 m, le lieu le plus parlant et non le plus proche. La distance est divisée par `1 + prominenceScore / 20` ([`landmark-rank.sql.ts`](../../src/public-api/geo/landmark-rank.sql.ts)) : un hôpital à 60 m passe devant une boutique à 30 m. `direction` (`N`, `NE`, `E`…) dit où se trouve le point vu du repère.
+- **`humanAddress`** ([`human-address.ts`](../../src/public-api/geo/human-address.ts)) : l'adresse telle qu'on la donnerait de vive voix, par exemple « À 220 m au sud-ouest de Cscom de Médine, Medine, Segou ». Sous 15 m, aucune direction n'est annoncée (« À côté de… »), car l'erreur du GPS dépasse la distance.
 
 ### Exemples `curl`
 ```bash
