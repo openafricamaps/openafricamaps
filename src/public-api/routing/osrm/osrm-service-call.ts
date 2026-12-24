@@ -3,10 +3,11 @@ import type { TransportMode } from '../routing.types';
 import {
   enginesUnavailable,
   fetchFromMirrors,
+  type OsrmAnswer,
   type OsrmServiceCall,
   requireOkCode,
 } from './osrm-client';
-import { PROFILE_BY_MODE } from './osrm.config';
+import { modeFallbackFor, PROFILE_BY_MODE } from './osrm.config';
 
 /**
  * `table` ou `match` sur les miroirs : réponse contrôlée par `requireOkCode`,
@@ -22,7 +23,7 @@ export function createServiceCall(
     mode: TransportMode,
     coords: string,
     query: URLSearchParams,
-  ): Promise<T> => {
+  ): Promise<OsrmAnswer<T>> => {
     const baseUrls = baseUrlsFor(mode);
     if (baseUrls.length === 0) {
       throw enginesUnavailable(
@@ -32,7 +33,12 @@ export function createServiceCall(
     const profile = PROFILE_BY_MODE[mode];
     const call = { service, profile, coords, query };
     const outcome = await fetchFromMirrors(baseUrls, call, requireOkCode<T>);
-    if (outcome.ok) return outcome.value;
+    if (outcome.ok) {
+      return {
+        payload: outcome.value,
+        modeFallback: modeFallbackFor(mode, outcome.baseUrl),
+      };
+    }
 
     logger.error(
       `Tous les moteurs OSRM ont échoué (${service}): ${String(outcome.lastError)}`,

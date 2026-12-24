@@ -325,6 +325,44 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     );
   });
 
+  it('tells in `meta` when a car route replaced the requested mode', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const modeFallback = {
+      requested: 'truck',
+      used: 'driving',
+      message: 'computed for a car',
+    };
+    const osrm = app.get<unknown, Record<string, jest.Mock<Promise<object>>>>(
+      OsrmRoutingProvider,
+    );
+    const from = '12.6392,-8.0028';
+    const to = '12.65,-7.98';
+    const calls: Array<[string, string]> = [
+      ['route', `/v1/directions?from=${from}&to=${to}`],
+      ['route', `/v1/navigation?from=${from}&to=${to}`],
+      ['route', `/v1/eta?from=${from}&to=${to}`],
+      ['matrix', `/v1/matrix?origins=${from}&destinations=${to}`],
+      ['match', `/v1/map-matching?path=${from};${to}`],
+      ['isochrone', `/v1/isochrone?center=${from}&contours=5`],
+      ['optimize', `/v1/optimize?waypoints=${from};${to}`],
+      ['nearest', `/v1/nearest?at=${from}`],
+    ];
+
+    for (const [method, url] of calls) {
+      type Body = { data: object; meta: Record<string, unknown> };
+      const served = await request(server).get(`${url}&mode=truck`).expect(200);
+      expect((served.body as Body).meta).not.toHaveProperty('modeFallback');
+
+      const usual = await osrm[method]();
+      osrm[method].mockResolvedValueOnce({ ...usual, modeFallback });
+      const replaced = await request(server)
+        .get(`${url}&mode=truck`)
+        .expect(200);
+      expect((replaced.body as Body).meta.modeFallback).toEqual(modeFallback);
+      expect((replaced.body as Body).data).not.toHaveProperty('modeFallback');
+    }
+  });
+
   it('renders SVG static maps, routing optimize/nearest & offline pack range', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
 

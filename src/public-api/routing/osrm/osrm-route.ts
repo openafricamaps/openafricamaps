@@ -5,7 +5,7 @@ import { congestionMultiplier } from '../traffic-profile';
 import type { AvoidFeature, RouteRequest, RouteResult } from '../routing.types';
 import { enginesUnavailable, fetchFromMirrors } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
-import { PROFILE_BY_MODE } from './osrm.config';
+import { modeFallbackFor, PROFILE_BY_MODE } from './osrm.config';
 import type { OsrmRoute } from './osrm.types';
 
 const OSRM_EXCLUDE_BY_AVOID: Record<AvoidFeature, string> = {
@@ -71,7 +71,12 @@ export async function osrmRoute(
       };
     },
   );
-  if (outcome.ok) return outcome.value;
+  if (outcome.ok) {
+    return {
+      ...outcome.value,
+      modeFallback: modeFallbackFor(request.mode, outcome.baseUrl),
+    };
+  }
 
   logger.error(
     `Tous les moteurs OSRM ont échoué: ${String(outcome.lastError)}`,

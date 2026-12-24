@@ -87,6 +87,7 @@ export class PublicEtaController {
         trafficAware: false,
         engine: result.engine,
       },
+      meta: { modeFallback: result.modeFallback },
     };
   }
 }

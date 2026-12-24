@@ -76,7 +76,10 @@ export class PublicMapMatchingController {
       );
     }
 
-    const result = await this.routing.match({ path, mode });
+    const { modeFallback, ...result } = await this.routing.match({
+      path,
+      mode,
+    });
 
     // Le coût suit la longueur de la trace : dix points ne valent pas cent.
 
@@ -87,6 +90,7 @@ export class PublicMapMatchingController {
         matched: result.points.length,
         // Un écart entre les deux signale des points écartés par le moteur.
         confidence: result.confidence,
+        modeFallback,
       },
     };
   }

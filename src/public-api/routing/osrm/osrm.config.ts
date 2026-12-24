@@ -1,4 +1,4 @@
-import type { TransportMode } from '../routing.types';
+import type { ModeFallback, TransportMode } from '../routing.types';
 
 export const PROFILE_BY_MODE: Record<TransportMode, string> = {
   driving: 'driving',
@@ -78,6 +78,27 @@ export function osrmBaseUrlsFor(mode: TransportMode): string[] {
   if (mode === 'walking') return osrmFootUrls();
   if (mode === 'cycling') return osrmBikeUrls();
   return osrmBaseUrls();
+}
+
+/**
+ * Avertissement quand `baseUrl`, l'instance qui a répondu, est celle de la
+ * voiture alors qu'un autre mode motorisé était demandé. On regarde l'instance
+ * qui a RÉPONDU, pas la configuration : un moteur camion installé mais en panne
+ * bascule aussi sur la voiture.
+ */
+export function modeFallbackFor(
+  mode: TransportMode,
+  baseUrl: string,
+): ModeFallback | undefined {
+  if (mode === 'driving' || PROFILE_BY_MODE[mode] !== 'driving') {
+    return undefined;
+  }
+  if (!osrmBaseUrls().includes(baseUrl)) return undefined;
+  return {
+    requested: mode,
+    used: 'driving',
+    message: `No "${mode}" routing engine answered: this result was computed for a car. Roads, restrictions and durations may not suit the requested vehicle.`,
+  };
 }
 
 function splitUrls(raw: string | undefined): string[] | null {

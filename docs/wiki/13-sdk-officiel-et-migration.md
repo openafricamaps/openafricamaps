@@ -85,7 +85,7 @@ Implémenté dans [packages/sdk/src/client.ts](../../packages/sdk/src/client.ts)
 ### 2.3 Contrats de Données Exportés ([packages/sdk/src/types.ts](../../packages/sdk/src/types.ts))
 
 Les interfaces principales exportées par `@openafricamaps/sdk` couvrent :
-- **Génériques & Coordonnées** : `LatLng`, `CoordinateInput`, `OamEnvelope<T>` (`{ data: T; meta?: Record<string, unknown> }`), `TransportMode` (`'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling'`), `AvoidFeature` (`'tolls' | 'ferries' | 'highways' | 'unpaved'`), `StaticMapFormat` (`'svg' | 'png' | 'webp'`).
+- **Génériques & Coordonnées** : `LatLng`, `CoordinateInput`, `OamEnvelope<T>` (`{ data: T; meta?: OamMeta }`, où `meta.modeFallback` signale un trajet voiture servi à la place du mode demandé), `TransportMode` (`'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling'`), `AvoidFeature` (`'tolls' | 'ferries' | 'highways' | 'unpaved'`), `StaticMapFormat` (`'svg' | 'png' | 'webp'`).
 - **Géocodage & Lieux** : `PlusCodePair` (`global`, `local?`), `GeocodeResultItem` (`source: 'local' | 'osm' | 'plus_code'`, `matchedSubstrings?`, `bbox?`), `ReverseGeocodeResult` (`resolution: 'POLYGON' | 'VORONOI' | 'NEAREST'`, `country`, `breadcrumb`, `locality`, `landmark` avec `direction`, `humanAddress`, `building?`), `Building`, `PlaceItem`, `PlacesAggregateResult`.
 - **Routage** : `DirectionsResult`, `Route`, `RouteLeg`, `RouteManeuver` (`type`, `modifier?`, `exit?`, `streetName`, `instruction?`, `voiceInstruction?`, `landmark?`), `EtaResult`, `MatrixResult`, `MapMatchResult`, `OptimizeResult`, `NearestResult`, `IsochroneResult`.
 - **Cartes & Offline** : `MapStyleDescriptor`, `OfflinePack`.

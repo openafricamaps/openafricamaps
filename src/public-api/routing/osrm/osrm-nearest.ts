@@ -25,7 +25,7 @@ export async function osrmNearest(
   const count = Math.min(10, Math.max(1, request.number ?? 1));
   const query = new URLSearchParams({ number: String(count) });
 
-  const payload = await callOsrm<OsrmNearestPayload>(
+  const { payload, modeFallback } = await callOsrm<OsrmNearestPayload>(
     'nearest',
     request.mode,
     coords,
@@ -40,5 +40,5 @@ export async function osrmNearest(
     name: wp.name && wp.name.trim().length > 0 ? wp.name.trim() : null,
   }));
 
-  return { points, engine };
+  return { points, engine, modeFallback };
 }

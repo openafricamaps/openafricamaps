@@ -39,6 +39,7 @@ export function toIsochroneResponse(
       // n'a pas.
       approximate: true,
       engine: result.engine,
+      modeFallback: result.modeFallback,
     },
   };
 }

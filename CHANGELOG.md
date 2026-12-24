@@ -14,6 +14,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Offline packs ship a SQLite search database (`<id>.search.sqlite`): localities with aliases, streets and places, with an FTS5 name index and an R-Tree. `GET /v1/offline/packs/:id/search` serves it with ETag and Range; the pack list exposes `search` and `searchUrl`. SDK: `offlinePackSearchUrl()`.
 - Opt-in building footprints: `oam import-buildings <code> --file <path> [--replace]` loads Google Open Buildings (CSV) or Overture Buildings (GeoJSON) into the new `buildings` table, empty by default. `GET /v1/buildings` reads them by point or box, and `GET /v1/geocode/reverse?includeBuilding=true` adds the building at the point. SDK: `buildings()`, `reverse(…, { includeBuilding })`.
 - SDK: `NavigationSession`, a dependency-free real-time navigation engine: route tracking, dynamic ETA, voice announcements, off-route detection, automatic rerouting with cooldown, and intermediate waypoints. `examples/navigation-simulator` shows it on a GPS courier in Bamako (not shipped in the npm package).
+- Routing responses carry `meta.modeFallback` (`requested`, `used`, `message`) when no motorcycle, tricycle or truck engine answered and the result was computed for a car. Until now this happened silently. SDK: `ModeFallback` type on `meta`.
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed

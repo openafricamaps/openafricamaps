@@ -44,7 +44,7 @@ export async function osrmMatch(
       .join(';'),
   );
 
-  const payload = await callOsrm<{
+  const { payload, modeFallback } = await callOsrm<{
     code?: string;
     matchings?: Array<{
       distance?: number;
@@ -109,6 +109,7 @@ export async function osrmMatch(
     ),
     confidence: overallConfidence(segments),
     engine,
+    modeFallback,
   };
 }
 

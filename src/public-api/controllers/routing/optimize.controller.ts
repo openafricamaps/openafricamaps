@@ -150,7 +150,7 @@ export class PublicOptimizeController {
       );
     }
 
-    const result = await this.routing.optimize({
+    const { modeFallback, ...result } = await this.routing.optimize({
       waypoints,
       mode: parseMode(opts.mode),
       roundtrip: opts.roundtrip,
@@ -160,7 +160,11 @@ export class PublicOptimizeController {
 
     return {
       data: result,
-      meta: { stops: waypoints.length, roundtrip: opts.roundtrip },
+      meta: {
+        stops: waypoints.length,
+        roundtrip: opts.roundtrip,
+        modeFallback,
+      },
     };
   }
 }

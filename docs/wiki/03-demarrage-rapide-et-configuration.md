@@ -116,9 +116,9 @@ Sources vérifiées : [`.env.example`](../../.env.example), [`docker-compose.yml
 | Variable | Défaut | Rôle & Comportement |
 | :--- | :--- | :--- |
 | `OSRM_BASE_URL` | `http://localhost:5001` | URL(s) OSRM profil voiture (virgule = repli en cascade) |
-| `OSRM_MOTO_URL` | *(vide dans code, `:5003` en Compose)* | URL(s) OSRM moto ; repli sur `OSRM_BASE_URL` si vide |
-| `OSRM_TRICYCLE_URL` | *(vide dans code, `:5004` en `--profile full`)* | URL(s) OSRM tricycle ; repli sur `OSRM_BASE_URL` si vide |
-| `OSRM_TRUCK_URL` | *(vide dans code, `:5005` en `--profile full`)* | URL(s) OSRM camion ; repli sur `OSRM_BASE_URL` si vide |
+| `OSRM_MOTO_URL` | *(vide dans code, `:5003` en Compose)* | URL(s) OSRM moto ; repli sur `OSRM_BASE_URL` si vide, signalé dans `meta.modeFallback` |
+| `OSRM_TRICYCLE_URL` | *(vide dans code, `:5004` en `--profile full`)* | URL(s) OSRM tricycle ; repli sur `OSRM_BASE_URL` si vide, signalé dans `meta.modeFallback` |
+| `OSRM_TRUCK_URL` | *(vide dans code, `:5005` en `--profile full`)* | URL(s) OSRM camion ; repli sur `OSRM_BASE_URL` si vide, signalé dans `meta.modeFallback` |
 | `OSRM_FOOT_URL` | *(vide dans code, `:5006` en `--profile full`)* | URL(s) OSRM piéton ; **aucun repli sur voiture** |
 | `OSRM_BIKE_URL` | *(vide dans code, `:5007` en `--profile full`)* | URL(s) OSRM vélo ; **aucun repli sur voiture** |
 | `OAM_PROFILES` | `car,moto` *(VPS Light)* | Profils OSRM à construire parmi `car,moto,tricycle,truck,foot,bicycle` |

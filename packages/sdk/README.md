@@ -26,6 +26,17 @@ const map = new maplibregl.Map({
 });
 ```
 
+## Car route served instead of the requested mode
+
+When the installation has no motorcycle, tricycle or truck engine available, the API answers with a car route and says so in `meta.modeFallback`. Check it before guiding a truck, which may not fit on that road:
+
+```ts
+const res = await oam.navigation({ from, to, mode: 'truck' });
+if (res.meta?.modeFallback) {
+  showWarning('This route was computed for a car.');
+}
+```
+
 ## Drop-in migration adapters
 
 - `GoogleMapsAdapter`: compatible with `geocode`, `reverseGeocode`, `directions`, `distanceMatrix`, `staticMapUrl`.

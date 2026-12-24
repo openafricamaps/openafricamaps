@@ -28,7 +28,7 @@ export async function osrmMatrix(
     annotations: 'duration,distance',
   });
 
-  const payload = await callOsrm<{
+  const { payload, modeFallback } = await callOsrm<{
     code?: string;
     durations?: Array<Array<number | null>>;
     distances?: Array<Array<number | null>>;
@@ -53,5 +53,6 @@ export async function osrmMatrix(
       row.map((v) => (typeof v === 'number' ? Math.round(v) : null)),
     ),
     engine,
+    modeFallback,
   };
 }

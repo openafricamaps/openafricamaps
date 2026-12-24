@@ -1,4 +1,9 @@
-import { Route, RoutePoint, TransportMode } from './routing.types';
+import {
+  ModeFallback,
+  Route,
+  RoutePoint,
+  TransportMode,
+} from './routing.types';
 
 // ─── Matrice ───────────────────────────────────────────────────────────────
 
@@ -18,6 +23,7 @@ export interface MatrixResult {
   /** Mêmes indices, en mètres. */
   distances: Array<Array<number | null>>;
   engine: string;
+  modeFallback?: ModeFallback;
 }
 
 // ─── Recalage sur le réseau ────────────────────────────────────────────────
@@ -68,6 +74,7 @@ export interface MapMatchResult {
    */
   confidence: number | null;
   engine: string;
+  modeFallback?: ModeFallback;
 }
 
 // ─── Isochrone ─────────────────────────────────────────────────────────────
@@ -101,6 +108,7 @@ export interface IsochroneResult {
   /** Toujours trié par durée croissante, quel que soit l'ordre demandé. */
   contours: IsochroneContour[];
   engine: string;
+  modeFallback?: ModeFallback;
 }
 
 // ─── Route optimization (TSP / multi-stop) ─────────────────────────────────
@@ -125,6 +133,7 @@ export interface OptimizeResult {
   waypointOrder: number[];
   waypoints: OptimizedWaypoint[];
   engine: string;
+  modeFallback?: ModeFallback;
 }
 
 // ─── Snap to road (Nearest) ────────────────────────────────────────────────
@@ -144,4 +153,5 @@ export interface NearestRoad {
 export interface NearestResult {
   points: NearestRoad[];
   engine: string;
+  modeFallback?: ModeFallback;
 }

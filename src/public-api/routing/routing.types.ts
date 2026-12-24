@@ -21,6 +21,17 @@ export type { RoutePoint } from './route-point.types';
 export type TransportMode =
   'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling';
 
+/**
+ * Le moteur du mode demandé n'a pas servi (non installé, ou en panne) : le
+ * résultat vient du réseau voiture. Un camion ou un tricycle peut donc y être
+ * envoyé sur une route interdite ou trop étroite pour lui.
+ */
+export interface ModeFallback {
+  requested: TransportMode;
+  used: TransportMode;
+  message: string;
+}
+
 export type AvoidFeature = 'tolls' | 'ferries' | 'highways' | 'unpaved';
 
 export interface RouteRequest {
@@ -110,4 +121,6 @@ export interface RouteResult {
   routes: Route[];
   /** Moteur ayant produit le résultat. Informatif, jamais contractuel. */
   engine: string;
+  /** Absent quand le moteur du mode demandé a répondu. */
+  modeFallback?: ModeFallback;
 }

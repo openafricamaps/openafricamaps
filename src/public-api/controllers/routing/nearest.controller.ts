@@ -36,10 +36,14 @@ export class PublicNearestController {
       }
     }
 
-    const result = await this.routing.nearest({ point, mode, number });
+    const { modeFallback, ...result } = await this.routing.nearest({
+      point,
+      mode,
+      number,
+    });
     return {
       data: result,
-      meta: { count: result.points.length },
+      meta: { count: result.points.length, modeFallback },
     };
   }
 }

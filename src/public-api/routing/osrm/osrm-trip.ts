@@ -38,7 +38,7 @@ export async function osrmTrip(
   if (request.source) query.set('source', request.source);
   if (request.destination) query.set('destination', request.destination);
 
-  const payload = await callOsrm<OsrmTripPayload>(
+  const { payload, modeFallback } = await callOsrm<OsrmTripPayload>(
     'trip',
     request.mode,
     coords,
@@ -70,5 +70,6 @@ export async function osrmTrip(
     waypointOrder: ordered.map((w) => w.inputIndex),
     waypoints: ordered,
     engine,
+    modeFallback,
   };
 }

@@ -82,6 +82,7 @@ export class PublicNavigationController {
 
     return {
       data: withInstructions(result, language, query.destination_name?.trim()),
+      meta: { modeFallback: result.modeFallback },
     };
   }
 }

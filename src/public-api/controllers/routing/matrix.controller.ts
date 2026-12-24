@@ -77,7 +77,7 @@ export class PublicMatrixController {
         distances: result.distances,
         engine: result.engine,
       },
-      meta: { cells },
+      meta: { cells, modeFallback: result.modeFallback },
     };
   }
 }

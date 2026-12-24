@@ -15,9 +15,24 @@ export type TransportMode =
 
 export type AvoidFeature = 'tolls' | 'ferries' | 'highways' | 'unpaved';
 
+/**
+ * Set when no engine for the requested mode answered and the result was
+ * computed for a car: a truck may be sent on a road it cannot use.
+ */
+export interface ModeFallback {
+  requested: TransportMode;
+  used: TransportMode;
+  message: string;
+}
+
+export interface OamMeta extends Record<string, unknown> {
+  /** Routing endpoints only; absent when the requested mode was served. */
+  modeFallback?: ModeFallback;
+}
+
 export interface OamEnvelope<T> {
   data: T;
-  meta?: Record<string, unknown>;
+  meta?: OamMeta;
 }
 
 export interface PlusCodePair {

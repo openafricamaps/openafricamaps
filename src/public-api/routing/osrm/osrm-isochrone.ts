@@ -51,7 +51,7 @@ export async function osrmIsochrone(
     annotations: 'duration,distance',
   });
 
-  const payload = await callOsrm<{
+  const { payload, modeFallback } = await callOsrm<{
     code?: string;
     durations?: Array<Array<number | null>>;
     distances?: Array<Array<number | null>>;
@@ -82,5 +82,6 @@ export async function osrmIsochrone(
     mode: request.mode,
     contours,
     engine,
+    modeFallback,
   };
 }

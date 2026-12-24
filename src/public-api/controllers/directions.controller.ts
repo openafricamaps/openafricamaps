@@ -39,7 +39,7 @@ export class PublicDirectionsController {
   @ApiOperation({
     summary: 'Calculer un itinéraire entre deux points',
     description:
-      "Les manœuvres sont NORMALISÉES : rond-points regroupés avec leur numéro de sortie, micro-segments absorbés, virages rapprochés combinés. Le texte des instructions reste au client, qui seul connaît la langue et le temps disponible.\n\nChaque manœuvre porte, quand le moteur les fournit : `bearingBefore`/`bearingAfter` (cap en degrés, 0 = nord — 0 est une valeur réelle, pas une absence), et `intersections` (les carrefours traversés en l'exécutant, avec `lanes` quand la voirie signale un marquage au sol). Absent plutôt que vide quand la donnée ne l'accompagne pas.",
+      "Les manœuvres sont NORMALISÉES : rond-points regroupés avec leur numéro de sortie, micro-segments absorbés, virages rapprochés combinés. Le texte des instructions reste au client, qui seul connaît la langue et le temps disponible.\n\nChaque manœuvre porte, quand le moteur les fournit : `bearingBefore`/`bearingAfter` (cap en degrés, 0 = nord — 0 est une valeur réelle, pas une absence), et `intersections` (les carrefours traversés en l'exécutant, avec `lanes` quand la voirie signale un marquage au sol). Absent plutôt que vide quand la donnée ne l'accompagne pas.\n\n`meta.modeFallback` est présent quand le moteur du mode demandé (moto, tricycle, camion) n'a pas répondu et que l'itinéraire est celui d'une voiture.",
   })
   @ApiQuery({
     name: 'from',
@@ -85,7 +85,10 @@ export class PublicDirectionsController {
       departureTime,
     });
 
-    return { data: { routes: result.routes, engine: result.engine } };
+    return {
+      data: { routes: result.routes, engine: result.engine },
+      meta: { modeFallback: result.modeFallback },
+    };
   }
 
   @Post()
@@ -143,6 +146,9 @@ export class PublicDirectionsController {
 
     // Le coût croît avec le nombre de segments à calculer.
 
-    return { data: { routes: result.routes, engine: result.engine } };
+    return {
+      data: { routes: result.routes, engine: result.engine },
+      meta: { modeFallback: result.modeFallback },
+    };
   }
 }

@@ -59,7 +59,17 @@ Lors de `REBUILD_ROUTING`, `enabledProfiles()` ([`osrm-datasets.ts`](../../src/g
 
 ### Règles de bascule sécuritaire et `avoid` ([`osrm.config.ts`](../../src/public-api/routing/osrm/osrm.config.ts), [`osrm-route.ts`](../../src/public-api/routing/osrm/osrm-route.ts))
 - **Fallback d'URL (`osrmBaseUrlsFor`)** :
-  - `motorcycle` (`OSRM_MOTO_URL`), `tricycle` (`OSRM_TRICYCLE_URL`), `truck` (`OSRM_TRUCK_URL`) se replient sur `OSRM_BASE_URL` (voiture) si aucune instance dédiée n'est configurée.
+  - `motorcycle` (`OSRM_MOTO_URL`), `tricycle` (`OSRM_TRICYCLE_URL`), `truck` (`OSRM_TRUCK_URL`) se replient sur `OSRM_BASE_URL` (voiture) si aucune instance dédiée n'est configurée, ou si elle ne répond pas.
+  - **Ce repli est signalé** dans `meta.modeFallback`, sur les 8 endpoints de routage. Un camion peut sinon être envoyé sur une route interdite ou trop étroite. Le champ est absent quand le bon moteur a répondu. Une application camion ou tricycle doit le lire et prévenir le conducteur :
+    ```json
+    "meta": {
+      "modeFallback": {
+        "requested": "truck",
+        "used": "driving",
+        "message": "No \"truck\" routing engine answered: this result was computed for a car. Roads, restrictions and durations may not suit the requested vehicle."
+      }
+    }
+    ```
   - **`walking` (`OSRM_FOOT_URL`) et `cycling` (`OSRM_BIKE_URL`) ne se replient JAMAIS sur voiture** : si l'instance n'est pas configurée, l'API renvoie `503 ROUTING_ENGINE_UNAVAILABLE` plutôt que d'envoyer un piéton sur une voie rapide.
 - **Mapping `avoid` vers OSRM `exclude`** : `tolls → toll`, `ferries → ferry`, `highways → motorway`, `unpaved → unpaved`.
 - **Vitesses de secours (`SPEED_KMH`)** : `driving: 28`, `motorcycle: 35`, `tricycle: 22`, `truck: 20`, `walking: 5`, `cycling: 15` km/h (utilisées uniquement si OSRM renvoie durée nulle pour distance > 0, et pour calibrer les rayons d'isochrone).

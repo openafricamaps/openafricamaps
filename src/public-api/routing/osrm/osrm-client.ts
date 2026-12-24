@@ -1,5 +1,5 @@
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
-import type { TransportMode } from '../routing.types';
+import type { ModeFallback, TransportMode } from '../routing.types';
 import { REQUEST_TIMEOUT_MS } from './osrm.config';
 
 /** Un appel OSRM : service, profil, coordonnées `lng,lat;…` et paramètres. */
@@ -10,9 +10,9 @@ export interface OsrmCall {
   query: URLSearchParams;
 }
 
-/** Issue d'un parcours des miroirs : le résultat, ou la dernière erreur. */
+/** Issue d'un parcours des miroirs : le résultat et l'instance qui l'a donné, ou la dernière erreur. */
 export type MirrorOutcome<R> =
-  { ok: true; value: R } | { ok: false; lastError: unknown };
+  { ok: true; value: R; baseUrl: string } | { ok: false; lastError: unknown };
 
 /**
  * Codes qu'OSRM renvoie avec un HTTP 400 quand la DEMANDE est sans issue
@@ -68,13 +68,17 @@ export async function fetchFromMirrors<T, R>(
               } | null)
             : null;
         if (payload?.code && OSRM_UNANSWERABLE_CODES.has(payload.code)) {
-          return { ok: true, value: read(payload as T) };
+          return { ok: true, value: read(payload as T), baseUrl: base };
         }
         lastError = new Error(`HTTP ${response.status}`);
         continue;
       }
 
-      return { ok: true, value: read((await response.json()) as T) };
+      return {
+        ok: true,
+        value: read((await response.json()) as T),
+        baseUrl: base,
+      };
     } catch (error) {
       if (error instanceof PublicApiError) throw error;
       lastError = error;
@@ -106,10 +110,16 @@ export function enginesUnavailable(message: string): PublicApiError {
   );
 }
 
+/** Réponse d'OSRM, et l'avertissement si la voiture a remplacé le mode demandé. */
+export interface OsrmAnswer<T> {
+  payload: T;
+  modeFallback?: ModeFallback;
+}
+
 /** `table` ou `match` sur les miroirs, réponse contrôlée (`requireOkCode`). */
 export type OsrmServiceCall = <T extends { code?: string }>(
   service: 'table' | 'match' | 'trip' | 'nearest',
   mode: TransportMode,
   coords: string,
   query: URLSearchParams,
-) => Promise<T>;
+) => Promise<OsrmAnswer<T>>;
