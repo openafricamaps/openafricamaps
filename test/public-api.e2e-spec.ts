@@ -222,6 +222,22 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     rmSync(dataTmpDir, { recursive: true, force: true });
   });
 
+  it('versions every route under /v1, except probes and the legal page', () => {
+    const { router } = app.getHttpAdapter().getInstance() as {
+      router: { stack: { route?: { path: string } }[] };
+    };
+    const paths = router.stack.flatMap(({ route }) => route?.path ?? []);
+    expect(paths).toContain('/v1/search');
+    const unversioned = paths.filter((path) => !/^\/v1(\/|$)/.test(path));
+    expect([...new Set(unversioned)].sort()).toEqual([
+      '/health',
+      '/health/live',
+      '/health/ready',
+      '/legal',
+      '/metrics',
+    ]);
+  });
+
   it('serves /health, /health/live, /health/ready, /v1/health, /v1, /v1/capabilities and Prometheus /metrics', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
 

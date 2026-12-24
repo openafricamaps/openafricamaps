@@ -22,6 +22,9 @@ flowchart LR
   Ctrl -. "Exception" .-> Filter["PublicExceptionFilter ({ error: { code, message, field, docs, requestId } })"]
 ```
 
+### Version de l'API : `/v1`
+Le préfixe est posé une seule fois, dans [`configureHttp()`](../../src/bootstrap/http-config.ts) : toute route de l'API, administration comprise, répond sous `/v1/…`. Restent dehors les sondes `/health*` et `/metrics`, la page web `/legal` et les polices `/static/maps/*`, qui ne sont pas des données d'API. Un test e2e échoue si une autre route sort de `/v1`.
+
 ### Découverte & Capacités sans clé (`PublicRootController`)
 Monté dans [`src/public-api/controllers/root.controller.ts`](../../src/public-api/controllers/root.controller.ts), avec `EnvelopeInterceptor` et `PublicExceptionFilter` mais **sans `ApiKeyGuard`** :
 - `GET /v1` : retourne la carte des ressources ([`root-resources.ts`](../../src/public-api/controllers/root-resources.ts)) et les instructions d'authentification.
