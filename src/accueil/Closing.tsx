@@ -3,9 +3,10 @@
 import { useRef } from 'react';
 import { POINT } from './Logo';
 import { gsap, MOVES, useGSAP } from './motion';
+import type { HomeTexts } from './texts';
 
 /** The logo again, drawn as a neighbourhood closing around the point. */
-export function Closing() {
+export function Closing({ t, tryMap }: { t: HomeTexts['closing']; tryMap: string }) {
   const root = useRef<HTMLElement>(null);
   useGSAP(
     () => {
@@ -13,7 +14,7 @@ export function Closing() {
         gsap.timeline({ scrollTrigger: { trigger: root.current, start: 'top 55%', once: true } })
           .from('.closing-point', { scale: 0, transformOrigin: '50% 50%', duration: 0.4, ease: 'power3.out' })
           .from('.closing-outline', { drawSVG: '0%', duration: 1.3, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 0.15)
-          .from('.closing-text > *', { y: 28, autoAlpha: 0, duration: 0.7, stagger: 0.09, ease: 'power3.out' }, 0.5);
+          .from('.closing-text > *', { y: 28, opacity: 0, duration: 0.7, stagger: 0.09, ease: 'power3.out' }, 0.5);
       });
     },
     { scope: root },
@@ -25,9 +26,9 @@ export function Closing() {
         <path className="closing-point" d={POINT} fill="#C4502A" />
       </svg>
       <div className="closing-text">
-        <h2>Et vous, qu’allez-vous construire ?</h2>
-        <p>Ouvrez la carte, cherchez, tracez, organisez. Puis imaginez la même chose dans votre application.</p>
-        <a href="/carte" className="button">Essayer la carte</a>
+        <h2>{t.title}</h2>
+        <p>{t.text}</p>
+        <a href="/carte" className="button">{tryMap}</a>
       </div>
     </section>
   );

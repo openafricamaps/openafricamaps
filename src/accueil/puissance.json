@@ -173,7 +173,10 @@
   ]
  },
  "address": {
-  "text": "À 50 m au nord-est de Marché de Bougouba, Bougouba, Bamako",
+  "text": {
+   "en": "50 m northeast of Marché de Bougouba, Bougouba, Bamako",
+   "fr": "À 50 m au nord-est de Marché de Bougouba, Bougouba, Bamako"
+  },
   "landmark": [
    839.4,
    358.8
@@ -323,77 +326,110 @@
     249.2,
     465.5
    ],
-   "text": "Tu démarres"
+   "text": {
+    "en": "Head out",
+    "fr": "Tu démarres"
+   }
   },
   {
    "at": [
     249.1,
     466.9
    ],
-   "text": "Dans 10 mètres, tu tournes à gauche sur Avenue Mamadou Konaté"
+   "text": {
+    "en": "In 10 meters, turn left onto Avenue Mamadou Konaté",
+    "fr": "Dans 10 mètres, tu tournes à gauche sur Avenue Mamadou Konaté"
+   }
   },
   {
    "at": [
     251,
     418.7
    ],
-   "text": "Dans 400 mètres, tu tournes à droite sur Rue Ousmane Bagayoko"
+   "text": {
+    "en": "In 400 meters, turn right onto Rue Ousmane Bagayoko",
+    "fr": "Dans 400 mètres, tu tournes à droite sur Rue Ousmane Bagayoko"
+   }
   },
   {
    "at": [
     279.9,
     402.2
    ],
-   "text": "Dans 300 mètres, tu serres à gauche sur Rue 345"
+   "text": {
+    "en": "In 300 meters, keep left onto Rue 345",
+    "fr": "Dans 300 mètres, tu serres à gauche sur Rue 345"
+   }
   },
   {
    "at": [
     286.8,
     386.9
    ],
-   "text": "Dans 150 mètres, tu tournes à droite sur Rue 334 Karamoko Diaby"
+   "text": {
+    "en": "In 150 meters, turn right onto Rue 334 Karamoko Diaby",
+    "fr": "Dans 150 mètres, tu tournes à droite sur Rue 334 Karamoko Diaby"
+   }
   },
   {
    "at": [
     344.6,
     382.4
    ],
-   "text": "Dans 500 mètres, tu continues tout droit sur Rue Titi Niaré"
+   "text": {
+    "en": "In 500 meters, continue straight onto Rue Titi Niaré",
+    "fr": "Dans 500 mètres, tu continues tout droit sur Rue Titi Niaré"
+   }
   },
   {
    "at": [
     600.1,
     347.3
    ],
-   "text": "Dans 2,3 kilomètres, tu continues tout droit sur Rue 932"
+   "text": {
+    "en": "In 2.3 kilometers, continue straight onto Rue 932",
+    "fr": "Dans 2,3 kilomètres, tu continues tout droit sur Rue 932"
+   }
   },
   {
    "at": [
     648.1,
     341.2
    ],
-   "text": "Dans 450 mètres, tu continues tout droit sur Rue Pasteur"
+   "text": {
+    "en": "In 450 meters, continue straight onto Rue Pasteur",
+    "fr": "Dans 450 mètres, tu continues tout droit sur Rue Pasteur"
+   }
   },
   {
    "at": [
     813.9,
     319.6
    ],
-   "text": "Dans 1,5 kilomètres, tu tournes à droite au niveau de Oryx"
+   "text": {
+    "en": "In 1.5 kilometers, turn right at Oryx",
+    "fr": "Dans 1,5 kilomètres, tu tournes à droite au niveau de Oryx"
+   }
   },
   {
    "at": [
     836.7,
     357.5
    ],
-   "text": "Dans 400 mètres, tu tournes à gauche juste avant Marché de Bougouba"
+   "text": {
+    "en": "In 400 meters, turn left just before Marché de Bougouba",
+    "fr": "Dans 400 mètres, tu tournes à gauche juste avant Marché de Bougouba"
+   }
   },
   {
    "at": [
     844.6,
     356.5
    ],
-   "text": "Dans 70 mètres, tu arrives à destination"
+   "text": {
+    "en": "In 70 meters, you arrive at your destination",
+    "fr": "Dans 70 mètres, tu arrives à destination"
+   }
   }
  ],
  "riders": [

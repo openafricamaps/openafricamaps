@@ -1,45 +1,21 @@
-import { FACTS } from './facts';
 import { Reveal } from './Reveal';
+import type { HomeTexts } from './texts';
 import trips from './trips.json';
 
-const HABITS = [
-  {
-    title: 'Une moto n’est pas une voiture.',
-    problem: `De Bolibana à Bougouba, elle roule ${FACTS.motorcycleKm}. La voiture en fait ${FACTS.carKm}.`,
-    answer: 'La moto a ses propres trajets et ses propres durées. On peut ajouter le tricycle, le camion, le vélo et la marche.',
-    drawing: <Trips />,
-  },
-  {
-    title: 'Le réseau coupe au mauvais moment.',
-    problem: 'Une carte qui a besoin d’internet s’arrête avec lui, souvent loin du bureau.',
-    answer: `La carte et la recherche d’une ville comme Bamako tiennent dans ${FACTS.offlinePack}, gardés dans le téléphone.`,
-    drawing: <Phone />,
-  },
-  {
-    title: '« C’est derrière le marché. »',
-    problem: 'On explique un endroit avec un repère. Une carte classique, elle, demande un numéro et une rue.',
-    answer: 'L’adresse donne le repère le plus proche, la distance et la direction. Le guidage aussi parle avec les repères.',
-    drawing: <Market />,
-  },
-  {
-    title: 'Chacun écrit l’adresse à sa façon.',
-    problem: '« Rue 14, Badalabugu, Bamako » : une faute, et le livreur part au mauvais endroit.',
-    answer: 'Le service vérifie chaque morceau, corrige « Badalabougou », trouve la rue et propose l’adresse propre. À vous de la faire confirmer.',
-    drawing: <Address />,
-  },
-];
+/** In the order of the texts. */
+const DRAWINGS = [<Trips key="trips" />, <Phone key="phone" />, <Market key="market" />, <Address key="address" />];
 
-export function Here() {
+export function Here({ t }: { t: HomeTexts['here'] }) {
   return (
-    <section id="ici" className="section" data-tone="ivory">
+    <section id="here" className="section" data-tone="ivory">
       <Reveal className="section-head">
-        <h2 data-in>Pensée pour ici, dès la première ligne.</h2>
+        <h2 data-in>{t.title}</h2>
       </Reveal>
       <ol className="problems">
-        {HABITS.map(({ title, problem, answer, drawing }) => (
+        {t.habits.map(({ title, problem, answer }, i) => (
           <li key={title}>
             <Reveal className="problem">
-              <div className="drawing" aria-hidden>{drawing}</div>
+              <div className="drawing" aria-hidden>{DRAWINGS[i]}</div>
               <div>
                 <h3 data-in>{title}</h3>
                 <p data-in>{problem}</p>

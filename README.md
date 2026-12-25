@@ -2,8 +2,11 @@
 
 Le site d'OpenAfricaMaps, en Next.js :
 
-- `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako ;
-- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration).
+- `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako, et le nom en relief en bas de page ;
+- `/docs` : la documentation des développeurs ;
+- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration), en français seulement.
+
+La présentation et la documentation sont en anglais par défaut, et en français sous `/fr` et `/fr/docs`. Le bouton de langue garde la même page.
 
 ## Démarrer
 
@@ -35,19 +38,32 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/app/(accueil)` | La page `/` |
+| `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/fr` |
+| `src/app/(docs)`, `(docs-fr)` | La documentation, dans chaque langue |
 | `src/app/(carte)` | La page `/carte` |
 | `src/app/oam-server` | Le relais vers l'administration du service |
-| `src/accueil` | Les sections de la présentation ; textes et animations |
+| `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
+| `src/accueil` | Les sections de la présentation et leurs animations |
+| `src/accueil/texts.ts` | Tous les textes de la présentation, en anglais et en français |
+| `src/docs` | La documentation : `apis.ts` (anglais), `apis.fr.ts` (traduction), `guides/en`, `guides/fr`, la recherche, les consignes pour les agents (`agents.ts`) |
+| `src/components/keyframery` | Composants animés Keyframery, copiés tels quels : ne pas les modifier |
 | `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |
-| `src/accueil/scene` | La scène 3D (three.js) |
+| `src/accueil/scene` | Les scènes 3D (three.js) : `scene.ts` en haut, `name.ts` en bas |
 | `src/carte` | L'application de cartes |
 | `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
 | `src/avis.ts`, `src/app/avis` | Recevoir et garder les avis des visiteurs |
-| `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`), les dix réponses de la page (`puissance.mjs`) et les captures d'écran (`ecrans.mjs`) |
+| `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`, `nom.py` pour les lettres du nom), les réponses de la page (`puissance.mjs`) et de la documentation (`docs.mjs`) et les captures d'écran (`ecrans.mjs`) |
 | `vendor` | Le SDK OpenAfricaMaps, pas encore publié |
 
 Les choix de couleurs, de polices et de mouvement sont dans [design.md](design.md).
+
+## Changer un texte
+
+- Présentation : `src/accueil/texts.ts`, dans les deux langues.
+- Documentation : la phrase anglaise dans `src/docs/apis.ts`, puis sa traduction dans `src/docs/apis.fr.ts`. `pnpm test` signale une phrase sans traduction.
+- Guides : un fichier par langue, dans `src/docs/guides`.
+
+Pour les agents, chaque page existe en Markdown (`/docs/places.md`) et `/llms.txt` donne la liste (`/fr/llms.txt` en français).
 
 ## Lire les avis
 

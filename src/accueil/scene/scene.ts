@@ -22,6 +22,8 @@ interface City {
 }
 export interface SceneOptions {
   canvas: HTMLCanvasElement;
+  /** How the lengths are written. */
+  locale: string;
   /** Fewer details, for a phone. */
   light: boolean;
   /** No movement: each step is shown as it ends. */
@@ -54,7 +56,7 @@ export async function createScene(options: SceneOptions): Promise<MapScene> {
   return build(options, countries, city);
 }
 
-function build({ canvas, light, still, onHover, onScale }: SceneOptions, countries: Country[], city: City): MapScene {
+function build({ canvas, locale, light, still, onHover, onScale }: SceneOptions, countries: Country[], city: City): MapScene {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(NIGHT);
   renderer.shadowMap.enabled = true;
@@ -136,7 +138,7 @@ function build({ canvas, light, still, onHover, onScale }: SceneOptions, countri
     town.update(step, metresPerPixel);
     point.update(step, distance, camera, still ? 1 : ramp(state.rise, 0.75, 1));
     land.children[0].visible = step < 1.9;
-    const bar = scaleBar(metresPerPixel, 120);
+    const bar = scaleBar(metresPerPixel, 120, locale);
     onScale(bar.label, bar.pixels);
     renderer.render(scene, camera);
   }
@@ -249,7 +251,7 @@ function slab(country: Country): Slab {
   return { country, mesh, material, border, delay: Math.min(0.5, Math.hypot(x, z) / 110), lift: { y: 0 } };
 }
 
-function shapeOf([outer, ...holes]: number[][][]): Shape {
+export function shapeOf([outer, ...holes]: number[][][]): Shape {
   const points = (ring: number[][]) => ring.map(([x, y]) => new Vector2(x, y));
   const shape = new Shape(points(outer));
   // Simplified data leaves a few islets without any surface.
@@ -356,7 +358,7 @@ function createHouses(values: number[], most: number) {
   };
 }
 
-const pairs = (line: Line): number[][] => Array.from({ length: line.length / 2 }, (_, i) => [line[2 * i], line[2 * i + 1]]);
+export const pairs = (line: Line): number[][] => Array.from({ length: line.length / 2 }, (_, i) => [line[2 * i], line[2 * i + 1]]);
 
 // ── The point of the logo ──────────────────────────────────────────────────
 
@@ -381,7 +383,8 @@ function createPoint() {
   };
 }
 
-function release(object: Object3D): void {
+/** Frees what a scene keeps in the graphics card. */
+export function release(object: Object3D): void {
   const { geometry, material } = object as Partial<Mesh>;
   geometry?.dispose();
   for (const item of [material].flat() as (Material | undefined)[]) item?.dispose();

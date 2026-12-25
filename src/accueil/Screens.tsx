@@ -13,16 +13,17 @@ import goSmall from './ecrans/aller-telephone.jpg';
 import deliverSmall from './ecrans/livrer-telephone.jpg';
 import reachSmall from './ecrans/mesurer-telephone.jpg';
 import offlineSmall from './ecrans/hors-ligne-telephone.jpg';
+import type { HomeTexts } from './texts';
 
 const SCREENS = [
-  { image: find, small: findSmall, href: '/carte#/explorer', title: 'Chercher', text: 'Un lieu, un quartier, un repère, même mal écrit. La fiche dit où c’est avec des mots simples.', alt: 'Fiche d’une pharmacie de Hamdallaye, avec son adresse écrite par repère' },
-  { image: go, small: goSmall, href: '/carte#/trajet', title: 'Y aller', text: 'À moto ou en voiture, avec le guidage à la voix et un nouveau calcul si on se trompe de route.', alt: 'Trajet à moto dans Bamako, avec deux options' },
-  { image: deliver, small: deliverSmall, href: '/carte#/tournee', title: 'Livrer', text: 'Donnez vos arrêts, ou un fichier. Le service trouve le meilleur ordre et la durée totale.', alt: 'Tournée de quatre arrêts dans Bamako, dans le meilleur ordre' },
-  { image: reach, small: reachSmall, href: '/carte#/zones', title: 'Savoir jusqu’où', text: 'Voyez ce qu’on atteint en 5, 10 ou 15 minutes, et les lieux qui s’y trouvent.', alt: 'Zones atteintes en 5, 10 et 15 minutes à moto depuis le centre de Bamako' },
-  { image: offline, small: offlineSmall, href: '/carte#/hors-ligne', title: 'Partir sans réseau', text: 'Téléchargez la ville une fois. La carte et la recherche marchent ensuite sans connexion.', alt: 'Recherche de pharmacies dans Bamako sans connexion' },
+  { image: find, small: findSmall, href: '/carte#/explorer' },
+  { image: go, small: goSmall, href: '/carte#/trajet' },
+  { image: deliver, small: deliverSmall, href: '/carte#/tournee' },
+  { image: reach, small: reachSmall, href: '/carte#/zones' },
+  { image: offline, small: offlineSmall, href: '/carte#/hors-ligne' },
 ];
 
-export function Screens() {
+export function Screens({ t }: { t: HomeTexts['screens'] }) {
   const list = useRef<HTMLOListElement>(null);
   const [shown, setShown] = useState(0);
   useGSAP(() => {
@@ -31,21 +32,21 @@ export function Screens() {
     }
   });
   return (
-    <section id="ecrans" className="section" data-tone="ivory">
-      <div className="section-head"><h2>Voyez-la à l’œuvre, tout de suite.</h2></div>
+    <section id="screens" className="section" data-tone="ivory">
+      <div className="section-head"><h2>{t.title}</h2></div>
       <div className="screens">
         <ol ref={list}>
-          {SCREENS.map(({ small, href, title, text, alt }, i) => (
-            <li key={title} className={i === shown ? 'is-shown' : ''}>
-              <Image src={small} alt={alt} sizes="80vw" className="screen-inline" />
-              <h3>{title}</h3>
-              <p>{text}</p>
-              <a href={href}>Essayer</a>
+          {SCREENS.map(({ small, href }, i) => (
+            <li key={href} className={i === shown ? 'is-shown' : ''}>
+              <Image src={small} alt={t.list[i].alt} sizes="80vw" className="screen-inline" />
+              <h3>{t.list[i].title}</h3>
+              <p>{t.list[i].text}</p>
+              <a href={href}>{t.try}</a>
             </li>
           ))}
         </ol>
         <div className="screen-frame" aria-hidden>
-          {SCREENS.map(({ image, title }, i) => <Image key={title} src={image} alt="" sizes="60vw" className={i === shown ? 'is-shown' : ''} />)}
+          {SCREENS.map(({ image, href }, i) => <Image key={href} src={image} alt="" sizes="60vw" className={i === shown ? 'is-shown' : ''} />)}
         </div>
       </div>
     </section>

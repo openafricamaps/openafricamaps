@@ -43,15 +43,26 @@ test('téléphone : chaque écran tient dans la largeur', async ({ page }) => {
 
 test('téléphone : le menu de la documentation s’ouvre, et se ferme après un choix', async ({ page }) => {
   await page.goto('/docs/places');
-  const menu = page.locator('#menu');
-  await expect(menu).toBeHidden();
+  const menu = page.getByRole('navigation', { name: 'Documentation menu' });
+  const link = menu.getByRole('link', { name: 'SDK for Flutter', includeHidden: true });
+  await expect(link).not.toBeInViewport();
   // The first tap can come before the page is ready to answer it.
   await expect(async () => {
-    if (await menu.isHidden()) await page.getByRole('button', { name: 'Places API' }).click();
-    await expect(menu).toBeVisible({ timeout: 500 });
+    await page.getByRole('button', { name: 'Open the menu' }).click({ timeout: 1000 });
+    await expect(link).toBeInViewport({ timeout: 1000 });
   }).toPass();
-  await menu.getByRole('link', { name: 'SDK for Flutter' }).click();
+  await link.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('OpenAfricaMaps SDK for Flutter');
-  await expect(menu).toBeHidden();
+  await expect(link).not.toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('téléphone : le menu de l’accueil mène aux sections', async ({ page }) => {
+  await page.goto('/');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Open the menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Status' })).toBeVisible({ timeout: 800 });
+  }).toPass();
+  await page.getByRole('menuitem', { name: 'Status' }).click();
+  await expect(page.getByRole('heading', { name: 'Where we are, plainly.' })).toBeInViewport({ timeout: 15_000 });
 });

@@ -4,14 +4,9 @@ import { useRef } from 'react';
 import { gsap, MOVES, SplitText, useGSAP } from './motion';
 import { Drawing, Point } from './Here';
 import { Reveal } from './Reveal';
+import type { HomeTexts } from './texts';
 
-const PRINCIPLES = [
-  { title: 'Chez vous', text: 'La carte, la recherche et les trajets tournent sur votre serveur. Les positions de vos clients n’en sortent pas.' },
-  { title: 'Sans facture par recherche', text: 'Vous payez votre serveur, pas chaque demande. Si un fournisseur change ses prix ou s’arrête, vous continuez.' },
-  { title: 'Ensemble', text: 'Les données viennent d’OpenStreetMap, la carte que tout le monde peut corriger. Une rue ajoutée par un habitant profite à tous.' },
-];
-
-export function Vision() {
+export function Vision({ t }: { t: HomeTexts['vision'] }) {
   const statement = useRef<HTMLHeadingElement>(null);
   useGSAP(() => {
     gsap.matchMedia().add(MOVES, () => {
@@ -22,11 +17,11 @@ export function Vision() {
   });
   return (
     <section id="vision" className="section vision" data-tone="night">
-      <h2 ref={statement}>Une carte de l’Afrique doit parler comme ses habitants, marcher quand le réseau tombe, et appartenir à ceux qui s’en servent.</h2>
+      <h2 ref={statement}>{t.title}</h2>
       <Reveal className="principles">
         <div className="drawing" aria-hidden><Home /></div>
         <div>
-        {PRINCIPLES.map(({ title, text }) => (
+        {t.principles.map(([title, text]) => (
           <div key={title} data-in>
             <h3>{title}</h3>
             <p>{text}</p>

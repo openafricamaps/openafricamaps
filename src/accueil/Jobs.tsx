@@ -1,11 +1,11 @@
 'use client';
 
 import { useRef } from 'react';
-import { JOBS } from './facts';
 import { gsap, MOVES, useGSAP } from './motion';
+import type { HomeTexts } from './texts';
 
 /** The trades are the stops of a round: the point goes from one to the next. */
-export function Jobs() {
+export function Jobs({ t }: { t: HomeTexts['jobs'] }) {
   const root = useRef<HTMLElement>(null);
   useGSAP(
     () => {
@@ -22,12 +22,12 @@ export function Jobs() {
     { scope: root },
   );
   return (
-    <section ref={root} id="metiers" className="section" data-tone="night">
-      <div className="section-head"><h2>Construisez dessus tout ce qui doit trouver, aller ou arriver.</h2></div>
+    <section ref={root} id="jobs" className="section" data-tone="night">
+      <div className="section-head"><h2>{t.title}</h2></div>
       <div className="jobs">
         <span className="jobs-road" aria-hidden /><span className="jobs-done" aria-hidden /><span className="jobs-point" aria-hidden />
         <ul>
-          {JOBS.map(({ title, sector, text }) => (
+          {t.list.map(([title, sector, text]) => (
             <li key={title}>
               <h3>{title}</h3>
               <div><p className="sector">{sector}</p><p>{text}</p></div>

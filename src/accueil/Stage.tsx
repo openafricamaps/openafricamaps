@@ -1,17 +1,17 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { FACTS } from './facts';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { type Lang, LOCALES } from '@/langue';
 import { gsap, ScrollTrigger, useGSAP } from './motion';
 import type { Country, MapScene } from './scene/scene';
+import type { HomeTexts } from './texts';
 
-const TITLE = ['La', 'plateforme', 'de', 'cartes', 'de', 'l’Afrique.'];
 /** How long the camera travels to each step, then stays there. */
 const TRAVEL = [1, 1.6, 1.4, 1.2];
 const STAY = 0.95;
 
 /** The top of the page: one zoom, from Africa to a street. */
-export function Stage() {
+export function Stage({ lang, t, lead, tryMap }: { lang: Lang; t: HomeTexts['stage']; lead: string; tryMap: string }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLParagraphElement>(null);
@@ -27,10 +27,12 @@ export function Stage() {
       const { createScene } = await import('./scene/scene');
       const made = await createScene({
         canvas: canvas.current!,
+        locale: LOCALES[lang],
         light: window.innerWidth < 900,
         still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         onHover: (found, x, y) => {
-          setCountry(found);
+          // The file has the French names.
+          setCountry(found && lang !== 'fr' ? { ...found, name: new Intl.DisplayNames(lang, { type: 'region' }).of(found.code) ?? found.name } : found);
           if (label.current) label.current.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
         },
         onScale: (text, pixels) => {
@@ -50,7 +52,7 @@ export function Stage() {
       scene.current?.destroy();
       scene.current = null;
     };
-  }, []);
+  }, [lang]);
 
   useGSAP(
     () => {
@@ -79,49 +81,39 @@ export function Stage() {
   );
 
   return (
-    <section ref={root} className={`stage ${ready ? 'is-ready' : ''}`} data-stage data-tone="night" aria-label="Du continent à la rue">
+    <section ref={root} className={`stage ${ready ? 'is-ready' : ''}`} data-stage data-tone="night" aria-label={t.label}>
       <div className="stage-view">
         {/* eslint-disable-next-line @next/next/no-img-element -- A drawing, already as light as it can be. */}
         <img src="/donnees/afrique.svg" alt="" className="stage-still" fetchPriority="high" />
         <canvas ref={canvas} aria-hidden />
         <div className="captions">
           <div className="caption caption-first">
-            <h1 aria-label={TITLE.join(' ')}>
-              {TITLE.map((word, i) => (
+            <h1 aria-label={t.title}>
+              {t.title.split(' ').map((word, i) => (
                 <span key={i} className="word" aria-hidden><span style={{ animationDelay: `${120 + i * 70}ms` }}>{word}</span></span>
               ))}
             </h1>
-            <p className="lead">Chercher, se repérer, guider, organiser une tournée : tout ce qu’il faut pour construire vos applications, sur votre propre serveur.</p>
+            <p className="lead">{lead}</p>
             <div className="actions">
-              <a href="/carte" className="button">Essayer la carte</a>
-              <p className="note">Sans compte, dans le navigateur.</p>
+              <a href="/carte" className="button">{tryMap}</a>
+              <p className="note">{t.note}</p>
             </div>
           </div>
-          <div className="caption">
-            <h2>Prévue pour {FACTS.countries} pays.<br />Le Mali est prêt.</h2>
-            <p>{FACTS.places} lieux et {FACTS.localities} villes, villages et quartiers y sont déjà rangés. Les autres pays s’installent de la même façon, et restent à essayer.</p>
-          </div>
-          <div className="caption">
-            <h2>Elle connaît la ville, rue par rue.</h2>
-            <p>Chercher un lieu, compter un quartier, voir ce qu’on atteint en dix minutes : tout part d’OpenStreetMap, la carte que chacun peut compléter.</p>
-          </div>
-          <div className="caption">
-            <h2>Elle descend jusqu’à la rue.</h2>
-            <p>Un nom de lieu, une adresse, un point GPS, un code court ou un repère : chacun dit où il est, à sa façon.</p>
-          </div>
-          <div className="caption">
-            <h2>Et elle vous y emmène.</h2>
-            <p className="key"><span className="key-ride">{FACTS.motorcycleKm} à moto</span><span className="key-car">{FACTS.carKm} en voiture</span></p>
-            <p>Le trajet, l’heure d’arrivée, la voix qui guide, et le meilleur ordre quand il y a plusieurs arrêts.</p>
-          </div>
+          {t.captions.map(({ title, trips, text }) => (
+            <div key={title[0]} className="caption">
+              <h2>{title.map((line, i) => <Fragment key={line}>{i > 0 && <br />}{line}</Fragment>)}</h2>
+              {trips && <p className="key"><span className="key-ride">{trips[0]}</span><span className="key-car">{trips[1]}</span></p>}
+              <p>{text}</p>
+            </div>
+          ))}
         </div>
         <p ref={bar} className="scale" aria-hidden />
         <p ref={label} className="country" hidden={!country} aria-hidden>
           <strong>{country?.name}</strong>
           <code>oam import {country?.code.toLowerCase()}</code>
         </p>
-        <p className="hint" aria-hidden>Défilez : on descend jusqu’à la rue</p>
-        <p className="source">© les contributeurs d’OpenStreetMap</p>
+        <p className="hint" aria-hidden>{t.hint}</p>
+        <p className="source">{t.source}</p>
       </div>
     </section>
   );

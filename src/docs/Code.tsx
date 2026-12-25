@@ -1,4 +1,6 @@
+import type { Lang } from '@/langue';
 import { CopyButton } from './CopyButton';
+import { DOCS } from './texts';
 
 const WORDS = /^(import|from|const|let|new|await|async|return|if|else|for|do|while|try|catch|on|switch|case|default|final|true|false|null|undefined|instanceof|curl)$/;
 const TOKENS = /(\/\/[^\n]*|#(?= )[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d[\d_.]*\b|\b[a-zA-Z]+\b)/;
@@ -12,11 +14,11 @@ function paint(code: string) {
   });
 }
 
-export function Code({ code, label }: { code: string; label: string }) {
+export function Code({ lang, code, label }: { lang: Lang; code: string; label: string }) {
   return (
     <div className="code">
       <pre tabIndex={0} aria-label={label}><code>{paint(code)}</code></pre>
-      <CopyButton text={code} />
+      <CopyButton text={code} copy={DOCS[lang].copy} copied={DOCS[lang].copied} />
     </div>
   );
 }

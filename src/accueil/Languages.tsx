@@ -1,11 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import type { Lang } from '@/langue';
 import { TURNS } from './facts';
 import { gsap, MOVES, SplitText, useGSAP } from './motion';
+import type { HomeTexts } from './texts';
 
-export function Languages() {
-  const [code, setCode] = useState('fr');
+export function Languages({ lang, t }: { lang: Lang; t: HomeTexts['languages'] }) {
+  const [code, setCode] = useState<string>(lang);
   const text = useRef<HTMLParagraphElement>(null);
   const first = useRef(true);
   const turn = TURNS.find((item) => item.code === code)!;
@@ -26,9 +28,9 @@ export function Languages() {
   );
 
   return (
-    <section id="langues" className="section languages" data-tone="ivory">
-      <h2>Elle guide en cinq langues.</h2>
-      <div className="choices" role="group" aria-label="Langue du guidage">
+    <section id="languages" className="section languages" data-tone="ivory">
+      <h2>{t.title}</h2>
+      <div className="choices" role="group" aria-label={t.label}>
         {TURNS.map((item) => (
           <button key={item.code} type="button" lang={item.code} aria-pressed={item.code === code} onClick={() => setCode(item.code)}>{item.label}</button>
         ))}
@@ -36,7 +38,7 @@ export function Languages() {
       <div aria-live="polite">
         <p key={code} ref={text} className="spoken" lang={code} dir={code === 'ar' ? 'rtl' : 'ltr'}>{turn.text}</p>
       </div>
-      <p className="under">Une vraie consigne, au même endroit du même trajet. Les adresses et la carte changent de langue aussi.</p>
+      <p className="under">{t.text}</p>
     </section>
   );
 }

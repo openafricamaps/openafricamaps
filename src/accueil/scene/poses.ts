@@ -43,10 +43,10 @@ export function ramp(value: number, from: number, to: number): number {
 }
 
 /** A round length for the scale bar, at most `room` pixels wide. */
-export function scaleBar(metresPerPixel: number, room: number): { label: string; pixels: number } {
+export function scaleBar(metresPerPixel: number, room: number, locale: string): { label: string; pixels: number } {
   const most = metresPerPixel * room;
   const ten = 10 ** Math.floor(Math.log10(most));
   const metres = [5, 2, 1].map((n) => n * ten).find((length) => length <= most) ?? ten;
-  const label = metres >= 1000 ? `${(metres / 1000).toLocaleString('fr-FR')} km` : `${metres} m`;
+  const label = metres >= 1000 ? `${(metres / 1000).toLocaleString(locale)} km` : `${metres} m`;
   return { label, pixels: metres / metresPerPixel };
 }

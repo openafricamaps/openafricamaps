@@ -48,7 +48,7 @@ export function Developers({ back }: { back: () => void }) {
 
   return (
     <Page title="Pour développeurs" back={back}>
-      <Button onClick={() => window.open('/docs', '_blank', 'noreferrer')}>Ouvrir la documentation</Button>
+      <Button onClick={() => window.open('/fr/docs', '_blank', 'noreferrer')}>Ouvrir la documentation</Button>
       <Button onClick={() => window.open(`${SERVICE_URL}/v1/docs`, '_blank', 'noreferrer')}>Essayer chaque adresse sur le service</Button>
 
       <Section title="Venir de Google Maps ou de Mapbox">

@@ -8,13 +8,17 @@
 
 **Couleurs.** Charte OpenAfricaMaps : ivoire `#FBF5F4`, encre `#241C19`, nuit `#16110F`. La latérite `#C4502A` sert seulement au point, au trajet, aux liens et aux boutons, et au contour du champ où l'on écrit. Sur la carte, les repères ont sept couleurs (`src/carte/lib/marks.ts`), toutes lisibles avec une icône blanche.
 
-**Polices.** Readex Pro 600 pour les titres, Fira Sans pour le texte, Fira Code pour les commandes.
+**Polices.** Readex Pro 600 pour les titres, Fira Sans pour le texte, Fira Code pour les commandes. Tailles retenues : texte de 15 px et titre de page de 28 px dans la documentation.
 
-**Mouvement.** Sobre : pas de rebond. Le grand moment est le zoom du haut de page. Il suit le défilement, sans jamais le bloquer. Avec « réduire les animations », chaque étape s'affiche d'un coup.
+**Langues.** Anglais par défaut, français sous `/fr`. Les deux disent la même chose, chacune avec ses nombres et ses espaces.
+
+**Mouvement.** Sobre : pas de rebond. Le grand moment est le zoom du haut de page. Il suit le défilement, sans jamais le bloquer. Avec « réduire les animations », chaque étape s'affiche d'un coup. En bas de page, le nom est posé en relief sur les rues de Bamako : un vrai trajet à moto passe devant et soulève les lettres. Un bouton l'arrête.
+
+**Composants.** Menus, onglets, fenêtre de recherche et barre latérale viennent de Keyframery, style `data-motion="subtle"`. On ne change pas leurs durées une à une : seulement `--kf-speed` ou le style.
 
 **Vérité.** Chaque chiffre vient du service ou des données (voir `src/accueil/facts.ts`). Aucun faux client, aucun faux avis.
 
-**Documentation.** Même charte, en clair, dans `/docs` (`src/docs`). Les réponses affichées viennent du service : `node scripts/docs.mjs`.
+**Documentation.** Même charte, en clair, dans `/docs` (`src/docs`) : page blanche, barre latérale que l'on ferme et rouvre, recherche de tout le site avec Ctrl+K, boutons qui copient une consigne pour chaque agent. Les réponses affichées viennent du service : `node scripts/docs.mjs`.
 
 **Interdits.** Dégradés néon, lueurs, émojis, cartes empilées sans raison, sous-titres qui répètent le titre.
 

@@ -17,11 +17,13 @@ describe('readFeedback', () => {
   });
 });
 
-it('offers the 53 countries that are not ready yet, in French', () => {
-  const countries = nextCountries();
-  expect(countries).toHaveLength(53);
-  expect(countries).toContainEqual({ code: 'SN', name: 'Sénégal' });
-  expect(countries.some(({ code }) => code === 'ML')).toBe(false);
+it('offers the 53 countries that are not ready yet, in the language of the page', () => {
+  for (const [lang, name] of [['en', 'Senegal'], ['fr', 'Sénégal']] as const) {
+    const countries = nextCountries(lang);
+    expect(countries).toHaveLength(53);
+    expect(countries).toContainEqual({ code: 'SN', name });
+    expect(countries.some(({ code }) => code === 'ML')).toBe(false);
+  }
 });
 
 describe('keepFeedback', () => {

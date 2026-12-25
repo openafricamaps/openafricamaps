@@ -1,6 +1,7 @@
 import { appendFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { JOBS } from './accueil/facts';
+import { type Lang, LOCALES } from './langue';
 
 /** The catalogue of the service, without Mali, which is ready. */
 const NEXT = 'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG MR MU MW MZ NA NE NG RW SC SD SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW'.split(' ');
@@ -15,9 +16,9 @@ export interface Feedback {
   contact: string | null;
 }
 
-export function nextCountries(): { code: string; name: string }[] {
-  const names = new Intl.DisplayNames('fr', { type: 'region' });
-  return NEXT.map((code) => ({ code, name: names.of(code)! })).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+export function nextCountries(lang: Lang): { code: string; name: string }[] {
+  const names = new Intl.DisplayNames(LOCALES[lang], { type: 'region' });
+  return NEXT.map((code) => ({ code, name: names.of(code)! })).sort((a, b) => a.name.localeCompare(b.name, LOCALES[lang]));
 }
 
 /** What the visitor sent, cleaned, or null when it cannot be kept. */
@@ -32,7 +33,7 @@ export function readFeedback(sent: unknown): Feedback | null {
   if (!message || message.length > LONGEST.message || contact.length > LONGEST.contact) return null;
   return {
     message,
-    job: JOBS.find(({ title }) => title === field('job'))?.title ?? null,
+    job: JOBS.find((job) => job === field('job')) ?? null,
     country: NEXT.find((code) => code === field('country')) ?? null,
     contact: contact || null,
   };

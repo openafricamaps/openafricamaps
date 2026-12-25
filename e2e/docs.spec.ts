@@ -1,15 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('documentation : chercher un service, changer de langage, garder ce choix', async ({ page }) => {
+/** Opens the search from the keyboard, even when the page has just come. */
+async function search(page: Page, words: string) {
+  const field = page.getByRole('combobox');
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(field).toBeVisible({ timeout: 800 });
+  }).toPass();
+  await field.fill(words);
+}
+
+test('documentation : chercher partout, changer de langage, garder ce choix', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto('/docs');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('main').getByRole('link', { name: /API$/ })).toHaveCount(15);
 
-  // Typed at once, before the page is ready: the letters must not be lost.
-  await page.getByRole('searchbox').fill('livreurs');
-  await page.getByRole('navigation', { name: 'Documentation' }).getByRole('link', { name: 'Partager les arrêts entre plusieurs livreurs' }).click();
+  await search(page, 'several couriers');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('option').first().click();
   await expect(page).toHaveURL(/route-optimization#fleet$/);
   const fleet = page.locator('#fleet');
   await expect(fleet.getByRole('heading', { level: 2 })).toBeInViewport();
@@ -18,7 +29,7 @@ test('documentation : chercher un service, changer de langage, garder ce choix',
   await fleet.getByRole('tab', { name: 'JavaScript' }).press('ArrowRight');
   await expect(fleet.getByRole('tab', { name: 'Flutter' })).toBeFocused();
   await expect(fleet.getByRole('tabpanel')).toContainText('FleetVehicle(');
-  await fleet.getByRole('button', { name: 'Copier' }).first().click();
+  await fleet.getByRole('button', { name: 'Copy' }).first().click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('oam.optimizeFleet(');
 
   await page.goto('/docs/time-zone');
@@ -26,10 +37,87 @@ test('documentation : chercher un service, changer de langage, garder ce choix',
   expect(errors).toEqual([]);
 });
 
+test('documentation : la recherche au clavier, sans résultat, puis refermée', async ({ page }) => {
+  await page.goto('/fr/docs');
+  await search(page, 'xylophone');
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('Rien');
+  await page.getByRole('combobox').fill('429');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  // The first press empties the field, the second one closes.
+  await page.getByRole('combobox').press('Escape');
+  await expect(page.getByRole('combobox')).toHaveValue('');
+  await page.getByRole('combobox').press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await search(page, 'Places API');
+  await page.getByRole('combobox').press('Enter');
+  await expect(page).toHaveURL(/\/fr\/docs\/places$/);
+});
+
+test('documentation : le menu se ferme, reste fermé, et se rouvre', async ({ page }) => {
+  await page.goto('/docs/places');
+  const menu = page.getByRole('navigation', { name: 'Documentation menu' });
+  await expect(menu).toBeVisible();
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Close the menu' }).click({ timeout: 800 });
+    await expect(menu).toBeHidden({ timeout: 1500 });
+  }).toPass();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Open the menu' })).toBeVisible();
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  await expect(menu).toBeVisible();
+  // A group folds away.
+  await menu.getByRole('button', { name: 'Guides' }).click();
+  await expect(menu.getByRole('link', { name: 'Get started' })).toBeHidden();
+});
+
+test('documentation : changer de langue garde la page', async ({ page }) => {
+  await page.goto('/docs/migrate');
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Language: English' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Français' })).toBeVisible({ timeout: 800 });
+  }).toPass();
+  await page.getByRole('menuitem', { name: 'Français' }).click();
+  await expect(page).toHaveURL(/\/fr\/docs\/migrer$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  // The addresses from before the English version.
+  await page.goto('/docs/demarrer');
+  await expect(page).toHaveURL(/\/fr\/docs\/demarrer$/);
+});
+
+test('documentation : la page et sa consigne se copient pour un agent', async ({ page, request }) => {
+  await page.goto('/docs/geofencing');
+  const open = async () => expect(async () => {
+    await page.getByRole('button', { name: 'Use with an agent' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Claude Code' })).toBeVisible({ timeout: 800 });
+  }).toPass();
+  await open();
+  await page.getByRole('menuitem', { name: 'Claude Code' }).click();
+  await expect(page.locator('.page-menu [role=status]')).toContainText('Claude Code');
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain('/v1/regions/geofence');
+  expect(prompt).toContain('CLAUDE.md');
+  for (const [address, words] of [['/docs/geofencing.md', '# OpenAfricaMaps Geofencing API'], ['/fr/docs/demarrer.md', '# '], ['/llms.txt', '/docs/places.md'], ['/fr/llms.txt', '/fr/docs/places.md'], ['/llms-full.txt', 'Geofencing API']]) {
+    const answer = await request.get(address);
+    expect(answer.ok(), address).toBe(true);
+    expect(answer.headers()['content-type'], address).toMatch(/text\/(markdown|plain); charset=utf-8/);
+    expect(await answer.text()).toContain(words);
+  }
+  expect((await request.get('/docs/nope.md')).status()).toBe(404);
+});
+
 test('documentation : une demande essayée depuis la page répond', async ({ page, request }) => {
   await page.goto('/docs/geofencing');
   await expect(page.locator('#geofence')).toContainText('"inside"');
-  await page.goto('/docs/geocoding');
+  await page.goto('/fr/docs/geocoding');
   const address = await page.locator('#geocode').getByRole('link', { name: 'Essayer sur le service' }).getAttribute('href');
   expect((await request.get(address!)).ok()).toBe(true);
+});
+
+test('documentation : chaque page tient dans la largeur', async ({ page }) => {
+  for (const [width, path] of [[360, '/docs'], [360, '/fr/docs/route-optimization'], [768, '/docs/places'], [1024, '/docs/flutter'], [1280, '/docs/places'], [1920, '/fr/docs']] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}, ${width} px`).toBeLessThanOrEqual(0);
+  }
 });

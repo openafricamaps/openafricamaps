@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function openHome(page: Page): Promise<string[]> {
+async function openHome(page: Page, path = '/fr'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto('/');
+  await page.goto(path);
   return errors;
 }
 
@@ -72,7 +72,7 @@ test('accueil : un avis part, et un échec garde le texte', async ({ page }) => 
   await message.fill('Il manque une pharmacie.');
   await page.getByLabel('Pays à ouvrir ensuite').selectOption({ label: 'Sénégal' });
   await page.getByRole('button', { name: 'Envoyer mon avis' }).click();
-  await expect(page.locator('#avis [role=alert]')).toContainText('réessayez');
+  await expect(page.locator('#feedback [role=alert]')).toContainText('réessayez');
   await expect(message).toHaveValue('Il manque une pharmacie.');
   status = 204;
   await page.getByRole('button', { name: 'Envoyer mon avis' }).click();
@@ -100,7 +100,7 @@ test('accueil : les liens mènent à la carte', async ({ page }) => {
   await page.locator('.caption-first').getByRole('link', { name: 'Essayer la carte' }).click();
   await expect(page).toHaveURL(/\/carte/);
   await expect(page.locator('.map canvas')).toBeVisible();
-  await page.goto('/');
+  await page.goto('/fr');
   await page.locator('.screens').getByRole('link', { name: 'Essayer' }).nth(2).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tournée' })).toBeVisible();
 });
@@ -111,8 +111,10 @@ test('accueil : tout reste lisible sans 3D et sans animations', async ({ browser
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto('/');
+  await page.goto('/fr');
   await expect(page.locator('.stage-still')).toBeVisible();
+  await page.locator('.name-scene').scrollIntoViewIfNeeded();
+  await expect(page.locator('.name-scene > p')).toBeVisible();
   await scrollStage(page, 0.46);
   await expect(page.locator('.caption').filter({ hasText: 'rue par rue' })).toHaveCSS('opacity', '1');
   await expect(page.getByRole('heading', { name: 'Où on en est, sans embellir.' })).toHaveCSS('opacity', '1');
@@ -122,7 +124,68 @@ test('accueil : tout reste lisible sans 3D et sans animations', async ({ browser
 test('accueil : la page tient dans la largeur, du téléphone au grand écran', async ({ page }) => {
   for (const width of [360, 390, 768, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/');
+    await page.goto('/fr');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
   }
+});
+
+test('accueil : anglais par défaut, et le choix de la langue garde la page', async ({ page }) => {
+  const errors = await openHome(page, '/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('The map platform for Africa.');
+  await expect(page.locator('main')).not.toContainText(/ (les|des|votre|une) /);
+  const bar = page.getByRole('banner');
+  await expect(async () => {
+    await bar.getByRole('button', { name: 'Language: English' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Français' })).toBeVisible({ timeout: 800 });
+  }).toPass();
+  await page.getByRole('menuitem', { name: 'Français' }).click();
+  await expect(page).toHaveURL(/\/fr$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await bar.getByRole('link', { name: 'Docs' }).click();
+  await expect(page).toHaveURL(/\/fr\/docs$/);
+  expect(errors).toEqual([]);
+});
+
+test('accueil : la consigne pour un agent est copiée, au clavier aussi', async ({ page }) => {
+  await openHome(page, '/');
+  const agents = page.locator('#install .agents');
+  // From the link just before: what has not appeared yet can still be reached.
+  await page.locator('#install').getByRole('link', { name: 'Read the documentation' }).focus();
+  const codex = agents.getByRole('button', { name: 'Copy the prompt for Codex' });
+  await expect(async () => {
+    await page.keyboard.press('Tab');
+    await expect(codex).toBeFocused({ timeout: 200 });
+  }).toPass({ timeout: 5000 });
+  await codex.press('Enter');
+  await expect(agents.getByRole('status')).toContainText('Prompt for Codex copied');
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain('/llms.txt');
+  expect(prompt).toContain('AGENTS.md');
+});
+
+test('accueil : le nom en 3D s’anime, s’arrête, et reste fixe sans animations', async ({ page, browser }) => {
+  const errors = await openHome(page, '/');
+  const scene = page.locator('.name-scene');
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene).toHaveClass(/is-ready/, { timeout: 15_000 });
+  const picture = async () => (await scene.locator('canvas').screenshot()).toString('base64');
+  const before = await picture();
+  await page.waitForTimeout(700);
+  expect(await picture()).not.toBe(before);
+  await page.getByRole('button', { name: 'Pause the animation' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  const stopped = await picture();
+  await page.waitForTimeout(700);
+  expect(await picture()).toBe(stopped);
+  expect(errors).toEqual([]);
+
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const quiet = await context.newPage();
+  await quiet.goto('/');
+  await quiet.locator('.name-scene').scrollIntoViewIfNeeded();
+  await expect(quiet.locator('.name-scene')).toHaveClass(/is-ready/, { timeout: 15_000 });
+  await expect(quiet.getByRole('button', { name: 'Pause the animation' })).toHaveCount(0);
+  await context.close();
 });

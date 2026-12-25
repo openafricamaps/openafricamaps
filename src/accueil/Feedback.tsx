@@ -5,10 +5,11 @@ import { JOBS } from './facts';
 import { POINT } from './Logo';
 import { gsap, MOVES, useGSAP } from './motion';
 import { Reveal } from './Reveal';
+import type { HomeTexts } from './texts';
 
 type State = 'writing' | 'sending' | 'sent' | 'failed' | 'busy';
 
-export function Feedback({ countries }: { countries: { code: string; name: string }[] }) {
+export function Feedback({ t, jobs, countries }: { t: HomeTexts['feedback']; jobs: HomeTexts['jobs']['list']; countries: { code: string; name: string }[] }) {
   const [state, setState] = useState<State>('writing');
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
@@ -24,44 +25,44 @@ export function Feedback({ countries }: { countries: { code: string; name: strin
   };
 
   return (
-    <section id="avis" className="section feedback" data-tone="ivory">
+    <section id="feedback" className="section feedback" data-tone="ivory">
       <Reveal className="feedback-text">
-        <h2 data-in>Dites-nous ce qu’il vous manque.</h2>
-        <p data-in>La plateforme se construit maintenant. Une idée, un défaut, une adresse mal placée, un pays à ouvrir : votre avis décide de la suite.</p>
+        <h2 data-in>{t.title}</h2>
+        <p data-in>{t.text}</p>
       </Reveal>
-      {state === 'sent' ? <Thanks again={() => setState('writing')} /> : (
+      {state === 'sent' ? <Thanks t={t} again={() => setState('writing')} /> : (
         <form onSubmit={send}>
           <label className="field">
-            <span>Votre avis</span>
-            <textarea name="message" required maxLength={2000} rows={5} placeholder="Par exemple : dans mon quartier, il manque…" />
+            <span>{t.message}</span>
+            <textarea name="message" required maxLength={2000} rows={5} placeholder={t.example} />
           </label>
           <div className="pair">
             <label className="field">
-              <span>Vous voulez surtout <em>(facultatif)</em></span>
+              <span>{t.job} <em>{t.optional}</em></span>
               <select name="job" defaultValue="">
-                <option value="">Choisir</option>
-                {JOBS.map(({ title, sector }) => <option key={title} value={title}>{title} : {sector.toLowerCase()}</option>)}
+                <option value="">{t.choose}</option>
+                {jobs.map(([title, sector], i) => <option key={title} value={JOBS[i]}>{title}{t.colon}{sector.toLowerCase()}</option>)}
               </select>
             </label>
             <label className="field">
-              <span>Pays à ouvrir ensuite <em>(facultatif)</em></span>
+              <span>{t.country} <em>{t.optional}</em></span>
               <select name="country" defaultValue="">
-                <option value="">Choisir</option>
+                <option value="">{t.choose}</option>
                 {countries.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
               </select>
             </label>
           </div>
           <label className="field">
-            <span>E-mail ou téléphone <em>(facultatif)</em></span>
+            <span>{t.contact} <em>{t.optional}</em></span>
             <input name="contact" maxLength={120} autoComplete="email" aria-describedby="contact-use" />
-            <small id="contact-use">Il sert seulement à vous répondre.</small>
+            <small id="contact-use">{t.contactUse}</small>
           </label>
-          <label className="trap" aria-hidden>Site web<input name="website" tabIndex={-1} autoComplete="off" /></label>
+          <label className="trap" aria-hidden>{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
           <div className="actions">
-            <button type="submit" className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Envoi…' : 'Envoyer mon avis'}</button>
+            <button type="submit" className="button" disabled={state === 'sending'}>{state === 'sending' ? t.sending : t.send}</button>
             <p role="alert">
-              {state === 'failed' && 'L’envoi n’a pas marché. Votre texte est toujours là : réessayez.'}
-              {state === 'busy' && 'Beaucoup d’avis arrivent en même temps. Réessayez dans une minute.'}
+              {state === 'failed' && t.failed}
+              {state === 'busy' && t.busy}
             </p>
           </div>
         </form>
@@ -71,7 +72,7 @@ export function Feedback({ countries }: { countries: { code: string; name: strin
 }
 
 /** The logo closes around the point: the message has arrived. */
-function Thanks({ again }: { again: () => void }) {
+function Thanks({ t, again }: { t: HomeTexts['feedback']; again: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
@@ -92,9 +93,9 @@ function Thanks({ again }: { again: () => void }) {
         <path className="thanks-point" d={POINT} fill="#C4502A" />
       </svg>
       <div className="thanks-text">
-        <h3>Bien arrivé. Merci !</h3>
-        <p>Si vous avez laissé un contact, nous pourrons vous répondre.</p>
-        <button type="button" onClick={again}>Donner un autre avis</button>
+        <h3>{t.thanks}</h3>
+        <p>{t.thanksText}</p>
+        <button type="button" onClick={again}>{t.again}</button>
       </div>
     </div>
   );

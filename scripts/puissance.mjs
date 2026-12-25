@@ -56,11 +56,14 @@ const ride = (await ask('routes/directions', { ...trip, mode: 'motorcycle' })).r
 const car = (await ask('routes/directions', { ...trip, mode: 'driving' })).routes[0];
 
 const around = await ask('places', { category: 'restaurant-alimentation', near: text(CENTRE), radius: 2000, limit: 100 });
-const address = await ask('places/geocode/reverse', { at: text(CLIENT), language: 'fr' });
+/** The sentences are asked again in each language of the site. */
+const inEach = async (make) => Object.fromEntries(await Promise.all(['en', 'fr'].map(async (language) => [language, await make(language)])));
+const addresses = await inEach((language) => ask('places/geocode/reverse', { at: text(CLIENT), language }));
+const address = addresses.fr;
 const landmark = await ask(`places/${encodeURIComponent(address.landmark.id)}`);
 const along = await ask('places/along-route', null, { route: ride.geometry, bufferMeters: 200, category: 'boutique-kiosque', limit: 100 });
 const zone = await ask('places/aggregate', null, { center: CENTRE, radiusMeters: 1500 });
-const steps = (await ask('routes/navigation', { ...trip, mode: 'motorcycle', language: 'fr' })).routes[0].legs[0].maneuvers;
+const guided = await inEach(async (language) => (await ask('routes/navigation', { ...trip, mode: 'motorcycle', language })).routes[0].legs[0].maneuvers);
 const matrix = await ask('routes/matrix', { origins: RIDERS.map(text).join(';'), destinations: text(CLIENT), mode: 'motorcycle' });
 const best = await ask('routes/optimize', null, { waypoints: STOPS, mode: 'motorcycle', roundtrip: true });
 const team = await ask('routes/optimize/fleet', null, {
@@ -96,12 +99,12 @@ const report = {
   view: [VIEW.width, VIEW.height],
   client: at(CLIENT), shop: at(SHOP), centre: at(CENTRE),
   around: { count: around.length, points: around.map((item) => at(item.location)).filter(inView) },
-  address: { text: address.humanAddress, landmark: at(landmark.location) },
+  address: { text: { en: addresses.en.humanAddress, fr: address.humanAddress }, landmark: at(landmark.location) },
   along: { count: along.length, names: along.map((item) => item.name), points: along.map((item) => at(item.location)) },
   zone: { total: zone.total, radius: round(1500 * SCALE), categories: zone.categories.slice(0, 6) },
   ride: { line: line(ride.geometry.coordinates), metres: ride.distanceMeters, seconds: ride.durationSeconds },
   car: { line: line(car.geometry.coordinates), metres: car.distanceMeters, seconds: car.durationSeconds },
-  steps: steps.map((step) => ({ at: at(step.location), text: step.instruction })),
+  steps: guided.fr.map((step, i) => ({ at: at(step.location), text: { en: guided.en[i].instruction, fr: step.instruction } })),
   riders: RIDERS.map((rider, i) => ({ at: at(rider), seconds: seconds[i], best: seconds[i] === Math.min(...seconds) })),
   tour: {
     line: line(best.route.geometry.coordinates), metres: best.route.distanceMeters, seconds: best.route.durationSeconds,
@@ -134,4 +137,4 @@ const seen = (steps) => {
 const [large, medium, small] = city.roads.map((kind) => kind.flat().filter(seen).map((steps) => drawn(steps)).join(''));
 const water = city.water.map((rings) => rings.map((ring) => drawn(ring, 'z')).join('')).join('');
 await writeFile('public/donnees/bamako.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${water}" fill="#0c0908" fill-rule="evenodd"/><path d="${small}" stroke="#392e29" stroke-width="1"/><path d="${medium}" stroke="#594a42" stroke-width="1.8"/><path d="${large}" stroke="#7c695f" stroke-width="3"/></svg>\n`);
-console.log({ ...report, ride: ride.distanceMeters, car: car.distanceMeters, along: report.along.names, steps: steps.length, tour: { ...report.tour, line: 0 }, team: 0, reach: reach.length, trace: [trace.length, matched.distanceMeters, matched.confidence, matched.segments.length], around: around.length });
+console.log({ ...report, ride: ride.distanceMeters, car: car.distanceMeters, along: report.along.names, steps: report.steps.length, tour: { ...report.tour, line: 0 }, team: 0, reach: reach.length, trace: [trace.length, matched.distanceMeters, matched.confidence, matched.segments.length], around: around.length });

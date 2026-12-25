@@ -1,26 +1,23 @@
-import { FAMILIES } from './apis';
+import type { Lang } from '../langue';
+import { docsHref, GUIDES } from './addresses';
+import { APIS, FAMILIES, type Family } from './apis';
+import { inFrench } from './apis.fr';
 
-export const GUIDES = [
-  { slug: 'demarrer', name: 'Démarrer' },
-  { slug: 'cles-erreurs-limites', name: 'Clés, erreurs et limites' },
-  { slug: 'javascript', name: 'SDK for JavaScript' },
-  { slug: 'flutter', name: 'SDK for Flutter' },
-  { slug: 'hors-ligne', name: 'Travailler sans réseau' },
-  { slug: 'migrer', name: 'Venir de Google Maps ou Mapbox' },
-];
+export { docsHref, GUIDES, twin } from './addresses';
+export type IconName = 'guides' | 'maps' | 'routes' | 'places' | 'regions';
 
-export interface Entry { href: string; name: string; words: string; parts?: Entry[] }
+const FRENCH = inFrench(FAMILIES);
 
-/** The menu: the guides, then the four families, with every endpoint to search. */
-export const MENU: Array<{ title: string; entries: Entry[] }> = [
-  { title: 'Guides', entries: GUIDES.map(({ slug, name }) => ({ href: `/docs/${slug}`, name, words: name })) },
-  ...FAMILIES.map(({ name, apis }) => ({
-    title: name,
-    entries: apis.map((api) => ({
-      href: `/docs/${api.slug}`,
-      name: api.name,
-      words: `${api.name} ${api.lead}`,
-      parts: api.endpoints.map(({ id, title, path, text }) => ({ href: `/docs/${api.slug}#${id}`, name: title, words: `${title} ${path} ${text}` })),
-    })),
-  })),
+export const familiesIn = (lang: Lang): Family[] => (lang === 'en' ? FAMILIES : FRENCH);
+export const apisIn = (lang: Lang) => familiesIn(lang).flatMap(({ apis }) => apis);
+
+/** Every page of the documentation, in this language. */
+export const slugsIn = (lang: Lang) => [...GUIDES.map(({ slug }) => slug[lang]), ...APIS.map(({ slug }) => slug)];
+
+export interface MenuGroup { id: IconName; title: string; entries: Array<{ href: string; name: string }> }
+
+/** The menu: the guides, then the four families. */
+export const menuIn = (lang: Lang): MenuGroup[] => [
+  { id: 'guides', title: 'Guides', entries: GUIDES.map(({ slug, name }) => ({ href: docsHref(lang, slug[lang]), name: name[lang] })) },
+  ...familiesIn(lang).map(({ id, name, apis }) => ({ id: id as IconName, title: name, entries: apis.map((api) => ({ href: docsHref(lang, api.slug), name: api.name })) })),
 ];

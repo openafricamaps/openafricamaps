@@ -1,17 +1,20 @@
 import Link from 'next/link';
+import { AgentButtons } from '@/docs/AgentButtons';
+import { DOCS } from '@/docs/texts';
+import { inLang, type Lang } from '@/langue';
 import { Reveal } from './Reveal';
+import type { HomeTexts } from './texts';
 
-export function Install() {
+export function Install({ lang, t }: { lang: Lang; t: HomeTexts['install'] }) {
   return (
-    <section id="installer" className="section install" data-tone="night">
+    <section id="install" className="section install" data-tone="night">
       <Reveal className="install-text">
-        <h2 data-in>Une commande, et votre application a sa carte.</h2>
-        <p data-in>Le script télécharge les données du pays, prépare la carte, la recherche et les trajets, puis vérifie que tout répond. Prévoyez 8 Go de mémoire.</p>
-        <p data-in>Vos applications interrogent ensuite une seule adresse. Les SDK for JavaScript et for Flutter couvrent toute l’API, avec la carte, un champ d’adresse et le guidage prêts à poser. Une application écrite pour Google Maps ou Mapbox garde presque tout son code.</p>
-        <p data-in className="actions"><Link href="/docs" className="button">Lire la documentation</Link></p>
+        <h2 data-in>{t.title}</h2>
+        {t.texts.map((text) => <p key={text} data-in>{text}</p>)}
+        <p data-in className="actions"><Link href={inLang(lang, '/docs')} className="button">{t.docs}</Link></p>
       </Reveal>
       <Reveal className="terminal">
-        <pre tabIndex={0} aria-label="Exemple : installer, puis ordonner une tournée">
+        <pre tabIndex={0} aria-label={t.example}>
           <code>
             <span data-in className="command">./scripts/install.sh ml</span>
             {'\n\n'}
@@ -24,7 +27,11 @@ export function Install() {
             <span data-in>{'}'}</span>
           </code>
         </pre>
-        <p className="note">Une tournée de quatre arrêts. Réponse réelle, raccourcie.</p>
+        <p className="note">{t.note}</p>
+      </Reveal>
+      <Reveal className="install-agents">
+        <div data-in><h3>{t.agents}</h3><p>{t.agentsText}</p></div>
+        <div data-in><AgentButtons lang={lang} t={DOCS[lang].agents} /></div>
       </Reveal>
     </section>
   );

@@ -1,16 +1,22 @@
 /**
  * Sends every example of the documentation to a running service that holds Mali
- * and the "bamako" offline pack, and keeps the answers, shortened, for the pages.
+ * and the "bamako" offline pack, and keeps the answers, shortened, for the pages,
+ * in English and in French.
  * It stops on the first example that fails.
  *
  *     node scripts/docs.mjs http://localhost:3005
  */
 import { writeFile } from 'node:fs/promises';
 import { OamClient } from '@openafricamaps/sdk';
+import { inFrench } from '../src/docs/apis.fr.ts';
 import { APIS, exampleUrl } from '../src/docs/apis.ts';
 
 const SERVICE = (process.argv[2] ?? 'http://localhost:3005').replace(/\/+$/, '');
-const SHOWN = 'https://cartes.exemple.org';
+/** What the pages show, in each language. */
+const TEXTS = {
+  en: { host: 'https://maps.example.org', more: (count) => `… ${count} more`, tags: (count) => `${count} OpenStreetMap tags` },
+  fr: { host: 'https://cartes.exemple.org', more: (count) => `… ${count} de plus`, tags: (count) => `${count} étiquettes OpenStreetMap` },
+};
 const oam = new OamClient({ baseUrl: `${SERVICE}/v1` });
 
 const [place] = (await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028], limit: 1 })).data;
@@ -19,21 +25,21 @@ const [area] = (await oam.areas('ml', { parent: region.id, limit: 1 })).data;
 const ids = { place: place.id, area: area.id };
 
 /** Keeps the start of long lists, and says how much was cut. */
-function shorten(value, key = '') {
-  if (typeof value === 'string') return value.replaceAll(SERVICE, SHOWN);
+function shorten(value, lang, key = '') {
+  if (typeof value === 'string') return value.replaceAll(SERVICE, TEXTS[lang].host);
   if (Array.isArray(value)) {
     const keep = ['parts', 'stops'].includes(key) || (typeof value[0] === 'number' && value.length <= 4) ? 4 : 2;
-    const kept = value.slice(0, keep).map((item) => shorten(item, key));
-    return value.length > keep ? [...kept, `… ${value.length - keep} de plus`] : kept;
+    const kept = value.slice(0, keep).map((item) => shorten(item, lang, key));
+    return value.length > keep ? [...kept, TEXTS[lang].more(value.length - keep)] : kept;
   }
   if (value === null || typeof value !== 'object') return value;
-  const entries = Object.entries(value).map(([name, item]) => [name, shorten(item, name)]);
+  const entries = Object.entries(value).map(([name, item]) => [name, shorten(item, lang, name)]);
   // The tags of a place repeat what the other fields say.
-  return Object.fromEntries(entries.map(([name, item]) => (name === 'tags' && Object.keys(item).length > 2 ? [name, { '…': `${Object.keys(item).length} étiquettes OpenStreetMap` }] : [name, item])));
+  return Object.fromEntries(entries.map(([name, item]) => (name === 'tags' && Object.keys(item).length > 2 ? [name, { '…': TEXTS[lang].tags(Object.keys(item).length) }] : [name, item])));
 }
 
-const answers = {};
-for (const endpoint of APIS.flatMap(({ endpoints }) => endpoints)) {
+const answers = { en: {}, fr: {} };
+for (const [lang, apis] of [['en', APIS], ['fr', inFrench(APIS)]]) for (const endpoint of apis.flatMap(({ endpoints }) => endpoints)) {
   const { id, method, example, file, js } = endpoint;
   const url = exampleUrl(endpoint, ids);
   const started = performance.now();
@@ -48,11 +54,11 @@ for (const endpoint of APIS.flatMap(({ endpoints }) => endpoints)) {
     else await answer.body.cancel();
   } else {
     const { data, meta } = await answer.json();
-    answers[id] = Object.keys(meta).length > 0 ? { data: shorten(data), meta: shorten(meta) } : { data: shorten(data) };
+    answers[lang][id] = Object.keys(meta).length > 0 ? { data: shorten(data, lang), meta: shorten(meta, lang) } : { data: shorten(data, lang) };
   }
   // The JavaScript example must work as it is written.
   if (!js.includes('import ')) await new Function('oam', 'id', 'console', `return (async () => { ${js}\n })()`)(oam, id === 'area' ? ids.area : ids.place, { log() {} });
-  console.log(`${id.padEnd(16)} ${answer.status} ${Math.round(performance.now() - started)} ms`);
+  console.log(`${lang} ${id.padEnd(16)} ${answer.status} ${Math.round(performance.now() - started)} ms`);
 }
 
 // What the service declares, for the tests.
