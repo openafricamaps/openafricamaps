@@ -11,7 +11,7 @@ import { congestionMultiplier } from './traffic-profile';
  * requêtes issues d'un même point GPS bruité partagent ainsi leur résultat,
  * sans jamais confondre deux points réellement distincts.
  */
-export function routeCacheKey(request: RouteRequest, engine: string): string {
+export function routeCacheKey(request: RouteRequest): string {
   const points = request.waypoints
     .map((w) => `${w.latitude.toFixed(5)},${w.longitude.toFixed(5)}`)
     .join('|');
@@ -24,40 +24,34 @@ export function routeCacheKey(request: RouteRequest, engine: string): string {
     request.mode,
   );
   const traffic = congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';
-  return `oam:public:route:${engine}:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}:${points}`;
+  return `oam:public:route:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}:${points}`;
 }
 
 /**
  * La matrice dépend de l'ORDRE des points : deux listes identiques permutées
  * ne donnent pas la même réponse, et ne doivent donc pas partager une entrée.
  */
-export function matrixCacheKey(request: MatrixRequest, engine: string): string {
+export function matrixCacheKey(request: MatrixRequest): string {
   const format = (points: MatrixRequest['origins']) =>
     points
       .map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`)
       .join('|');
-  return `oam:public:matrix:${engine}:${request.mode}:${format(request.origins)}>${format(request.destinations)}`;
+  return `oam:public:matrix:${request.mode}:${format(request.origins)}>${format(request.destinations)}`;
 }
 
 /**
  * Les contours sont TRIÉS dans la clé : `contours=10,5` et `contours=5,10`
  * décrivent la même demande et doivent partager leur entrée de cache.
  */
-export function isochroneCacheKey(
-  request: IsochroneRequest,
-  engine: string,
-): string {
+export function isochroneCacheKey(request: IsochroneRequest): string {
   const contours = [...new Set(request.contourMinutes)]
     .sort((a, b) => a - b)
     .join(',');
   const center = `${request.center.latitude.toFixed(5)},${request.center.longitude.toFixed(5)}`;
-  return `oam:public:isochrone:${engine}:${request.mode}:${center}:${contours}`;
+  return `oam:public:isochrone:${request.mode}:${center}:${contours}`;
 }
 
-export function optimizeCacheKey(
-  request: OptimizeRequest,
-  engine: string,
-): string {
+export function optimizeCacheKey(request: OptimizeRequest): string {
   const points = request.waypoints
     .map((w) => `${w.latitude.toFixed(5)},${w.longitude.toFixed(5)}`)
     .join('|');
@@ -66,5 +60,5 @@ export function optimizeCacheKey(
     request.source ?? 'any',
     request.destination ?? 'any',
   ].join(':');
-  return `oam:public:optimize:${engine}:${request.mode}:${flags}:${points}`;
+  return `oam:public:optimize:${request.mode}:${flags}:${points}`;
 }

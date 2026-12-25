@@ -1,5 +1,8 @@
 import type { ModeFallback, TransportMode } from '../routing.types';
 
+/** Value of `engine` in API responses. */
+export const ENGINE = 'osrm';
+
 export const PROFILE_BY_MODE: Record<TransportMode, string> = {
   driving: 'driving',
   motorcycle: 'driving',

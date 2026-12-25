@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { osrmBaseUrlsFor, PROFILE_BY_MODE } from './osrm/osrm.config';
+import { osrmBaseUrlsFor } from './osrm/osrm.config';
 import { osrmIsochrone } from './osrm/osrm-isochrone';
 import { osrmMatch } from './osrm/osrm-match';
 import { osrmMatrix } from './osrm/osrm-matrix';
@@ -19,8 +19,7 @@ import type {
   OptimizeRequest,
   OptimizeResult,
 } from './routing-operations.types';
-import type { RouteRequest, RouteResult, TransportMode } from './routing.types';
-import type { RoutingProvider } from './routing-provider';
+import type { RouteRequest, RouteResult } from './routing.types';
 
 /**
  * Moteur OSRM — uniquement les instances OpenAfricaMaps (`OSRM_BASE_URL`, par défaut
@@ -31,41 +30,31 @@ import type { RoutingProvider } from './routing-provider';
  * Aucun type OSRM ne sort de `routing/osrm/`.
  */
 @Injectable()
-export class OsrmRoutingProvider implements RoutingProvider {
-  readonly name = 'osrm';
+export class OsrmRoutingProvider {
   private readonly logger = new Logger(OsrmRoutingProvider.name);
   private readonly callOsrm = createServiceCall(osrmBaseUrlsFor, this.logger);
 
-  supports(mode: TransportMode): boolean {
-    return mode in PROFILE_BY_MODE;
-  }
-
   route(request: RouteRequest): Promise<RouteResult> {
-    return osrmRoute(
-      request,
-      osrmBaseUrlsFor(request.mode),
-      this.name,
-      this.logger,
-    );
+    return osrmRoute(request, osrmBaseUrlsFor(request.mode), this.logger);
   }
 
   matrix(request: MatrixRequest): Promise<MatrixResult> {
-    return osrmMatrix(request, this.callOsrm, this.name);
+    return osrmMatrix(request, this.callOsrm);
   }
 
   match(request: MapMatchRequest): Promise<MapMatchResult> {
-    return osrmMatch(request, this.callOsrm, this.name);
+    return osrmMatch(request, this.callOsrm);
   }
 
   isochrone(request: IsochroneRequest): Promise<IsochroneResult> {
-    return osrmIsochrone(request, this.callOsrm, this.name);
+    return osrmIsochrone(request, this.callOsrm);
   }
 
   optimize(request: OptimizeRequest): Promise<OptimizeResult> {
-    return osrmTrip(request, this.callOsrm, this.name);
+    return osrmTrip(request, this.callOsrm);
   }
 
   nearest(request: NearestRequest): Promise<NearestResult> {
-    return osrmNearest(request, this.callOsrm, this.name);
+    return osrmNearest(request, this.callOsrm);
   }
 }

@@ -18,6 +18,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- Internal: routing, address search and place import no longer go through interfaces meant for other engines; there is one engine for each. API responses are unchanged.
 - Adding tricycle, truck, walking or cycling now takes two settings instead of three: `OAM_PROFILES` and `--profile full`. `docker-compose.yml` sets the engine addresses itself and no longer reads `OSRM_TRICYCLE_URL`, `OSRM_TRUCK_URL`, `OSRM_FOOT_URL` and `OSRM_BIKE_URL` from `.env`. The API only calls the engines listed in `OAM_PROFILES`; when the variable is unset outside Docker, it calls every address given.
 - Fleet speeds are stored in `data/traffic/traffic-overrides.csv` instead of `data/osrm/`. Move the file if you had placed one by hand.
 - `docker-compose.prod.yml` lets `.env` override `TRUST_PROXY` (default 1; 2 behind a CDN) and `LOG_FORMAT` (default `json`).

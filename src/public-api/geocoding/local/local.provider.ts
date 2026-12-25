@@ -8,7 +8,6 @@ import {
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   GeocodingAddress,
-  GeocodingProvider,
   GeocodingResult,
   GeocodingReverseOptions,
   GeocodingSearchOptions,
@@ -86,9 +85,7 @@ interface Candidate {
  * Only countries whose data is READY are searched.
  */
 @Injectable()
-export class LocalGeocodingProvider implements GeocodingProvider {
-  readonly name = 'local';
-
+export class LocalGeocodingProvider {
   constructor(private readonly prisma: PrismaService) {}
 
   async search(

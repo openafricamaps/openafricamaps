@@ -6,6 +6,7 @@ import { buildContour } from './isochrone-geometry';
 import { isochroneSamples } from './isochrone-samples';
 import type { OsrmServiceCall } from './osrm-client';
 import { resolveDurationSeconds } from './duration';
+import { ENGINE } from './osrm.config';
 
 /**
  * Zone atteignable en un temps donné — dérivée du service `/table`.
@@ -25,10 +26,6 @@ import { resolveDurationSeconds } from './duration';
  * livraison, un rayon d'intervention ou un filtre de recherche — les usages
  * réels de l'endpoint. Ce ne l'est pas pour un calcul réglementaire.
  *
- * Le jour où un moteur natif arrive, il implémente `isochrone()` à son tour
- * et RIEN ne change côté client : c'est exactement ce que l'abstraction
- * `RoutingProvider` achète.
- *
  * BUDGET DE COORDONNÉES — les serveurs OSRM plafonnent `/table` à 100
  * coordonnées. 16 × 6 = 96 échantillons plus la source tiennent dessous ;
  * augmenter la grille exigerait plusieurs appels, donc un coût multiplié.
@@ -36,7 +33,6 @@ import { resolveDurationSeconds } from './duration';
 export async function osrmIsochrone(
   request: IsochroneRequest,
   callOsrm: OsrmServiceCall,
-  engine: string,
 ): Promise<IsochroneResult> {
   const minutes = [...new Set(request.contourMinutes)].sort((a, b) => a - b);
   const maxMinutes = minutes[minutes.length - 1];
@@ -81,7 +77,7 @@ export async function osrmIsochrone(
     center: request.center,
     mode: request.mode,
     contours,
-    engine,
+    engine: ENGINE,
     modeFallback,
   };
 }

@@ -3,6 +3,7 @@ import type {
   NearestResult,
 } from '../routing-operations.types';
 import type { OsrmServiceCall } from './osrm-client';
+import { ENGINE } from './osrm.config';
 
 interface OsrmNearestPayload {
   code?: string;
@@ -19,7 +20,6 @@ interface OsrmNearestPayload {
 export async function osrmNearest(
   request: NearestRequest,
   callOsrm: OsrmServiceCall,
-  engine: string,
 ): Promise<NearestResult> {
   const coords = `${request.point.longitude},${request.point.latitude}`;
   const count = Math.min(10, Math.max(1, request.number ?? 1));
@@ -40,5 +40,5 @@ export async function osrmNearest(
     name: wp.name && wp.name.trim().length > 0 ? wp.name.trim() : null,
   }));
 
-  return { points, engine, modeFallback };
+  return { points, engine: ENGINE, modeFallback };
 }

@@ -1,10 +1,6 @@
 /**
- * Contrat de géocodage de l'API publique OpenAfricaMaps.
- *
- * Même principe que `routing.types.ts` : les contrôleurs, les sérialiseurs et
- * le SDK ne connaissent QUE ce fichier. Nominatim aujourd'hui, une instance
- * auto-hébergée demain, un autre moteur ensuite — le changement s'arrête à
- * l'implémentation de `GeocodingProvider`.
+ * Contrat de géocodage de l'API publique OpenAfricaMaps : contrôleurs,
+ * sérialiseurs et SDK ne dépendent que de ces types.
  */
 
 /** Découpage administratif normalisé d'un résultat. */
@@ -25,7 +21,7 @@ export interface GeocodingAddress {
 
 /** Un lieu géocodé, dans la forme que sert l'API publique. */
 export interface GeocodingResult {
-  /** Identifiant chez le moteur (`node/4281287094`), quand il en donne un. */
+  /** Identifiant de l'objet trouvé (`place:…`, `street:…`). */
   providerId?: string;
   /** Libellé complet, prêt à afficher. */
   displayName: string;
@@ -60,23 +56,4 @@ export interface GeocodingReverseOptions {
   /** Granularité : 18 ≈ bâtiment, 14 ≈ quartier, 10 ≈ ville. */
   zoom?: number;
   language?: string;
-}
-
-/**
- * Le port qu'implémente chaque moteur.
- *
- * `name` sert aux journaux et à la clé de cache : deux moteurs ne doivent
- * jamais se partager une entrée.
- */
-export interface GeocodingProvider {
-  readonly name: string;
-  search(
-    query: string,
-    options?: GeocodingSearchOptions,
-  ): Promise<GeocodingResult[]>;
-  reverse(
-    latitude: number,
-    longitude: number,
-    options?: GeocodingReverseOptions,
-  ): Promise<GeocodingResult | null>;
 }

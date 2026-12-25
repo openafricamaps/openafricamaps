@@ -32,11 +32,7 @@ describe('RoutingService — heures de pointe à l’heure locale', () => {
           return load();
         },
       } as unknown as RedisService,
-      {
-        name: 'osrm',
-        supports: () => true,
-        route,
-      } as unknown as OsrmRoutingProvider,
+      { route } as unknown as OsrmRoutingProvider,
       { $queryRaw: queryRaw } as unknown as PrismaService,
     );
   });

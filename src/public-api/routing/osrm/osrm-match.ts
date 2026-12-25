@@ -6,6 +6,7 @@ import type {
 } from '../routing-operations.types';
 import type { OsrmServiceCall } from './osrm-client';
 import type { OsrmLeg } from './osrm.types';
+import { ENGINE } from './osrm.config';
 
 /**
  * Recalage d'une trace GPS sur le réseau — service `/match` d'OSRM.
@@ -17,7 +18,6 @@ import type { OsrmLeg } from './osrm.types';
 export async function osrmMatch(
   request: MapMatchRequest,
   callOsrm: OsrmServiceCall,
-  engine: string,
 ): Promise<MapMatchResult> {
   const coords = request.path
     .map((p) => `${p.longitude},${p.latitude}`)
@@ -108,7 +108,7 @@ export async function osrmMatch(
       matchings.reduce((sum, m) => sum + (m.distance ?? 0), 0),
     ),
     confidence: overallConfidence(segments),
-    engine,
+    engine: ENGINE,
     modeFallback,
   };
 }

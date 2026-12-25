@@ -1,7 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CountryBoundariesService } from '../country-boundaries.service';
-import type { CountryImportEngine } from '../engines/import-engine.types';
+import type { PbfPlacesEngine } from '../engines/pbf-places.engine';
 import type { GeoJobsService } from '../geo-jobs.service';
 import type { GeoJobLogService } from '../jobs/geo-job-log.service';
 import type { GeoJobProgressService } from '../jobs/geo-job-progress.service';
@@ -13,8 +13,7 @@ export interface PipelineDeps {
   progress: GeoJobProgressService;
   logs: GeoJobLogService;
   boundaries: CountryBoundariesService;
-  /** In order of preference: the first available engine that supports a dataset wins. */
-  engines: CountryImportEngine[];
+  placesEngine: PbfPlacesEngine;
   logger: Logger;
 }
 

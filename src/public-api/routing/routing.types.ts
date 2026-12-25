@@ -6,18 +6,11 @@ export type { RoutePoint } from './route-point.types';
 /**
  * Contrat de routage de OpenAfricaMaps.
  *
- * RÈGLE À GRAVER — aucun type propre à un moteur (OsrmStep, ValhallaLeg,
- * GraphHopperPath) ne franchit jamais cette frontière. Le contrat public est
- * `RouteResult`, et lui seul.
- *
- * C'est ce qui permet de remplacer OSRM par Valhalla demain sans qu'une seule
- * ligne du code d'un développeur externe ne change : il dépend de OpenAfricaMaps, pas de
- * la technologie derrière OpenAfricaMaps.
+ * Aucun type propre à OSRM ne sort de `routing/osrm/` : les applications
+ * dépendent de `RouteResult`, pas du format du moteur.
  */
 
-/**
- * Modes served by OpenAfricaMaps routing providers.
- */
+/** Transport modes accepted by the API. */
 export type TransportMode =
   'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling';
 

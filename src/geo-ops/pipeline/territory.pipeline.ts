@@ -136,12 +136,10 @@ export async function runTerritoryImport(
   );
   if (placeDatasets.length > 0) {
     await runStep(deps, jobId, 'places', async () => {
-      const engine = deps.engines.find((e) => e.supports('places.'));
-      if (!engine) throw new Error('No engine can import places.');
-      if (engine.isAvailable && !(await engine.isAvailable())) {
-        throw new Error(`Engine ${engine.name} is not available.`);
+      if (!(await deps.placesEngine.isAvailable())) {
+        throw new Error('osmium is not available (see OAM_TOOLS).');
       }
-      const outcome = await engine.run(context, placeDatasets);
+      const outcome = await deps.placesEngine.run(context, placeDatasets);
       await deps.progress.mergeStats(jobId, {
         placesCreated: outcome.created,
         placesUpdated: outcome.updated,

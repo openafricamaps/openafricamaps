@@ -9,7 +9,6 @@ import type {
  * quartier partagent alors leur résultat.
  */
 export function geocodingSearchKey(
-  engine: string,
   query: string,
   options: GeocodingSearchOptions,
 ): string {
@@ -22,7 +21,6 @@ export function geocodingSearchKey(
       : (options.countryCodes ?? []).join(',') || '-';
   return [
     'oam:public:geocode:search',
-    engine,
     query.toLowerCase(),
     options.limit ?? '-',
     countries,
@@ -33,14 +31,12 @@ export function geocodingSearchKey(
 
 /** Coordonnées arrondies à ~100 m : deux relevés GPS d'un même endroit se partagent. */
 export function geocodingReverseKey(
-  engine: string,
   latitude: number,
   longitude: number,
   options: GeocodingReverseOptions,
 ): string {
   return [
     'oam:public:geocode:reverse',
-    engine,
     latitude.toFixed(3),
     longitude.toFixed(3),
     options.zoom ?? '-',

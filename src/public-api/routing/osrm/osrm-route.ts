@@ -5,7 +5,7 @@ import { congestionMultiplier } from '../traffic-profile';
 import type { AvoidFeature, RouteRequest, RouteResult } from '../routing.types';
 import { enginesUnavailable, fetchFromMirrors } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
-import { modeFallbackFor, PROFILE_BY_MODE } from './osrm.config';
+import { ENGINE, modeFallbackFor, PROFILE_BY_MODE } from './osrm.config';
 import type { OsrmRoute } from './osrm.types';
 
 const OSRM_EXCLUDE_BY_AVOID: Record<AvoidFeature, string> = {
@@ -19,7 +19,6 @@ const OSRM_EXCLUDE_BY_AVOID: Record<AvoidFeature, string> = {
 export async function osrmRoute(
   request: RouteRequest,
   baseUrls: string[],
-  engine: string,
   logger: Logger,
 ): Promise<RouteResult> {
   if (baseUrls.length === 0) {
@@ -62,7 +61,7 @@ export async function osrmRoute(
         );
       }
       return {
-        engine,
+        engine: ENGINE,
         routes: dropFoldedAlternatives(
           payload.routes.map((r) =>
             toRoute(r, request.mode, request.waypoints, congestion),

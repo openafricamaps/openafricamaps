@@ -5,7 +5,6 @@ import { filterAndExport } from '../../sync/pbf/osmium-export';
 import { toolAvailable } from '../../tools/tool-runner';
 import {
   emptyOutcome,
-  type CountryImportEngine,
   type ImportContext,
   type ImportOutcome,
 } from './import-engine.types';
@@ -29,15 +28,10 @@ import { writePlaceFeatures } from './places/place-features.import';
  */
 
 @Injectable()
-export class PbfPlacesEngine implements CountryImportEngine {
-  readonly name = 'pbf-places';
+export class PbfPlacesEngine {
   private readonly logger = new Logger(PbfPlacesEngine.name);
 
   constructor(private readonly prisma: PrismaService) {}
-
-  supports(datasetKey: string): boolean {
-    return datasetKey.startsWith('places.');
-  }
 
   isAvailable(): Promise<boolean> {
     return toolAvailable('osmium');

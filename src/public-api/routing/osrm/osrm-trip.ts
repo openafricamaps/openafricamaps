@@ -6,6 +6,7 @@ import type {
 import type { OsrmServiceCall } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
 import type { OsrmRoute } from './osrm.types';
+import { ENGINE } from './osrm.config';
 
 interface OsrmTripPayload {
   code?: string;
@@ -24,7 +25,6 @@ interface OsrmTripPayload {
 export async function osrmTrip(
   request: OptimizeRequest,
   callOsrm: OsrmServiceCall,
-  engine: string,
 ): Promise<OptimizeResult> {
   const coords = request.waypoints
     .map((w) => `${w.longitude},${w.latitude}`)
@@ -69,7 +69,7 @@ export async function osrmTrip(
     route: toRoute(trip, request.mode, orderedPoints),
     waypointOrder: ordered.map((w) => w.inputIndex),
     waypoints: ordered,
-    engine,
+    engine: ENGINE,
     modeFallback,
   };
 }

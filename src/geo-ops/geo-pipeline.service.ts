@@ -20,8 +20,8 @@ import { runTrafficRefresh } from './pipeline/traffic-refresh.pipeline';
 
 /**
  * Runs a job step by step. No OpenStreetMap logic lives here: the work belongs
- * to the engines. A step no engine can handle fails or is marked `skipped`
- * with a message, never `done`: an import that claims data it never touched
+ * to the engines. A step that cannot run fails or is marked `skipped` with a
+ * message, never `done`: an import that claims data it never touched
  * is worse than one that fails.
  */
 @Injectable()
@@ -34,7 +34,7 @@ export class GeoPipelineService {
     progress: GeoJobProgressService,
     logs: GeoJobLogService,
     boundaries: CountryBoundariesService,
-    pbfPlacesEngine: PbfPlacesEngine,
+    placesEngine: PbfPlacesEngine,
     @Optional() private readonly redis?: RedisService,
   ) {
     this.deps = {
@@ -43,7 +43,7 @@ export class GeoPipelineService {
       progress,
       logs,
       boundaries,
-      engines: [pbfPlacesEngine],
+      placesEngine,
       logger: new Logger(GeoPipelineService.name),
     };
   }

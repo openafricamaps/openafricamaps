@@ -1,6 +1,7 @@
 import type { MatrixRequest, MatrixResult } from '../routing-operations.types';
 import { resolveDurationSeconds } from './duration';
 import type { OsrmServiceCall } from './osrm-client';
+import { ENGINE } from './osrm.config';
 
 /**
  * Matrice des distances et durées — service `/table` d'OSRM.
@@ -12,7 +13,6 @@ import type { OsrmServiceCall } from './osrm-client';
 export async function osrmMatrix(
   request: MatrixRequest,
   callOsrm: OsrmServiceCall,
-  engine: string,
 ): Promise<MatrixResult> {
   const all = [...request.origins, ...request.destinations];
   const coords = all.map((p) => `${p.longitude},${p.latitude}`).join(';');
@@ -52,7 +52,7 @@ export async function osrmMatrix(
     distances: distances.map((row) =>
       row.map((v) => (typeof v === 'number' ? Math.round(v) : null)),
     ),
-    engine,
+    engine: ENGINE,
     modeFallback,
   };
 }

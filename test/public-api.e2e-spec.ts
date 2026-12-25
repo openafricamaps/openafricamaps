@@ -122,8 +122,6 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     };
 
     const osrmMock: Partial<OsrmRoutingProvider> = {
-      name: 'osrm',
-      supports: jest.fn().mockReturnValue(true),
       route: jest.fn().mockResolvedValue({
         engine: 'osrm',
         routes: [

@@ -50,8 +50,9 @@ Aucun effet pour les utilisateurs.
   - Étape de sécurité : une installation qui utilise un ancien réglage doit refuser de démarrer avec un message clair, jamais s'ouvrir à tous.
 - [x] **9. Camion, tricycle, piéton, vélo : de trois réglages à deux** — fait le 2026-12-25
   - Adresses des moteurs remplies d'avance dans `docker-compose.yml`. Il reste `OAM_PROFILES` et `--profile full`.
-- [ ] **10. Couches prévues pour d'autres moteurs**
+- [x] **10. Couches prévues pour d'autres moteurs** — fait le 2026-12-25
   - Enlever `routing-provider.ts` et l'équivalent pour les adresses : il n'y a qu'un moteur de chaque.
+  - Une troisième couche du même genre, pour l'import des lieux, est partie aussi.
 - [ ] **11. Choix des données à importer**
   - Les 18 cases du catalogue sont toutes cochées par défaut. Garder deux choix : pays complet, ou frontières seulement. La liste des types de lieux reste, l'import s'en sert.
 - [ ] **12. Réglages** : `.env.example` réduit aux essentiels, les autres expliqués dans le wiki.
