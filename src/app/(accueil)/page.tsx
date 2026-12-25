@@ -1,4 +1,5 @@
 import { Closing } from '@/accueil/Closing';
+import { Families } from '@/accueil/Families';
 import { Feedback } from '@/accueil/Feedback';
 import { Footer } from '@/accueil/Footer';
 import { Header } from '@/accueil/Header';
@@ -20,6 +21,7 @@ export default function HomePage() {
       <main id="contenu">
         <Stage />
         <Power />
+        <Families />
         <Screens />
         <Jobs />
         <Here />

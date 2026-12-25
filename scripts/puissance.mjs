@@ -38,7 +38,7 @@ async function ask(path, query, body) {
 /** The places of an example, moved to the street beside them. */
 async function onStreets(places) {
   return Promise.all(places.map(async (place) => {
-    const [street] = (await ask('nearest', { at: text(point(place)), mode: 'motorcycle' })).points;
+    const [street] = (await ask('routes/nearest', { at: text(point(place)), mode: 'motorcycle' })).points;
     if (street.distanceMeters > 150) throw new Error(`${place} is ${street.distanceMeters} m from a street`);
     return street.location;
   }));
@@ -46,21 +46,30 @@ async function onStreets(places) {
 const RIDERS = await onStreets([[12.6392, -8.0028], [12.6602, -7.9871], [12.6375, -7.9700], [12.6298, -7.9925], [12.6655, -7.9665]]);
 /** In the order somebody would write them down, not the best one. */
 const STOPS = await onStreets([[12.6392, -8.0028], [12.6552, -7.9602], [12.6335, -7.9925], [12.6585, -7.9905], [12.6385, -7.9745], [12.6500, -7.9768], [12.6455, -7.9560]]);
+/** The clients of a morning, for two riders. */
+const DEPOTS = await onStreets([[12.6630, -7.9960], [12.6330, -7.9745]]);
+const CLIENTS = await onStreets([[12.6655, -7.9860], [12.6600, -7.9800], [12.6570, -7.9930], [12.6525, -7.9880], [12.6540, -7.9700], [12.6455, -7.9560], [12.6400, -7.9630], [12.6340, -7.9800], [12.6375, -7.9900], [12.6430, -7.9790]]);
+const DELIVERY = 1500;
 
 const trip = { from: text(SHOP), to: text(CLIENT) };
-const ride = (await ask('directions', { ...trip, mode: 'motorcycle' })).routes[0];
-const car = (await ask('directions', { ...trip, mode: 'driving' })).routes[0];
+const ride = (await ask('routes/directions', { ...trip, mode: 'motorcycle' })).routes[0];
+const car = (await ask('routes/directions', { ...trip, mode: 'driving' })).routes[0];
 
 const around = await ask('places', { category: 'restaurant-alimentation', near: text(CENTRE), radius: 2000, limit: 100 });
-const address = await ask('geocode/reverse', { at: text(CLIENT), language: 'fr' });
+const address = await ask('places/geocode/reverse', { at: text(CLIENT), language: 'fr' });
 const landmark = await ask(`places/${encodeURIComponent(address.landmark.id)}`);
 const along = await ask('places/along-route', null, { route: ride.geometry, bufferMeters: 200, category: 'boutique-kiosque', limit: 100 });
 const zone = await ask('places/aggregate', null, { center: CENTRE, radiusMeters: 1500 });
-const steps = (await ask('navigation', { ...trip, mode: 'motorcycle', language: 'fr' })).routes[0].legs[0].maneuvers;
-const matrix = await ask('matrix', { origins: RIDERS.map(text).join(';'), destinations: text(CLIENT), mode: 'motorcycle' });
-const best = await ask('optimize', null, { waypoints: STOPS, mode: 'motorcycle', roundtrip: true });
-const asWritten = (await ask('directions', null, { waypoints: [...STOPS, STOPS[0]], mode: 'motorcycle' })).routes[0];
-const reach = (await ask('isochrone', { center: text(CENTRE), contours: '3,5,7', mode: 'motorcycle' })).features;
+const steps = (await ask('routes/navigation', { ...trip, mode: 'motorcycle', language: 'fr' })).routes[0].legs[0].maneuvers;
+const matrix = await ask('routes/matrix', { origins: RIDERS.map(text).join(';'), destinations: text(CLIENT), mode: 'motorcycle' });
+const best = await ask('routes/optimize', null, { waypoints: STOPS, mode: 'motorcycle', roundtrip: true });
+const team = await ask('routes/optimize/fleet', null, {
+  vehicles: DEPOTS.map((start, i) => ({ id: `${i}`, start })), stops: CLIENTS.map((stop, i) => ({ id: `${i}`, ...stop })), mode: 'motorcycle', balance: true,
+});
+if (team.unassigned.length > 0) throw new Error('A client of the team is not served');
+const fence = await ask('regions/geofence', null, { points: CLIENTS.map((client, i) => ({ id: `${i}`, ...client })), zones: [{ id: 'livraison', center: CENTRE, radiusMeters: DELIVERY }] });
+const asWritten = (await ask('routes/directions', null, { waypoints: [...STOPS, STOPS[0]], mode: 'motorcycle' })).routes[0];
+const reach = (await ask('routes/isochrone', { center: text(CENTRE), contours: '3,5,7', mode: 'motorcycle' })).features;
 
 // A trace as a cheap phone records it: a point every 150 m, up to 45 m off.
 const trace = [];
@@ -80,7 +89,7 @@ ride.geometry.coordinates.forEach((pair, i, all) => {
   }
   left -= length;
 });
-const matched = await ask('map-matching', null, { path: trace, mode: 'motorcycle' });
+const matched = await ask('routes/map-matching', null, { path: trace, mode: 'motorcycle' });
 
 const seconds = matrix.durations.map(([value]) => value);
 const report = {
@@ -99,6 +108,8 @@ const report = {
     writtenMetres: asWritten.distanceMeters, writtenSeconds: asWritten.durationSeconds,
     stops: best.waypoints.map((stop) => ({ at: at(STOPS[stop.inputIndex]), order: stop.tripIndex })),
   },
+  team: team.tours.map((tour) => ({ line: line(tour.geometry.coordinates), start: at(DEPOTS[tour.vehicle]), stops: tour.stops.map(({ stop }) => at(CLIENTS[stop])), metres: tour.distanceMeters, seconds: tour.travelSeconds })),
+  fence: { radius: round(DELIVERY * SCALE), clients: fence.map(({ point, inside }) => ({ at: at(CLIENTS[point]), inside: inside.length > 0 })) },
   reach: reach.map((feature) => ({ minutes: feature.properties.minutes, line: `${line(feature.geometry.coordinates[0])}Z` })).reverse(),
   trace: { points: trace.map(at), line: matched.segments.map((segment) => line(segment.geometry.coordinates)).join(''), metres: matched.distanceMeters },
 };
@@ -123,4 +134,4 @@ const seen = (steps) => {
 const [large, medium, small] = city.roads.map((kind) => kind.flat().filter(seen).map((steps) => drawn(steps)).join(''));
 const water = city.water.map((rings) => rings.map((ring) => drawn(ring, 'z')).join('')).join('');
 await writeFile('public/donnees/bamako.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${water}" fill="#0c0908" fill-rule="evenodd"/><path d="${small}" stroke="#392e29" stroke-width="1"/><path d="${medium}" stroke="#594a42" stroke-width="1.8"/><path d="${large}" stroke="#7c695f" stroke-width="3"/></svg>\n`);
-console.log({ ...report, ride: ride.distanceMeters, car: car.distanceMeters, along: report.along.names, steps: steps.length, tour: { ...report.tour, line: 0 }, reach: reach.length, trace: [trace.length, matched.distanceMeters, matched.confidence, matched.segments.length], around: around.length });
+console.log({ ...report, ride: ride.distanceMeters, car: car.distanceMeters, along: report.along.names, steps: steps.length, tour: { ...report.tour, line: 0 }, team: 0, reach: reach.length, trace: [trace.length, matched.distanceMeters, matched.confidence, matched.segments.length], around: around.length });

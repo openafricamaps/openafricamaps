@@ -71,7 +71,7 @@ def ask(path, **query):
 
 
 def route(mode):
-    data = ask('directions', **{'from': '%s,%s' % SHOP, 'to': '%s,%s' % CLIENT, 'mode': mode})
+    data = ask('routes/directions', **{'from': '%s,%s' % SHOP, 'to': '%s,%s' % CLIENT, 'mode': mode})
     best = data['routes'][0]
     return {'metres': best['distanceMeters'], 'seconds': best['durationSeconds'], 'line': flat([metres(p) for p in best['geometry']['coordinates']], 1)}
 
@@ -109,10 +109,10 @@ with open(SOURCE, encoding='utf-8') as lines:
                         buildings.append([x, y, width, depth, angle])
 
 # Several places are called Bougouba: keep the one around the client.
-outlines = [item['boundary']['coordinates'] for item in ask('localities', country='ML', q='Bougouba', geometry='true', limit=50) if item.get('boundary')]
+outlines = [item['boundary']['coordinates'] for item in ask('regions/localities', country='ML', q='Bougouba', geometry='true', limit=50) if item.get('boundary')]
 outlines = [ring[0] if isinstance(ring[0][0], list) and isinstance(ring[0][0][0], list) else ring for ring in (outline[0] for outline in outlines)]
 quarter = min(outlines, key=lambda ring: math.hypot(*metres(ring[0])))
-landmark = ask('geocode/reverse', at='%s,%s' % CLIENT)['landmark']
+landmark = ask('places/geocode/reverse', at='%s,%s' % CLIENT)['landmark']
 place = ask('places/' + urllib.parse.quote(landmark['id']))
 buildings.sort(key=lambda item: math.hypot(item[0], item[1]))
 scene = {

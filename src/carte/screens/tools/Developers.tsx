@@ -19,6 +19,10 @@ const EXAMPLES: Record<Kit, Array<{ name: string; run: () => Promise<unknown> }>
     { name: 'reverseGeocode', run: () => new GoogleMapsAdapter(oam()).reverseGeocode({ latlng: { lat: FROM.latitude, lng: FROM.longitude } }) },
     { name: 'directions', run: () => new GoogleMapsAdapter(oam()).directions({ origin: FROM, destination: TO, mode: 'motorcycle', language: 'fr' }) },
     { name: 'distanceMatrix', run: () => new GoogleMapsAdapter(oam()).distanceMatrix({ origins: [FROM], destinations: [TO] }) },
+    { name: 'placeAutocomplete', run: () => new GoogleMapsAdapter(oam()).placeAutocomplete({ input: 'badala', location: { lat: FROM.latitude, lng: FROM.longitude } }) },
+    { name: 'nearbySearch', run: () => new GoogleMapsAdapter(oam()).nearbySearch({ location: { lat: FROM.latitude, lng: FROM.longitude }, radius: 1000, type: 'pharmacie' }) },
+    { name: 'validateAddress', run: () => new GoogleMapsAdapter(oam()).validateAddress({ address: { regionCode: 'ML', addressLines: ['Rue 14', 'Badalabugu', 'Bamako'] } }) },
+    { name: 'timezone', run: () => new GoogleMapsAdapter(oam()).timezone({ location: { lat: FROM.latitude, lng: FROM.longitude } }) },
     { name: 'staticMapUrl', run: async () => new GoogleMapsAdapter(oam()).staticMapUrl({ center: { lat: FROM.latitude, lng: FROM.longitude }, zoom: 14, size: '600x400' }) },
   ],
   mapbox: [
@@ -26,6 +30,8 @@ const EXAMPLES: Record<Kit, Array<{ name: string; run: () => Promise<unknown> }>
     { name: 'reverseGeocode', run: () => new MapboxAdapter(oam()).reverseGeocode([FROM.longitude, FROM.latitude], { language: 'fr' }) },
     { name: 'getDirections', run: () => new MapboxAdapter(oam()).getDirections({ waypoints: [[FROM.longitude, FROM.latitude], [TO.longitude, TO.latitude]], profile: 'driving', language: 'fr' }) },
     { name: 'getIsochrone', run: () => new MapboxAdapter(oam()).getIsochrone({ coordinates: [FROM.longitude, FROM.latitude], contoursMinutes: [5, 10] }) },
+    { name: 'getMatrix', run: () => new MapboxAdapter(oam()).getMatrix({ coordinates: [[FROM.longitude, FROM.latitude], [TO.longitude, TO.latitude]] }) },
+    { name: 'getOptimization', run: () => new MapboxAdapter(oam()).getOptimization({ waypoints: [[FROM.longitude, FROM.latitude], [TO.longitude, TO.latitude], [-7.96, 12.655]] }) },
   ],
 };
 
@@ -42,7 +48,8 @@ export function Developers({ back }: { back: () => void }) {
 
   return (
     <Page title="Pour développeurs" back={back}>
-      <Button onClick={() => window.open(`${SERVICE_URL}/v1/docs`, '_blank', 'noreferrer')}>Ouvrir la documentation de l'API</Button>
+      <Button onClick={() => window.open('/docs', '_blank', 'noreferrer')}>Ouvrir la documentation</Button>
+      <Button onClick={() => window.open(`${SERVICE_URL}/v1/docs`, '_blank', 'noreferrer')}>Essayer chaque adresse sur le service</Button>
 
       <Section title="Venir de Google Maps ou de Mapbox">
         <p className="hint">Le SDK répond dans le format que votre application connaît déjà.</p>

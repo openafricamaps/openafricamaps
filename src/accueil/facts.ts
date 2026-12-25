@@ -8,14 +8,14 @@ export const FACTS = {
   /** `places` and `localities` of the Mali import. */
   places: '23 036',
   localities: '18 188',
-  /** `/v1/directions`, from Bolibana to the client of the scene. */
+  /** `/v1/routes/directions`, from Bolibana to the client of the scene. */
   motorcycleKm: '6,2 km',
   carKm: '7,4 km',
   /** Map and search database of the Bamako pack. */
   offlinePack: 'moins de 6 Mo',
 };
 
-/** `/v1/navigation`, the same turn of the same trip, with `language=…` */
+/** `/v1/routes/navigation`, the same turn of the same trip, with `language=…` */
 export const TURNS = [
   { code: 'fr', label: 'Français', text: 'Dans 400 mètres, tu tournes à gauche juste avant Marché de Bougouba' },
   { code: 'en', label: 'English', text: 'In 400 meters, turn left just before Marché de Bougouba' },

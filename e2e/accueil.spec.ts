@@ -42,7 +42,7 @@ test("accueil : survoler un pays donne son nom et sa commande", async ({ page })
 test('accueil : chaque question a son dessin, au défilement et au clic', async ({ page }) => {
   await openHome(page);
   const questions = page.locator('.questions li');
-  await expect(questions).toHaveCount(10);
+  await expect(questions).toHaveCount(12);
   const tour = questions.filter({ hasText: 'Ordonner une tournée' });
   await tour.getByRole('button').click();
   await expect(tour).toHaveClass('is-shown');
@@ -53,6 +53,11 @@ test('accueil : chaque question a son dessin, au défilement et au clic', async 
     await expect(questions.filter({ hasText: 'Voir jusqu’où on va' })).toHaveClass('is-shown', { timeout: 300 });
   }).toPass();
   await expect(page.locator('.power-map .zone')).toHaveCount(3);
+  const zone = questions.filter({ hasText: 'Savoir qui est dans la zone' });
+  await zone.getByRole('button').click();
+  await expect(page.locator('.power-map .dot')).toHaveCount(10);
+  await zone.getByRole('link', { name: 'Geofencing API' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('OpenAfricaMaps Geofencing API');
 });
 
 test('accueil : un avis part, et un échec garde le texte', async ({ page }) => {

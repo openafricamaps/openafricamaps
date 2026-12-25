@@ -6,9 +6,10 @@ import { ScrollTrigger, useGSAP } from './motion';
 
 const LINKS = [
   { href: '#puissance', label: 'Ce qu’elle fait' },
+  { href: '#familles', label: 'Les API' },
   { href: '#metiers', label: 'Les métiers' },
   { href: '#ici', label: 'Pensée pour ici' },
-  { href: '#installer', label: 'Développeurs' },
+  { href: '/docs', label: 'Documentation' },
   { href: '#avis', label: 'Votre avis' },
 ];
 
@@ -34,7 +35,7 @@ export function Header() {
         <Logo size={30} />
         <span>OpenAfricaMaps</span>
       </a>
-      <nav aria-label="Dans la page">
+      <nav aria-label="Menu">
         {LINKS.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
       </nav>
       <a href="/carte" className="button button-small">Essayer<span className="wide">&nbsp;la carte</span></a>

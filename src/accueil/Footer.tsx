@@ -1,8 +1,9 @@
 import { Logo } from './Logo';
 
 const COLUMNS = [
-  { title: 'La page', links: [['#puissance', 'Ce qu’elle fait'], ['#metiers', 'Les métiers'], ['#ici', 'Pensée pour ici'], ['#vision', 'La vision'], ['#etat', 'Où on en est'], ['#avis', 'Votre avis']] },
+  { title: 'La page', links: [['#puissance', 'Ce qu’elle fait'], ['#familles', 'Les API'], ['#metiers', 'Les métiers'], ['#ici', 'Pensée pour ici'], ['#vision', 'La vision'], ['#etat', 'Où on en est'], ['#avis', 'Votre avis']] },
   { title: 'La carte', links: [['/carte#/explorer', 'Chercher'], ['/carte#/trajet', 'Trajet'], ['/carte#/tournee', 'Tournée'], ['/carte#/zones', 'Zones'], ['/carte#/hors-ligne', 'Hors ligne']] },
+  { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/migrer', 'Venir de Google Maps']] },
   { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
 ];
 

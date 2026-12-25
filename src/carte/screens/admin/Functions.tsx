@@ -8,7 +8,7 @@ interface Item { id: string; label: string; text: string }
 const ROUTING: Item = { id: 'routing', label: 'Trajets', text: 'Calculer un chemin et une durée. Les cinq fonctions suivantes en ont besoin.' };
 const WITH_ROUTING: Item[] = [
   { id: 'navigation', label: 'Navigation guidée', text: 'Suivre le trajet avec la voix' },
-  { id: 'routeOptimization', label: 'Tournées', text: 'Ranger plusieurs arrêts dans le meilleur ordre' },
+  { id: 'routeOptimization', label: 'Tournées', text: 'Ranger les arrêts dans le meilleur ordre, pour un ou plusieurs livreurs' },
   { id: 'matrix', label: 'Tableau des distances', text: 'Durées entre tous les arrêts' },
   { id: 'isochrone', label: 'Zones de temps de trajet', text: "Jusqu'où aller en 5, 10 ou 15 minutes" },
   { id: 'mapMatching', label: 'Trace GPS', text: 'Remettre un parcours enregistré sur les routes' },
@@ -16,6 +16,8 @@ const WITH_ROUTING: Item[] = [
 const OTHERS: Item[] = [
   { id: 'adminAreas', label: 'Territoire', text: 'Régions, cercles, communes et quartiers' },
   { id: 'offlineMaps', label: 'Hors ligne', text: 'Télécharger une carte sur son appareil' },
+  { id: 'geofencing', label: 'Zones', text: 'Dire dans quelle zone se trouve chaque point' },
+  { id: 'addressValidation', label: "Vérification d'adresse", text: 'Corriger une adresse morceau par morceau' },
   { id: 'batchGeocoding', label: 'Adresses en lot', text: "Trouver la position d'une liste d'adresses" },
   { id: 'staticMaps', label: 'Images de carte', text: 'Créer une image pour un document' },
 ];

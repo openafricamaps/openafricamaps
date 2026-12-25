@@ -21,6 +21,12 @@ const HABITS = [
     answer: 'L’adresse donne le repère le plus proche, la distance et la direction. Le guidage aussi parle avec les repères.',
     drawing: <Market />,
   },
+  {
+    title: 'Chacun écrit l’adresse à sa façon.',
+    problem: '« Rue 14, Badalabugu, Bamako » : une faute, et le livreur part au mauvais endroit.',
+    answer: 'Le service vérifie chaque morceau, corrige « Badalabougou », trouve la rue et propose l’adresse propre. À vous de la faire confirmer.',
+    drawing: <Address />,
+  },
 ];
 
 export function Here() {
@@ -63,6 +69,26 @@ function Market() {
       <path data-in d="M318 118 388 58" className="dashes" />
       <Point x={400} y={48} />
       <text x="366" y="118" className="label">50 m</text>
+    </Drawing>
+  );
+}
+
+/** `/v1/places/address-validation?address=Rue 14, Badalabugu, Bamako` */
+function Address() {
+  const parts = [{ text: 'Rue 14' }, { text: 'Badalabougou', wrong: 'Badalabugu' }, { text: 'Bamako' }];
+  return (
+    <Drawing>
+      <path data-draw d="M40 58v184" className="faint" />
+      {parts.map(({ text, wrong }, i) => {
+        const y = 58 + i * 92;
+        return (
+          <g key={text}>
+            {wrong ? <Point x={40} y={y} /> : <circle data-point cx="40" cy={y} r="12" fill="currentColor" stroke="none" />}
+            <text data-in x="78" y={y + 11} className="label is-large">{text}</text>
+            {wrong && <><text data-in x="332" y={y + 9} className="label is-wrong">{wrong}</text><path data-draw d={`M328 ${y + 2}h108`} stroke="#C4502A" /></>}
+          </g>
+        );
+      })}
     </Drawing>
   );
 }
