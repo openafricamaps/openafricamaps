@@ -2,9 +2,12 @@
 /// and a map.
 library;
 
+export 'src/adapters/google_maps.dart';
+export 'src/adapters/mapbox.dart';
 export 'src/client.dart' show OamClient, TrackPoint;
 export 'src/errors.dart';
 export 'src/map.dart';
 export 'src/models.dart' hide Json, listOf, pointOf, pointToGeoJson;
 export 'src/navigation.dart';
 export 'src/route_drive.dart';
+export 'src/widgets.dart';

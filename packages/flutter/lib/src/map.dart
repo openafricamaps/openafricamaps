@@ -206,6 +206,7 @@ class OamMap extends StatefulWidget {
     this.zoom = 13,
     this.theme = OamMapTheme.light,
     this.lang,
+    this.style,
     this.markers = const [],
     this.lines = const [],
     this.zones = const [],
@@ -228,6 +229,11 @@ class OamMap extends StatefulWidget {
 
   /// Language of the names on the map, e.g. `fr`.
   final String? lang;
+
+  /// A MapLibre style, as JSON, shown instead of the one of the server: the
+  /// result of `OfflineArea.style()` for a map without a network. [theme] still
+  /// chooses the colours of what is drawn over it.
+  final String? style;
   final List<OamMarker> markers;
   final List<OamLine> lines;
   final List<OamZone> zones;
@@ -288,6 +294,7 @@ class _OamMapState extends State<OamMap> {
     super.didUpdateWidget(old);
     if (old.theme != widget.theme ||
         old.lang != widget.lang ||
+        old.style != widget.style ||
         old.client != widget.client) {
       _styleReady = false;
       _style++;
@@ -482,7 +489,9 @@ class _OamMapState extends State<OamMap> {
     fit: StackFit.expand,
     children: [
       MapLibreMap(
-        styleString: widget.client.styleUrl(widget.theme.name, widget.lang),
+        styleString:
+            widget.style ??
+            widget.client.styleUrl(widget.theme.name, widget.lang),
         initialCameraPosition: CameraPosition(
           target: widget.center._latLng,
           zoom: widget.zoom,

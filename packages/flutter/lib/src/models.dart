@@ -109,6 +109,8 @@ class GeoBounds {
   final double east;
   final double north;
 
+  GeoPoint get center => GeoPoint((south + north) / 2, (west + east) / 2);
+
   @override
   String toString() => '$west,$south,$east,$north';
 }
@@ -354,6 +356,77 @@ class ReverseGeocodeResult {
   final StreetAddress? address;
 }
 
+/// One piece of a written address.
+class AddressPart {
+  AddressPart.fromJson(Json json)
+    : text = json['text'] as String,
+      type = json['type'] as String,
+      status = json['status'] as String,
+      name = json['name'] as String?,
+      location = _maybe(json['location'], GeoPoint.fromJson);
+
+  /// As it was written.
+  final String text;
+
+  /// `plus_code`, `street`, `landmark`, `locality`, `area`, `country`,
+  /// `detail` (door or flat number, kept as written) or `unknown`.
+  final String type;
+
+  /// `CONFIRMED`; `CORRECTED`: found under another spelling, in [name];
+  /// `AMBIGUOUS`: several places bear this name; `NOT_FOUND`; `NOT_CHECKED`:
+  /// door numbers are on no map.
+  final String status;
+
+  /// Name on the map.
+  final String? name;
+  final GeoPoint? location;
+}
+
+class AddressValidationResult {
+  AddressValidationResult.fromJson(Json json)
+    : verdict = json['verdict'] as String,
+      precision = json['precision'] as String?,
+      confirmedParts = json['confirmedParts'] as int,
+      checkedParts = json['checkedParts'] as int,
+      suggestedAddress = json['suggestedAddress'] as String?,
+      location = _maybe(json['location'], GeoPoint.fromJson),
+      place = _maybe(json['place'], ReverseGeocodeResult.fromJson),
+      parts = listOf(json['parts'], AddressPart.fromJson);
+
+  /// `CONFIRMED`, `TO_CONFIRM` (show [suggestedAddress] and ask the person) or
+  /// `NOT_FOUND`.
+  final String verdict;
+
+  /// What [location] is the position of: a type of [AddressPart].
+  final String? precision;
+  final int confirmedParts;
+  final int checkedParts;
+  final String? suggestedAddress;
+  final GeoPoint? location;
+
+  /// Same answer as `reverse()`; null outside the installed countries.
+  final ReverseGeocodeResult? place;
+  final List<AddressPart> parts;
+}
+
+class PlusCodeResult {
+  PlusCodeResult.fromJson(Json json)
+    : code = json['code'] as String,
+      shortCode = json['shortCode'] as String?,
+      location = GeoPoint.fromJson(json['location'] as Json),
+      bounds = GeoBounds.fromJson(json['bbox'] as List<dynamic>);
+
+  /// Full code, e.g. "7C4HJXQW+MV".
+  final String code;
+
+  /// Only with `near`: "JXQW+MV", to write next to the name of the town.
+  final String? shortCode;
+
+  /// Centre of the square.
+  final GeoPoint location;
+  final GeoBounds bounds;
+}
+
 // ── Places and geography ────────────────────────────────────────────────────
 
 class CountryRef {
@@ -580,6 +653,75 @@ class Locality {
 
   /// True when the boundary is an estimate, not an official one.
   final bool boundaryIsApproximate;
+}
+
+/// A zone of `geofence()`.
+class GeofenceZone {
+  /// An administrative area, by id or slug.
+  GeofenceZone.area(this.id, String area) : _shape = {'area': area};
+
+  /// The outline is closed automatically.
+  GeofenceZone.polygon(this.id, List<GeoPoint> outline)
+    : _shape = {
+        'polygon': {
+          'type': 'Polygon',
+          'coordinates': [
+            [
+              for (final point in outline) pointToGeoJson(point),
+              if (outline.first != outline.last) pointToGeoJson(outline.first),
+            ],
+          ],
+        },
+      };
+
+  /// 50,000 m at most.
+  GeofenceZone.circle(this.id, GeoPoint center, {required int radiusMeters})
+    : _shape = {'center': center.toJson(), 'radiusMeters': radiusMeters};
+
+  final String id;
+  final Json _shape;
+
+  Json toJson() => {'id': id, ..._shape};
+}
+
+class GeofenceResult {
+  GeofenceResult.fromJson(Json json)
+    : point = int.parse(json['point'] as String),
+      inside = (json['inside'] as List<dynamic>).cast<String>(),
+      nearest = switch (json['nearest']) {
+        {'zone': final String zone, 'distanceMeters': final num distance} => (
+          zone: zone,
+          distanceMeters: distance.toDouble(),
+        ),
+        _ => null,
+      };
+
+  /// Position of the point in the list sent.
+  final int point;
+
+  /// Ids of the zones that contain it.
+  final List<String> inside;
+
+  /// Closest zone when it is in none, and the way to its edge.
+  final ({String zone, double distanceMeters})? nearest;
+}
+
+class TimeZoneResult {
+  TimeZoneResult.fromJson(Json json)
+    : timeZone = json['timeZone'] as String,
+      name = json['name'] as String,
+      utcOffset = Duration(minutes: json['utcOffsetMinutes'] as int),
+      localTime = json['localTime'] as String,
+      country = CountryRef.fromJson(json['country'] as Json);
+
+  /// IANA name, e.g. "Africa/Bamako".
+  final String timeZone;
+  final String name;
+  final Duration utcOffset;
+
+  /// Date and time over there with its offset. A `DateTime` would lose it.
+  final String localTime;
+  final CountryRef country;
 }
 
 // ── Routes ──────────────────────────────────────────────────────────────────
@@ -873,6 +1015,136 @@ class OptimizeResult {
   final List<int> waypointOrder;
   final List<({int inputIndex, int tripIndex, GeoPoint location, String? name})>
   waypoints;
+  final String engine;
+}
+
+/// A driver of `optimizeFleet()`.
+class FleetVehicle {
+  const FleetVehicle({
+    required this.id,
+    required this.start,
+    this.end,
+    this.openEnd,
+    this.capacity,
+    this.maxStops,
+    this.availableFrom,
+    this.availableUntil,
+  });
+
+  final String id;
+  final GeoPoint start;
+
+  /// Back to [start] when null.
+  final GeoPoint? end;
+
+  /// The tour ends at its last stop.
+  final bool? openEnd;
+
+  /// In the unit of [FleetStop.demand]: parcels, kilos…
+  final num? capacity;
+  final int? maxStops;
+
+  /// Leaves at this moment; at `departureTime` when null.
+  final DateTime? availableFrom;
+  final DateTime? availableUntil;
+}
+
+class FleetStop {
+  const FleetStop({
+    required this.id,
+    required this.at,
+    this.demand,
+    this.serviceTime,
+    this.notBefore,
+    this.notAfter,
+  });
+
+  final String id;
+  final GeoPoint at;
+  final num? demand;
+
+  /// Time spent on the spot.
+  final Duration? serviceTime;
+
+  /// Not served before; the vehicle waits.
+  final DateTime? notBefore;
+  final DateTime? notAfter;
+}
+
+class FleetTourStop {
+  FleetTourStop.fromJson(Json json)
+    : stop = json['stop'] as String,
+      arrival = DateTime.parse(json['arrival'] as String),
+      serviceStart = DateTime.parse(json['serviceStart'] as String),
+      departure = DateTime.parse(json['departure'] as String),
+      waitingSeconds = _double(json['waitingSeconds'])!;
+
+  final String stop;
+  final DateTime arrival;
+
+  /// Later than [arrival] when the vehicle waits for `notBefore`.
+  final DateTime serviceStart;
+  final DateTime departure;
+  final double waitingSeconds;
+}
+
+class FleetTour {
+  FleetTour.fromJson(Json json)
+    : vehicle = json['vehicle'] as String,
+      stops = listOf(json['stops'], FleetTourStop.fromJson),
+      load = _double(json['load'])!,
+      departure = DateTime.parse(json['departure'] as String),
+      end = DateTime.parse(json['end'] as String),
+      durationSeconds = _double(json['durationSeconds'])!,
+      travelSeconds = _double(json['travelSeconds'])!,
+      distanceMeters = _double(json['distanceMeters'])!,
+      points = json['geometry'] == null ? const [] : _line(json['geometry']);
+
+  final String vehicle;
+  final List<FleetTourStop> stops;
+
+  /// Sum of the `demand` carried.
+  final double load;
+  final DateTime departure;
+  final DateTime end;
+
+  /// From departure to end, waits and time on the spot included.
+  final double durationSeconds;
+  final double travelSeconds;
+  final double distanceMeters;
+
+  /// The line to draw; empty with `withLines: false`.
+  final List<GeoPoint> points;
+}
+
+class FleetResult {
+  FleetResult.fromJson(Json json)
+    : tours = listOf(json['tours'], FleetTour.fromJson),
+      unassigned = [
+        for (final item in json['unassigned'] as List<dynamic>)
+          (
+            stop: (item as Json)['stop'] as String,
+            reason: item['reason'] as String,
+          ),
+      ],
+      unusedVehicles = (json['unusedVehicles'] as List<dynamic>).cast<String>(),
+      distanceMeters = _double((json['totals'] as Json)['distanceMeters'])!,
+      travelSeconds = _double((json['totals'] as Json)['travelSeconds'])!,
+      durationSeconds = _double((json['totals'] as Json)['durationSeconds'])!,
+      engine = json['engine'] as String;
+
+  /// Vehicles with at least one stop.
+  final List<FleetTour> tours;
+
+  /// `UNREACHABLE`: no road. `CAPACITY`: heavier than any vehicle can take.
+  /// `TIME`: nobody can be there in time. `NO_ROOM`: the vehicles are full.
+  final List<({String stop, String reason})> unassigned;
+  final List<String> unusedVehicles;
+
+  /// Totals of every tour.
+  final double distanceMeters;
+  final double travelSeconds;
+  final double durationSeconds;
   final String engine;
 }
 

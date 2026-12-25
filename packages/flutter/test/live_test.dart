@@ -1,8 +1,12 @@
 @Tags(['live'])
 library;
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:openafricamaps/offline.dart';
 import 'package:openafricamaps/openafricamaps.dart';
 
 /// Calls every method on a running service that holds Mali. It only reads:
@@ -174,5 +178,90 @@ void main() {
     expect(arrived, isTrue);
     expect(spoken.length, greaterThan(3));
     session.dispose();
+  }, skip: skip);
+
+  test('new services', () async {
+    final checked = (await oam.validateAddress('Rue 14, Badalabougou, Bamako')).data;
+    expect(checked.verdict, isNot('NOT_FOUND'));
+    expect(checked.parts, hasLength(3));
+    expect(checked.location, isNotNull);
+
+    final code = (await oam.encodePlusCode(_from, near: _from)).data;
+    final back = (await oam.decodePlusCode(code.shortCode!, near: _from)).data;
+    expect(back.code, code.code);
+
+    expect((await oam.timeZone(_from, lang: 'fr')).data.timeZone, 'Africa/Bamako');
+
+    final zones = (await oam.geofence(
+      points: [_from, _to],
+      zones: [GeofenceZone.circle('depart', _from, radiusMeters: 300)],
+    )).data;
+    expect(zones.first.inside, ['depart']);
+    expect(zones.last.nearest?.zone, 'depart');
+
+    final fleet = (await oam.optimizeFleet(
+      vehicles: const [
+        FleetVehicle(id: 'a', start: _from, maxStops: 2),
+        FleetVehicle(id: 'b', start: _to, maxStops: 2),
+      ],
+      stops: const [
+        FleetStop(id: '1', at: GeoPoint(12.641, -8.0)),
+        FleetStop(id: '2', at: GeoPoint(12.648, -7.985)),
+        FleetStop(id: '3', at: GeoPoint(12.635, -8.01)),
+      ],
+    )).data;
+    expect(fleet.unassigned, isEmpty);
+    expect(fleet.tours.expand((tour) => tour.stops), hasLength(3));
+    expect(fleet.tours.first.points, isNotEmpty);
+  }, skip: skip);
+
+  test('adapters', () async {
+    final google = GoogleMapsAdapter(oam);
+    final trip = await google.directions(origin: _from, destination: _to, language: 'fr-FR');
+    expect(trip['status'], 'OK');
+    expect(jsonEncode(trip), contains('overview_polyline'));
+    for (final answer in [
+      await google.geocode(address: 'Badalabougou', region: 'ml'),
+      await google.reverseGeocode(_from),
+      await google.placeAutocomplete(input: 'badala', region: 'ml'),
+      await google.nearbySearch(location: _from, type: 'pharmacie'),
+      await google.distanceMatrix(origins: [_from], destinations: [_to]),
+      await google.timezone(_from),
+    ]) {
+      expect(answer['status'], 'OK');
+    }
+    final mapbox = MapboxAdapter(oam);
+    for (final answer in [
+      await mapbox.getDirections([_from, _to], language: 'fr'),
+      await mapbox.getMatrix([_from, _to]),
+      await mapbox.getOptimization([_from, _to, const GeoPoint(12.63, -8.01)]),
+    ]) {
+      expect(answer['code'], 'Ok');
+    }
+    expect((await mapbox.getIsochrone(_from, contoursMinutes: [5]))['features'], isNotEmpty);
+    expect((await mapbox.forwardGeocode('Badalabougou', country: 'ml'))['features'], isNotEmpty);
+    expect((await mapbox.reverseGeocode(_from))['features'], hasLength(1));
+  }, skip: skip);
+
+  test('offline pack', () async {
+    final packs = (await oam.offlinePacks()).data;
+    if (packs.isEmpty) return markTestSkipped('The service has no offline pack.');
+    final folder = Directory.systemTemp.createTempSync('oam-live');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final area = await OfflineMaps(oam, folder).download(packs.first, lang: 'fr');
+    addTearDown(area.close);
+    // Only the link to the licences stays online.
+    final style = jsonDecode(area.style(OamMapTheme.dark)) as Map<String, dynamic>;
+    expect(jsonEncode({...style}..remove('metadata')), isNot(contains(_url)));
+    final watch = Stopwatch()..start();
+    expect(area.search('pharmacie', near: _from), hasLength(20));
+    expect(area.nearby(_from, category: 'pharmacie'), isNotEmpty);
+    expect(watch.elapsedMilliseconds, lessThan(1000));
+    final bytes = folder
+        .listSync(recursive: true)
+        .whereType<File>()
+        .fold(0, (sum, file) => sum + file.lengthSync());
+    printOnFailure('$bytes bytes');
+    expect(bytes, lessThan(packs.first.sizeBytes + packs.first.searchSizeBytes! + 8000000));
   }, skip: skip);
 }

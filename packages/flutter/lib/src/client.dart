@@ -148,6 +148,41 @@ class OamClient {
     'worldwide': worldwide,
   }, _one(SearchResult.fromJson));
 
+  /// Checks a written address ("Rue 14, Badalabougou, Bamako") piece by piece
+  /// and proposes a clean version. [near] chooses between places of the same
+  /// name.
+  Future<OamResponse<AddressValidationResult>> validateAddress(
+    String address, {
+    String? country,
+    GeoPoint? near,
+  }) => _get('/places/address-validation', {
+    'address': address,
+    'country': country,
+    'near': near,
+  }, _one(AddressValidationResult.fromJson));
+
+  /// Plus Code of a position. With [near], the answer also has the short code
+  /// to write next to the name of that town. [precise] marks a square of 3 m
+  /// instead of 14 m.
+  Future<OamResponse<PlusCodeResult>> encodePlusCode(
+    GeoPoint at, {
+    GeoPoint? near,
+    bool precise = false,
+  }) => _get('/places/plus-codes', {
+    'at': at,
+    'near': near,
+    'length': precise ? 11 : null,
+  }, _one(PlusCodeResult.fromJson));
+
+  /// Position of a Plus Code. A short code needs [near].
+  Future<OamResponse<PlusCodeResult>> decodePlusCode(
+    String code, {
+    GeoPoint? near,
+  }) => _get('/places/plus-codes', {
+    'code': code,
+    'near': near,
+  }, _one(PlusCodeResult.fromJson));
+
   // ── Places and geography ──────────────────────────────────────────────────
 
   /// One page of places; the next one starts at `meta.nextCursor`.
@@ -306,6 +341,28 @@ class OamClient {
     'geometry': withBoundary,
   }, _list(Locality.fromJson));
 
+  /// Zones that contain each point; [GeofenceResult.point] is its position in
+  /// the list. Nothing is stored: send the zones with the points. Up to 100
+  /// points and 50 zones.
+  Future<OamResponse<List<GeofenceResult>>> geofence({
+    required List<GeoPoint> points,
+    required List<GeofenceZone> zones,
+  }) => _post('/regions/geofence', {
+    'points': [for (final point in points) point.toJson()],
+    'zones': [for (final zone in zones) zone.toJson()],
+  }, _list(GeofenceResult.fromJson));
+
+  /// Time zone and local time of a place, now or at [time].
+  Future<OamResponse<TimeZoneResult>> timeZone(
+    GeoPoint at, {
+    DateTime? time,
+    String? lang,
+  }) => _get('/regions/timezone', {
+    'at': at,
+    'time': _iso(time),
+    'language': lang,
+  }, _one(TimeZoneResult.fromJson));
+
   // ── Routes ────────────────────────────────────────────────────────────────
 
   Future<OamResponse<DirectionsResult>> directions({
@@ -422,6 +479,52 @@ class OamClient {
     'source': startAtFirst ? 'first' : null,
     'destination': endAtLast ? 'last' : null,
   }, _one(OptimizeResult.fromJson));
+
+  /// Shares stops between several drivers: who serves what, in which order,
+  /// within capacities and hours. Up to 20 vehicles and 80 stops.
+  Future<OamResponse<FleetResult>> optimizeFleet({
+    required List<FleetVehicle> vehicles,
+    required List<FleetStop> stops,
+    TransportMode? mode,
+
+    /// Now when null.
+    DateTime? departureTime,
+
+    /// Tours of similar length rather than the shortest total.
+    bool? balance,
+
+    /// `false` leaves out the line of each tour, for a faster answer.
+    bool? withLines,
+  }) => _post('/routes/optimize/fleet', {
+    'vehicles': [
+      for (final vehicle in vehicles)
+        _compact({
+          'id': vehicle.id,
+          'start': vehicle.start.toJson(),
+          'end': vehicle.end?.toJson(),
+          'openEnd': vehicle.openEnd,
+          'capacity': vehicle.capacity,
+          'maxStops': vehicle.maxStops,
+          'availableFrom': _iso(vehicle.availableFrom),
+          'availableUntil': _iso(vehicle.availableUntil),
+        }),
+    ],
+    'stops': [
+      for (final stop in stops)
+        _compact({
+          'id': stop.id,
+          ...stop.at.toJson(),
+          'demand': stop.demand,
+          'serviceSeconds': stop.serviceTime?.inSeconds,
+          'notBefore': _iso(stop.notBefore),
+          'notAfter': _iso(stop.notAfter),
+        }),
+    ],
+    'mode': mode?.name,
+    'departureTime': _iso(departureTime),
+    'balance': balance,
+    'geometry': withLines,
+  }, _one(FleetResult.fromJson));
 
   /// Closest points on a road.
   Future<OamResponse<NearestResult>> nearest(

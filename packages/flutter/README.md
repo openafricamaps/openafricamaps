@@ -1,11 +1,13 @@
-# openafricamaps
+# OpenAfricaMaps SDK for Flutter
 
-Flutter SDK of OpenAfricaMaps: the whole API, a map widget and turn-by-turn navigation.
+The whole API, a map widget, turn-by-turn navigation, offline maps, a search field and adapters for apps written for Google Maps or Mapbox.
 
 | | Android | iOS | Web | Desktop |
 | :-- | :-: | :-: | :-: | :-: |
 | API client, navigation | ✓ | ✓ | ✓ | ✓ |
 | `OamMap` | ✓ | ✓ | ✓ | — |
+| Offline map and search | ✓ | ✓ | — | search only |
+| `OamSearchField`, `OamPlacesList` | ✓ | ✓ | ✓ | ✓ |
 
 Not published on pub.dev yet. Point to the folder:
 
@@ -39,6 +41,16 @@ Methods have the names of the TypeScript SDK. A request stops after 15 seconds (
 
 The key ends up in the app, where anyone can read it: give it only the rights the app needs.
 
+## What it can call
+
+| Family | Methods |
+| :-- | :-- |
+| Maps | `mapStyles` `mapMetadata` `styleUrl` `staticMapUrl` `pmtilesUrl` `offlinePacks` |
+| Routes | `directions` `eta` `navigation` `matrix` `optimize` `optimizeFleet` `isochrone` `mapMatching` `nearest` |
+| Places | `places` `place` `categories` `search` `autocomplete` `placesAlongRoute` `aggregatePlaces` `geocode` `geocodeBatch` `reverse` `reverseBatch` `encodePlusCode` `decodePlusCode` `validateAddress` |
+| Regions | `countries` `country` `areas` `area` `localities` `geofence` `timeZone` |
+| Service | `capabilities` `health` |
+
 ## Showing a map
 
 ```dart
@@ -64,6 +76,65 @@ On the web:
 - wrap the widgets laid over the map in a `PointerInterceptor`, or the map receives their taps;
 - `onLongPress` is a double click;
 - the API must accept your site: see `CORS_ORIGIN`.
+
+## Searching and listing places
+
+```dart
+OamSearchField(
+  client: oam,
+  near: position,
+  country: 'ml',
+  onSelected: (choice) => controller.moveTo(choice.point),
+)
+
+OamPlacesList(places: places, openLabel: 'Ouvert', closedLabel: 'Fermé', onTap: open)
+```
+
+Both follow the theme of your app.
+
+## Working without a network
+
+On Android and iOS. A pack holds the map and the search of an area; routes still need the network. The operator of the API builds the packs.
+
+```dart
+import 'package:openafricamaps/offline.dart';
+import 'package:path_provider/path_provider.dart';
+
+final maps = OfflineMaps(oam, await getApplicationDocumentsDirectory());
+
+// Once, with a network.
+final pack = (await oam.offlinePacks()).data.first;
+await maps.download(pack, lang: 'fr', onProgress: (done) => show(done));
+
+// Then without one.
+final area = maps.installed().first;
+OamMap(client: oam, center: area.pack.bounds.center, style: area.style());
+area.search('hopital gab', near: position);
+area.nearby(position, category: 'pharmacie');
+OamSearchField(client: oam, onSelected: go, fallback: area.suggest);
+```
+
+- A cut download goes on where it stopped when you call `download()` again, and each file is checked against its fingerprint.
+- `area.isOlderThan(pack)` says when to download again. The previous version works until the new one is complete.
+- The first pack also brings the letters of the map, about 3 MB, which the others share.
+- Call `area.close()` before `maps.delete(id)`.
+
+This library does not compile for the web: import it only in code the web does not use.
+
+## Coming from Google Maps or Mapbox
+
+`GoogleMapsAdapter` and `MapboxAdapter` answer with the JSON of their web services, so the code that reads it does not change:
+
+```dart
+final google = GoogleMapsAdapter(oam);
+final json = await google.directions(origin: from, destination: to, language: 'fr');
+final line = json['routes'][0]['overview_polyline']['points']; // encoded, as Google does
+```
+
+- Google: `geocode` `reverseGeocode` `placeAutocomplete` `nearbySearch` `placeDetails` `validateAddress` `directions` `distanceMatrix` `timezone` `staticMapUrl`.
+- Mapbox: `forwardGeocode` `reverseGeocode` `getDirections` `getMatrix` `getOptimization` `getIsochrone`.
+
+They hold the common fields, not every one of the original services.
 
 ## Guiding a driver
 

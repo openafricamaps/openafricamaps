@@ -6,7 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **Address Validation API**: `GET /v1/places/address-validation` reads a written address piece by piece, landmarks included ("behind the big mosque"), corrects spellings and says whether to trust it (`CONFIRMED`, `TO_CONFIRM`, `NOT_FOUND`).
+-- **OpenAfricaMaps SDK for Flutter**: offline map and search, a search field, a list of places, Google Maps and Mapbox adapters, and every new service.
+ **Address Validation API**: `GET /v1/places/address-validation` reads a written address piece by piece, landmarks included ("behind the big mosque"), corrects spellings and says whether to trust it (`CONFIRMED`, `TO_CONFIRM`, `NOT_FOUND`).
 - **Geofencing API**: `POST /v1/regions/geofence` tells which zones contain each point (administrative area, polygon or circle), and how far the nearest one is. Nothing is stored.
 - **Time Zone API**: `GET /v1/regions/timezone` gives the time zone and local time of a place.
 - `POST /v1/routes/optimize/fleet` shares stops between several drivers, within capacities, working hours and the hours of each stop, and says why a stop could not be served.
