@@ -20,7 +20,7 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 - Contributions communautaires, photos de lieux, avis et file de modération.
 - Signalements routiers collaboratifs temps réel.
 - Routage 100 % hors ligne embarqué sur téléphone (nécessiterait Valhalla + compilation C++/Rust native).
-- SDK mobile Flutter ou React Native (ancien bloc D, étape 7 ; retiré le 2026-12-25) : à reprendre si quelqu'un le demande. À prévoir : le SQLite d'Android ne garantit pas FTS5, `sqflite` seul ne suffira pas.
+- SDK mobile React Native. Le SDK Flutter, d'abord retiré, a été écrit le 2026-12-25 (`packages/flutter`). Il lui manque la recherche hors ligne : le SQLite d'Android ne garantit pas FTS5, `sqflite` seul ne suffira pas.
 
 ---
 

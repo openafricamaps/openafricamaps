@@ -16,6 +16,7 @@ Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
 | `src/prisma/`, `src/redis/` | Base et cache |
 | `src/health/`, `src/observability/` | Santé, mesures, journaux |
 | `packages/sdk/` | SDK TypeScript |
+| `packages/flutter/` | SDK Flutter |
 | `prisma/` | Schéma, migrations, catégories |
 | `docker/` | Images, Caddy, règles de conduite d'OSRM |
 | `assets/maps/` | Polices et icônes de la carte |

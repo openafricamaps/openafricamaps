@@ -72,7 +72,27 @@ session.updatePosition(latitude, longitude, cap, vitesse);   // cap en degrés, 
 
 Un simulateur de livreur à Bamako se trouve dans `packages/sdk/examples/navigation-simulator`. La navigation n'a pas encore été essayée sur un vrai téléphone.
 
-Il n'existe pas de SDK pour Flutter ou React Native.
+## Flutter
+
+`packages/flutter` offre la même chose aux applications Flutter : toute l'API, la navigation GPS et un widget de carte, `OamMap`. Il n'est pas encore sur pub.dev : indiquez son dossier dans `pubspec.yaml`. Les exemples sont dans [son README](https://github.com/openafricamaps/openafricamaps/blob/main/packages/flutter/README.md).
+
+```dart
+final oam = OamClient(baseUrl: 'https://cartes.exemple.org', apiKey: '…');
+final lieux = await oam.places(category: 'pharmacie', near: const GeoPoint(12.6392, -8.0028));
+
+OamMap(
+  client: oam,
+  center: const GeoPoint(12.6392, -8.0028),
+  markers: [for (final lieu in lieux.data) OamMarker(id: lieu.id, point: lieu.location)],
+)
+```
+
+- La carte s'affiche sur Android, iOS et le web, pas dans une application de bureau.
+- La navigation suit les mêmes règles que le SDK TypeScript : un test rejoue les mêmes parcours sur les deux et compare chaque événement.
+- L'application lit elle-même le GPS et fait parler le téléphone, par exemple avec `geolocator` et `flutter_tts`.
+- Les cartes hors ligne se listent et leur adresse de téléchargement est donnée, mais leur affichage et leur recherche restent à écrire.
+
+Il n'existe pas de SDK pour React Native.
 
 ## Venir de Google Maps ou de Mapbox
 

@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Flutter SDK in `packages/flutter`: every endpoint, the `NavigationSession` engine and an `OamMap` widget for Android, iOS and the web. Its navigation is tested against drives recorded from the TypeScript engine.
 - `GET` and `PATCH /v1/admin/console/settings`: nine settings (basemap provider, update schedule and window, travel modes, duration factor, rate limit…) change without a restart and win over `.env`; ten features can be switched off. A feature that is off answers 403 `FEATURE_DISABLED`. The choices live in the new `settings` table: run the migration before using it. Until then, only `.env` applies.
 - `GET /v1/capabilities` lists the travel `modes` in use and the `adminAreas` feature, and reports switched-off features as `false`. SDK: `Capabilities.modes`.
 - `GET /v1/places?source=custom` lists only the places added by the operator (`osm` and `overture` also work). SDK: `places({ source })`.
