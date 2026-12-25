@@ -491,6 +491,7 @@ export type ApiFeature =
   | 'routeOptimization'
   | 'nearest'
   | 'isochrone'
+  | 'adminAreas'
   | 'vectorTiles'
   | 'staticMaps'
   | 'staticMapsRaster'
@@ -499,8 +500,10 @@ export type ApiFeature =
 
 export interface Capabilities {
   version: string;
-  /** A feature this server does not know is absent. */
+  /** False when the operator switched it off; absent when this server does not know it. */
   features: Partial<Record<ApiFeature, boolean>>;
+  /** Travel modes with an engine of their own; absent on older servers. */
+  modes?: TransportMode[];
 }
 
 export interface HealthStatus {

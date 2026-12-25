@@ -18,10 +18,11 @@ import {
   type ApiKeyScope,
 } from '../decorators/endpoint-scope.decorator';
 import { RATE_LIMIT_COST_KEY } from '../decorators/rate-limit-cost.decorator';
+import { parseRateLimit } from '../../settings/rate-limit-setting';
+import { setting } from '../../settings/runtime-settings';
 
 export type { PublicApiContext, PublicRequest } from './public-request.types';
 
-const DEFAULT_RATE_LIMIT_PER_MINUTE = 600;
 const BROWSER_QUERY_KEY_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
   'tiles',
   'styles',
@@ -48,7 +49,6 @@ interface ConfiguredKey {
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  private readonly limitPerMinute: number;
   private readonly envKeys: readonly ConfiguredKey[];
 
   constructor(
@@ -56,7 +56,8 @@ export class ApiKeyGuard implements CanActivate {
     private readonly reflector: Reflector,
     @Optional() private readonly dbKeys?: ApiKeysService,
   ) {
-    this.limitPerMinute = parseLimit(process.env.OAM_RATE_LIMIT_PER_MINUTE);
+    // Refuse to start with a limit that cannot be read.
+    parseRateLimit(process.env.OAM_RATE_LIMIT_PER_MINUTE);
     this.envKeys = readEnvApiKeys(process.env).map((key) => ({
       secretDigest: digest(key),
       scopes: null,
@@ -170,7 +171,8 @@ export class ApiKeyGuard implements CanActivate {
       ? `key:${digest(presented).toString('hex').slice(0, 8)}`
       : `ip:${clientIp(req)}`;
 
-    const effectiveLimit = matchedKey?.rpm ?? this.limitPerMinute;
+    const effectiveLimit =
+      matchedKey?.rpm ?? parseRateLimit(setting('OAM_RATE_LIMIT_PER_MINUTE'));
     await this.enforceRateLimit(res, callerId, effectiveLimit, rateLimitCost);
 
     if (matchedKey?.dbKeyId && this.dbKeys) {
@@ -250,19 +252,6 @@ function matchesAnyOrigin(host: string, patterns: readonly string[]): boolean {
     }
   }
   return false;
-}
-
-function parseLimit(raw: string | undefined): number {
-  if (raw === undefined || raw.trim() === '') {
-    return DEFAULT_RATE_LIMIT_PER_MINUTE;
-  }
-  const value = Number.parseInt(raw, 10);
-  if (!Number.isFinite(value) || value < 0) {
-    throw new Error(
-      `OAM_RATE_LIMIT_PER_MINUTE must be a non-negative integer, got "${raw}".`,
-    );
-  }
-  return value;
 }
 
 function secondsUntilUtcMidnight(): number {

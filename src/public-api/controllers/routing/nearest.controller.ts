@@ -6,10 +6,12 @@ import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import { parseMode } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 @ApiTags('Public · Nearest')
 @Controller('nearest')
 @PublicApiEndpoint()
+@Feature('nearest')
 @EndpointScope('routing')
 export class PublicNearestController {
   constructor(private readonly routing: RoutingService) {}

@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
+import { setting } from '../settings/runtime-settings';
 
 /**
  * Who made a basemap, and in which schema: written by the worker next to
@@ -49,18 +50,19 @@ export const LEGACY_META: BasemapMeta = {
 };
 
 /**
- * The provider chosen by OAM_BASEMAP_PROVIDER (default `protomaps`). A typo fails
+ * The provider of the next basemap: OAM_BASEMAP_PROVIDER, or the choice of the
+ * administration (default `protomaps`). A typo fails
  * loudly instead of silently building the other basemap.
  */
 export function configuredProvider(
-  env: NodeJS.ProcessEnv = process.env,
+  raw: string | undefined = setting('OAM_BASEMAP_PROVIDER'),
 ): BasemapProvider {
-  const raw = env.OAM_BASEMAP_PROVIDER?.trim().toLowerCase() || 'protomaps';
-  if ((BASEMAP_PROVIDERS as readonly string[]).includes(raw)) {
-    return raw as BasemapProvider;
+  const name = raw?.trim().toLowerCase() || 'protomaps';
+  if ((BASEMAP_PROVIDERS as readonly string[]).includes(name)) {
+    return name as BasemapProvider;
   }
   throw new Error(
-    `OAM_BASEMAP_PROVIDER="${env.OAM_BASEMAP_PROVIDER}" is not valid: use ${BASEMAP_PROVIDERS.join(' or ')}.`,
+    `OAM_BASEMAP_PROVIDER="${raw}" is not valid: use ${BASEMAP_PROVIDERS.join(' or ')}.`,
   );
 }
 

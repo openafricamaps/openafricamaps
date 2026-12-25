@@ -1,7 +1,11 @@
 import { normalizeLimit } from '../pagination';
 import { parseOptionalLatLng, parseBbox } from '../coordinates';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
-import type { PlaceQuery } from './place-query.types';
+import {
+  PLACE_SOURCES,
+  type PlaceQuery,
+  type PlaceSource,
+} from './place-query.types';
 
 /** Construit les paramètres de `PublicPlacesService.list()` à partir de `GET /places`. */
 export function parsePlacesListQuery(
@@ -36,6 +40,7 @@ export function parsePlacesListQuery(
     areaId: query.area,
     localityId: query.locality,
     categorySlug: query.category,
+    source: parseSource(query.source),
     query: query.q,
     near,
     radiusMeters,
@@ -44,4 +49,17 @@ export function parsePlacesListQuery(
     limit: normalizeLimit(query.limit),
     cursor: query.cursor,
   };
+}
+
+function parseSource(raw: string | undefined): PlaceSource | undefined {
+  if (!raw) return undefined;
+  const source = PLACE_SOURCES.find((known) => known === raw.toLowerCase());
+  if (!source) {
+    throw PublicApiError.badRequest(
+      PublicErrorCode.INVALID_PARAMETER,
+      `\`source\` must be one of: ${PLACE_SOURCES.join(', ')}.`,
+      'source',
+    );
+  }
+  return source;
 }

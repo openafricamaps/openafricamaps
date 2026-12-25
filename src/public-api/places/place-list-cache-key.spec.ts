@@ -21,6 +21,7 @@ describe('placeListCacheKey', () => {
     ['limite', { limit: 50 }],
     ['pays', { countryCode: 'SN' }],
     ['catégorie', { categorySlug: 'pharmacie' }],
+    ['origine', { source: 'custom' as const }],
     ['zone', { areaId: 'pharmacie' }],
     ['ouverture', { openNow: true }],
     ['emprise', { bbox: { west: -8, south: 12, east: -7, north: 13 } }],

@@ -13,6 +13,7 @@ export function placeListCacheKey(query: PlaceQuery): string {
     query.areaId,
     query.localityId,
     query.categorySlug,
+    query.source,
     boundSearchQuery(query.query ?? '').toLowerCase(),
     query.near &&
       `${query.near.latitude.toFixed(5)},${query.near.longitude.toFixed(5)}`,

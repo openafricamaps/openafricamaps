@@ -1,4 +1,5 @@
 import type { TransportMode } from './routing.types';
+import { setting } from '../../settings/runtime-settings';
 
 /**
  * Historical urban congestion multiplier for Africa when real-time probe data
@@ -37,7 +38,7 @@ export function congestionMultiplier(
 }
 
 export function trafficProfileEnabled(): boolean {
-  const profile = process.env.OAM_TRAFFIC_PROFILE?.trim().toLowerCase();
+  const profile = setting('OAM_TRAFFIC_PROFILE')?.trim().toLowerCase();
   return Boolean(profile) && profile !== 'off' && profile !== 'none';
 }
 

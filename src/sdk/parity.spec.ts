@@ -93,6 +93,7 @@ async function sdkRequests() {
       locality: 'l1',
       q: 'x',
       category: 'pharmacie',
+      source: 'custom',
       near: at,
       radiusMeters: 500,
       bbox: [-8.1, 12.55, -7.9, 12.7],

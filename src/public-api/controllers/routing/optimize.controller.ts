@@ -7,12 +7,14 @@ import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import type { RoutePoint } from '../../routing/routing.types';
 import { parseMode, parsePointList } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 const MAX_OPTIMIZE_WAYPOINTS = 50;
 
 @ApiTags('Public · Routing Optimization')
 @Controller('optimize')
 @PublicApiEndpoint()
+@Feature('routeOptimization')
 @EndpointScope('routing')
 @RateLimitCost(5)
 export class PublicOptimizeController {

@@ -11,6 +11,7 @@ import {
   parseDirectionsMode,
   parseWaypoints,
 } from '../routing/directions-request';
+import { Feature } from '../decorators/feature.decorator';
 
 /**
  * Itinéraires.
@@ -30,6 +31,7 @@ import {
 @ApiTags('Public · Directions')
 @Controller('directions')
 @PublicApiEndpoint()
+@Feature('routing')
 @EndpointScope('routing')
 export class PublicDirectionsController {
   constructor(private readonly routing: RoutingService) {}

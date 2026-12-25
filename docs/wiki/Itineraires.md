@@ -45,6 +45,8 @@ La dernière commande calcule le réseau routier de chaque mode. Un moteur sans 
 
 L'API n'appelle que les modes de `OAM_PROFILES`. N'y mettez pas un mode dont le moteur n'est pas démarré : chaque demande attendrait environ 5 secondes avant de passer à la voiture ou de répondre par une erreur. Les adresses des moteurs sont déjà remplies avec Docker ; sans Docker, elles se règlent dans `.env` (`OSRM_TRUCK_URL`…).
 
+`OAM_PROFILES` se change aussi [par l'administration](Exploitation.md#fonctions-et-réglages), sans redémarrer l'API ; les moteurs, eux, se démarrent toujours sur le serveur.
+
 Chaque mode en plus prend de la mémoire : environ 0,8 à 1 Go pour le Mali.
 
 ## Un trajet

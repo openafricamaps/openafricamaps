@@ -64,7 +64,7 @@ Un CDN garde des copies près des utilisateurs.
 
 ## Les réglages
 
-Tout se règle dans `.env`, une ligne par réglage : `NOM=valeur`. Le fichier d'exemple, `.env.example`, ne contient que l'essentiel :
+Tout se règle dans `.env`, une ligne par réglage : `NOM=valeur`. Neuf d'entre eux, comme le fournisseur de la carte ou la fréquence des mises à jour, se changent aussi [par l'administration](Exploitation.md#fonctions-et-réglages), sans redémarrer ; ce choix passe alors avant `.env`. Le fichier d'exemple, `.env.example`, ne contient que l'essentiel :
 
 | À remplir | Quand |
 | :--- | :--- |

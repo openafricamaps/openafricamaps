@@ -490,3 +490,17 @@ model ApiKeyUsageDaily {
   @@index([date])
   @@map("api_key_usage_daily")
 }
+
+// ─────────────────────────────────────────────────
+// ADMIN API: SETTINGS
+// ─────────────────────────────────────────────────
+
+/// A setting changed from the administration. It wins over the same name in
+/// .env (see src/settings/).
+model Setting {
+  name      String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}

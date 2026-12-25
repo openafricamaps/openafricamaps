@@ -15,6 +15,7 @@ import {
   parseIsochroneMode,
 } from '../routing/isochrone-request';
 import { toIsochroneResponse } from '../routing/isochrone-response';
+import { Feature } from '../decorators/feature.decorator';
 
 /**
  * Isochrone — la zone atteignable en un temps donné.
@@ -34,6 +35,7 @@ import { toIsochroneResponse } from '../routing/isochrone-response';
 @ApiTags('Public · Isochrone')
 @Controller('isochrone')
 @PublicApiEndpoint()
+@Feature('isochrone')
 @EndpointScope('routing')
 @RateLimitCost(5)
 export class PublicIsochroneController {

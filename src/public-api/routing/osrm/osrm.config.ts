@@ -1,4 +1,5 @@
 import type { ModeFallback, TransportMode } from '../routing.types';
+import { setting } from '../../../settings/runtime-settings';
 
 /** Value of `engine` in API responses. */
 export const ENGINE = 'osrm';
@@ -62,9 +63,40 @@ export function dedicatedEngineUrls(
   mode: keyof typeof OPTIONAL_ENGINES,
 ): string[] {
   const { url, profile } = OPTIONAL_ENGINES[mode];
-  const enabled = splitList(process.env.OAM_PROFILES?.toLowerCase());
+  const enabled = splitList(setting('OAM_PROFILES')?.toLowerCase());
   if (enabled.length > 0 && !enabled.includes(profile)) return [];
   return splitList(process.env[url]);
+}
+
+/** Modes with an engine of their own in use: the car always, the others by choice. */
+export function availableModes(): TransportMode[] {
+  const optional = Object.keys(OPTIONAL_ENGINES) as Array<
+    keyof typeof OPTIONAL_ENGINES
+  >;
+  return [
+    'driving',
+    ...optional.filter((mode) => dedicatedEngineUrls(mode).length > 0),
+  ];
+}
+
+export interface RoutingEngine {
+  mode: TransportMode;
+  /** Its name in `OAM_PROFILES`. */
+  profile: string;
+  /** Main address; null when none is set. */
+  url: string | null;
+}
+
+/** Every engine the service knows, in use or not. */
+export function knownEngines(): RoutingEngine[] {
+  return [
+    { mode: 'driving', profile: 'car', url: osrmBaseUrls()[0] },
+    ...Object.entries(OPTIONAL_ENGINES).map(([mode, { url, profile }]) => ({
+      mode: mode as TransportMode,
+      profile,
+      url: splitList(process.env[url])[0] ?? null,
+    })),
+  ];
 }
 
 /**

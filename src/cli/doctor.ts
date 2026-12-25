@@ -7,6 +7,7 @@ import { remoteExtractTimestamp } from '../sync/pbf/extract';
 import { configuredProvider } from '../tools/basemap-meta';
 import { dataDir, ensureDataArea } from '../tools/data-dir';
 import { toolAvailable, toolMode, type ToolName } from '../tools/tool-runner';
+import { applyChosen, setting } from '../settings/runtime-settings';
 
 interface Check {
   name: string;
@@ -49,7 +50,7 @@ export async function runDoctor(): Promise<boolean> {
       name: tool,
       ok: available[i],
       optional:
-        tool === basemapTool && process.env.OAM_TILES_AFTER_IMPORT === 'false',
+        tool === basemapTool && setting('OAM_TILES_AFTER_IMPORT') === 'false',
       detail: available[i]
         ? `available (${toolMode()} mode)`
         : toolMode() === 'docker'
@@ -95,6 +96,15 @@ async function checkDatabase(): Promise<Check> {
         detail: 'connected, but not migrated: run "pnpm prisma migrate deploy"',
       };
     }
+    // The other checks follow the choices made in the administration.
+    await client
+      .query<{ name: string; value: string }>(
+        'SELECT "name", "value" FROM "settings"',
+      )
+      .then(({ rows }) =>
+        applyChosen(new Map(rows.map((row) => [row.name, row.value]))),
+      )
+      .catch(() => undefined);
     return {
       name: 'database',
       ok: true,

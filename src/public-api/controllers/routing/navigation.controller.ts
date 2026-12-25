@@ -12,6 +12,7 @@ import {
 import { withInstructions } from '../../routing/route-instructions-enrich';
 import { RoutingService } from '../../routing/routing.service';
 import { parseLanguage, parseMode } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 /**
  * Navigation — un itinéraire, avec ses instructions rédigées.
@@ -28,6 +29,7 @@ import { parseLanguage, parseMode } from './routing-params';
 @ApiTags('Public · Navigation')
 @Controller('navigation')
 @PublicApiEndpoint()
+@Feature('navigation')
 @EndpointScope('routing')
 export class PublicNavigationController {
   constructor(private readonly routing: RoutingService) {}

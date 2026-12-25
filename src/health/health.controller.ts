@@ -6,6 +6,7 @@ import { RedisService } from '../redis/redis.service';
 import { dataPath } from '../tools/data-dir';
 import { currentVersion } from '../tools/versioned-dir';
 import { dedicatedEngineUrls } from '../public-api/routing/osrm/osrm.config';
+import { engineAnswers } from '../public-api/routing/osrm/engine-check';
 
 @ApiTags('Health')
 @Controller('health')
@@ -96,22 +97,13 @@ export class HealthController {
   }
 
   /**
-   * OSRM runs outside Node: a `nearest` query proves it answers, wherever
-   * the installed countries are. Multiple comma-separated URLs are supported
-   * (cascade fallback); only the primary instance is probed here.
+   * Multiple comma-separated URLs are supported (cascade fallback); only the
+   * primary instance is probed here.
    */
   private async checkOsrmUrl(rawUrls: string): Promise<'ok' | 'error'> {
     const first = rawUrls.split(',')[0]?.trim();
-    const osrmUrl = (first || 'http://localhost:5001').replace(/\/+$/, '');
-    try {
-      const res = await fetch(`${osrmUrl}/nearest/v1/driving/0,0`, {
-        signal: AbortSignal.timeout(3000),
-      });
-      if (!res.ok) return 'error';
-      const body = (await res.json()) as { code?: string };
-      return body.code === 'Ok' ? 'ok' : 'error';
-    } catch {
-      return 'error';
-    }
+    return (await engineAnswers(first || 'http://localhost:5001'))
+      ? 'ok'
+      : 'error';
   }
 }

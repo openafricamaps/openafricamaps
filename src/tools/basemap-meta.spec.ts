@@ -12,18 +12,16 @@ import {
 
 describe('configuredProvider', () => {
   it('defaults to protomaps, like docker-compose.yml', () => {
-    expect(configuredProvider({})).toBe('protomaps');
-    expect(configuredProvider({ OAM_BASEMAP_PROVIDER: ' ' })).toBe('protomaps');
+    expect(configuredProvider('')).toBe('protomaps');
+    expect(configuredProvider(' ')).toBe('protomaps');
   });
 
   it('accepts our own basemap, case-insensitively', () => {
-    expect(configuredProvider({ OAM_BASEMAP_PROVIDER: 'OAM' })).toBe('oam');
+    expect(configuredProvider('OAM')).toBe('oam');
   });
 
   it('refuses a typo rather than building the other basemap', () => {
-    expect(() =>
-      configuredProvider({ OAM_BASEMAP_PROVIDER: 'protomap' }),
-    ).toThrow(/protomap/);
+    expect(() => configuredProvider('protomap')).toThrow(/protomap/);
   });
 });
 

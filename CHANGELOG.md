@@ -6,6 +6,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `GET` and `PATCH /v1/admin/console/settings`: nine settings (basemap provider, update schedule and window, travel modes, duration factor, rate limit…) change without a restart and win over `.env`; ten features can be switched off. A feature that is off answers 403 `FEATURE_DISABLED`. The choices live in the new `settings` table: run the migration before using it. Until then, only `.env` applies.
+- `GET /v1/capabilities` lists the travel `modes` in use and the `adminAreas` feature, and reports switched-off features as `false`. SDK: `Capabilities.modes`.
+- `GET /v1/places?source=custom` lists only the places added by the operator (`osm` and `overture` also work). SDK: `places({ source })`.
 - SDK: `area()` and `health()`, the missing filters of `search()`, `autocomplete()`, `places()`, `areas()` and `localities()`, real types for every answer, and `docs` on `OamApiError`. Tests fail when the SDK and the API drift apart.
 - `GET /v1/geocode/reverse` returns `humanAddress`, a spoken-style address in 5 languages (`language`), and the landmark's `direction`. The landmark is now the best-known place nearby rather than the nearest one, using the new generated column `places.prominenceScore`.
 - `GET /v1/navigation` names a landmark on turns without a street name ("turn right after Pharmacie X") and reads `departure_time`.

@@ -1,11 +1,16 @@
 import type { BoundingBox, LatLng } from '../coordinates';
 import type { PublicPlace } from '../serializers/place.serializer';
 
+/** Origin of a place: OpenStreetMap, the operator's own places, or Overture. */
+export const PLACE_SOURCES = ['osm', 'custom', 'overture'] as const;
+export type PlaceSource = (typeof PLACE_SOURCES)[number];
+
 export interface PlaceQuery {
   countryCode?: string;
   areaId?: string;
   localityId?: string;
   categorySlug?: string;
+  source?: PlaceSource;
   query?: string;
   near?: LatLng | null;
   radiusMeters?: number;

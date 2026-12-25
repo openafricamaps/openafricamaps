@@ -8,6 +8,7 @@ import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { parseAvoid } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
 import { parseMode } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 /**
  * Heure d'arrivée estimée.
@@ -22,6 +23,7 @@ import { parseMode } from './routing-params';
 @ApiTags('Public · ETA')
 @Controller('eta')
 @PublicApiEndpoint()
+@Feature('eta')
 @EndpointScope('routing')
 export class PublicEtaController {
   constructor(private readonly routing: RoutingService) {}

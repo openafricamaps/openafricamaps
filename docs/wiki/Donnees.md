@@ -98,7 +98,9 @@ curl -X POST http://localhost:3000/v1/admin/geo/places \
   -d '{"country":"ML","items":[{"externalId":"agence-1","name":"Agence Hamdallaye","latitude":12.6392,"longitude":-8.0028,"categorySlug":"banque-transfert"}]}'
 ```
 
-Champs facultatifs : `address`, `phone`, `website`, `openingHours`, `tags`.
+Champs facultatifs : `address`, `phone`, `website`, `openingHours`, `tags`. Les `tags` sont publics, comme le reste du lieu : n'y mettez rien de privé.
+
+Pour les afficher tous dans une application : `GET /v1/places?source=custom`.
 
 L'identifiant d'un lieu dit d'où il vient : `n123`, `w456` ou `r789` pour OpenStreetMap, `ov:…` pour Overture, `custom:…` pour les vôtres.
 

@@ -5,6 +5,10 @@ import type {
 } from './routing-operations.types';
 import type { RouteRequest } from './routing.types';
 import { congestionMultiplier } from './traffic-profile';
+import { chosenTag } from '../../settings/runtime-settings';
+
+/** These settings of the administration change every answer. */
+const tuning = () => chosenTag('OAM_PROFILES', 'OAM_ETA_FACTOR');
 
 /**
  * Coordonnées arrondies à 5 décimales (~1 m) dans la clé de cache : deux
@@ -24,7 +28,7 @@ export function routeCacheKey(request: RouteRequest): string {
     request.mode,
   );
   const traffic = congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';
-  return `oam:public:route:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}:${points}`;
+  return `oam:public:route:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}${tuning()}:${points}`;
 }
 
 /**
@@ -36,7 +40,7 @@ export function matrixCacheKey(request: MatrixRequest): string {
     points
       .map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`)
       .join('|');
-  return `oam:public:matrix:${request.mode}:${format(request.origins)}>${format(request.destinations)}`;
+  return `oam:public:matrix:${request.mode}${tuning()}:${format(request.origins)}>${format(request.destinations)}`;
 }
 
 /**
@@ -48,7 +52,7 @@ export function isochroneCacheKey(request: IsochroneRequest): string {
     .sort((a, b) => a - b)
     .join(',');
   const center = `${request.center.latitude.toFixed(5)},${request.center.longitude.toFixed(5)}`;
-  return `oam:public:isochrone:${request.mode}:${center}:${contours}`;
+  return `oam:public:isochrone:${request.mode}${tuning()}:${center}:${contours}`;
 }
 
 export function optimizeCacheKey(request: OptimizeRequest): string {
@@ -60,5 +64,5 @@ export function optimizeCacheKey(request: OptimizeRequest): string {
     request.source ?? 'any',
     request.destination ?? 'any',
   ].join(':');
-  return `oam:public:optimize:${request.mode}:${flags}:${points}`;
+  return `oam:public:optimize:${request.mode}${tuning()}:${flags}:${points}`;
 }

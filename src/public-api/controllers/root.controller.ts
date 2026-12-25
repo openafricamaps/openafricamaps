@@ -4,7 +4,8 @@ import { isSwaggerEnabled } from '../../bootstrap/swagger';
 import { EnvelopeInterceptor } from '../interceptors/envelope.interceptor';
 import { PublicExceptionFilter } from '../filters/public-exception.filter';
 import { PUBLIC_API_RESOURCES } from './root-resources';
-import { PUBLIC_API_FEATURES } from './root-capabilities';
+import { availableModes } from '../routing/osrm/osrm.config';
+import { currentFeatures } from './root-capabilities';
 
 /**
  * Point d'entrée de l'API publique.
@@ -55,6 +56,12 @@ export class PublicRootController {
       "Pensé pour un SDK qui active ou masque des fonctionnalités selon la version de l'API en face de lui, sans dépendre d'un numéro de version à interpréter.",
   })
   capabilities() {
-    return { data: { version: 'v1', features: PUBLIC_API_FEATURES } };
+    return {
+      data: {
+        version: 'v1',
+        features: currentFeatures(),
+        modes: availableModes(),
+      },
+    };
   }
 }

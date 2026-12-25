@@ -75,7 +75,7 @@ describe('docs/wiki/Installation.md', () => {
       files.flatMap((file) =>
         [
           ...read(join('src', file)).matchAll(
-            /\benv\.([A-Z][A-Z_0-9]+)|\burl: '([A-Z_]+_URL)'/g,
+            /\benv\.([A-Z][A-Z_0-9]+)|(?:\burl: |\bsetting\()'([A-Z][A-Z_0-9]+)'/g,
           ),
         ].map((match) => match[1] ?? match[2]),
       ),

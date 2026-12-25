@@ -16,6 +16,7 @@ import type { PublicRequest } from '../guards/api-key.guard';
 import { publicBaseUrl } from '../public-base-url';
 import { parseLatLng } from '../coordinates';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import { Feature } from '../decorators/feature.decorator';
 
 @ApiTags('Public · Maps')
 @Controller('maps')
@@ -84,6 +85,7 @@ export class PublicMapsController {
   }
 
   @Get('static')
+  @Feature('staticMaps')
   @RateLimitCost(5)
   @ApiOperation({
     summary: 'Render a static map (SVG, PNG or WebP)',

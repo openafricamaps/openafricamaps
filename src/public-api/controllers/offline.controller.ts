@@ -7,12 +7,14 @@ import type { PublicRequest } from '../guards/api-key.guard';
 import { OfflinePacksService } from '../offline/offline-packs.service';
 import { publicBaseUrl } from '../public-base-url';
 import { sendRangedFile } from './ranged-file';
+import { Feature } from '../decorators/feature.decorator';
 
 const CACHE_CONTROL = 'public, max-age=86400';
 
 @ApiTags('Public · Offline Maps')
 @Controller('offline')
 @PublicApiEndpoint()
+@Feature('offlineMaps')
 @EndpointScope('offline')
 export class PublicOfflineController {
   constructor(private readonly offline: OfflinePacksService) {}

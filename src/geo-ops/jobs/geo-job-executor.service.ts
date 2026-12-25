@@ -11,6 +11,8 @@ import {
   GEO_JOB_CLAIM_LOCK_KEY,
   GeoJobQueueService,
 } from './geo-job-queue.service';
+import { setting } from '../../settings/runtime-settings';
+import { SettingsService } from '../../settings/settings.service';
 
 /** Claims jobs and runs them to the end (success or failure). */
 @Injectable()
@@ -23,6 +25,7 @@ export class GeoJobExecutorService {
     private readonly lifecycle: GeoJobLifecycleService,
     private readonly pipeline: GeoPipelineService,
     private readonly launcher: GeoJobLauncherService,
+    private readonly settings: SettingsService,
   ) {}
 
   /** Runs the oldest PENDING job, if any (the worker's loop). */
@@ -61,6 +64,8 @@ export class GeoJobExecutorService {
 
   private async execute(jobId: string): Promise<void> {
     this.logger.log(`Job ${jobId} started.`);
+    // The job may follow, by a few seconds, a change made in the administration.
+    await this.settings.refresh();
     try {
       await this.pipeline.run(jobId);
       await this.lifecycle.complete(jobId);
@@ -90,10 +95,10 @@ export class GeoJobExecutorService {
     if (params?.skipFollowUps || params?.boundariesOnly) return;
     const trigger = job.trigger as JobTrigger;
     try {
-      if (process.env.OAM_ROUTING_AFTER_IMPORT !== 'false') {
+      if (setting('OAM_ROUTING_AFTER_IMPORT') !== 'false') {
         await this.launcher.startRoutingRebuild(trigger);
       }
-      if (process.env.OAM_TILES_AFTER_IMPORT !== 'false') {
+      if (setting('OAM_TILES_AFTER_IMPORT') !== 'false') {
         await this.launcher.startTilesBuild(trigger);
       }
     } catch (error) {

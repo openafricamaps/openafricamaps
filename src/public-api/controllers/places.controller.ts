@@ -19,6 +19,7 @@ import { PlacesAggregateDto } from '../dto/places-aggregate.dto';
 import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import { parseAggregateZone } from '../places/place-aggregate.query';
 import { parsePlacesListQuery } from '../places/place-list-request';
+import { PLACE_SOURCES } from '../places/place-query.types';
 
 /**
  * Lieux — la ressource centrale de l'API publique.
@@ -55,6 +56,12 @@ export class PublicPlacesController {
   })
   @ApiQuery({ name: 'locality', required: false })
   @ApiQuery({ name: 'category', required: false, example: 'pharmacie' })
+  @ApiQuery({
+    name: 'source',
+    required: false,
+    enum: PLACE_SOURCES,
+    description: "`custom` : seulement les lieux ajoutés par l'administration",
+  })
   @ApiQuery({
     name: 'q',
     required: false,

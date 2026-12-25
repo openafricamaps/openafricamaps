@@ -13,6 +13,7 @@ import {
   type MapMatchBody,
 } from './map-match-body';
 import { MAX_MATCH_POINTS, parseMode, parsePointList } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 /**
  * Recalage d'une trace GPS sur le réseau routier.
@@ -25,6 +26,7 @@ import { MAX_MATCH_POINTS, parseMode, parsePointList } from './routing-params';
 @ApiTags('Public · Map Matching')
 @Controller('map-matching')
 @PublicApiEndpoint()
+@Feature('mapMatching')
 @EndpointScope('routing')
 export class PublicMapMatchingController {
   constructor(private readonly routing: RoutingService) {}

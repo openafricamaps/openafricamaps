@@ -203,6 +203,8 @@ export class OamClient {
     q?: string;
     /** Category slug, see `categories()`. */
     category?: string;
+    /** Origin of the places; `custom` keeps only those added by the operator. */
+    source?: 'osm' | 'custom' | 'overture';
     near?: CoordinateInput;
     /** Needs `near`. */
     radiusMeters?: number;
@@ -217,6 +219,7 @@ export class OamClient {
       locality: params?.locality,
       q: params?.q,
       category: params?.category,
+      source: params?.source,
       near: params?.near ? formatCoordinate(params.near) : undefined,
       radius: params?.radiusMeters,
       bbox: params?.bbox?.join(','),

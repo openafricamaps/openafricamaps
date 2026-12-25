@@ -12,6 +12,7 @@ import {
   parseMode,
   parsePointList,
 } from './routing-params';
+import { Feature } from '../../decorators/feature.decorator';
 
 /**
  * Matrice des distances et durées.
@@ -24,6 +25,7 @@ import {
 @ApiTags('Public · Matrix')
 @Controller('matrix')
 @PublicApiEndpoint()
+@Feature('matrix')
 @EndpointScope('routing')
 @RateLimitCost(5)
 export class PublicMatrixController {

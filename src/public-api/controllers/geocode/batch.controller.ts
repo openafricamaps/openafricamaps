@@ -8,6 +8,7 @@ import { GeoSearchService } from '../../geocoding/geo-search.service';
 import { normalizeLimit } from '../../pagination';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { PublicGeoService } from '../../public-geo.service';
+import { Feature } from '../../decorators/feature.decorator';
 
 const MAX_BATCH_ITEMS = 100;
 const CONCURRENCY = 5;
@@ -38,6 +39,7 @@ async function mapWithConcurrency<T, R>(
 @ApiTags('Public · Geocoding')
 @Controller('geocode')
 @PublicApiEndpoint()
+@Feature('batchGeocoding')
 @EndpointScope('geocode')
 export class GeocodeBatchController {
   constructor(

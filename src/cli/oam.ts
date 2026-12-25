@@ -15,6 +15,7 @@ import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { WorkerModule } from '../worker.module';
 import { runDoctor } from './doctor';
+import { setting } from '../settings/runtime-settings';
 
 const HELP = `OpenAfricaMaps command line
 
@@ -179,7 +180,7 @@ async function dispatch(
         value === 'default' ? null : value,
       );
       console.log(
-        `${country.name}: ${country.updateSchedule ?? `default (${process.env.OAM_UPDATE_SCHEDULE || 'weekly'})`}.`,
+        `${country.name}: ${country.updateSchedule ?? `default (${setting('OAM_UPDATE_SCHEDULE') || 'weekly'})`}.`,
       );
       return;
     }

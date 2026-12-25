@@ -32,7 +32,7 @@ Chaque réponse JSON a la même forme :
 | Adresse | Rôle |
 | :--- | :--- |
 | `GET /v1` | Liste des adresses |
-| `GET /v1/capabilities` | Fonctions disponibles (`true` ou `false`) |
+| `GET /v1/capabilities` | Fonctions disponibles (`true` ou `false`) et modes de trajet (`modes`) |
 | `GET /v1/health` | L'API répond-elle ? |
 | `GET /legal` | Page des licences |
 
@@ -62,7 +62,7 @@ Détails dans [Recherche et lieux](Recherche-et-lieux.md).
 
 | Adresse | Paramètres |
 | :--- | :--- |
-| `GET /v1/places` | `country`, `area`, `locality`, `category`, `q`, `near`, `radius`, `bbox`, `openNow`, `limit`, `cursor` |
+| `GET /v1/places` | `country`, `area`, `locality`, `category`, `source`, `q`, `near`, `radius`, `bbox`, `openNow`, `limit`, `cursor` |
 | `GET /v1/places/{id}` | |
 | `GET /v1/places/categories` | |
 | `POST /v1/places/along-route` | `route`, `bufferMeters`, `category`, `q`, `openNow`, `limit` |
@@ -155,6 +155,7 @@ Testez toujours le `code`, qui ne change pas de sens. Le `message` peut être re
 | 401 | <a id="invalid_api_key"></a>`INVALID_API_KEY` | Clé inconnue, retirée ou expirée | Vérifier la clé |
 | 403 | <a id="forbidden"></a>`FORBIDDEN` | Droit manquant, site non autorisé, ou `?key=` hors des cartes | Changer les droits de la clé |
 | 403 | <a id="country_not_enabled"></a>`COUNTRY_NOT_ENABLED` | Pays connu mais pas servi | L'importer ou l'activer |
+| 403 | <a id="feature_disabled"></a>`FEATURE_DISABLED` | Fonction éteinte par l'administrateur du service | La cacher, d'après `GET /v1/capabilities` |
 | 404 | <a id="resource_not_found"></a>`RESOURCE_NOT_FOUND` | Lieu, style, pays ou pack introuvable | Vérifier l'identifiant |
 | 422 | <a id="no_route_found"></a>`NO_ROUTE_FOUND` | Aucun chemin entre ces points | Rapprocher les points d'une route avec `/v1/nearest` |
 | 422 | <a id="location_not_covered"></a>`LOCATION_NOT_COVERED` | Point hors des pays importés | Importer le pays |

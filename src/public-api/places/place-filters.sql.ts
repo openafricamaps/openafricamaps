@@ -40,6 +40,12 @@ export function categoryFilter(q: PlaceQuery): Prisma.Sql {
     : Prisma.empty;
 }
 
+export function sourceFilter(q: PlaceQuery): Prisma.Sql {
+  return q.source
+    ? Prisma.sql`AND p.source = ${q.source.toUpperCase()}`
+    : Prisma.empty;
+}
+
 /**
  * Recherche textuelle par trigrammes, insensible aux accents.
  *

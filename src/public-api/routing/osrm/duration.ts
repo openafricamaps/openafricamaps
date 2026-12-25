@@ -1,5 +1,6 @@
 import type { TransportMode } from '../routing.types';
 import { correctedSeconds } from './osrm.config';
+import { setting } from '../../../settings/runtime-settings';
 
 export interface DurationOptions {
   etaFactor?: number;
@@ -25,7 +26,7 @@ export function resolveDurationSeconds(
 ): number {
   if (options.allowZero && distanceMeters === 0) return 0;
 
-  const envFactor = Number(process.env.OAM_ETA_FACTOR);
+  const envFactor = Number(setting('OAM_ETA_FACTOR'));
   const etaFactor =
     options.etaFactor ??
     (Number.isFinite(envFactor) && envFactor > 0 ? envFactor : 1);

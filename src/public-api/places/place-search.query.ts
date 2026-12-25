@@ -5,6 +5,7 @@ import {
   countryFilter,
   areaFilter,
   localityFilter,
+  sourceFilter,
   categoryFilter,
   textFilter,
   textRelevance,
@@ -82,6 +83,7 @@ async function nearestPlaces(
       ${areaFilter(query)}
       ${localityFilter(query)}
       ${categoryFilter(query)}
+      ${sourceFilter(query)}
       ${text}
       ${
         afterDistance !== null
@@ -144,6 +146,7 @@ async function filteredPlaces(
       ${areaFilter(query)}
       ${localityFilter(query)}
       ${categoryFilter(query)}
+      ${sourceFilter(query)}
       ${text}
       ${bboxFilter(query)}
       ${resume}

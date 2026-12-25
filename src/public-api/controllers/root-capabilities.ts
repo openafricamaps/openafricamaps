@@ -1,3 +1,5 @@
+import { isFeatureOn } from '../../settings/features';
+
 /**
  * Feature discovery, without a key (`GET /v1/capabilities`).
  *
@@ -7,7 +9,8 @@
  * pick it up the day it ships.
  *
  * These flags describe the API, not the data: `routing: true` means the
- * endpoints exist; they answer 503 until a routing build has run.
+ * endpoints exist; they answer 503 until a routing build has run. A feature
+ * switched off in the administration is announced as `false`.
  */
 export const PUBLIC_API_FEATURES = {
   places: true,
@@ -24,6 +27,7 @@ export const PUBLIC_API_FEATURES = {
   routeOptimization: true,
   nearest: true,
   isochrone: true,
+  adminAreas: true,
   vectorTiles: true,
   staticMaps: true,
   staticMapsRaster: true,
@@ -31,3 +35,13 @@ export const PUBLIC_API_FEATURES = {
   // No reliable real-time traffic flow probe feed in OpenStreetMap.
   trafficFlow: false,
 } as const;
+
+/** The same list, once the choices of the operator are applied. */
+export function currentFeatures() {
+  return Object.fromEntries(
+    Object.entries(PUBLIC_API_FEATURES).map(([feature, exists]) => [
+      feature,
+      exists && isFeatureOn(feature),
+    ]),
+  );
+}

@@ -4,6 +4,7 @@ import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { localityLimit } from './locality-limit';
+import { Feature } from '../../decorators/feature.decorator';
 
 /**
  * Localités (villes, villages, quartiers) — distinctes des aires
@@ -13,6 +14,7 @@ import { localityLimit } from './locality-limit';
 @ApiTags('Public · Geography')
 @Controller('localities')
 @PublicApiEndpoint()
+@Feature('adminAreas')
 @EndpointScope('geocode')
 export class LocalitiesController {
   constructor(private readonly geo: PublicGeoService) {}

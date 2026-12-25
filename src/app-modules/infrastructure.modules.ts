@@ -3,6 +3,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { ObservabilityModule } from '../observability/observability.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RedisModule } from '../redis/redis.module';
+import { SettingsModule } from '../settings/settings.module';
 
 /** Configuration, global IP throttling, database, observability and cache. */
 export const INFRASTRUCTURE_MODULES = [
@@ -17,6 +18,7 @@ export const INFRASTRUCTURE_MODULES = [
     },
   ]),
   PrismaModule,
+  SettingsModule,
   RedisModule,
   ObservabilityModule,
 ];

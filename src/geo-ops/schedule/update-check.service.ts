@@ -15,6 +15,7 @@ import {
   parseSchedule,
   parseWindow,
 } from './update-schedule';
+import { setting } from '../../settings/runtime-settings';
 
 export type UpdateCheckOutcome =
   | { country: string; result: 'queued'; jobId: string; reason: string }
@@ -32,7 +33,8 @@ const TICK_MS = 10 * 60_000;
  * then queues a routing rebuild. A country with nothing new costs one HEAD
  * request.
  *
- * Schedule: `Country.updateSchedule`, else OAM_UPDATE_SCHEDULE, else weekly.
+ * Schedule: `Country.updateSchedule`, else OAM_UPDATE_SCHEDULE (administration,
+ * then .env), else weekly.
  */
 @Injectable()
 export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
@@ -48,11 +50,11 @@ export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (process.env.GEO_WORKER_ENABLED === 'false') return;
     // Fail at startup, not at 3 a.m.: validate the configuration now.
-    parseSchedule(process.env.OAM_UPDATE_SCHEDULE);
-    parseWindow(process.env.OAM_UPDATE_WINDOW);
+    parseSchedule(setting('OAM_UPDATE_SCHEDULE'));
+    parseWindow(setting('OAM_UPDATE_WINDOW'));
     this.timer = setInterval(() => void this.tick(), TICK_MS);
     this.logger.log(
-      `Update scheduler started (default ${process.env.OAM_UPDATE_SCHEDULE || DEFAULT_SCHEDULE}, window ${process.env.OAM_UPDATE_WINDOW || DEFAULT_WINDOW}).`,
+      `Update scheduler started (default ${setting('OAM_UPDATE_SCHEDULE') || DEFAULT_SCHEDULE}, window ${setting('OAM_UPDATE_WINDOW') || DEFAULT_WINDOW}).`,
     );
   }
 
@@ -81,12 +83,12 @@ export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
 
   /** Checks the countries whose schedule is due at `now`. */
   async checkDue(now: Date): Promise<UpdateCheckOutcome[]> {
-    const window = parseWindow(process.env.OAM_UPDATE_WINDOW);
+    const window = parseWindow(setting('OAM_UPDATE_WINDOW'));
     const countries = await this.candidates();
     const due = countries.filter((country) =>
       isDue({
         schedule: parseSchedule(
-          country.updateSchedule ?? process.env.OAM_UPDATE_SCHEDULE,
+          country.updateSchedule ?? setting('OAM_UPDATE_SCHEDULE'),
         ),
         window,
         lastCheck: latest(country.lastImportedAt, country.osmCheckedAt),

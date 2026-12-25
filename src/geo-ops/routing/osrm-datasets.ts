@@ -1,4 +1,5 @@
 import { dataPath } from '../../tools/data-dir';
+import { setting } from '../../settings/runtime-settings';
 
 /**
  * OSRM datasets: one versioned directory per profile (and optional shard).
@@ -23,7 +24,7 @@ export const DEFAULT_PROFILES: readonly OsrmProfile[] = ['car', 'moto'];
 
 /** Profiles to build, from OAM_PROFILES (comma-separated). Default: car, moto. */
 export function enabledProfiles(
-  raw: string | undefined = process.env.OAM_PROFILES,
+  raw: string | undefined = setting('OAM_PROFILES'),
 ): OsrmProfile[] {
   if (!raw?.trim()) return [...DEFAULT_PROFILES];
   const wanted = raw

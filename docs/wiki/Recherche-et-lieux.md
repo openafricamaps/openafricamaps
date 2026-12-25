@@ -71,6 +71,7 @@ curl -H "Authorization: Bearer $API_KEY" \
 
 - `area` comprend les zones qu'elle contient : une région donne aussi les lieux de ses communes.
 - `radius` demande `near` : 5 km par défaut, 50 km au plus.
+- `source=custom` garde seulement [vos propres lieux](Donnees.md#ajouter-vos-propres-lieux) ; `osm` et `overture` existent aussi.
 - Tri : par distance avec `near`, sinon par ressemblance du nom avec `q`.
 
 Les [18 catégories](Donnees.md#les-lieux) sont données par `/v1/places/categories`.
