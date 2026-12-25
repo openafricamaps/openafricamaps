@@ -62,6 +62,13 @@ Dans OpenStreetMap, un quartier est parfois une surface, souvent un simple point
 
 Les grandes frontières sont aussi coupées en morceaux de 256 sommets au plus. Trouver la commune d'un point devient beaucoup plus rapide, car PostgreSQL n'examine que les morceaux proches.
 
+## Zones et heure locale
+
+Deux services répondent à partir de ces limites :
+
+- **`POST /v1/regions/geofence`** dit quelles zones contiennent chaque point. Une zone est une zone administrative (`area`, avec son identifiant), un polygone GeoJSON, ou un cercle (`center` et `radiusMeters`, 5 000 m par défaut et 50 000 au plus). Un point hors de tout reçoit la zone la plus proche et la distance jusqu'à son bord. 100 points et 50 zones au plus. **Rien n'est enregistré** : le service ne surveille pas les véhicules, c'est l'application qui demande.
+- **`GET /v1/regions/timezone`** donne le fuseau et l'heure locale d'un point. Il y a un seul fuseau par pays : l'est de la RD Congo reçoit donc l'heure de Kinshasa, avec une heure d'écart.
+
 ## Les lieux
 
 Chaque élément nommé d'OpenStreetMap est rangé dans l'une des **18 catégories** :

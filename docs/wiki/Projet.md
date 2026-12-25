@@ -15,8 +15,8 @@ Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
 | `src/bootstrap/`, `src/app-modules/`, `src/common/` | Démarrage, assemblage, code partagé |
 | `src/prisma/`, `src/redis/` | Base et cache |
 | `src/health/`, `src/observability/` | Santé, mesures, journaux |
-| `packages/sdk/` | SDK TypeScript |
-| `packages/flutter/` | SDK Flutter |
+| `packages/sdk/` | OpenAfricaMaps SDK for JavaScript |
+| `packages/flutter/` | OpenAfricaMaps SDK for Flutter |
 | `prisma/` | Schéma, migrations, catégories |
 | `docker/` | Images, Caddy, règles de conduite d'OSRM |
 | `assets/maps/` | Polices et icônes de la carte |

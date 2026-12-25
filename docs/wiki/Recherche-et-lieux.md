@@ -4,17 +4,19 @@
 
 | Besoin | Adresse |
 | :--- | :--- |
-| Une barre de recherche | `/v1/search` : lieux **et** adresses, dans deux listes |
-| Compléter pendant la frappe | `/v1/geocode/autocomplete` |
-| Trouver la position d'un quartier, d'une rue ou d'un Plus Code | `/v1/geocode` |
-| Savoir où se trouve un point GPS | `/v1/geocode/reverse` |
+| Une barre de recherche | `/v1/places/search` : lieux **et** adresses, dans deux listes |
+| Compléter pendant la frappe | `/v1/places/autocomplete` |
+| Trouver la position d'un quartier, d'une rue ou d'un Plus Code | `/v1/places/geocode` |
+| Vérifier une adresse écrite par un client | `/v1/places/address-validation` |
+| Changer une position en Plus Code, ou l'inverse | `/v1/places/plus-codes` |
+| Savoir où se trouve un point GPS | `/v1/places/geocode/reverse` |
 | Lister des lieux avec des filtres | `/v1/places` |
 
 ## Chercher
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" \
-  "http://localhost:3000/v1/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0028"
+  "http://localhost:3000/v1/places/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0028"
 ```
 
 La recherche **ignore les accents et les majuscules**, accepte les fautes de frappe et les mots collés (`kalabancoura` trouve « Kalaban Coura »). Elle comprend les types de lieux en français, anglais, portugais, swahili et arabe : `pharmacie`, `pharmacy`, `farmacia`, `duka`, `صيدلية`.
@@ -25,17 +27,17 @@ L'ordre de recherche dépend du texte saisi :
 2. un **type de lieu** (« pharmacie hamdallaye ») cherche les lieux de ce type dont le nom, le quartier ou la zone contient les autres mots, jusqu'à 50 km de `near` si vous ne donnez pas de `radius` ;
 3. un **nom d'endroit** (« badalabougou ») cherche d'abord les quartiers, villes et régions, puis les rues et les lieux.
 
-**Donnez la position de la personne** avec `at` (ou `near` pour `/v1/search`). Beaucoup d'endroits portent le même nom : le Mali compte 20 « Hamdallaye » et 38 « Madina ». À nom égal, le plus proche passe alors en premier, et une ville passe avant la région du même nom. Sans position, l'ordre des homonymes est quelconque.
+**Donnez la position de la personne** avec `at` (ou `near` pour `/v1/places/search`). Beaucoup d'endroits portent le même nom : le Mali compte 20 « Hamdallaye » et 38 « Madina ». À nom égal, le plus proche passe alors en premier, et une ville passe avant la région du même nom. Sans position, l'ordre des homonymes est quelconque.
 
 Les résultats sont ensuite classés selon la ressemblance du nom, l'importance de la route et la distance. Les doublons à moins de 300 m sont réunis. L'autocomplétion renvoie `matchedSubstrings`, pour mettre en gras les lettres trouvées.
 
-Avec `/v1/search`, une panne du moteur d'adresses ne vide jamais la liste des lieux.
+Avec `/v1/places/search`, une panne du moteur d'adresses ne vide jamais la liste des lieux.
 
 ## Où suis-je ?
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" \
-  "http://localhost:3000/v1/geocode/reverse?at=12.6392,-8.0028&detail=address&language=fr"
+  "http://localhost:3000/v1/places/geocode/reverse?at=12.6392,-8.0028&detail=address&language=fr"
 ```
 
 La réponse contient :
@@ -55,9 +57,27 @@ La réponse contient :
 
 `detail=address` ajoute la rue et le numéro s'ils existent, sans remplacer le quartier. `language` accepte `fr`, `en`, `ar`, `pt` et `sw`.
 
+## Vérifier une adresse
+
+`/v1/places/address-validation` lit une adresse morceau par morceau. Les morceaux sont séparés par des virgules, dans n'importe quel ordre.
+
+```bash
+curl -G -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/places/address-validation" \
+  --data-urlencode "address=Rue 14, Badalabugu, Bamako" -d country=ml
+```
+
+- `verdict` : `CONFIRMED` (tout est trouvé), `TO_CONFIRM` (montrer `suggestedAddress` et demander) ou `NOT_FOUND`.
+- `parts` donne l'état de chaque morceau : `CONFIRMED`, `CORRECTED` (écrit autrement), `AMBIGUOUS` (plusieurs endroits du même nom), `NOT_FOUND`, `NOT_CHECKED`.
+- Les repères sont compris : « derrière la grande mosquée ».
+- Un numéro de porte est gardé, mais jamais confirmé : les cartes libres n'en ont presque pas ici.
+
+Pour une adresse en plusieurs morceaux, elle est plus sûre que `/v1/places/geocode`, qui cherche un seul nom.
+
 ## Les Plus Codes
 
 Un Plus Code est une adresse courte calculée à partir de la position, partout sur Terre et sans registre : `7C4HJXQ9+22` à Bamako. Le code court, `JXQ9+22`, suffit si l'on connaît la ville ; `at` donne alors l'endroit de référence. Le calcul est fait dans le projet, sans service extérieur.
+
+`/v1/places/plus-codes?at=…` donne le code d'une position, avec sa forme courte si vous ajoutez `near`. `?code=…` fait l'inverse. `length=11` désigne un carré de 3 m au lieu de 14.
 
 ## Lister des lieux
 

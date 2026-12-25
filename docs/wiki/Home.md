@@ -7,7 +7,12 @@ OpenAfricaMaps est un service de cartes que vous installez sur **votre** serveur
 | Où est « pharmacie Hamdallaye » ? | [Recherche et lieux](Recherche-et-lieux.md) |
 | Quel est le quartier de ce point GPS, et quel repère est à côté ? | [Recherche et lieux](Recherche-et-lieux.md) |
 | Comment aller de A à B en moto ? En combien de temps ? | [Itinéraires](Itineraires.md) |
+| Cette adresse est-elle juste ? | [Recherche et lieux](Recherche-et-lieux.md#vérifier-une-adresse) |
+| Comment partager les arrêts du matin entre plusieurs motos ? | [Itinéraires](Itineraires.md#partager-une-tournée-entre-plusieurs-livreurs) |
+| Dans quelle zone est ce véhicule ? Quelle heure est-il là-bas ? | [Données](Donnees.md#zones-et-heure-locale) |
 | Comment afficher la carte dans mon application, même sans réseau ? | [Cartes et hors ligne](Cartes-et-hors-ligne.md) |
+
+L'API est rangée en quatre familles : **Maps**, **Routes**, **Places** et **Regions**. La liste est dans [API](API.md).
 
 Le dépôt contient seulement le service (le « backend »). Il n'y a ni site web ni écran d'administration : une application séparée peut les construire avec l'API.
 
@@ -73,5 +78,5 @@ Trois programmes partagent le même code :
 | [Itinéraires](Itineraires.md) | Modes, navigation, matrices, tournées, trafic |
 | [Cartes et hors ligne](Cartes-et-hors-ligne.md) | Fond de carte, styles, images, packs |
 | [Exploitation](Exploitation.md) | Commande `oam`, administration, surveillance, pannes |
-| [SDK](SDK.md) | Bibliothèque TypeScript, navigation GPS, passage depuis Google ou Mapbox |
+| [SDK](SDK.md) | Bibliothèques JavaScript et Flutter, navigation GPS, passage depuis Google ou Mapbox |
 | [Projet](Projet.md) | Code, tests, contribution, licences, glossaire |

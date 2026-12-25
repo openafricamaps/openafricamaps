@@ -2,6 +2,8 @@
 
 Toutes les adresses commencent par `/v1`, sauf `/health*`, `/metrics`, `/legal` et les polices et icônes de `/static/maps/`. Un changement qui casserait les applications donnera un `/v2`.
 
+> Le site du projet a une documentation complète pour les développeurs, à `/docs` : chaque service avec ses paramètres, des exemples en JavaScript, Flutter et curl, et de vraies réponses. Cette page-ci sert à celui qui installe et fait évoluer le service.
+
 La documentation interactive est à `/v1/docs` : ouverte en développement, fermée en production sauf avec `OAM_SWAGGER_ENABLED=true`.
 
 ## Les conventions
@@ -31,73 +33,82 @@ Chaque réponse JSON a la même forme :
 
 | Adresse | Rôle |
 | :--- | :--- |
-| `GET /v1` | Liste des adresses |
+| `GET /v1` | Les quatre familles, leurs services et leurs adresses |
 | `GET /v1/capabilities` | Fonctions disponibles (`true` ou `false`) et modes de trajet (`modes`) |
 | `GET /v1/health` | L'API répond-elle ? |
 | `GET /legal` | Page des licences |
 
-### Géographie : droit `geocode`
+Les autres adresses sont rangées en quatre familles, comme chez Google : **Maps** (montrer la carte), **Routes** (aller d'un endroit à un autre), **Places** (trouver un lieu ou une adresse), **Regions** (connaître le territoire). Le nom complet d'un service est par exemple « OpenAfricaMaps Places API ».
 
-| Adresse | Paramètres |
-| :--- | :--- |
-| `GET /v1/countries`, `/v1/countries/{iso2}` | |
-| `GET /v1/countries/{iso2}/areas` | `level` (1 à 4), `parent`, `q`, `limit` |
-| `GET /v1/areas/{id ou slug}` | |
-| `GET /v1/localities` | `country`, `q`, `kind`, `area`, `limit`, `geometry` |
+### Maps
 
-### Adresses et recherche : droits `geocode` et `places`
+| Service | Adresse | Droit | Paramètres |
+| :--- | :--- | :--- | :--- |
+| Map Tiles API | `GET /v1/maps/styles`, `/v1/maps/styles/{id}` | `styles` | `lang` |
+| | `GET /v1/maps/metadata` | `styles` | |
+| | `GET /v1/maps/tiles/basemap/{z}/{x}/{y}.pbf` | `tiles` | |
+| | `GET /v1/maps/tiles/admin/{z}/{x}/{y}.pbf` | `tiles` | |
+| | `GET /v1/maps/tiles/basemap.pmtiles` | `tiles` | |
+| Static Maps API | `GET /v1/maps/static` | `styles` | `center`, `zoom`, `size`, `theme`, `format`, `scale`, `quality`, `markers`, `path` |
+| Offline Maps API | `GET /v1/maps/offline/packs` | `offline` | |
+| | `GET /v1/maps/offline/packs/{id}/download`, `/search` | `offline` | |
 
-| Adresse | Paramètres |
-| :--- | :--- |
-| `GET /v1/geocode` | `q`, `country`, `lang`, `at`, `worldwide`, `limit` |
-| `GET /v1/geocode/autocomplete` | Les mêmes ; 3 lettres au minimum |
-| `POST /v1/geocode/batch` | `items` : 100 au plus |
-| `GET /v1/geocode/reverse` | `at`, `detail=address`, `language` |
-| `POST /v1/geocode/reverse/batch` | `points` : 100 au plus |
-| `GET /v1/search` (droit `places`) | `q`, `near`, `radius`, `country`, `worldwide`, `limit` |
+Détails dans [Cartes et hors ligne](Cartes-et-hors-ligne.md).
 
-Détails dans [Recherche et lieux](Recherche-et-lieux.md).
+### Routes : droit `routing`
 
-### Lieux : droit `places`
-
-| Adresse | Paramètres |
-| :--- | :--- |
-| `GET /v1/places` | `country`, `area`, `locality`, `category`, `source`, `q`, `near`, `radius`, `bbox`, `openNow`, `limit`, `cursor` |
-| `GET /v1/places/{id}` | |
-| `GET /v1/places/categories` | |
-| `POST /v1/places/along-route` | `route`, `bufferMeters`, `category`, `q`, `openNow`, `limit` |
-| `POST /v1/places/aggregate` | `polygon`, ou `center` et `radiusMeters` ; `categories` |
-
-### Trajets : droit `routing`
-
-| Adresse | Paramètres |
-| :--- | :--- |
-| `GET /v1/directions` | `from`, `to`, `mode`, `alternatives`, `avoid`, `departure_time` |
-| `POST /v1/directions` | `waypoints` : de 2 à 25 points |
-| `GET /v1/navigation` | Comme `directions`, sans `alternatives` ; en plus `language`, `destination_name` |
-| `GET /v1/eta` | `from`, `to`, `mode`, `avoid`, `depart_at` |
-| `GET /v1/matrix` | `origins`, `destinations`, `mode` : 25 points par côté, 300 cases au plus |
-| `GET` ou `POST /v1/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination` |
-| `GET` ou `POST /v1/map-matching` | `path` : de 2 à 100 points |
-| `GET /v1/nearest` | `at`, `mode`, `number` (1 à 10) |
-| `GET /v1/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode` |
+| Service | Adresse | Paramètres |
+| :--- | :--- | :--- |
+| Directions API | `GET /v1/routes/directions` | `from`, `to`, `mode`, `alternatives`, `avoid`, `departure_time` |
+| | `POST /v1/routes/directions` | `waypoints` : de 2 à 25 points |
+| | `GET /v1/routes/eta` | `from`, `to`, `mode`, `avoid`, `depart_at` |
+| Navigation API | `GET /v1/routes/navigation` | Comme `directions`, sans `alternatives` ; en plus `language`, `destination_name` |
+| Distance Matrix API | `GET /v1/routes/matrix` | `origins`, `destinations`, `mode` : 25 points par côté, 300 cases au plus |
+| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination` |
+| | `POST /v1/routes/optimize/fleet` | `vehicles` (20 au plus), `stops` (80 au plus), `mode`, `departureTime`, `balance`, `geometry` |
+| Isochrone API | `GET /v1/routes/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode` |
+| Roads API | `GET` ou `POST /v1/routes/map-matching` | `path` : de 2 à 100 points |
+| | `GET /v1/routes/nearest` | `at`, `mode`, `number` (1 à 10) |
 
 Détails dans [Itinéraires](Itineraires.md).
 
-### Cartes : droits `styles`, `tiles` et `offline`
+### Places
 
-| Adresse | Droit | Paramètres |
+| Service | Adresse | Droit | Paramètres |
+| :--- | :--- | :--- | :--- |
+| Places API | `GET /v1/places` | `places` | `country`, `area`, `locality`, `category`, `source`, `q`, `near`, `radius`, `bbox`, `openNow`, `limit`, `cursor` |
+| | `GET /v1/places/search` | `places` | `q`, `near`, `radius`, `country`, `worldwide`, `limit` |
+| | `GET /v1/places/autocomplete` | `geocode` | `q` (3 lettres au minimum), `country`, `lang`, `at`, `worldwide`, `limit` |
+| | `GET /v1/places/{id}`, `/v1/places/categories` | `places` | |
+| | `POST /v1/places/along-route` | `places` | `route`, `bufferMeters`, `category`, `q`, `openNow`, `limit` |
+| | `POST /v1/places/aggregate` | `places` | `polygon`, ou `center` et `radiusMeters` ; `categories` |
+| Geocoding API | `GET /v1/places/geocode` | `geocode` | `q`, `country`, `lang`, `at`, `worldwide`, `limit` |
+| | `GET /v1/places/geocode/reverse` | `geocode` | `at`, `detail=address`, `language` |
+| | `POST /v1/places/geocode/batch` | `geocode` | `items` : 100 au plus |
+| | `POST /v1/places/geocode/reverse/batch` | `geocode` | `points` : 100 au plus |
+| | `GET /v1/places/plus-codes` | `geocode` | `at`, ou `code` ; `near`, `length` |
+| Address Validation API | `GET /v1/places/address-validation` | `geocode` | `address`, `country`, `near` |
+
+Détails dans [Recherche et lieux](Recherche-et-lieux.md).
+
+### Regions : droit `geocode`
+
+| Service | Adresse | Paramètres |
 | :--- | :--- | :--- |
-| `GET /v1/maps/styles`, `/v1/maps/styles/{id}` | `styles` | `lang` |
-| `GET /v1/maps/metadata` | `styles` | |
-| `GET /v1/maps/static` | `styles` | `center`, `zoom`, `size`, `theme`, `format`, `scale`, `quality`, `markers`, `path` |
-| `GET /v1/tiles/basemap/{z}/{x}/{y}.pbf` | `tiles` | |
-| `GET /v1/tiles/admin/{z}/{x}/{y}.pbf` | `tiles` | |
-| `GET /v1/tiles/basemap.pmtiles` | `tiles` | |
-| `GET /v1/offline/packs` | `offline` | |
-| `GET /v1/offline/packs/{id}/download`, `/search` | `offline` | |
+| Boundaries API | `GET /v1/regions/countries`, `/v1/regions/countries/{iso2}` | |
+| | `GET /v1/regions/countries/{iso2}/areas` | `level` (1 à 4), `parent`, `q`, `limit` |
+| | `GET /v1/regions/areas/{id ou slug}` | |
+| | `GET /v1/regions/localities` | `country`, `q`, `kind`, `area`, `limit`, `geometry` |
+| Geofencing API | `POST /v1/regions/geofence` | `points` (100 au plus), `zones` (50 au plus) |
+| Time Zone API | `GET /v1/regions/timezone` | `at`, `time`, `language` |
 
-Détails dans [Cartes et hors ligne](Cartes-et-hors-ligne.md). L'administration (`/v1/admin/*`) est décrite dans [Exploitation](Exploitation.md#ladministration).
+Détails dans [Données](Donnees.md#zones-et-heure-locale).
+
+### Les anciennes adresses
+
+Avant les familles, les adresses étaient à plat : `/v1/directions`, `/v1/geocode`, `/v1/countries`, `/v1/tiles`… Elles **répondent toujours**, de la même façon. Leur réponse contient l'en-tête `Link` avec `rel="successor-version"`, qui donne la nouvelle adresse. La liste est dans `src/public-api/api-catalog.ts`, seul endroit où les noms et les adresses sont écrits.
+
+L'administration (`/v1/admin/*`) est décrite dans [Exploitation](Exploitation.md#ladministration).
 
 ## Les clés
 
@@ -124,8 +135,8 @@ Sans aucune clé, l'API est ouverte en développement et fermée en production (
 | Coût | Requêtes |
 | ---: | :--- |
 | 1 | Toutes les autres |
-| 5 | `matrix`, `optimize`, `isochrone`, `places/aggregate`, `maps/static` |
-| 25 | `geocode/batch`, `geocode/reverse/batch` |
+| 5 | `matrix`, `optimize`, `isochrone`, `places/aggregate`, `places/address-validation`, `regions/geofence`, `maps/static` |
+| 25 | `optimize/fleet`, `geocode/batch`, `geocode/reverse/batch` |
 
 Les en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset` disent où vous en êtes. Au-delà : `429`, avec `Retry-After` en secondes. Si Redis est en panne, le compte continue en mémoire.
 
@@ -157,7 +168,7 @@ Testez toujours le `code`, qui ne change pas de sens. Le `message` peut être re
 | 403 | <a id="country_not_enabled"></a>`COUNTRY_NOT_ENABLED` | Pays connu mais pas servi | L'importer ou l'activer |
 | 403 | <a id="feature_disabled"></a>`FEATURE_DISABLED` | Fonction éteinte par l'administrateur du service | La cacher, d'après `GET /v1/capabilities` |
 | 404 | <a id="resource_not_found"></a>`RESOURCE_NOT_FOUND` | Lieu, style, pays ou pack introuvable | Vérifier l'identifiant |
-| 422 | <a id="no_route_found"></a>`NO_ROUTE_FOUND` | Aucun chemin entre ces points | Rapprocher les points d'une route avec `/v1/nearest` |
+| 422 | <a id="no_route_found"></a>`NO_ROUTE_FOUND` | Aucun chemin entre ces points | Rapprocher les points d'une route avec `/v1/routes/nearest` |
 | 422 | <a id="location_not_covered"></a>`LOCATION_NOT_COVERED` | Point hors des pays importés | Importer le pays |
 | 429 | <a id="rate_limit_exceeded"></a>`RATE_LIMIT_EXCEEDED` | Limite dépassée | Attendre `Retry-After` |
 | 500 | <a id="internal_error"></a>`INTERNAL_ERROR` | Erreur du serveur. En `503` : aucune clé configurée en production | Lire les journaux avec `requestId` |

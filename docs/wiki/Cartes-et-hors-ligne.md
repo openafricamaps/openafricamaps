@@ -48,8 +48,8 @@ Mesuré avec Planetiler sur le Mali entier : moins de 6 minutes, une carte de 23
 
 ## Ce que sert l'API
 
-- **Les tuiles du fond de carte** (`/v1/tiles/basemap/…`) et **des frontières** (`/v1/tiles/admin/…`). Les frontières viennent de la base et s'ajoutent en pointillés.
-- **Le fichier entier** (`/v1/tiles/basemap.pmtiles`), lisible par morceaux avec l'en-tête `Range`.
+- **Les tuiles du fond de carte** (`/v1/maps/tiles/basemap/…`) et **des frontières** (`/v1/maps/tiles/admin/…`). Les frontières viennent de la base et s'ajoutent en pointillés.
+- **Le fichier entier** (`/v1/maps/tiles/basemap.pmtiles`), lisible par morceaux avec l'en-tête `Range`.
 - **Les polices et les icônes** (`/static/maps/`). Noto Sans couvre les alphabets latin (avec ɛ, ɔ, ŋ, ɲ), arabe, éthiopien, tifinagh, n'ko et vaï. Aucun site extérieur n'est appelé.
 - **`/v1/maps/metadata`** : toutes ces adresses, pour construire son propre style.
 
@@ -88,7 +88,7 @@ Pour le Grand Bamako : 3,5 Mo de carte et 2,1 Mo de recherche. La base de tout l
 
 L'application :
 
-1. lit `GET /v1/offline/packs` : taille, empreinte SHA-256, `downloadUrl` et `searchUrl` de chaque pack ;
+1. lit `GET /v1/maps/offline/packs` : taille, empreinte SHA-256, `downloadUrl` et `searchUrl` de chaque pack ;
 2. télécharge les deux fichiers. Une coupure se reprend avec `Range` ; ajoutez `If-Range: <etag>` pour ne pas mélanger deux versions ;
 3. vérifie l'empreinte.
 

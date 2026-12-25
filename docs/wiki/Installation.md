@@ -20,7 +20,7 @@ Votre clé se trouve dans `.env`, à la ligne `OAM_API_KEYS` :
 
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
-curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/countries"
+curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/regions/countries"
 ```
 
 ## À la main
@@ -59,7 +59,7 @@ Ce second fichier ajoute **Caddy**, qui obtient le certificat HTTPS, compresse l
 
 Un CDN garde des copies près des utilisateurs.
 
-- **À mettre en cache** : `/v1/tiles/*`, `/v1/maps/static*`, `/static/maps/*`, `/v1/offline/packs/*/download` et `/search`. Laissez passer l'en-tête `Range`, qui permet de ne lire qu'un morceau de fichier.
+- **À mettre en cache** : `/v1/maps/tiles/*`, `/v1/maps/static*`, `/static/maps/*`, `/v1/maps/offline/packs/*/download` et `/search`. Laissez passer l'en-tête `Range`, qui permet de ne lire qu'un morceau de fichier.
 - **À ne jamais mettre en cache** : `/v1/maps/styles*` (la réponse peut contenir la clé), les recherches, les trajets, `/v1/admin/*` et `/metrics`.
 
 ## Les réglages

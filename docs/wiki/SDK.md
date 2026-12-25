@@ -1,8 +1,13 @@
 # SDK
 
-`@openafricamaps/sdk` est la bibliothèque TypeScript du projet. Elle évite d'écrire soi-même les appels à l'API. Elle n'a aucune dépendance et marche dans un navigateur comme avec Node.js 18 ou plus.
+Deux bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont les mêmes méthodes, sous les mêmes noms.
 
-Elle n'est pas encore publiée sur npm : construisez-la avec `pnpm build:sdk`, dans `packages/sdk`. La liste complète des méthodes et des options est dans [le README du SDK](https://github.com/openafricamaps/openafricamaps/blob/main/packages/sdk/README.md).
+| | Pour | Dossier |
+| :--- | :--- | :--- |
+| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`packages/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/sdk/README.md) |
+| **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`packages/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/flutter/README.md) |
+
+Elles ne sont pas encore publiées sur npm ni sur pub.dev. La première se construit avec `pnpm build:sdk`.
 
 ## Premiers pas
 
@@ -26,17 +31,15 @@ try {
 
 Une position s'écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `"latitude,longitude"`. Une requête s'arrête après 15 secondes. Les réponses `429` et `503` sont réessayées deux fois. Pour lire la page suivante d'une liste de lieux, renvoyez `meta.nextCursor` dans `cursor`.
 
-| Domaine | Méthodes |
+| Famille | Méthodes |
 | :--- | :--- |
-| Recherche | `geocode`, `geocodeBatch`, `autocomplete`, `reverse`, `reverseBatch`, `search` |
-| Lieux | `places`, `place`, `categories`, `placesAlongRoute`, `aggregatePlaces` |
-| Géographie | `countries`, `country`, `areas`, `area`, `localities` |
-| Trajets | `directions`, `navigation`, `eta`, `matrix`, `mapMatching`, `optimize`, `nearest`, `isochrone` |
-| Cartes | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `legalUrl` |
-| Hors ligne | `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
-| Service | `capabilities`, `health` |
+| Maps | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
+| Routes | `directions`, `eta`, `navigation`, `matrix`, `optimize`, `optimizeFleet`, `isochrone`, `mapMatching`, `nearest` |
+| Places | `places`, `place`, `categories`, `search`, `autocomplete`, `placesAlongRoute`, `aggregatePlaces`, `geocode`, `geocodeBatch`, `reverse`, `reverseBatch`, `encodePlusCode`, `decodePlusCode`, `validateAddress` |
+| Regions | `countries`, `country`, `areas`, `area`, `localities`, `geofence`, `timeZone` |
+| Service | `capabilities`, `health`, `legalUrl` |
 
-Deux aides pour l'affichage : `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare une carte MapLibre ; `createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
+Deux aides pour l'affichage : `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare une carte MapLibre, à compléter par `createOamAttributionControl(oam)`, qui affiche les sources comme les licences l'exigent ; `createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
 
 ## La navigation GPS
 
@@ -74,7 +77,7 @@ Un simulateur de livreur à Bamako se trouve dans `packages/sdk/examples/navigat
 
 ## Flutter
 
-`packages/flutter` offre la même chose aux applications Flutter : toute l'API, la navigation GPS et un widget de carte, `OamMap`. Il n'est pas encore sur pub.dev : indiquez son dossier dans `pubspec.yaml`. Les exemples sont dans [son README](https://github.com/openafricamaps/openafricamaps/blob/main/packages/flutter/README.md).
+`packages/flutter` couvre toute l'API, avec la carte (`OamMap`), un champ de recherche (`OamSearchField`), une liste de lieux (`OamPlacesList`), la navigation GPS et les cartes sans réseau. Indiquez son dossier dans `pubspec.yaml`.
 
 ```dart
 final oam = OamClient(baseUrl: 'https://cartes.exemple.org', apiKey: '…');
@@ -90,7 +93,7 @@ OamMap(
 - La carte s'affiche sur Android, iOS et le web, pas dans une application de bureau.
 - La navigation suit les mêmes règles que le SDK TypeScript : un test rejoue les mêmes parcours sur les deux et compare chaque événement.
 - L'application lit elle-même le GPS et fait parler le téléphone, par exemple avec `geolocator` et `flutter_tts`.
-- Les cartes hors ligne se listent et leur adresse de téléchargement est donnée, mais leur affichage et leur recherche restent à écrire.
+- **Sans réseau**, sur Android et iOS : `package:openafricamaps/offline.dart` télécharge un pack, reprend un téléchargement coupé, vérifie l'empreinte, affiche la carte et cherche dedans. Le téléchargement et la recherche sont testés avec le vrai pack de Bamako ; l'affichage n'a pas encore été essayé sur un vrai téléphone.
 
 Il n'existe pas de SDK pour React Native.
 
@@ -101,16 +104,20 @@ Il n'existe pas de SDK pour React Native.
 | Clé | `?key=` | `?access_token=` | `Authorization: Bearer` |
 | Ordre des positions | `lat,lng` | `lng,lat` | `lat,lng` |
 | Réponse | `status` et résultats | `code` ou GeoJSON | `{ data, meta }` |
-| Adresse → position | Geocoding | Search | `/v1/geocode` |
-| Position → adresse | Reverse Geocoding | Reverse | `/v1/geocode/reverse` |
-| Autocomplétion | Places Autocomplete | Search Box | `/v1/geocode/autocomplete` |
-| Trajet | Directions | Directions | `/v1/directions`, `/v1/navigation` |
-| Matrice | Distance Matrix | Matrix | `/v1/matrix` |
-| Tournée | Waypoint Optimization | Optimization | `/v1/optimize` |
-| Trace GPS | Roads | Map Matching | `/v1/map-matching`, `/v1/nearest` |
-| Zone atteignable | — | Isochrone | `/v1/isochrone` |
+| Adresse → position | Geocoding | Search | `/v1/places/geocode` |
+| Position → adresse | Reverse Geocoding | Reverse | `/v1/places/geocode/reverse` |
+| Autocomplétion | Places Autocomplete | Search Box | `/v1/places/autocomplete` |
+| Trajet | Directions | Directions | `/v1/routes/directions`, `/v1/routes/navigation` |
+| Matrice | Distance Matrix | Matrix | `/v1/routes/matrix` |
+| Tournée d'un livreur | Waypoint Optimization | Optimization | `/v1/routes/optimize` |
+| Tournées d'une équipe | Route Optimization | Optimization | `/v1/routes/optimize/fleet` |
+| Vérifier une adresse | Address Validation | — | `/v1/places/address-validation` |
+| Limites administratives | Boundaries | Boundaries | `/v1/regions/areas`, `/v1/regions/localities` |
+| Heure locale | Time Zone | — | `/v1/regions/timezone` |
+| Trace GPS | Roads | Map Matching | `/v1/routes/map-matching`, `/v1/routes/nearest` |
+| Zone atteignable | — | Isochrone | `/v1/routes/isochrone` |
 | Carte et images | Maps JS, Static Maps | GL JS, Static Images | `/v1/maps/styles`, `/v1/maps/static` |
-| Hors ligne | — | Offline Regions | `/v1/offline/packs` |
+| Hors ligne | — | Offline Regions | `/v1/maps/offline/packs` |
 
 Pour changer sans tout réécrire, deux adaptateurs gardent la forme des appels et des réponses d'origine :
 
@@ -128,5 +135,9 @@ const mapbox = new MapboxAdapter(oam);
 await mapbox.forwardGeocode({ query: 'Badalabougou', proximity: [-8.0028, 12.6392] });
 ```
 
-- **Google** : `geocode`, `reverseGeocode`, `directions`, `distanceMatrix`, `staticMapUrl`.
-- **Mapbox** : `forwardGeocode`, `reverseGeocode`, `getDirections`, `getIsochrone`.
+- **Google** : `geocode`, `reverseGeocode`, `placeAutocomplete`, `nearbySearch`, `placeDetails`, `validateAddress`, `directions`, `distanceMatrix`, `timezone`, `staticMapUrl`.
+- **Mapbox** : `forwardGeocode`, `reverseGeocode`, `getDirections`, `getMatrix`, `getOptimization`, `getIsochrone`.
+
+Les deux SDK contiennent ces adaptateurs.
+
+**Ce que Google a et que ce projet n'a pas** : le trafic en direct, Street View, les photos et les avis des lieux, l'altitude, et le monde entier d'un seul coup.

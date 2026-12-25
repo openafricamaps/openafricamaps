@@ -53,18 +53,18 @@ Chaque mode en plus prend de la mémoire : environ 0,8 à 1 Go pour le Mali.
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" \
-  "http://localhost:3000/v1/directions?from=12.6392,-8.0028&to=12.65,-7.98&mode=motorcycle&avoid=tolls,unpaved"
+  "http://localhost:3000/v1/routes/directions?from=12.6392,-8.0028&to=12.65,-7.98&mode=motorcycle&avoid=tolls,unpaved"
 ```
 
 - `avoid` : `tolls` (péages), `ferries` (bacs), `highways` (autoroutes), `unpaved` (routes non goudronnées).
 - `alternatives` : autres trajets possibles, sauf ceux qui repassent trop au même endroit.
-- `POST /v1/directions` accepte de 2 à 25 points de passage.
+- `POST /v1/routes/directions` accepte de 2 à 25 points de passage.
 
-`/v1/eta` donne seulement l'heure d'arrivée.
+`/v1/routes/eta` donne seulement l'heure d'arrivée.
 
 ## La navigation
 
-`/v1/navigation` ajoute les consignes à chaque manœuvre, en `fr`, `en`, `ar`, `pt` ou `sw` :
+`/v1/routes/navigation` ajoute les consignes à chaque manœuvre, en `fr`, `en`, `ar`, `pt` ou `sw` :
 
 - `instruction` : phrase complète à **afficher** ;
 - `voiceInstruction` : phrase courte à **prononcer** ;
@@ -78,17 +78,42 @@ Pour suivre le véhicule en temps réel, utilisez `NavigationSession` dans le [S
 
 | Adresse | Question | Exemple |
 | :--- | :--- | :--- |
-| `/v1/matrix` | Combien de temps entre chaque départ et chaque arrivée ? | Choisir le livreur le plus proche |
-| `/v1/optimize` | Dans quel ordre faire mes arrêts ? | Tournée de livraison |
-| `/v1/isochrone` | Jusqu'où peut-on aller en 10 minutes ? | Zone de livraison |
-| `/v1/nearest` | Quelle est la route la plus proche ? | Corriger un point au milieu d'une cour |
-| `/v1/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue |
+| `/v1/routes/matrix` | Combien de temps entre chaque départ et chaque arrivée ? | Choisir le livreur le plus proche |
+| `/v1/routes/optimize` | Dans quel ordre faire mes arrêts ? | Tournée d'un livreur |
+| `/v1/routes/optimize/fleet` | Qui sert quel client, et dans quel ordre ? | Matinée d'une équipe |
+| `/v1/routes/isochrone` | Jusqu'où peut-on aller en 10 minutes ? | Zone de livraison |
+| `/v1/routes/nearest` | Quelle est la route la plus proche ? | Corriger un point au milieu d'une cour |
+| `/v1/routes/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue |
 
 - **Tournée** : `roundtrip=true` revient au départ. `source=first` et `destination=last` imposent le premier et le dernier arrêt.
 - **Isochrone** : OSRM ne sait pas la calculer. Le projet mesure 96 points autour du centre (16 directions, 6 distances) puis dessine le contour. Le résultat est une bonne approximation, mais un lac au milieu n'est pas découpé.
 - **Trace GPS** : si le signal a été coupé, `segments` donne chaque morceau continu.
 
-Les trajets, matrices et tournées restent 5 minutes en cache, les isochrones 1 heure.
+### Partager une tournée entre plusieurs livreurs
+
+```bash
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  "http://localhost:3000/v1/routes/optimize/fleet" -d '{
+    "mode": "motorcycle",
+    "vehicles": [
+      { "id": "moussa", "start": { "latitude": 12.6392, "longitude": -8.0028 }, "capacity": 10 },
+      { "id": "awa", "start": { "latitude": 12.6585, "longitude": -7.9905 }, "capacity": 10 }
+    ],
+    "stops": [
+      { "id": "client-1", "latitude": 12.65, "longitude": -7.98, "demand": 4 },
+      { "id": "client-2", "latitude": 12.6335, "longitude": -7.9925, "demand": 3, "serviceSeconds": 300 }
+    ]
+  }'
+```
+
+- **Véhicule** : `capacity`, `maxStops`, `availableFrom` et `availableUntil`. Il revient à son départ, sauf avec `end` (autre arrivée) ou `openEnd` (il s'arrête chez le dernier client).
+- **Arrêt** : `demand`, dans la même unité que `capacity` (colis, kilos…), `serviceSeconds`, `notBefore` et `notAfter`. Le véhicule attend si l'heure n'est pas encore venue.
+- **`balance: true`** donne des tournées de durée proche ; sinon, le total le plus court est cherché.
+- **Un arrêt impossible n'est jamais oublié en silence** : il est dans `unassigned`, avec sa raison. `UNREACHABLE` : aucune route. `CAPACITY` : trop lourd pour tous les véhicules. `TIME` : impossible à l'heure voulue. `NO_ROOM` : véhicules déjà pleins.
+
+Limites : 20 véhicules, 80 arrêts, 100 positions différentes. Le calcul est écrit dans le projet, à partir de la matrice d'OSRM. Il donne une très bonne solution, pas toujours la meilleure possible.
+
+Les trajets, matrices et tournées d'un livreur restent 5 minutes en cache, les isochrones 1 heure.
 
 ## Le trafic
 

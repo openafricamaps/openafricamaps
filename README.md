@@ -51,7 +51,7 @@ country. Then:
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
 curl -H "Authorization: Bearer $API_KEY" \
-  "http://localhost:3000/v1/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0028"
+  "http://localhost:3000/v1/places/search?q=pharmacie%20hamdallaye&near=12.6392,-8.0028"
 ```
 
 The Docker stack runs in production mode: without any key configured, the API
