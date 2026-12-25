@@ -142,7 +142,9 @@ export async function planProtomapsExtract(
   try {
     response = await fetchWithTimeout(urls.builds, LIST_TIMEOUT_MS);
   } catch (error) {
-    throw new Error(`${urls.builds} unreachable: ${String(error)}`);
+    throw new Error(`${urls.builds} unreachable: ${String(error)}`, {
+      cause: error,
+    });
   }
   if (!response.ok) {
     throw new Error(`${urls.builds} answered HTTP ${response.status}`);

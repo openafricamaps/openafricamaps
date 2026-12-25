@@ -95,7 +95,7 @@ export function resolveStyleId(
 }
 
 function fallbackMeta(): Pick<BasemapMeta, 'provider' | 'schema' | 'maxzoom'> {
-  let provider: BasemapProvider = 'oam';
+  let provider: BasemapProvider;
   try {
     provider = configuredProvider();
   } catch {

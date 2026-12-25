@@ -101,6 +101,7 @@ export async function buildWithFallback(plan: FallbackPlan): Promise<void> {
     if (plan.servedVersion) {
       throw new Error(
         `Protomaps basemap not updated; basemap ${plan.servedVersion} stays in service. ${reason}`,
+        { cause: error },
       );
     }
     await plan.onFallback(reason);
