@@ -40,9 +40,10 @@ docker compose exec worker oam import ml --wait   # import, puis routes et carte
 
 ## Mettre en production
 
+Dans `.env`, remplissez `OAM_DOMAIN` (votre nom de domaine) et `OAM_TLS_EMAIL` (l'adresse prévenue en cas de problème de certificat), puis :
+
 ```bash
-OAM_DOMAIN=cartes.exemple.org OAM_TLS_EMAIL=admin@exemple.org \
-  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 ```
 
 Ce second fichier ajoute **Caddy**, qui obtient le certificat HTTPS, compresse les réponses et ferme `/metrics` à l'extérieur. L'API, la base et Redis n'écoutent que sur la machine elle-même.
@@ -63,7 +64,16 @@ Un CDN garde des copies près des utilisateurs.
 
 ## Les réglages
 
-Tout se règle par variables d'environnement, dans `.env`. Seuls les secrets sont indispensables.
+Tout se règle dans `.env`, une ligne par réglage : `NOM=valeur`. Le fichier d'exemple, `.env.example`, ne contient que l'essentiel :
+
+| À remplir | Quand |
+| :--- | :--- |
+| Les secrets : `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `OAM_API_KEYS`, `OAM_ADMIN_TOKEN`, `OAM_METRICS_TOKEN` | Toujours ; le script d'installation s'en charge |
+| L'adresse publique : `OAM_DOMAIN`, `OAM_TLS_EMAIL`, `OAM_PUBLIC_URL` | Pour un serveur ouvert sur internet |
+| Les modes de trajet : `OAM_PROFILES` | Pour ajouter camion, tricycle, piéton ou vélo |
+| `DATABASE_URL`, `OSRM_BASE_URL`, `OSRM_MOTO_URL` | Pour développer, quand l'API tourne hors de Docker |
+
+Tous les autres ont une valeur par défaut, donnée ci-dessous. Pour en changer un, **ajoutez sa ligne** dans `.env`, par exemple `OAM_UPDATE_SCHEDULE=daily`. Un ancien `.env` plus long reste valable.
 
 Après un changement dans `.env`, relancez `docker compose up -d` : les services concernés redémarrent avec la nouvelle valeur.
 
@@ -87,12 +97,12 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `postgres`, `postgres`, `oam` | Accès à la base. **Changez le mot de passe** |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `postgres`, `postgres`, `oam` | Accès à la base. **Changez le mot de passe** avant le premier démarrage : ensuite, PostgreSQL garde l'ancien |
 | `POSTGRES_PORT`, `REDIS_PORT` | `5433`, `6379` | Ports sur la machine |
-| `DATABASE_URL` | base locale | Adresse de la base, hors Docker |
-| `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_SSL_INSECURE` | vide | Connexion chiffrée à une base distante ; certificat ; désactivation du contrôle (développement seulement) |
+| `DATABASE_URL` | déjà réglé avec Docker | Hors Docker : adresse de la base, avec le même mot de passe |
+| `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_SSL_INSECURE` | vide | Connexion chiffrée à une base distante ; certificat ; désactivation du contrôle (développement seulement ; `DATABASE_SSL_REJECT_UNAUTHORIZED=false` fait la même chose hors Docker) |
 | `PRISMA_LOG_QUERIES` | non | Affiche les requêtes SQL |
-| `REDIS_URL`, ou `REDIS_HOST` + `REDIS_PORT` + `REDIS_PASSWORD` | local | Accès au cache |
+| `REDIS_URL`, ou `REDIS_HOST` + `REDIS_PORT` + `REDIS_PASSWORD` | déjà réglé avec Docker | Hors Docker : accès au cache. Sans réglage, celui de la machine, avec le mot de passe de `REDIS_PASSWORD` |
 
 ### Accès
 
@@ -119,7 +129,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
-| `OAM_BASEMAP_PROVIDER` | `protomaps` | `protomaps` ou `oam` : voir [Cartes](Cartes-et-hors-ligne.md#les-deux-façons-de-fabriquer-la-carte). Hors Docker et sans réglage, le code prend `oam` |
+| `OAM_BASEMAP_PROVIDER` | `protomaps` | `protomaps` ou `oam` : voir [Cartes](Cartes-et-hors-ligne.md#les-deux-façons-de-fabriquer-la-carte). |
 | `OAM_PROTOMAPS_BUILDS_URL`, `OAM_PROTOMAPS_FILES_URL` | serveurs Protomaps | Copie personnelle des fichiers Protomaps |
 | `OAM_PLANETILER_MEMORY` | `2g` | Mémoire donnée à Planetiler |
 | `OAM_TILES_AFTER_IMPORT` | `true` | Refaire la carte après un import |
@@ -129,8 +139,8 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
 | `OAM_UPDATE_SCHEDULE` | `weekly` | Fréquence : `manual`, `daily`, `weekly`, `monthly` ou expression cron |
-| `OAM_UPDATE_WINDOW` | `02:00-05:00` | Heures permises pour vérifier (sans effet sur une expression cron) |
-| `TZ` | `UTC` | Fuseau horaire de ces heures |
+| `OAM_UPDATE_WINDOW` | `02:00-05:00` | Heures permises pour vérifier (sans effet sur une expression cron). `00:00-23:59` pour toute heure |
+| `TZ` | `UTC` | Fuseau horaire de ces heures. Hors Docker, celui de la machine |
 | `GEO_WORKER_ENABLED` | `true` | Faire les travaux dans ce programme. `false` pour l'API avec Docker |
 | `OAM_DATA_DIR` | `./data` | Dossier des fichiers. Pour les conteneurs, il est fixé par Compose |
 | `OAM_EXTRACTS_BASE_URL` | Geofabrik | Copie des extraits OpenStreetMap |
@@ -143,7 +153,12 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 
 ### Docker et installation
 
-`OAM_VERSION`, `OAM_API_IMAGE` et `OAM_WORKER_IMAGE` choisissent les images. `OAM_BUILD_LOCAL` force leur construction par le script. `OAM_DOMAIN` et `OAM_TLS_EMAIL` servent à Caddy.
+| Variable | Défaut | Rôle |
+| :--- | :--- | :--- |
+| `OAM_DOMAIN`, `OAM_TLS_EMAIL` | `localhost`, `admin@example.org` | En production : domaine servi par Caddy ; adresse donnée pour le certificat HTTPS |
+| `OAM_VERSION` | `latest` | Version des images de l'API et du worker |
+| `OAM_API_IMAGE`, `OAM_WORKER_IMAGE` | images du projet | Autres images pour l'API et le worker |
+| `OAM_BUILD_LOCAL` | `false` | Devant la commande `install.sh`, pas dans `.env` : `true` construit les images sur place |
 
 ## Développer sur sa machine
 

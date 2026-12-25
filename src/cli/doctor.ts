@@ -25,7 +25,7 @@ const GB = 1024 ** 3;
 export async function runDoctor(): Promise<boolean> {
   const checks: Check[] = [];
   checks.push(await checkDatabase());
-  let basemapProvider: 'oam' | 'protomaps' = 'oam';
+  let basemapProvider: 'oam' | 'protomaps' = 'protomaps';
   try {
     basemapProvider = configuredProvider();
   } catch (error) {

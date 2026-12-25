@@ -41,7 +41,6 @@ if [ ! -f .env ]; then
         /^POSTGRES_PASSWORD=/ { print "POSTGRES_PASSWORD=" ENVIRON["PG_PASS"]; next }
         /^DATABASE_URL=/      { print "DATABASE_URL=postgresql://postgres:" ENVIRON["PG_PASS"] "@localhost:5433/oam?schema=public"; next }
         /^REDIS_PASSWORD=/    { print "REDIS_PASSWORD=" ENVIRON["REDIS_PASS"]; next }
-        /^REDIS_URL=/         { print "REDIS_URL=redis://:" ENVIRON["REDIS_PASS"] "@localhost:6379"; next }
         /^OAM_ADMIN_TOKEN=/   { print "OAM_ADMIN_TOKEN=" ENVIRON["ADMIN_TOK"]; next }
         /^OAM_METRICS_TOKEN=/ { print "OAM_METRICS_TOKEN=" ENVIRON["METRICS_TOK"]; next }
         /^OAM_API_KEYS=/      { print "OAM_API_KEYS=" ENVIRON["API_KEY"]; next }

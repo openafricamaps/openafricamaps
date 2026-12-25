@@ -35,7 +35,7 @@ La clé est recopiée automatiquement dans les adresses des tuiles. `lang` chois
 Pour changer :
 
 ```bash
-# Dans .env : OAM_BASEMAP_PROVIDER=oam
+# Ajouter dans .env : OAM_BASEMAP_PROVIDER=oam
 docker compose up -d api worker
 docker compose exec worker oam tiles --wait
 ```

@@ -8,7 +8,13 @@ import { CountryStatus, GeoJobStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { regionOf, remoteExtractTimestamp } from '../../sync/pbf/extract';
 import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
-import { isDue, parseSchedule, parseWindow } from './update-schedule';
+import {
+  DEFAULT_SCHEDULE,
+  DEFAULT_WINDOW,
+  isDue,
+  parseSchedule,
+  parseWindow,
+} from './update-schedule';
 
 export type UpdateCheckOutcome =
   | { country: string; result: 'queued'; jobId: string; reason: string }
@@ -46,7 +52,7 @@ export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
     parseWindow(process.env.OAM_UPDATE_WINDOW);
     this.timer = setInterval(() => void this.tick(), TICK_MS);
     this.logger.log(
-      `Update scheduler started (default ${process.env.OAM_UPDATE_SCHEDULE || 'weekly'}, window ${process.env.OAM_UPDATE_WINDOW || 'any time'}).`,
+      `Update scheduler started (default ${process.env.OAM_UPDATE_SCHEDULE || DEFAULT_SCHEDULE}, window ${process.env.OAM_UPDATE_WINDOW || DEFAULT_WINDOW}).`,
     );
   }
 

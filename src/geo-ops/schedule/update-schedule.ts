@@ -28,6 +28,8 @@ const PERIOD_MS = {
 const PERIOD_SLACK_MS = 2 * 3_600_000;
 
 export const DEFAULT_SCHEDULE = 'weekly';
+/** Same default as docker-compose.yml. "00:00-23:59" allows any time. */
+export const DEFAULT_WINDOW = '02:00-05:00';
 
 export type Schedule =
   | { kind: 'manual' }
@@ -49,12 +51,9 @@ export interface UpdateWindow {
   end: number;
 }
 
-/** "02:00-05:00" → window; empty → null (any time). Wraps past midnight. */
-export function parseWindow(
-  raw: string | null | undefined,
-): UpdateWindow | null {
-  const value = (raw ?? '').trim();
-  if (!value) return null;
+/** "02:00-05:00" → window; empty → DEFAULT_WINDOW. Wraps past midnight. */
+export function parseWindow(raw: string | null | undefined): UpdateWindow {
+  const value = (raw ?? '').trim() || DEFAULT_WINDOW;
   const match = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(value);
   if (!match) {
     throw new Error(

@@ -56,7 +56,7 @@ Aucun effet pour les utilisateurs.
 - [x] **11. Choix des données à importer** — fait le 2026-12-25
   - Les 18 cases du catalogue étaient toutes cochées par défaut. Il reste deux choix : pays complet, ou frontières seulement. La liste des types de lieux reste, l'import s'en sert.
   - Les cases avaient un défaut : importer seulement les pharmacies effaçait les autres lieux du pays (22 667 sur une copie de la base du Mali).
-- [ ] **12. Réglages** : `.env.example` réduit aux essentiels, les autres expliqués dans le wiki.
+- [x] **12. Réglages** — fait le 2026-12-25 : `.env.example` réduit aux essentiels (12 au lieu de 52), les autres expliqués dans le wiki. Un test compare les réglages du code avec le wiki.
 - [x] **13. Documentation** : un seul wiki de 10 pages dans `docs/wiki/`, environ 10 000 mots au lieu de 26 700.
 - [ ] **14. Logos et charte** : `brand/` (environ 7 Mo) déplacé dans un autre dépôt.
 - [ ] **15. Mises à jour automatiques** : les 20 demandes sont triées (9 à accepter, 6 à tester, 5 à refuser ou reporter). Reste à les appliquer et à les regrouper.

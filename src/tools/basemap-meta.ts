@@ -49,13 +49,13 @@ export const LEGACY_META: BasemapMeta = {
 };
 
 /**
- * The provider chosen by OAM_BASEMAP_PROVIDER (default `oam`). A typo fails
+ * The provider chosen by OAM_BASEMAP_PROVIDER (default `protomaps`). A typo fails
  * loudly instead of silently building the other basemap.
  */
 export function configuredProvider(
   env: NodeJS.ProcessEnv = process.env,
 ): BasemapProvider {
-  const raw = env.OAM_BASEMAP_PROVIDER?.trim().toLowerCase() || 'oam';
+  const raw = env.OAM_BASEMAP_PROVIDER?.trim().toLowerCase() || 'protomaps';
   if ((BASEMAP_PROVIDERS as readonly string[]).includes(raw)) {
     return raw as BasemapProvider;
   }

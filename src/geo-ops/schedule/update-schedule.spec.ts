@@ -37,8 +37,12 @@ describe('parseSchedule', () => {
 });
 
 describe('update window', () => {
-  it('is any time when empty', () => {
-    expect(parseWindow('')).toBeNull();
+  it('defaults to the night, like docker-compose.yml', () => {
+    expect(parseWindow('')).toEqual(parseWindow('02:00-05:00'));
+    expect(parseWindow(undefined)).toEqual(parseWindow('02:00-05:00'));
+  });
+
+  it('is any time without a window', () => {
     expect(insideWindow(null, at('2026-11-16T14:00:00'))).toBe(true);
   });
 

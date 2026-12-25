@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { REMOVED_KEY_SETTINGS } from '../public-api/guards/env-api-keys';
 
@@ -29,21 +29,79 @@ const NATIVE_ONLY = [
   'OAM_PLANETILER_IMAGE',
   'OAM_PMTILES_IMAGE',
   'OAM_OSRM_PROFILES_DIR',
+  // Read by scripts/install.sh only.
+  'OAM_BUILD_LOCAL',
 ];
+
+const INSTALL_PAGE = read('docs/wiki/Installation.md');
+const exampleSettings = [
+  ...read('.env.example').matchAll(/^([A-Z_0-9]+)=/gm),
+].map((match) => match[1]);
+/** First column of the tables of settings. */
+const wikiSettings = [...INSTALL_PAGE.matchAll(/^\| (`[A-Z].*?) \|/gm)].flatMap(
+  (row) =>
+    [...row[1].matchAll(/`([A-Z][A-Z_0-9]+)`/g)].map((match) => match[1]),
+);
+
+describe('.env.example', () => {
+  it('stays short', () => {
+    expect(exampleSettings.length).toBeLessThanOrEqual(15);
+  });
+
+  it('holds every line that scripts/install.sh fills with a secret', () => {
+    const filled = [
+      ...read('scripts/install.sh').matchAll(/^\s*\/\^([A-Z_]+)=\//gm),
+    ].map((match) => match[1]);
+
+    expect(filled.length).toBeGreaterThanOrEqual(6);
+    expect(filled.filter((name) => !exampleSettings.includes(name))).toEqual(
+      [],
+    );
+  });
+});
+
+describe('docs/wiki/Installation.md', () => {
+  it('describes every setting of .env.example in its tables', () => {
+    expect(
+      exampleSettings.filter((name) => !wikiSettings.includes(name)),
+    ).toEqual([]);
+  });
+
+  it('describes every setting the code reads', () => {
+    const files = readdirSync(join(__dirname, '..'), { recursive: true })
+      .map(String)
+      .filter((file) => /(?<!\.spec)\.ts$/.test(file));
+    const used = new Set(
+      files.flatMap((file) =>
+        [
+          ...read(join('src', file)).matchAll(
+            /\benv\.([A-Z][A-Z_0-9]+)|\burl: '([A-Z_]+_URL)'/g,
+          ),
+        ].map((match) => match[1] ?? match[2]),
+      ),
+    );
+
+    expect(used.size).toBeGreaterThan(40);
+    expect(
+      [...used].filter(
+        (name) =>
+          !INSTALL_PAGE.includes(`\`${name}`) &&
+          !(REMOVED_KEY_SETTINGS as readonly string[]).includes(name),
+      ),
+    ).toEqual([]);
+  });
+});
 
 describe('docker-compose.yml', () => {
   const compose = read('docker-compose.yml');
+  const production = read('docker-compose.prod.yml');
 
   it('passes every documented setting to a service', () => {
-    const example = read('.env.example').matchAll(/^([A-Z_0-9]+)=/gm);
-    const wiki = [
-      ...read('docs/wiki/Installation.md').matchAll(/^\| (`[A-Z].*?) \|/gm),
-    ].flatMap((row) => [...row[1].matchAll(/`([A-Z][A-Z_0-9]+)`/g)]);
-    const settings = [
-      ...new Set([...example, ...wiki].map((match) => match[1])),
-    ];
+    const settings = [...new Set([...exampleSettings, ...wikiSettings])];
     const ignored = settings.filter(
-      (name) => !NATIVE_ONLY.includes(name) && !compose.includes(`\${${name}:`),
+      (name) =>
+        !NATIVE_ONLY.includes(name) &&
+        !`${compose}${production}`.includes(`\${${name}:`),
     );
 
     expect(settings.length).toBeGreaterThan(50);
