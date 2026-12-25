@@ -60,6 +60,7 @@ export async function composeGeocode(
       countryCode: params.countryCode,
       lang: params.lang,
       limit: params.limit - placeMatches.length,
+      bias: params.bias,
     });
     const territorial: GeoMatch[] = own.map((row) => ({
       source: 'local',
@@ -78,6 +79,7 @@ export async function composeGeocode(
     countryCode: params.countryCode,
     lang: params.lang,
     limit: params.limit,
+    bias: params.bias,
   });
 
   const matches: GeoMatch[] = own.map((row) => ({

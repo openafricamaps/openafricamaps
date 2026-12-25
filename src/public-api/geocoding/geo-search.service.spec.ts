@@ -156,6 +156,23 @@ describe('geocode — composition des deux sources', () => {
   });
 });
 
+describe('position de l’appelant', () => {
+  const bias = { latitude: 12.6392, longitude: -8.0028 };
+
+  it.each(['Hamdallaye', 'pharmacie'])(
+    'est transmise à l’index territorial (%s)',
+    async (query) => {
+      const { service, forwardGeocode } = build({});
+
+      await service.geocode({ query, limit: 5, bias });
+
+      expect(forwardGeocode).toHaveBeenCalledWith(
+        expect.objectContaining({ bias }),
+      );
+    },
+  );
+});
+
 describe('autocomplete', () => {
   it('ne consulte aucune source en deçà de trois caractères', async () => {
     const { service, forwardGeocode, searchOrEmpty } = build({});

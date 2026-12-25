@@ -4,6 +4,7 @@ import {
   escapeLikePattern,
 } from '../../common/utils/sql-like.util';
 import type { PrismaService } from '../../prisma/prisma.service';
+import type { LatLng } from '../coordinates';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 
 export interface ForwardGeocodeParams {
@@ -11,6 +12,8 @@ export interface ForwardGeocodeParams {
   countryCode?: string;
   lang?: string;
   limit: number;
+  /** Among equally good matches, the closest to this point comes first. */
+  bias?: LatLng | null;
 }
 
 /**
@@ -20,6 +23,12 @@ export interface ForwardGeocodeParams {
  * "kalabancoura" finds "Kalaban Coura" and "aci 2000" prioritizes the suburb
  * over POIs containing the string), filtering on `c.status = 'READY'` inside SQL
  * before `LIMIT` and deduplicating by `(entityType, entityId)`.
+ *
+ * Many villages and neighbourhoods share a name. With `bias`, the text match
+ * still decides first, then the distance: the small bonuses for a preferred name
+ * or language must not put a namesake 300 km away before the one next door.
+ * An area counts as far as its centre plus its radius, so that the town of
+ * Ségou comes before the region of Ségou.
  */
 export async function forwardGeocode(
   prisma: PrismaService,
@@ -42,6 +51,14 @@ export async function forwardGeocode(
   const langBoost = params.lang
     ? Prisma.sql`CASE WHEN g.lang = ${params.lang.toLowerCase()} THEN 0.05 ELSE 0 END`
     : Prisma.sql`0`;
+  const order = params.bias
+    ? Prisma.sql`match DESC,
+              ST_Distance(
+                ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography,
+                ST_SetSRID(ST_MakePoint(${params.bias.longitude}, ${params.bias.latitude}), 4326)::geography
+              ) + radius NULLS LAST,
+              score DESC, "entityId"`
+    : Prisma.sql`score DESC`;
 
   const rows = await prisma.$queryRaw<
     Array<{
@@ -59,7 +76,7 @@ export async function forwardGeocode(
              lower(immutable_unaccent(${escapedNeedle})) AS q_like,
              regexp_replace(lower(immutable_unaccent(${collapsed})), '[^a-z0-9]', '', 'g') AS qc
     ),
-    scored AS (
+    matched AS (
       SELECT g."entityType"::text AS "entityType",
              g."entityId",
              g.name,
@@ -79,15 +96,18 @@ export async function forwardGeocode(
                + CASE WHEN g."nameNormalized" = norm.q THEN 0.25
                       WHEN g."nameNormalized" LIKE norm.q_like || '%' ESCAPE '\' THEN 0.12
                       ELSE 0 END
-               + CASE WHEN g."isPreferred" THEN 0.04 ELSE 0 END
-               + ${langBoost}
-             ) AS score,
+             ) AS match,
+             CASE WHEN g."isPreferred" THEN 0.04 ELSE 0 END + ${langBoost} AS bonus,
              CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_Y(l.center::geometry)
                   WHEN g."entityType" = 'ADMIN_AREA' THEN ST_Y(a.centroid::geometry)
                   ELSE ST_Y(c.centroid::geometry) END AS lat,
              CASE WHEN g."entityType" = 'LOCALITY'   THEN ST_X(l.center::geometry)
                   WHEN g."entityType" = 'ADMIN_AREA' THEN ST_X(a.centroid::geometry)
                   ELSE ST_X(c.centroid::geometry) END AS lng,
+             -- Metres; 111 000 m to a degree is close enough to rank.
+             CASE WHEN g."entityType" = 'LOCALITY' THEN 0
+                  ELSE COALESCE(sqrt(ST_Area(COALESCE(a.boundary, c.boundary)::geometry) / pi()) * 111000, 0)
+             END AS radius,
              COALESCE(lc.code, ac.code, c.code) AS "countryCode"
         FROM geo_names g
         CROSS JOIN norm
@@ -107,15 +127,18 @@ export async function forwardGeocode(
            )
          )
     ),
+    scored AS (
+      SELECT *, match + bonus AS score FROM matched
+    ),
     deduped AS (
       SELECT DISTINCT ON ("entityType", "entityId")
-             "entityType", "entityId", name, score, lat, lng, "countryCode"
+             "entityType", "entityId", name, match, score, lat, lng, radius, "countryCode"
         FROM scored
        ORDER BY "entityType", "entityId", score DESC
     )
     SELECT *
       FROM deduped
-     ORDER BY score DESC
+     ORDER BY ${order}
      LIMIT ${params.limit}
   `;
 

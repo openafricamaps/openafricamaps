@@ -338,7 +338,7 @@ export class LocalGeocodingProvider {
        WHERE ${countryFilter(countries)}
          AND (${containsMost(normalized, 'p."nameNormalized"')}
               OR p."nameNormalized" % ${normalized})
-       ORDER BY sim DESC, p.id
+       ORDER BY sim DESC, dist NULLS LAST, p.id
        LIMIT ${CANDIDATES}`);
   }
 

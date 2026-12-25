@@ -25,6 +25,8 @@ L'ordre de recherche dépend du texte saisi :
 2. un **type de lieu** (« pharmacie hamdallaye ») cherche les lieux de ce type dont le nom, le quartier ou la zone contient les autres mots, jusqu'à 50 km de `near` si vous ne donnez pas de `radius` ;
 3. un **nom d'endroit** (« badalabougou ») cherche d'abord les quartiers, villes et régions, puis les rues et les lieux.
 
+**Donnez la position de la personne** avec `at` (ou `near` pour `/v1/search`). Beaucoup d'endroits portent le même nom : le Mali compte 20 « Hamdallaye » et 38 « Madina ». À nom égal, le plus proche passe alors en premier, et une ville passe avant la région du même nom. Sans position, l'ordre des homonymes est quelconque.
+
 Les résultats sont ensuite classés selon la ressemblance du nom, l'importance de la route et la distance. Les doublons à moins de 300 m sont réunis. L'autocomplétion renvoie `matchedSubstrings`, pour mettre en gras les lettres trouvées.
 
 Avec `/v1/search`, une panne du moteur d'adresses ne vide jamais la liste des lieux.
