@@ -16,6 +16,31 @@ describe('ApiKeysService', () => {
     expect(sha256Hex(sec)).not.toBe(sha256Hex(pub));
   });
 
+  it('refuses unreadable scopes and sites instead of leaving the key unrestricted', async () => {
+    const create = jest.fn();
+    const update = jest.fn();
+    const service = new ApiKeysService({
+      apiKey: {
+        create,
+        update,
+        findUnique: jest.fn().mockResolvedValue({ id: 'k1', rpm: 600 }),
+      },
+    } as unknown as PrismaService);
+
+    await expect(
+      service.createKey({ name: 'Typo', scopes: ['tiles', 'tyles'] }),
+    ).rejects.toThrow('"scopes"');
+    await expect(
+      service.createKey({ name: 'Typo', allowedOrigins: ['https://'] }),
+    ).rejects.toThrow('"allowedOrigins"');
+    await expect(
+      service.updateKey('k1', { scopes: ['route'] }),
+    ).rejects.toThrow('"scopes"');
+    expect(create).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    await service.onModuleDestroy();
+  });
+
   it('creates, lists, rotates, revokes keys and buffers usage before flushing', async () => {
     const store = new Map<string, Record<string, unknown>>();
     const executeRaw = jest.fn().mockResolvedValue(1);

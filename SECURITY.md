@@ -13,7 +13,7 @@ We aim to acknowledge reports within 48 hours and publish fixes promptly.
 - Always set strong `OAM_ADMIN_TOKEN` (minimum 32 characters in production), `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `OAM_METRICS_TOKEN`, and `OAM_API_KEYS` (or database keys) before exposing OpenAfricaMaps publicly.
 - Set `OAM_PUBLIC_URL` explicitly in production so generated style, tile, and offline pack URLs never rely on incoming `Host` headers.
 - In production (`NODE_ENV=production`), the API fails closed if no API keys are configured (set `OAM_AUTH_MODE=open` only if you intentionally run an open public instance).
-- Use `OAM_PUBLIC_KEYS` + `OAM_KEY_ALLOWED_ORIGINS` for browser MapLibre keys so secrets cannot be abused off-domain or for expensive `/matrix`/`/optimize` routes.
+- Create `PUBLIC` keys with `allowedOrigins` through the admin API (`POST /v1/admin/console/keys`) for browser MapLibre maps, never a key from `OAM_API_KEYS`, so secrets cannot be abused off-domain or for expensive `/matrix`/`/optimize` routes.
 - Keep Swagger UI disabled in production (`OAM_SWAGGER_ENABLED` unset) and keep `ADMIN_CORS_ORIGIN` empty unless you operate a dedicated browser admin UI.
 - Set `OAM_METRICS_TOKEN` (`Authorization: Bearer <token>`) and keep `/metrics` restricted to private networks in `docker/Caddyfile`.
 - When connecting to a managed/remote PostgreSQL server over TLS (`DATABASE_SSL=true`), server certificate verification (`rejectUnauthorized: true`) is enforced by default; supply `DATABASE_SSL_CA` if using a private CA.

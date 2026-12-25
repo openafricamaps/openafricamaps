@@ -220,6 +220,8 @@ services:
       OAM_ERRORS_DOCS_URL: ${OAM_ERRORS_DOCS_URL:-}
       OAM_RATE_LIMIT_PER_MINUTE: ${OAM_RATE_LIMIT_PER_MINUTE:-600}
       OAM_API_KEYS: ${OAM_API_KEYS:-}
+      # Removed settings, passed only so that the API refuses to start when one is
+      # still filled: silently ignoring it would drop the limits set on a key.
       OAM_PUBLIC_KEYS: ${OAM_PUBLIC_KEYS:-}
       OAM_KEY_ALLOWED_ORIGINS: ${OAM_KEY_ALLOWED_ORIGINS:-}
       OAM_API_KEYS_FILE: ${OAM_API_KEYS_FILE:-}

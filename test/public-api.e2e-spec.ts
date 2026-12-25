@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +7,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureHttp } from '../src/bootstrap/http-config';
+import { ApiKeysService } from '../src/console/api-keys.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { encodePlusCode } from '../src/public-api/geocoding/plus-code';
 import { BasemapReader } from '../src/public-api/maps/basemap.reader';
@@ -25,6 +27,28 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
   let app: INestApplication;
   let dataTmpDir: string;
   const savedEnv = { ...process.env };
+  /** Rows of the `api_keys` table: keys created with the admin API. */
+  let apiKeyRows: Array<Record<string, unknown>> = [];
+
+  function setApiKeys(
+    rows: Array<{ secret: string } & Record<string, unknown>>,
+  ) {
+    apiKeyRows = rows.map(({ secret, ...row }) => ({
+      id: `id_${secret}`,
+      name: secret,
+      kind: 'SECRET',
+      keyHash: createHash('sha256').update(secret).digest('hex'),
+      scopes: [],
+      allowedOrigins: [],
+      rpm: 600,
+      dailyQuota: null,
+      expiresAt: null,
+      revokedAt: null,
+      usageDaily: [],
+      ...row,
+    }));
+    app.get(ApiKeysService).invalidateCache();
+  }
 
   beforeAll(async () => {
     dataTmpDir = mkdtempSync(join(tmpdir(), 'oam-e2e-'));
@@ -51,7 +75,6 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
 
     process.env.OAM_DATA_DIR = dataTmpDir;
     process.env.OAM_API_KEYS = '';
-    process.env.OAM_PUBLIC_KEYS = '';
 
     const prismaMock = {
       $connect: jest.fn().mockResolvedValue(undefined),
@@ -74,7 +97,8 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       apiKey: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn(() => Promise.resolve(apiKeyRows)),
+        update: jest.fn().mockResolvedValue({}),
       },
       apiKeyUsageDaily: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -211,9 +235,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
   });
 
   afterEach(() => {
-    delete process.env.OAM_API_KEYS;
-    delete process.env.OAM_PUBLIC_KEYS;
-    delete process.env.OAM_KEY_ALLOWED_ORIGINS;
+    setApiKeys([]);
   });
 
   afterAll(async () => {
@@ -452,8 +474,16 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
 
   it('enforces scoped API keys, browser origins, and rate limits end-to-end', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
-    process.env.OAM_PUBLIC_KEYS = 'pk_e2e|rpm=2';
-    process.env.OAM_KEY_ALLOWED_ORIGINS = 'maps.mali.org';
+    // A PUBLIC key without scopes gets the browser ones: no routing.
+    setApiKeys([
+      {
+        secret: 'pk_e2e',
+        kind: 'PUBLIC',
+        allowedOrigins: ['maps.mali.org'],
+        rpm: 2,
+      },
+      { secret: 'sk_style_cache_test' },
+    ]);
 
     await request(server).get('/v1/geocode?q=7C4HJXQ9%2B22').expect(401);
 
@@ -489,7 +519,6 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       .expect(429);
 
     // Authenticated map style must never be publicly cacheable (CRIT-01)
-    process.env.OAM_API_KEYS = 'sk_style_cache_test';
     const styleRes = await request(server)
       .get('/v1/maps/styles/light')
       .set('Authorization', 'Bearer sk_style_cache_test')

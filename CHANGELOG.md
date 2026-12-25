@@ -28,9 +28,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Removed
+- **Breaking:** `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS`, `OAM_API_KEYS_FILE` and the options after a key in `OAM_API_KEYS` (`|scopes=…`). Keys now come from `OAM_API_KEYS` (secret, full access) or the admin API (everything else). The API refuses to start, and says why, while an old setting is still filled. See "Remplacer les anciens réglages de clés" in `docs/wiki/Exploitation.md`.
 - Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
 
 ### Fixed
+- Creating or updating a key with an unknown scope or an unreadable site is refused. It was dropped silently, which could leave the key without any restriction.
 - `GET /v1/admin/geo/jobs` answers 400, not 500, to an unknown `type` or `status`.
 - Static map images (`/v1/maps/static`): text is readable with Docker (the API image had no font), water has no more gaps along tile edges, and place names are no longer repeated or overlapping.
 - Docker Compose passes every documented setting to the services. About fifteen were silently ignored, `OAM_RATE_LIMIT_PER_MINUTE` among them: check your `.env` before updating, as its values now apply.

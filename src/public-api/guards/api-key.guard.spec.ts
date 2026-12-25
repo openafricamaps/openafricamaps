@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PublicErrorCode } from '../public-api.errors';
 import { RateLimitService } from '../rate-limit.service';
+import type {
+  ActiveDbApiKey,
+  ApiKeysService,
+} from '../../console/api-keys.service';
 import type { RedisAtomicService } from '../../redis/redis-atomic.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { ENDPOINT_SCOPE_KEY } from '../decorators/endpoint-scope.decorator';
@@ -43,6 +45,29 @@ function makeContext(opts: {
   return { ctx, req, res };
 }
 
+/** A key created with the admin API, as the guard receives it. */
+function dbKey(
+  secret: string,
+  limits: { scopes?: string[]; allowedOrigins?: string[]; rpm?: number },
+): ActiveDbApiKey {
+  return {
+    dbKeyId: `id_${secret}`,
+    secretDigest: createHash('sha256').update(secret).digest(),
+    scopes: limits.scopes ? new Set(limits.scopes) : null,
+    allowedOrigins: limits.allowedOrigins ?? [],
+    rpm: limits.rpm ?? 600,
+    dailyQuota: null,
+    todayUnits: 0,
+  } as unknown as ActiveDbApiKey;
+}
+
+function keyStore(...keys: ActiveDbApiKey[]): ApiKeysService {
+  return {
+    getActiveKeys: () => Promise.resolve(keys),
+    recordUsageAsync: jest.fn(),
+  } as unknown as ApiKeysService;
+}
+
 describe('ApiKeyGuard', () => {
   const savedEnv = { ...process.env };
 
@@ -50,18 +75,16 @@ describe('ApiKeyGuard', () => {
     process.env = { ...savedEnv };
   });
 
-  function createGuard(consumeMock?: jest.Mock) {
-    const consume =
-      consumeMock ??
-      jest.fn().mockResolvedValue({
-        allowed: true,
-        limit: 600,
-        remaining: 595,
-        resetAt: 9999999999,
-        retryAfterSeconds: 10,
-      });
+  function createGuard(store?: ApiKeysService) {
+    const consume = jest.fn().mockResolvedValue({
+      allowed: true,
+      limit: 600,
+      remaining: 595,
+      resetAt: 9999999999,
+      retryAfterSeconds: 10,
+    });
     const rateLimit = { consume } as unknown as RateLimitService;
-    const guard = new ApiKeyGuard(rateLimit, new Reflector());
+    const guard = new ApiKeyGuard(rateLimit, new Reflector(), store);
     return { guard, consume };
   }
 
@@ -90,11 +113,16 @@ describe('ApiKeyGuard', () => {
     expect((req.apiContext as { callerId: string }).callerId).toMatch(/^key:/);
   });
 
-  it('enforces OAM_PUBLIC_KEYS default browser scopes and origin whitelist', async () => {
+  it('enforces the scopes and sites of a public key', async () => {
     process.env.OAM_API_KEYS = '';
-    process.env.OAM_PUBLIC_KEYS = 'pk_browser_1';
-    process.env.OAM_KEY_ALLOWED_ORIGINS = 'app.mali.org,*.example.com';
-    const { guard } = createGuard();
+    const { guard } = createGuard(
+      keyStore(
+        dbKey('pk_browser_1', {
+          scopes: ['tiles', 'styles', 'geocode', 'places'],
+          allowedOrigins: ['app.mali.org', '*.example.com'],
+        }),
+      ),
+    );
 
     // Missing origin fails
     await expect(
@@ -140,50 +168,49 @@ describe('ApiKeyGuard', () => {
     ).resolves.toBe(true);
   });
 
-  it('supports inline scopes, per-key rpm, RateLimitCost, and OAM_API_KEYS_FILE', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'oam-keys-'));
-    try {
-      const keyFile = join(dir, 'keys.json');
-      writeFileSync(
-        keyFile,
-        JSON.stringify([{ key: 'file-key', scopes: ['routing'], rpm: 120 }]),
+  it('applies the scopes and limit of a key, and the cost of the endpoint', async () => {
+    process.env.OAM_API_KEYS = 'env-key';
+    const { guard, consume } = createGuard(
+      keyStore(dbKey('limited', { scopes: ['routing'], rpm: 120 })),
+    );
+    const call = (key: string, scope: string) =>
+      guard.canActivate(
+        makeContext({
+          headers: { authorization: `Bearer ${key}` },
+          scope,
+          cost: 5,
+        }).ctx,
       );
-      process.env.OAM_API_KEYS = 'inline-key|scopes=tiles,styles|rpm=300';
-      process.env.OAM_API_KEYS_FILE = keyFile;
 
-      const { guard, consume } = createGuard();
+    await expect(call('limited', 'geocode')).rejects.toMatchObject({
+      code: PublicErrorCode.FORBIDDEN,
+    });
+    await expect(call('limited', 'routing')).resolves.toBe(true);
+    expect(consume).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^key:/),
+      120,
+      5,
+    );
+    // Both kinds work side by side; a key of the environment has full access.
+    await expect(call('env-key', 'geocode')).resolves.toBe(true);
+    expect(consume).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^key:/),
+      600,
+      5,
+    );
+  });
 
-      await expect(
-        guard.canActivate(
-          makeContext({
-            headers: { authorization: 'Bearer inline-key' },
-            scope: 'geocode',
-          }).ctx,
-        ),
-      ).rejects.toMatchObject({ code: PublicErrorCode.FORBIDDEN });
-
-      await expect(
-        guard.canActivate(
-          makeContext({
-            headers: { authorization: 'Bearer file-key' },
-            scope: 'routing',
-            cost: 5,
-          }).ctx,
-        ),
-      ).resolves.toBe(true);
-
-      expect(consume).toHaveBeenCalledWith(
-        expect.stringMatching(/^key:/),
-        120,
-        5,
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it('refuses to start when a removed key setting is still filled', () => {
+    process.env.OAM_API_KEYS = 'secret-one';
+    process.env.OAM_PUBLIC_KEYS = 'pk_old';
+    // Even an API meant to be open: the operator must decide.
+    process.env.OAM_AUTH_MODE = 'open';
+    expect(() => createGuard()).toThrow('OAM_PUBLIC_KEYS');
   });
 
   it('works cleanly with a real in-memory RateLimitService fallback', async () => {
-    process.env.OAM_API_KEYS = 'k-limit|rpm=3';
+    process.env.OAM_API_KEYS = 'k-limit';
+    process.env.OAM_RATE_LIMIT_PER_MINUTE = '3';
     const rl = new RateLimitService({
       incrementByWithTtl: () => Promise.resolve(null),
     } as unknown as RedisAtomicService);
@@ -211,8 +238,6 @@ describe('ApiKeyGuard', () => {
   it('fails closed in production when no API keys are configured unless OAM_AUTH_MODE=open', async () => {
     process.env.NODE_ENV = 'production';
     process.env.OAM_API_KEYS = '';
-    process.env.OAM_PUBLIC_KEYS = '';
-    delete process.env.OAM_API_KEYS_FILE;
     delete process.env.OAM_AUTH_MODE;
 
     const { guard } = createGuard();
@@ -224,17 +249,6 @@ describe('ApiKeyGuard', () => {
     await expect(
       guard.canActivate(makeContext({ scope: 'geocode' }).ctx),
     ).resolves.toBe(true);
-  });
-
-  it('fails closed when OAM_API_KEYS_FILE is configured but unreadable', async () => {
-    process.env.OAM_API_KEYS = '';
-    process.env.OAM_PUBLIC_KEYS = '';
-    process.env.OAM_API_KEYS_FILE = '/nonexistent/path/keys.json';
-
-    const { guard } = createGuard();
-    await expect(
-      guard.canActivate(makeContext({ scope: 'tiles' }).ctx),
-    ).rejects.toMatchObject({ code: PublicErrorCode.INTERNAL_ERROR });
   });
 
   it('rejects ?key= query auth on non-browser scopes such as geocode and routing', async () => {

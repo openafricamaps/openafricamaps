@@ -99,10 +99,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
 | `OAM_AUTH_MODE` | vide | `open` ouvre l'API à tous, même en production |
-| `OAM_API_KEYS` | vide | Clés secrètes, pour vos serveurs |
-| `OAM_PUBLIC_KEYS` | vide | Clés publiques, pour navigateurs et applications |
-| `OAM_KEY_ALLOWED_ORIGINS` | vide | Sites autorisés à utiliser les clés publiques |
-| `OAM_API_KEYS_FILE` | vide | Fichier JSON de clés, relu toutes les 15 s |
+| `OAM_API_KEYS` | vide | Clés secrètes avec tous les droits, pour vos serveurs, séparées par des virgules. Les clés publiques ou limitées se créent [par l'administration](Exploitation.md#les-clés-daccès) |
 | `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Requêtes par minute et par clé ; `0` enlève la limite |
 | `OAM_ADMIN_TOKEN` | vide = fermée | Ouvre l'administration |
 | `OAM_METRICS_TOKEN` | vide = fermées | Ouvre les métriques en production |

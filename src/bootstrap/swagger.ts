@@ -28,7 +28,8 @@ export function setupSwagger(app: INestApplication): boolean {
       {
         type: 'http',
         scheme: 'bearer',
-        description: 'API key, required only when OAM_API_KEYS is set.',
+        description:
+          'API key, required as soon as one exists (OAM_API_KEYS or admin API) and always in production.',
       },
       'ApiKey',
     )

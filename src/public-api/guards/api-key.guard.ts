@@ -1,10 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
 import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  Logger,
   Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -14,6 +12,7 @@ import { RateLimitService } from '../rate-limit.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { PublicRequest } from './public-request.types';
 import { clientIp, extractApiKeyWithSource } from './api-key-extract';
+import { readEnvApiKeys } from './env-api-keys';
 import {
   ENDPOINT_SCOPE_KEY,
   type ApiKeyScope,
@@ -23,24 +22,9 @@ import { RATE_LIMIT_COST_KEY } from '../decorators/rate-limit-cost.decorator';
 export type { PublicApiContext, PublicRequest } from './public-request.types';
 
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 600;
-const FILE_RELOAD_INTERVAL_MS = 15_000;
-const DEFAULT_PUBLIC_SCOPES: readonly ApiKeyScope[] = [
-  'tiles',
-  'styles',
-  'geocode',
-  'places',
-];
 const BROWSER_QUERY_KEY_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
   'tiles',
   'styles',
-  'offline',
-]);
-const VALID_SCOPES = new Set<ApiKeyScope>([
-  'tiles',
-  'styles',
-  'geocode',
-  'places',
-  'routing',
   'offline',
 ]);
 
@@ -55,35 +39,17 @@ interface ConfiguredKey {
   readonly todayUnits?: number;
 }
 
-interface KeyFileEntry {
-  key: string;
-  scopes?: string[];
-  origins?: string[];
-  rpm?: number;
-  public?: boolean;
-}
-
 /**
  * Access control for the public API:
  *
- * - `OAM_API_KEYS`: comma/semicolon-separated keys (full access unless inline
- *   modifiers `secret|scopes=tiles,styles|origins=app.example.com|rpm=1200` are set).
- * - `OAM_PUBLIC_KEYS`: browser/mobile keys defaulting to scopes
- *   `tiles,styles,geocode,places` and optional `OAM_KEY_ALLOWED_ORIGINS`.
- * - `OAM_API_KEYS_FILE`: optional JSON key manifest hot-reloaded on mtime change.
- * - `ApiKeysService` (PostgreSQL `api_keys`): dynamic keys managed via the Admin API (`/v1/admin/console/keys`).
+ * - `OAM_API_KEYS`: secret keys with full access, read once at startup.
+ * - `ApiKeysService` (PostgreSQL `api_keys`): keys created with the admin API
+ *   (`/v1/admin/console/keys`), which can be limited to scopes, sites or quotas.
  */
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  private readonly logger = new Logger(ApiKeyGuard.name);
   private readonly limitPerMinute: number;
-  private cachedEnvSignature = '';
-  private cachedKeys: ConfiguredKey[] = [];
-  private cachedFilePath: string | null = null;
-  private cachedFileMtimeMs = -1;
-  private fileCheckedAtMs = 0;
-  private lastValidFileKeys: ConfiguredKey[] = [];
-  private fileLoadFailed = false;
+  private readonly envKeys: readonly ConfiguredKey[];
 
   constructor(
     private readonly rateLimit: RateLimitService,
@@ -91,12 +57,15 @@ export class ApiKeyGuard implements CanActivate {
     @Optional() private readonly dbKeys?: ApiKeysService,
   ) {
     this.limitPerMinute = parseLimit(process.env.OAM_RATE_LIMIT_PER_MINUTE);
-    this.reloadKeysIfNeeded();
+    this.envKeys = readEnvApiKeys(process.env).map((key) => ({
+      secretDigest: digest(key),
+      scopes: null,
+      allowedOrigins: [],
+      rpm: null,
+    }));
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    this.reloadKeysIfNeeded();
-
     const req = context.switchToHttp().getRequest<PublicRequest>();
     const res = context.switchToHttp().getResponse<Response>();
     const requiredScope = this.reflector.getAllAndOverride<ApiKeyScope>(
@@ -109,18 +78,10 @@ export class ApiKeyGuard implements CanActivate {
         context.getClass(),
       ]) ?? 1;
 
-    if (this.fileLoadFailed) {
-      throw PublicApiError.unavailable(
-        PublicErrorCode.INTERNAL_ERROR,
-        'API key file store is temporarily unavailable.',
-      );
-    }
-
     const extracted = extractApiKeyWithSource(req);
     const presented = extracted?.key ?? null;
     const dbLoaded = this.dbKeys ? await this.dbKeys.getActiveKeys() : [];
-    const keys: ConfiguredKey[] =
-      dbLoaded.length > 0 ? [...this.cachedKeys, ...dbLoaded] : this.cachedKeys;
+    const keys: ConfiguredKey[] = [...this.envKeys, ...dbLoaded];
 
     const authMode = process.env.OAM_AUTH_MODE?.trim().toLowerCase();
     const isProd = process.env.NODE_ENV?.trim().toLowerCase() === 'production';
@@ -261,244 +222,10 @@ export class ApiKeyGuard implements CanActivate {
       );
     }
   }
-
-  private reloadKeysIfNeeded(): void {
-    const apiKeysRaw = process.env.OAM_API_KEYS ?? '';
-    const publicKeysRaw = process.env.OAM_PUBLIC_KEYS ?? '';
-    const defaultOriginsRaw = process.env.OAM_KEY_ALLOWED_ORIGINS ?? '';
-    const filePath = process.env.OAM_API_KEYS_FILE?.trim() || null;
-
-    const envSignature = `${apiKeysRaw}\0${publicKeysRaw}\0${defaultOriginsRaw}\0${filePath ?? ''}`;
-    let fileChanged = filePath !== this.cachedFilePath;
-
-    if (filePath) {
-      const now = Date.now();
-      if (
-        fileChanged ||
-        now - this.fileCheckedAtMs >= FILE_RELOAD_INTERVAL_MS
-      ) {
-        this.fileCheckedAtMs = now;
-        try {
-          const st = statSync(filePath);
-          if (st.mtimeMs !== this.cachedFileMtimeMs) {
-            this.cachedFileMtimeMs = st.mtimeMs;
-            fileChanged = true;
-          }
-        } catch {
-          if (this.cachedFileMtimeMs !== -1) {
-            this.cachedFileMtimeMs = -1;
-            fileChanged = true;
-          }
-        }
-      }
-    } else if (this.cachedFileMtimeMs !== -1) {
-      this.cachedFileMtimeMs = -1;
-      fileChanged = true;
-    }
-
-    if (envSignature === this.cachedEnvSignature && !fileChanged) return;
-
-    this.cachedEnvSignature = envSignature;
-    this.cachedFilePath = filePath;
-
-    const defaultPublicOrigins = parseOriginList(defaultOriginsRaw);
-    const loaded: ConfiguredKey[] = [];
-
-    for (const spec of splitKeySpecs(apiKeysRaw)) {
-      loaded.push(parseKeySpec(spec, { isPublic: false, defaultOrigins: [] }));
-    }
-    for (const spec of splitKeySpecs(publicKeysRaw)) {
-      loaded.push(
-        parseKeySpec(spec, {
-          isPublic: true,
-          defaultOrigins: defaultPublicOrigins,
-        }),
-      );
-    }
-    if (filePath) {
-      try {
-        const fileKeys = loadKeysFromFile(filePath, defaultPublicOrigins);
-        this.lastValidFileKeys = fileKeys;
-        this.fileLoadFailed = false;
-        loaded.push(...fileKeys);
-      } catch (err) {
-        this.logger.error(
-          `Failed to load OAM_API_KEYS_FILE (${filePath}): ${err instanceof Error ? err.message : String(err)}`,
-        );
-        if (this.lastValidFileKeys.length > 0) {
-          // Preserve the previous valid key set rather than failing open.
-          this.fileLoadFailed = false;
-          loaded.push(...this.lastValidFileKeys);
-        } else {
-          this.fileLoadFailed = true;
-        }
-      }
-    } else {
-      this.lastValidFileKeys = [];
-      this.fileLoadFailed = false;
-    }
-
-    this.cachedKeys = loaded;
-  }
 }
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
-}
-
-function splitKeySpecs(raw: string): string[] {
-  if (!raw.trim()) return [];
-  if (raw.includes(';') || raw.includes('\n')) {
-    return raw
-      .split(/[;\n]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-  const parts = raw
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const out: string[] = [];
-  let activeAttr: 'scopes' | 'origins' | null = null;
-  for (const part of parts) {
-    if (part.includes('|')) {
-      out.push(part);
-      const lastSeg = part.slice(part.lastIndexOf('|') + 1);
-      if (lastSeg.startsWith('scopes=')) activeAttr = 'scopes';
-      else if (lastSeg.startsWith('origins=')) activeAttr = 'origins';
-      else activeAttr = null;
-      continue;
-    }
-    if (
-      out.length > 0 &&
-      activeAttr === 'scopes' &&
-      VALID_SCOPES.has(part.toLowerCase() as ApiKeyScope)
-    ) {
-      out[out.length - 1] += `,${part}`;
-      continue;
-    }
-    if (
-      out.length > 0 &&
-      activeAttr === 'origins' &&
-      (/^(\*\.|localhost\b|https?:\/\/)/i.test(part) || part.includes('.'))
-    ) {
-      out[out.length - 1] += `,${part}`;
-      continue;
-    }
-    activeAttr = null;
-    out.push(part);
-  }
-  return out;
-}
-
-function parseKeySpec(
-  rawSpec: string,
-  defaults: { isPublic: boolean; defaultOrigins: readonly string[] },
-): ConfiguredKey {
-  const [secretPart, ...attrs] = rawSpec.split('|').map((s) => s.trim());
-  let scopes: ReadonlySet<ApiKeyScope> | null = defaults.isPublic
-    ? new Set(DEFAULT_PUBLIC_SCOPES)
-    : null;
-  let allowedOrigins: string[] = [...defaults.defaultOrigins];
-  let rpm: number | null = null;
-
-  for (const attr of attrs) {
-    if (!attr) continue;
-    const eqIdx = attr.indexOf('=');
-    if (eqIdx < 0) continue;
-    const name = attr.slice(0, eqIdx).trim().toLowerCase();
-    const val = attr.slice(eqIdx + 1).trim();
-    if (name === 'scopes') {
-      if (val === '*' || val === '') {
-        scopes = null;
-      } else {
-        const parsed = val
-          .split(/[+,]/)
-          .map((s) => s.trim().toLowerCase() as ApiKeyScope)
-          .filter((s) => VALID_SCOPES.has(s));
-        scopes = new Set(parsed);
-      }
-    } else if (name === 'origins') {
-      allowedOrigins = parseOriginList(val);
-    } else if (name === 'rpm') {
-      const n = Number.parseInt(val, 10);
-      if (Number.isInteger(n) && n >= 0) rpm = n;
-    }
-  }
-
-  return {
-    secretDigest: digest(secretPart),
-    scopes,
-    allowedOrigins,
-    rpm,
-  };
-}
-
-function loadKeysFromFile(
-  filePath: string,
-  defaultPublicOrigins: readonly string[],
-): ConfiguredKey[] {
-  const raw = readFileSync(filePath, 'utf8');
-  const parsed = JSON.parse(raw) as unknown;
-  if (!Array.isArray(parsed)) {
-    throw new Error('API keys file must contain a JSON array.');
-  }
-  const out: ConfiguredKey[] = [];
-  for (const item of parsed) {
-    if (!item || typeof item !== 'object') continue;
-    const entry = item as Partial<KeyFileEntry>;
-    if (typeof entry.key !== 'string' || entry.key.trim() === '') continue;
-    const isPublic = Boolean(entry.public);
-    const scopes = Array.isArray(entry.scopes)
-      ? new Set(
-          entry.scopes
-            .map((s) => String(s).trim().toLowerCase() as ApiKeyScope)
-            .filter((s) => VALID_SCOPES.has(s)),
-        )
-      : isPublic
-        ? new Set(DEFAULT_PUBLIC_SCOPES)
-        : null;
-    const allowedOrigins = Array.isArray(entry.origins)
-      ? entry.origins
-          .map((o) => normalizeOriginPattern(String(o)))
-          .filter((o) => o !== '' && o !== '*')
-      : isPublic
-        ? [...defaultPublicOrigins]
-        : [];
-    const rpm =
-      typeof entry.rpm === 'number' &&
-      Number.isInteger(entry.rpm) &&
-      entry.rpm >= 0
-        ? entry.rpm
-        : null;
-    out.push({
-      secretDigest: digest(entry.key.trim()),
-      scopes,
-      allowedOrigins,
-      rpm,
-    });
-  }
-  return out;
-}
-
-function parseOriginList(raw: string): string[] {
-  return raw
-    .split(/[,\s]+/)
-    .map(normalizeOriginPattern)
-    .filter((o) => o !== '' && o !== '*');
-}
-
-function normalizeOriginPattern(raw: string): string {
-  const trimmed = raw.trim().toLowerCase();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    try {
-      return new URL(trimmed).hostname.toLowerCase();
-    } catch {
-      return '';
-    }
-  }
-  return trimmed.split(':')[0];
 }
 
 function extractOriginHost(req: PublicRequest): string | null {

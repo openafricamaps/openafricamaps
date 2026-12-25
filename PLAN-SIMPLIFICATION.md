@@ -44,7 +44,7 @@ Aucun effet pour les utilisateurs.
 
 ## Partie 3 — Simplifier ce qui reste
 
-- [ ] **8. Clés d'accès : de quatre façons à deux**
+- [x] **8. Clés d'accès : de quatre façons à deux** — fait le 2026-12-25
   - Garder `OAM_API_KEYS` et les clés créées par l'administration.
   - Enlever `OAM_API_KEYS_FILE`, `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS` et les options écrites dans la clé (`|scopes=…`).
   - Étape de sécurité : une installation qui utilise un ancien réglage doit refuser de démarrer avec un message clair, jamais s'ouvrir à tous.

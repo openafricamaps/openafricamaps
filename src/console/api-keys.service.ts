@@ -274,6 +274,7 @@ export class ApiKeysService implements OnModuleDestroy {
         'name',
       );
     }
+    requireReadableRestrictions(input);
     const kind =
       input.kind === 'PUBLIC' ? ApiKeyKind.PUBLIC : ApiKeyKind.SECRET;
     const scopes = normalizeScopes(
@@ -333,6 +334,7 @@ export class ApiKeysService implements OnModuleDestroy {
     if (!existing) {
       throw PublicApiError.notFound(`API key "${id}" not found.`);
     }
+    requireReadableRestrictions(input);
 
     const updated = await this.prisma.apiKey.update({
       where: { id },
@@ -607,6 +609,43 @@ function normalizeScopes(raw: string[] | undefined): ApiKeyScope[] {
     if (VALID_SCOPES.has(clean)) out.add(clean);
   }
   return [...out];
+}
+
+/**
+ * Scopes and sites sent by an operator. An empty list means "no restriction",
+ * so an unreadable value must be refused: dropping it would open the key.
+ */
+function requireReadable(
+  field: 'scopes' | 'allowedOrigins',
+  raw: string[] | undefined,
+  isReadable: (value: string) => boolean,
+  expected: string,
+): void {
+  const unreadable = (raw ?? []).filter((value) => !isReadable(String(value)));
+  if (unreadable.length === 0) return;
+  throw PublicApiError.badRequest(
+    PublicErrorCode.INVALID_PARAMETER,
+    `Parameter "${field}" contains an unknown value: ${unreadable.map((v) => `"${v}"`).join(', ')}. ${expected}`,
+    field,
+  );
+}
+
+function requireReadableRestrictions(input: {
+  scopes?: string[];
+  allowedOrigins?: string[];
+}): void {
+  requireReadable(
+    'scopes',
+    input.scopes,
+    (value) => normalizeScopes([value]).length === 1,
+    `Use ${[...VALID_SCOPES].join(', ')}.`,
+  );
+  requireReadable(
+    'allowedOrigins',
+    input.allowedOrigins,
+    (value) => value.trim() === '*' || normalizeOriginHostname(value) !== '',
+    'Use host names such as "maps.example.org" or "*.example.org".',
+  );
 }
 
 function normalizeOriginHostname(raw: string): string {

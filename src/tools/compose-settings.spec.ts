@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { REMOVED_KEY_SETTINGS } from '../public-api/guards/env-api-keys';
 
 const read = (file: string) =>
   readFileSync(join(__dirname, '../..', file), 'utf8');
@@ -43,6 +44,13 @@ describe('docker-compose.yml', () => {
 
     expect(settings.length).toBeGreaterThan(50);
     expect(ignored).toEqual([]);
+  });
+
+  it('still passes removed key settings, so that the API can refuse them', () => {
+    const api = compose.slice(compose.indexOf('\n  api:'));
+    for (const name of REMOVED_KEY_SETTINGS) {
+      expect(api).toContain(`${name}: \${${name}:-}`);
+    }
   });
 
   it('lets the API write segment speeds, and nothing else', () => {

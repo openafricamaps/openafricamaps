@@ -110,12 +110,10 @@ Une clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La forme `?key
 
 Une clé publique ne peut donc pas calculer de trajets, sauf si vous lui donnez le droit `routing`. La liste des sites protège dans un navigateur ; ailleurs, l'en-tête `Origin` peut être imité.
 
-Quatre façons de créer une clé :
+Deux façons de créer une clé :
 
-1. **`OAM_API_KEYS`** : clés secrètes, séparées par des virgules. Des options peuvent suivre : `ma-cle|scopes=routing,geocode|origins=app.exemple.org|rpm=1200`.
-2. **`OAM_PUBLIC_KEYS`** avec `OAM_KEY_ALLOWED_ORIGINS` : clés publiques.
-3. **`OAM_API_KEYS_FILE`** : fichier JSON relu sans redémarrage. Exemple : `[{ "key": "…", "public": true, "origins": ["*.exemple.org"], "rpm": 300 }]`.
-4. **L'administration** : clés enregistrées dans la base, avec quota par jour, date de fin, renouvellement et statistiques. C'est la seule façon qui permet de suivre l'usage. Voir [Exploitation](Exploitation.md#les-clés-daccès).
+1. **`OAM_API_KEYS`**, dans `.env` : clés secrètes avec tous les droits, séparées par des virgules. Simple, pour vos propres serveurs. L'API les lit au démarrage.
+2. **L'administration** : pour toute clé publique ou limitée. On choisit ses droits, ses sites, sa limite par minute, son quota par jour et sa date de fin, sans redémarrer. C'est aussi la seule façon de suivre l'usage. Voir [Exploitation](Exploitation.md#les-clés-daccès).
 
 Sans aucune clé, l'API est ouverte en développement et fermée en production (`503`), sauf avec `OAM_AUTH_MODE=open`.
 
