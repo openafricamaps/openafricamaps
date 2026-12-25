@@ -1,6 +1,7 @@
 import { EXCLUDED_TAGS } from './classification-filters';
 import { NAME_KEYWORD_RULES } from './name-keyword-rules';
 import { OSM_TO_18_CATEGORIES } from './osm-category-tags';
+import { isTransitStop } from './transit-stop';
 
 /** Noms qui désignent un lieu de culte (Règle 2). */
 const WORSHIP_KEYWORDS = [
@@ -20,23 +21,45 @@ const WORSHIP_KEYWORDS = [
 const has = (name: string, keywords: readonly string[]) =>
   keywords.some((keyword) => name.includes(keyword));
 
+function isExcluded(tags: Record<string, string>): boolean {
+  return Object.entries(tags).some(([key, val]) =>
+    EXCLUDED_TAGS.has(`${key}:${val}`),
+  );
+}
+
+/**
+ * Un arrêt nommé d'après un lieu connu (« Mairie Da ») : un bon repère, à
+ * garder même sans catégorie.
+ */
+export function isLandmarkStop(
+  tags: Record<string, string>,
+  name: string,
+): boolean {
+  return (
+    isTransitStop(tags) &&
+    !isExcluded(tags) &&
+    classifyOsmElement({}, name) !== null
+  );
+}
+
 /**
  * Détermine la catégorie exacte avec priorité :
  * 1. Tag OSM direct
  * 2. Regex sémantique sur le nom (ex: Mosquée, CSCOM, École, Station, Boulangerie)
  * 3. Tag shop / craft
  * 4. null (si aucun match fiable, pour être exclu proprement)
+ *
+ * Le nom d'un arrêt de transport ne compte pas : il cite le lieu d'à côté
+ * (« Pharmacie Da »). Seules ses étiquettes peuvent lui donner une catégorie.
  */
 export function classifyOsmElement(
   tags: Record<string, string>,
   name: string,
 ): string | null {
-  const lowerName = name.toLowerCase();
+  const lowerName = isTransitStop(tags) ? '' : name.toLowerCase();
 
   // Règle 1 : Tags exclus / parasites
-  for (const [key, val] of Object.entries(tags)) {
-    if (EXCLUDED_TAGS.has(`${key}:${val}`)) return null;
-  }
+  if (isExcluded(tags)) return null;
 
   // Règle 2 : Priorité absolue aux lieux de culte (Mosquées, Églises)
   if (

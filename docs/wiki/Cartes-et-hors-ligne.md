@@ -116,7 +116,7 @@ Ce format est un contrat : `PRAGMA user_version` vaut `1` et augmentera à chaqu
 | `source_id` | Identifiant dans l'API (`n123`, `w456`…) |
 | `name`, `aliases` | Nom affiché ; autres noms, un par ligne |
 | `search_extra` | Autres écritures, pour la recherche seulement (`Bɛlɛdugu` → `beledugu`) |
-| `category`, `osm_tag` | Type de localité, de rue ou de lieu ; étiquette OpenStreetMap |
+| `category`, `osm_tag` | Type de localité, de rue ou de lieu (vide pour un arrêt de transport) ; étiquette OpenStreetMap |
 | `area`, `country` | Quartier ou zone ; code du pays |
 | `address`, `phone`, `opening_hours` | Détails d'un lieu, s'ils sont connus |
 | `lat`, `lng` | Position ; pour une rue, le milieu de son plus long tronçon |

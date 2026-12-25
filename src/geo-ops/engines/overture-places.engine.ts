@@ -9,7 +9,7 @@ import {
 } from '../../sync/places/place-batch-upsert';
 import { resolveGeoBatch } from '../../sync/places/place-geo-batch';
 import { type PreparedPlace } from '../../sync/places/prepared-place';
-import { categoryIdsBySlug } from './places/place-batch.writer';
+import { categoryIdsBySlug, categoryIdsOf } from './places/place-batch.writer';
 import { mapOvertureCategory } from './overture-category-map';
 
 const BATCH_SIZE = 300;
@@ -28,7 +28,8 @@ export interface OvertureImportResult {
  * Streams Overture Maps Places (GeoJSON / GeoJSONSeq) into `places` with
  * `source = 'OVERTURE'` (`id = 'ov:<id>'`). Skips items that already match an
  * existing OSM place within 50 m and >= 0.6 normalized name similarity so OSM
- * data always keeps priority without duplicates.
+ * data always keeps priority without duplicates. An OSM place without a
+ * category is a transit stop: "Pharmacie Da" must not hide the real pharmacy.
  */
 @Injectable()
 export class OverturePlacesEngine {
@@ -103,7 +104,7 @@ export class OverturePlacesEngine {
     const written = await upsertPlaceBatch(this.prisma, {
       places: unique,
       geo,
-      categoryIds: unique.map((p) => categories.get(p.categorySlug) ?? null),
+      categoryIds: categoryIdsOf(unique, categories),
       countryId,
       syncedAt,
       source: 'OVERTURE',
@@ -130,6 +131,7 @@ export class OverturePlacesEngine {
                  FROM places p
                 WHERE p."countryId" = ${countryId}
                   AND p.source = 'OSM'
+                  AND p."categoryId" IS NOT NULL
                   AND ST_DWithin(
                         p.location,
                         ST_SetSRID(ST_MakePoint(t.lng, t.lat), 4326)::geography,

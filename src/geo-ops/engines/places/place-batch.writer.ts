@@ -19,7 +19,7 @@ export async function writeBatch(
     const written = await upsertPlaceBatch(prisma, {
       places: batch,
       geo,
-      categoryIds: batch.map((p) => categories.get(p.categorySlug) ?? null),
+      categoryIds: categoryIdsOf(batch, categories),
       countryId: context.countryId,
       syncedAt: context.runStartedAt,
     });
@@ -39,4 +39,15 @@ export async function categoryIdsBySlug(
     select: { id: true, slug: true },
   });
   return new Map(rows.map((r) => [r.slug, r.id]));
+}
+
+/** Category id of each place, in order; null for a stop kept as a landmark. */
+export function categoryIdsOf(
+  places: PreparedPlace[],
+  categories: Map<string, string>,
+): Array<string | null> {
+  return places.map(
+    ({ categorySlug }) =>
+      (categorySlug && categories.get(categorySlug)) || null,
+  );
 }

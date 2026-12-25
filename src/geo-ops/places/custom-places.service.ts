@@ -9,7 +9,10 @@ import { RedisService } from '../../redis/redis.service';
 import { upsertPlaceBatch } from '../../sync/places/place-batch-upsert';
 import { resolveGeoBatch } from '../../sync/places/place-geo-batch';
 import type { PreparedPlace } from '../../sync/places/prepared-place';
-import { categoryIdsBySlug } from '../engines/places/place-batch.writer';
+import {
+  categoryIdsBySlug,
+  categoryIdsOf,
+} from '../engines/places/place-batch.writer';
 
 export interface CustomPlaceInput {
   externalId: string;
@@ -146,7 +149,7 @@ export class CustomPlacesService {
     const written = await upsertPlaceBatch(this.prisma, {
       places: prepared,
       geo,
-      categoryIds: prepared.map((p) => categories.get(p.categorySlug) ?? null),
+      categoryIds: categoryIdsOf(prepared, categories),
       countryId: country.id,
       syncedAt: new Date(),
       source: 'CUSTOM',

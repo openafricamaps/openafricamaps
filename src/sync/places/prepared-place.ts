@@ -1,12 +1,14 @@
-import { classifyOsmElement } from './classify-osm-element';
+import { classifyOsmElement, isLandmarkStop } from './classify-osm-element';
 import { cleanPhoneNumber } from './phone-number';
+import { transitStopKey } from './transit-stop';
 
 /** An OSM element, classified and cleaned, ready to be written as a Place. */
 export interface PreparedPlace {
   /** Place id derived from the OSM identity: "n123", "w456", "r789". */
   id: string;
   name: string;
-  categorySlug: string;
+  /** Null for a transit stop kept as a landmark only. */
+  categorySlug: string | null;
   /** Primary OSM tag, e.g. "amenity=pharmacy". */
   osmKey: string | null;
   latitude: number;
@@ -40,7 +42,7 @@ export function primaryOsmKey(tags: Record<string, string>): string | null {
     const value = tags[key]?.trim();
     if (value && value !== 'yes') return `${key}=${value}`;
   }
-  return null;
+  return transitStopKey(tags);
 }
 
 const OSM_TYPE_PREFIX: Record<string, string> = {
@@ -61,7 +63,8 @@ export function placeIdFromOsmRef(osmRef: string): string | null {
  * Classifies and cleans an OSM element, or rejects it.
  *
  * Returns null for what cannot be served: no OSM identity, no usable name
- * (unsearchable and unlabelled on a map), or a category outside the catalogue.
+ * (unsearchable and unlabelled on a map), or no category of the catalogue. A stop
+ * named after a known place is kept without a category, as a landmark.
  */
 export function preparePlace(params: {
   /** "node/123", "way/456" or "relation/789". */
@@ -80,7 +83,10 @@ export function preparePlace(params: {
   const name = rawName.trim();
 
   const categorySlug = classifyOsmElement(tags, name);
-  if (!categorySlug || !params.knownCategories.has(categorySlug)) return null;
+  const kept = categorySlug
+    ? params.knownCategories.has(categorySlug)
+    : isLandmarkStop(tags, name);
+  if (!kept) return null;
 
   const addressParts = [tags['addr:housenumber'], tags['addr:street']].filter(
     Boolean,

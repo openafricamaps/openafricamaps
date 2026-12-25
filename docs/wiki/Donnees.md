@@ -76,6 +76,8 @@ Le classement suit cinq règles, dans cet ordre :
 4. sinon, lire le nom (CSCOM, dépôt pharmaceutique, garage…) ;
 5. sinon, ranger les commerces et artisans restants. Ce qui ne correspond à rien est ignoré.
 
+**Les arrêts de transport** font exception : leur nom cite le lieu d'à côté (« Pharmacie Da » est un arrêt de bus). Il ne sert donc jamais à choisir leur catégorie ; seule une vraie étiquette compte (`amenity=pharmacy`, `amenity=bus_station`…). Sans elle, l'arrêt nommé d'après un lieu connu reste un repère, trouvé par son nom, avec `category: null`. Les autres arrêts sont ignorés.
+
 Chaque lieu reçoit aussi un **score de notoriété** de 0 à 100, qui sert à choisir les bons repères : un hôpital compte plus qu'une boutique.
 
 ### Ajouter des lieux d'Overture

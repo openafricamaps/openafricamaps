@@ -1,5 +1,6 @@
 import { classifyOsmElement } from './places/classify-osm-element';
 import { cleanPhoneNumber } from './places/phone-number';
+import { preparePlace } from './places/prepared-place';
 import { toSlug } from '../common/utils/slug.util';
 
 /** Pure functions (tags in, category out): testable without a database. */
@@ -58,6 +59,95 @@ describe('place-classification — classifyOsmElement', () => {
 
   it('renvoie null sans tag ni mot-clé reconnu', () => {
     expect(classifyOsmElement({}, 'XYZ123')).toBeNull();
+  });
+});
+
+/** Un arrêt porte le nom du lieu d'à côté : « Pharmacie Da » n'est pas une pharmacie. */
+describe('place-classification — arrêts de transport', () => {
+  const busStop = { highway: 'bus_stop', public_transport: 'platform' };
+  const prepare = (tags: Record<string, string>, name: string) =>
+    preparePlace({
+      osmRef: 'node/1',
+      tags: { ...tags, name },
+      latitude: 12.6392,
+      longitude: -8.0028,
+      knownCategories: new Set([
+        'pharmacie',
+        'station-service',
+        'boutique-kiosque',
+        'lieu-de-culte',
+        'services-administration',
+      ]),
+    });
+
+  it.each([
+    'Pharmacie Da',
+    'Station Total',
+    'Ecobank',
+    'Lycée Da',
+    'Mairie Da',
+    'Cinema Sô Da',
+    'Eglise Da',
+  ])('garde « %s » comme repère, sans catégorie', (name) => {
+    expect(prepare(busStop, name)).toMatchObject({
+      name,
+      categorySlug: null,
+      osmKey: 'highway=bus_stop',
+    });
+  });
+
+  it.each([
+    [{ highway: 'bus_stop' }, 'highway=bus_stop'],
+    [{ public_transport: 'platform' }, 'public_transport=platform'],
+    [{ public_transport: 'stop_position' }, 'public_transport=stop_position'],
+    [{ public_transport: 'station' }, 'public_transport=station'],
+  ])('reconnaît un arrêt à ses étiquettes : %j', (tags, osmKey) => {
+    expect(prepare(tags, 'Pharmacie Da')).toMatchObject({
+      categorySlug: null,
+      osmKey,
+    });
+  });
+
+  it.each([
+    [{ amenity: 'pharmacy' }, 'pharmacie', 'amenity=pharmacy'],
+    [{ amenity: 'fuel' }, 'station-service', 'amenity=fuel'],
+    [
+      { amenity: 'bus_station' },
+      'services-administration',
+      'amenity=bus_station',
+    ],
+    [{ shop: 'variety_store' }, 'boutique-kiosque', 'shop=variety_store'],
+    [
+      { amenity: 'place_of_worship' },
+      'lieu-de-culte',
+      'amenity=place_of_worship',
+    ],
+  ])(
+    'suit la vraie étiquette quand l’arrêt en porte une : %j',
+    (tags, categorySlug, osmKey) => {
+      // Le nom dit autre chose exprès : seule l'étiquette compte.
+      expect(prepare({ ...busStop, ...tags }, 'Mairie Da')).toMatchObject({
+        categorySlug,
+        osmKey,
+      });
+    },
+  );
+
+  it('ignore toujours un arrêt dont le nom ne cite aucun lieu connu', () => {
+    expect(prepare(busStop, 'Arrêt Sotrama')).toBeNull();
+  });
+
+  it('ignore toujours un arrêt aussi étiqueté comme abri', () => {
+    expect(
+      prepare({ ...busStop, amenity: 'shelter' }, 'Pharmacie Da'),
+    ).toBeNull();
+  });
+
+  it('lit toujours le nom d’un lieu qui n’est pas un arrêt', () => {
+    expect(prepare({ public_transport: 'no' }, 'Pharmacie Da')).toMatchObject({
+      categorySlug: 'pharmacie',
+      osmKey: null,
+    });
   });
 });
 
