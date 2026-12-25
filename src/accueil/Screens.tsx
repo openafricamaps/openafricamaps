@@ -32,7 +32,7 @@ export function Screens() {
   });
   return (
     <section id="ecrans" className="section" data-tone="ivory">
-      <div className="section-head"><h2>Tout part d’une seule carte.</h2></div>
+      <div className="section-head"><h2>Voyez-la à l’œuvre, tout de suite.</h2></div>
       <div className="screens">
         <ol ref={list}>
           {SCREENS.map(({ small, href, title, text, alt }, i) => (

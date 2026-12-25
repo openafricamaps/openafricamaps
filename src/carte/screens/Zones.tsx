@@ -6,6 +6,7 @@ import { boundsOf, circle, feature, toLngLat, type LatLng } from '../lib/geo';
 import { distance, number, plural } from '../lib/format';
 import { categoryLabel } from '../lib/labels';
 import { oam } from '../lib/oam';
+import { has, service } from '../lib/service';
 import { travelMode } from '../lib/state';
 import { useAsync } from '../lib/useAsync';
 import { mapCenter, showBounds, useMapClick, useOverlay, usePins } from '../map/map';
@@ -15,7 +16,9 @@ const MINUTES = [5, 10, 15, 20, 30, 45, 60];
 const MAX_CONTOURS = 5;
 
 export function Zones() {
-  const [shape, setShape] = useState<Shape>('time');
+  const byTime = has('isochrone', service.use());
+  const [chosen, setShape] = useState<Shape>('time');
+  const shape = chosen === 'time' && !byTime ? 'circle' : chosen;
   const [center, setCenter] = useState<{ name: string; point: LatLng } | null>(null);
   const [minutes, setMinutes] = useState([5, 10, 15]);
   const [counted, setCounted] = useState(10);
@@ -74,7 +77,7 @@ export function Zones() {
     <Page title="Zones">
       <Tabs<Shape>
         label="Forme de la zone" value={shape} onChange={setShape}
-        options={[{ id: 'time', label: 'Temps de trajet' }, { id: 'circle', label: 'Cercle' }, { id: 'drawing', label: 'Dessin' }]}
+        options={[...(byTime ? [{ id: 'time' as const, label: 'Temps de trajet' }] : []), { id: 'circle', label: 'Cercle' }, { id: 'drawing', label: 'Dessin' }]}
       />
       {shape !== 'drawing' && (
         <>

@@ -1,6 +1,7 @@
 import { Activity, Braces, Image, ListChecks, Satellite } from 'lucide-react';
-import { Page } from '../../components/ui';
+import { Notice, Page } from '../../components/ui';
 import { go, useRoute } from '../../lib/route';
+import { screenIsOn, service } from '../../lib/service';
 import { LinkList } from '../More';
 import { Batch } from './Batch';
 import { Developers } from './Developers';
@@ -22,6 +23,8 @@ const LINKS = [
 export function Tools() {
   const { parts } = useRoute();
   const Tool = TOOLS[parts[1] as keyof typeof TOOLS];
+  const isOn = screenIsOn(`outils/${parts[1]}`, service.use());
+  if (!isOn) return <Page title="Outils" back={() => go('/outils')}><Notice>Cette fonction est éteinte sur ce service.</Notice></Page>;
   if (Tool) return <Tool back={() => go('/outils')} />;
   return (
     <Page title="Outils">

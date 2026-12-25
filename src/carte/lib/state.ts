@@ -1,5 +1,6 @@
 import type { AvoidFeature, TransportMode } from '@openafricamaps/sdk';
 import type { LatLng } from './geo';
+import { FAVORITE_MARK, type Mark } from './marks';
 import { createStore } from './store';
 import type { NamedPoint } from './tables';
 
@@ -15,7 +16,18 @@ export const travelMode = createStore<{ mode: TransportMode }>({ mode: 'motorcyc
 /** Departure, steps, destination. Always at least two lines. */
 export const trip = createStore<Stop[]>([newStop(), newStop()]);
 export const tour = createStore<NamedPoint[]>([], 'oam.tour');
-export const favorites = createStore<Array<NamedPoint & { placeId?: string }>>([], 'oam.favorites');
+export type Favorite = NamedPoint & Mark & { placeId?: string };
+export const favorites = createStore<Favorite[]>([], 'oam.favorites');
+// Those kept before the colours existed have none.
+if (favorites.get().some((item) => !item.color)) favorites.set((list) => list.map((item) => ({ ...FAVORITE_MARK, ...item })));
+
+export const sameSpot = (a: NamedPoint, b: NamedPoint) =>
+  a.location.latitude === b.location.latitude && a.location.longitude === b.location.longitude;
+export const groupsOf = (marks: Mark[]) => [...new Set(marks.map((mark) => mark.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+
+/** Groups taken off the map, by `markKey`. */
+export const hiddenMarks = createStore<string[]>([], 'oam.hidden');
+export const markKey = (kind: 'favorite' | 'place', group: string) => `${kind}:${group}`;
 /** Last position given by the device; never sent anywhere but in requests. */
 export const position = createStore<{ point: LatLng; accuracy: number } | null>(null);
 

@@ -5,11 +5,14 @@ import {
 } from 'lucide-react';
 import { ScreenGuard } from './components/ScreenGuard';
 import { Toast } from './components/toast';
-import { IconButton, Loading } from './components/ui';
+import { IconButton, Loading, Notice, Page } from './components/ui';
 import { keepOffline } from './lib/keep-offline';
+import { openedPack } from './lib/offline';
 import { useRoute } from './lib/route';
+import { loadService, screenIsOn, service } from './lib/service';
 import { useDark, useThemeOnPage } from './lib/theme';
 import { MapView } from './map/MapView';
+import { Marks } from './map/Marks';
 import { Explorer } from './screens/Explorer';
 
 const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -65,6 +68,17 @@ export function App() {
   const [sheet, setSheet] = useState<'half' | 'full' | 'low'>('half');
   useThemeOnPage(useDark());
 
+  const current = service.use();
+  const packOpened = openedPack.use() !== null;
+  // An opened download must stay reachable, to be closed.
+  const isOn = (screenId: string) => screenIsOn(screenId, current) || (screenId === 'hors-ligne' && packOpened);
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') void loadService(); };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+
   useEffect(() => {
     if (mapReady) keepOffline(Object.values(LOAD));
   }, [mapReady]);
@@ -83,7 +97,7 @@ export function App() {
       <nav className="rail" aria-label="Navigation principale">
         <img src="/symbole.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-light" />
         <img src="/symbole-sombre.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-dark" />
-        {ENTRIES.map(({ id: target, label, icon: Icon, phone }) => (
+        {ENTRIES.filter((item) => isOn(item.id)).map(({ id: target, label, icon: Icon, phone }) => (
           <a key={target} href={`#/${target}`} aria-current={target === id ? 'page' : undefined} className={phone ? '' : 'desktop-only'}>
             <Icon size={22} aria-hidden />
             <span>{label}</span>
@@ -108,12 +122,13 @@ export function App() {
         {mapReady && (
           <ScreenGuard key={id}>
             <Suspense fallback={<Loading />}>
-              <Screen />
+              {isOn(id) ? <Screen /> : <Page title={entry?.label ?? 'Navigation'}><Notice>Cette fonction est éteinte sur ce service.</Notice></Page>}
             </Suspense>
           </ScreenGuard>
         )}
       </main>
       <MapView onReady={() => setMapReady(true)} />
+      {mapReady && <Marks />}
       <Toast />
     </div>
   );

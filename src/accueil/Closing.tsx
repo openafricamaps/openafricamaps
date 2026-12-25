@@ -25,9 +25,9 @@ export function Closing() {
         <path className="closing-point" d={POINT} fill="#C4502A" />
       </svg>
       <div className="closing-text">
-        <h2>Et vous, où êtes-vous ?</h2>
-        <p>Ouvrez la carte, touchez un endroit de Bamako, et lisez comment on l’explique.</p>
-        <a href="/carte" className="button">Ouvrir la carte</a>
+        <h2>Et vous, qu’allez-vous construire ?</h2>
+        <p>Ouvrez la carte, cherchez, tracez, organisez. Puis imaginez la même chose dans votre application.</p>
+        <a href="/carte" className="button">Essayer la carte</a>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import { EXAMPLE } from '../src/carte/lib/examples';
 import { bytes, countryName, distance, duration, openingHours } from '../src/carte/lib/format';
 import { mainGroup, nearestFirst } from '../src/carte/lib/nearest';
 import { matchQuery } from '../src/carte/lib/offline-search';
+import { markOf, tagsOf } from '../src/carte/lib/marks';
 import { placesOf } from '../src/carte/lib/own-places';
 import { segmentsOf } from '../src/carte/lib/speeds';
 import { parseTable, pointsOf, thin, toCsv } from '../src/carte/lib/tables';
@@ -81,6 +82,15 @@ describe('tables', () => {
     expect(skipped).toBe(1);
     expect(places).toEqual([{ externalId: 'relais-medine-12.64000--8.00000', name: 'Relais Médine', latitude: 12.64, longitude: -8, categorySlug: 'boutique-kiosque', phone: '+223' }]);
     expect(placesOf([])).toEqual({ places: [], skipped: 0 });
+  });
+  it('reads the group, colour and icon of a place', () => {
+    const read = placesOf(parseTable('nom;latitude;longitude;groupe;couleur;icone\nA;12,6;-8;Dépôts;Bleu;Depot\nB;12,6;-8;;Fluo;'));
+    expect(read.places.map((place) => place.tags)).toEqual([{ 'marker:color': 'bleu', 'marker:icon': 'depot', 'marker:group': 'Dépôts' }, undefined]);
+  });
+  it('keeps the other tags of a place when its look changes', () => {
+    const mark = markOf({ 'marker:color': 'rose' }, 'pharmacie');
+    expect(mark).toEqual({ color: 'rose', icon: 'pharmacie', group: '' });
+    expect(tagsOf({ ...mark, color: 'vert' }, { ref: '7', 'marker:color': 'rose', 'marker:group': 'X' })).toEqual({ ref: '7', 'marker:color': 'vert' });
   });
   it('reads fleet speeds', () => {
     expect(segmentsOf(parseTable('de,vers,kmh\n1,2,18\n2,3,500\n3,x,20'))).toEqual({ segments: [{ fromOsmNodeId: 1, toOsmNodeId: 2, speedKmh: 18 }], skipped: 2 });

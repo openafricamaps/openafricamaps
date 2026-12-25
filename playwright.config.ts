@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const SITE = process.env.E2E_SITE ?? 'http://localhost:5190';
+
 /** Runs against a started service, in the browser already on the machine. */
 export default defineConfig({
   testDir: 'e2e',
@@ -9,7 +11,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'line',
   use: {
-    baseURL: 'http://localhost:5190',
+    baseURL: SITE,
     channel: process.env.E2E_BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
     locale: 'fr-FR',
     timezoneId: 'Africa/Bamako',
@@ -24,5 +26,5 @@ export default defineConfig({
     { name: 'ordinateur', testIgnore: /telephone/, use: { viewport: { width: 1360, height: 850 } } },
     { name: 'telephone', testMatch: /telephone/, use: devices['Pixel 7'] },
   ],
-  webServer: { command: 'pnpm dev', url: 'http://localhost:5190', reuseExistingServer: true },
+  webServer: { command: 'pnpm dev', url: SITE, reuseExistingServer: true },
 });

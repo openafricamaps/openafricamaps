@@ -10,6 +10,7 @@ import { distance, duration, plural } from '../lib/format';
 import { errorText, oam } from '../lib/oam';
 import { locateTexts } from '../lib/search';
 import { go } from '../lib/route';
+import { has, service } from '../lib/service';
 import { addToTour, MAX_STOPS, MAX_TOUR, newStop, tour, travelMode, trip } from '../lib/state';
 import { download, parseTable, pointsOf, toCsv, type NamedPoint } from '../lib/tables';
 import { useAsync } from '../lib/useAsync';
@@ -21,6 +22,7 @@ const MAX_MATRIX = 17;
 export function Tour() {
   const points = tour.use();
   const { mode } = travelMode.use();
+  const withMatrix = has('matrix', service.use());
   const [roundtrip, setRoundtrip] = useState(true);
   const [keepFirst, setKeepFirst] = useState(true);
   const [keepLast, setKeepLast] = useState(false);
@@ -134,7 +136,7 @@ export function Tour() {
           </ol>
         </Section>
       )}
-      {points.length >= 2 && (
+      {points.length >= 2 && withMatrix && (
         <Section title="Distances entre les arrêts" actions={<Button look="plain" onClick={() => setShowMatrix(!showMatrix)}>{showMatrix ? 'Masquer' : 'Afficher'}</Button>}>
           {showMatrix && (points.length > MAX_MATRIX ? <Notice>Le tableau est limité à {MAX_MATRIX} arrêts.</Notice> : <MatrixTable points={points} />)}
         </Section>

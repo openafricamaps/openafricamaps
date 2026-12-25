@@ -114,6 +114,6 @@ export const FEATURES: Record<string, string> = {
   reverseGeocoding: 'Position vers adresse', plusCodes: 'Codes Plus', routing: 'Itinéraires',
   navigation: 'Navigation guidée', eta: "Heure d'arrivée", matrix: 'Tableau des distances',
   mapMatching: 'Correction de trace GPS', routeOptimization: 'Tournées', nearest: 'Route la plus proche',
-  isochrone: 'Zones de temps de trajet', vectorTiles: 'Fond de carte', staticMaps: 'Images de carte',
+  isochrone: 'Zones de temps de trajet', adminAreas: 'Territoire', vectorTiles: 'Fond de carte', staticMaps: 'Images de carte',
   staticMapsRaster: 'Images PNG et WebP', offlineMaps: 'Cartes hors ligne', trafficFlow: 'Circulation en direct',
 };

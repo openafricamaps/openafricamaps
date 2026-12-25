@@ -16,10 +16,10 @@ Ségou`,
 12.6439, -8.0322
 12.6569, -7.9832
 12.6463, -8.0028`,
-  places: `nom;latitude;longitude;categorie;adresse;telephone;horaires;id
-Exemple : boutique Bolibana;12.6401;-8.0031;boutique-kiosque;Avenue Mamadou Konaté;+223 70 00 00 01;Mo-Sa 08:00-20:00;exemple-1
-Exemple : point relais Hamdallaye;12.6439;-8.0322;boutique-kiosque;Avenue Cheik Zayed;+223 70 00 00 02;Mo-Su 09:00-21:00;exemple-2
-Exemple : garage Missira;12.6569;-7.9832;garage-reparation;Missira;+223 70 00 00 03;Mo-Fr 08:00-18:00;exemple-3`,
+  places: `nom;latitude;longitude;categorie;adresse;telephone;horaires;id;groupe;couleur;icone
+Exemple : boutique Bolibana;12.6401;-8.0031;boutique-kiosque;Avenue Mamadou Konaté;+223 70 00 00 01;Mo-Sa 08:00-20:00;exemple-1;Boutiques;Terre;Boutique
+Exemple : point relais Hamdallaye;12.6439;-8.0322;boutique-kiosque;Avenue Cheik Zayed;+223 70 00 00 02;Mo-Su 09:00-21:00;exemple-2;Points relais;Bleu;Colis
+Exemple : garage Missira;12.6569;-7.9832;garage-reparation;Missira;+223 70 00 00 03;Mo-Fr 08:00-18:00;exemple-3;Ateliers;Vert;Atelier`,
   /** Real points of the road in Bamako, near Avenue Mamadou Konaté; the speeds are invented. */
   speeds: `depart,arrivee,kmh
 5491723078,5491723077,18

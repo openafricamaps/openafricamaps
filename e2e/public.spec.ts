@@ -28,7 +28,8 @@ test('explorer : toucher la carte donne une adresse, puis un favori', async ({ p
   await expect(page.getByRole('button', { name: 'Favori' })).toBeVisible();
   await shot(page, 'explorer-point');
   await page.getByRole('button', { name: 'Retour' }).click();
-  await expect(page.locator('.list .found')).toHaveCount(1);
+  // The service may have places of its own below.
+  await expect(page.locator('.list .found', { hasText: 'Favori' })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -64,8 +65,10 @@ test('trajet : calcul, étape, sur le chemin et lien', async ({ page }) => {
   await page.locator('.list .found').first().click();
   await expect(page.getByRole('combobox', { name: 'Étape 1' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
-  await page.getByRole('button', { name: 'Camion' }).click();
-  await expect(page.getByText(/n'a pas de moteur « camion »/)).toBeVisible();
+  // Only the modes with an engine of their own are offered.
+  await expect(page.getByRole('button', { name: 'Camion' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Voiture' }).click();
+  await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
   await page.getByRole('button', { name: 'Lien' }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toContain('/carte#/trajet?par=');

@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Copy, Navigation, Plus, Share2, Star, Undo2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Copy, Navigation, Pencil, Plus, Share2, Star, Undo2 } from 'lucide-react';
 import type { PlaceItem, ReverseGeocodeResult } from '@openafricamaps/sdk';
 import { coordinateText, type LatLng } from '../lib/geo';
 import { date, distance, duration, openingHours, time } from '../lib/format';
@@ -7,9 +7,12 @@ import { categoryLabel, DIRECTIONS, modeLabel } from '../lib/labels';
 import { oam, settings } from '../lib/oam';
 import { openedPack } from '../lib/offline';
 import { go } from '../lib/route';
-import { addToTour, favorites, goTo, leaveFrom, position, travelMode } from '../lib/state';
+import { has, service } from '../lib/service';
+import { FAVORITE_MARK, isMarkTag } from '../lib/marks';
+import { addToTour, favorites, goTo, leaveFrom, position, sameSpot, travelMode } from '../lib/state';
 import type { NamedPoint } from '../lib/tables';
 import { useAsync } from '../lib/useAsync';
+import { FavoriteForm } from './FavoriteForm';
 import { Badge, Button, Failure, Loading, Section, toast } from './ui';
 
 export async function copy(text: string, done = 'Copié'): Promise<void> {
@@ -23,40 +26,42 @@ export async function copy(text: string, done = 'Copié'): Promise<void> {
 
 /** What can be done from any point of the map. */
 export function PointActions({ target, placeId }: { target: NamedPoint; placeId?: string }) {
-  const saved = favorites.use();
-  const same = (item: NamedPoint) =>
-    item.location.latitude === target.location.latitude && item.location.longitude === target.location.longitude;
-  const isSaved = saved.some(same);
+  const saved = favorites.use().find((item) => sameSpot(item, target));
+  const [editing, setEditing] = useState(false);
+  const keep = () => {
+    favorites.set((list) => [{ ...FAVORITE_MARK, ...target, ...(placeId ? { placeId } : {}) }, ...list]);
+    toast('Gardé sur la carte');
+  };
+  const current = service.use();
+  const byRoad = has('routing', current);
   const { latitude, longitude } = target.location;
   const share = async () => {
     const path = placeId ? `/explorer/lieu/${encodeURIComponent(placeId)}` : `/explorer/point/${latitude},${longitude}`;
-    const url = `${window.location.origin}/#${path}`;
+    const url = `${window.location.origin}${window.location.pathname}#${path}`;
     if (navigator.share) await navigator.share({ title: target.name, url }).catch(() => undefined);
     else await copy(url, 'Lien copié');
   };
   return (
     <div className="stack">
-      <TimeFromMe to={target.location} />
-      <Button look="main" className="wide" onClick={() => { goTo(target); go('/trajet'); }}>
+      {byRoad && <TimeFromMe to={target.location} />}
+      {byRoad && <Button look="main" className="wide" onClick={() => { goTo(target); go('/trajet'); }}>
         <Navigation size={18} aria-hidden /> Y aller
-      </Button>
+      </Button>}
       <div className="chips">
-        <button type="button" className="chip" onClick={() => { leaveFrom(target); go('/trajet'); }}>
+        {byRoad && <button type="button" className="chip" onClick={() => { leaveFrom(target); go('/trajet'); }}>
           <Undo2 size={16} aria-hidden /> Partir d'ici
-        </button>
-        <button type="button" className="chip" onClick={() => toast(addToTour(target) ? 'Ajouté à la tournée' : 'La tournée est pleine (50 arrêts).')}>
+        </button>}
+        {byRoad && has('routeOptimization', current) && <button type="button" className="chip" onClick={() => toast(addToTour(target) ? 'Ajouté à la tournée' : 'La tournée est pleine (50 arrêts).')}>
           <Plus size={16} aria-hidden /> Tournée
-        </button>
-        <button
-          type="button" className="chip" aria-pressed={isSaved}
-          onClick={() => favorites.set((list) => (isSaved ? list.filter((item) => !same(item)) : [{ ...target, ...(placeId ? { placeId } : {}) }, ...list]))}
-        >
-          <Star size={16} aria-hidden /> {isSaved ? 'Favori' : 'Garder'}
+        </button>}
+        <button type="button" className={saved ? 'chip chip-on' : 'chip'} aria-haspopup={saved && 'dialog'} onClick={() => (saved ? setEditing(true) : keep())}>
+          {saved ? <><Pencil size={16} aria-hidden /> Modifier le favori</> : <><Star size={16} aria-hidden /> Garder</>}
         </button>
         <button type="button" className="chip" onClick={() => void share()}>
           <Share2 size={16} aria-hidden /> Partager
         </button>
       </div>
+      {editing && saved && <FavoriteForm favorite={saved} onClose={() => setEditing(false)} />}
     </div>
   );
 }
@@ -81,7 +86,7 @@ function TimeFromMe({ to }: { to: LatLng }) {
 
 export function PlaceFacts({ place }: { place: PlaceItem }) {
   const website = safeLink(place.contact.website);
-  const tags = Object.entries(place.tags);
+  const tags = Object.entries(place.tags).filter(([key]) => !isMarkTag(key));
   return (
     <>
       <div className="row">
@@ -128,9 +133,10 @@ function OnlineWhereabouts({ point }: { point: LatLng }) {
     () => oam().reverse(point, { detail: 'address', lang }).then((answer) => answer.data),
     [point.latitude, point.longitude, lang],
   );
+  const byRoad = has('routing', service.use());
   const road = useAsync(
-    () => oam().nearest(point, { number: 5, mode }).then(({ data }) => data.points.find((item) => item.name) ?? null),
-    [point.latitude, point.longitude, mode],
+    !byRoad ? null : () => oam().nearest(point, { number: 5, mode }).then(({ data }) => data.points.find((item) => item.name) ?? null),
+    [point.latitude, point.longitude, mode, byRoad],
   );
   if (address.error) return <Failure text={address.error} retry={address.reload} />;
   if (!address.data) return <Loading text="Recherche de l'adresse" />;

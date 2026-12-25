@@ -1,5 +1,6 @@
 import { CloudDownload, LibraryBig, Settings2, ShieldCheck, Wrench } from 'lucide-react';
 import { Page } from '../components/ui';
+import { screenIsOn, service } from '../lib/service';
 
 const LINKS = [
   { to: 'territoire', label: 'Territoire', text: 'Régions, cercles, villes et quartiers', icon: LibraryBig },
@@ -17,10 +18,12 @@ export function More() {
   );
 }
 
+/** Leaves out what the operator switched off. */
 export function LinkList({ links }: { links: typeof LINKS }) {
+  const current = service.use();
   return (
     <ul className="list">
-      {links.map(({ to, label, text, icon: Icon }) => (
+      {links.filter(({ to }) => screenIsOn(to, current)).map(({ to, label, text, icon: Icon }) => (
         <li key={to}>
           <a className="found" href={`#/${to}`}>
             <span className="found-icon" aria-hidden><Icon size={18} /></span>

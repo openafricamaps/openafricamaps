@@ -15,6 +15,7 @@ import { oam } from '../lib/oam';
 import { openedPack } from '../lib/offline';
 import { go, useRoute } from '../lib/route';
 import { fromPlace } from '../lib/search';
+import { has, modesOf, service } from '../lib/service';
 import { MAX_STOPS, newStop, travelMode, trip, tripOptions, type Stop } from '../lib/state';
 import { thin } from '../lib/tables';
 import { useAsync } from '../lib/useAsync';
@@ -30,6 +31,7 @@ const MAX_ROUTE_POINTS = 1000;
 export function Trip() {
   const stops = trip.use();
   const { mode } = travelMode.use();
+  const guided = has('navigation', service.use());
   const { avoid, departure } = tripOptions.use();
   const offline = openedPack.use();
   const [chosen, setChosen] = useState(0);
@@ -141,7 +143,7 @@ export function Trip() {
             ))}
           </div>
           <div className="row">
-            <Button look="main" className="grow" onClick={() => go('/navigation')}><Navigation size={18} aria-hidden /> Démarrer</Button>
+            {guided && <Button look="main" className="grow" onClick={() => go('/navigation')}><Navigation size={18} aria-hidden /> Démarrer</Button>}
             <Button onClick={share}><Share2 size={18} aria-hidden /> Lien</Button>
           </div>
           <OnTheWay route={route} />
@@ -189,7 +191,7 @@ function useSharedTrip(): void {
     if (points.length < 2) return;
     const stops = points.slice(0, MAX_STOPS).map((point) => newStop('Point sur la carte', point));
     trip.set(stops);
-    if (mode) travelMode.set({ mode });
+    if (mode && modesOf(service.get()).some((item) => item.id === mode)) travelMode.set({ mode });
     stops.forEach((stop) => void nameStop(stop.id, stop.point!));
     history.replaceState(null, '', '#/trajet');
   }, [path, mode]);

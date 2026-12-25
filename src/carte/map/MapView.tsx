@@ -9,6 +9,7 @@ import { errorText, oam, settings } from '../lib/oam';
 import { offlineStyle, openedPack } from '../lib/offline';
 import { locate, position } from '../lib/state';
 import { useDark } from '../lib/theme';
+import { MarkToggles } from './MarkToggles';
 import { createMap, setMapStyle, showBounds, showPoint, theMap, useOverlay } from './map';
 
 const STYLES: Array<{ id: 'auto' | OamMapTheme; label: string }> = [
@@ -96,9 +97,11 @@ export function MapView({ onReady }: { onReady: () => void }) {
         {turned && (
           <IconButton label="Remettre le nord en haut" onClick={() => theMap()?.resetNorthPitch()}><Compass size={20} /></IconButton>
         )}
-        <IconButton label="Style de la carte" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Layers size={20} /></IconButton>
+        <IconButton label="Fond et repères" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Layers size={20} /></IconButton>
         {choosing && (
-          <div className="style-menu" role="group" aria-label="Style de la carte">
+          <div className="style-menu">
+            <MarkToggles />
+            <div className="styles" role="group" aria-label="Style de la carte">
             {STYLES.map(({ id, label }) => (
               <button
                 key={id} type="button" aria-pressed={id === mapStyle}
@@ -107,6 +110,7 @@ export function MapView({ onReady }: { onReady: () => void }) {
                 {label}
               </button>
             ))}
+            </div>
           </div>
         )}
       </div>

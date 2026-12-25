@@ -9,11 +9,12 @@ const WORKS = [
   'La carte et la recherche de Bamako sans connexion',
 ];
 const MISSING = [
-  `Les ${FACTS.countries - 1} autres pays : au catalogue, pas encore essayés`,
-  'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte',
+  `Les ${FACTS.countries - 1} autres pays : au catalogue, pas encore essayés`,
+  'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte',
   'Les trajets sans connexion',
-  'Des limites de quartiers officielles : beaucoup sont estimées',
-  'Le code en accès public : il sera ouvert sous licence Apache 2.0',
+  'Des limites de quartiers officielles : beaucoup sont estimées',
+  'Le code en accès public : il sera ouvert sous licence Apache 2.0',
+  'Les premiers utilisateurs : votre avis compte double',
 ];
 
 export function State() {

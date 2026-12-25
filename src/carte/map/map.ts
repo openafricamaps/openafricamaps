@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import {
   Map as MapLibreMap, Marker, setWorkerUrl,
-  type ExpressionSpecification, type GeoJSONSource, type StyleSpecification,
+  type ExpressionSpecification, type GeoJSONSource, type StyleSpecification, type SymbolLayerSpecification,
 } from 'maplibre-gl';
 import type { Feature } from 'geojson';
 import { toLngLat, type Bounds, type LatLng } from '../lib/geo';
+import { drawMark, markImage, MARK_RATIO } from './mark-images';
 
 setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
 
@@ -18,6 +19,8 @@ export interface ShapeStyle {
   dashed?: boolean;
   radius?: number;
   label?: string;
+  /** Drawn instead of the dot, see `markImageId`. */
+  icon?: string;
   /** Sent to the `onSelect` of the overlay when the shape is clicked. */
   id?: string;
 }
@@ -29,7 +32,7 @@ interface Overlay {
 
 const BAMAKO: LatLng = { latitude: 12.6392, longitude: -8.0028 };
 const SOURCE = 'app';
-const CLICKABLE = ['app-points', 'app-lines', 'app-areas'];
+const CLICKABLE = ['app-points', 'app-marks', 'app-lines', 'app-areas'];
 const COLORS: Record<'light' | 'dark', Record<MapColor, string>> = {
   light: { primary: '#C4502A', ink: '#241C19', muted: '#786F6C', position: '#1D6FD1' },
   dark: { primary: '#E07B58', ink: '#EDE6E4', muted: '#9E9795', position: '#6FB1FF' },
@@ -146,9 +149,26 @@ function addLayers(target: MapLibreMap): void {
     },
     labels,
   );
+  const label: SymbolLayerSpecification['layout'] = {
+    'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 12,
+    'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9,
+  };
+  const labelPaint = { 'text-color': COLORS[theme].ink, 'text-halo-color': halo, 'text-halo-width': 1.5 };
+  // Names appear once streets are readable; from further away the marks shrink.
+  target.addLayer({
+    id: 'app-marks', type: 'symbol', source: SOURCE,
+    filter: ['all', isPoint, ['has', 'icon']],
+    layout: {
+      ...label,
+      'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.45, 14, 0.95],
+      'text-field': ['step', ['zoom'], '', 13, ['get', 'label']], 'text-offset': [0, 1.4],
+    },
+    paint: labelPaint,
+  });
   target.addLayer({
     id: 'app-points', type: 'circle', source: SOURCE,
-    filter: isPoint,
+    filter: ['all', isPoint, ['!', ['has', 'icon']]],
     paint: {
       'circle-color': ['get', 'paint'], 'circle-radius': get('radius', 7),
       'circle-stroke-color': halo, 'circle-stroke-width': 2,
@@ -156,12 +176,9 @@ function addLayers(target: MapLibreMap): void {
   });
   target.addLayer({
     id: 'app-labels', type: 'symbol', source: SOURCE,
-    filter: ['all', isPoint, ['has', 'label']],
-    layout: {
-      'text-field': ['get', 'label'], 'text-font': ['Noto Sans Medium'], 'text-size': 12,
-      'text-anchor': 'top', 'text-offset': [0, 0.9], 'text-optional': true, 'text-max-width': 9,
-    },
-    paint: { 'text-color': COLORS[theme].ink, 'text-halo-color': halo, 'text-halo-width': 1.5 },
+    filter: ['all', isPoint, ['has', 'label'], ['!', ['has', 'icon']]],
+    layout: { ...label, 'text-offset': [0, 0.9] },
+    paint: labelPaint,
   });
 }
 
@@ -178,7 +195,24 @@ function draw(): void {
       },
     })),
   );
-  source.setData({ type: 'FeatureCollection', features });
+  source.setData({ type: 'FeatureCollection', features: features.filter(isReady) });
+  drawMissing(features);
+}
+
+const iconOf = (shape: Feature) => (shape.properties as ShapeStyle | null)?.icon;
+
+/** A mark waits for its picture: the map would warn about a missing one. */
+function isReady(shape: Feature): boolean {
+  const icon = iconOf(shape);
+  if (!icon || map?.hasImage(icon)) return true;
+  const image = markImage(icon);
+  if (image) map?.addImage(icon, image, { pixelRatio: MARK_RATIO });
+  return image !== undefined;
+}
+
+function drawMissing(shapes: Feature[]): void {
+  const missing = new Set(shapes.map(iconOf).filter((icon) => icon !== undefined && !markImage(icon)));
+  if (missing.size) void Promise.all([...missing].map((icon) => drawMark(icon!))).then(draw);
 }
 
 /** Draws shapes for as long as the component is on screen. */
@@ -208,6 +242,13 @@ export function useMapClick(handler: ((point: LatLng) => void) | null): void {
     clickHandlers.push(listener);
     return () => void clickHandlers.splice(clickHandlers.indexOf(listener), 1);
   }, [active]);
+}
+
+/** Acts as if the map had been clicked there; false when no screen is listening. */
+export function touchMap(point: LatLng): boolean {
+  const handler = clickHandlers.at(-1);
+  handler?.(point);
+  return handler !== undefined;
 }
 
 export interface Pin {
@@ -257,6 +298,10 @@ export function mapCenter(): LatLng {
 export function mapBounds(): Bounds | null {
   const bounds = map?.getBounds();
   return bounds ? [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] : null;
+}
+
+export function isVisible(point: LatLng): boolean {
+  return map?.getBounds().contains(toLngLat(point)) ?? false;
 }
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,14 +1,14 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ADDRESSES, PLUS_CODE } from './facts';
+import { TURNS } from './facts';
 import { gsap, MOVES, SplitText, useGSAP } from './motion';
 
 export function Languages() {
   const [code, setCode] = useState('fr');
   const text = useRef<HTMLParagraphElement>(null);
   const first = useRef(true);
-  const address = ADDRESSES.find((item) => item.code === code)!;
+  const turn = TURNS.find((item) => item.code === code)!;
 
   useGSAP(
     () => {
@@ -27,16 +27,16 @@ export function Languages() {
 
   return (
     <section id="langues" className="section languages" data-tone="ivory">
-      <h2>La même adresse, en cinq langues.</h2>
-      <div className="choices" role="group" aria-label="Langue de l’adresse">
-        {ADDRESSES.map((item) => (
+      <h2>Elle guide en cinq langues.</h2>
+      <div className="choices" role="group" aria-label="Langue du guidage">
+        {TURNS.map((item) => (
           <button key={item.code} type="button" lang={item.code} aria-pressed={item.code === code} onClick={() => setCode(item.code)}>{item.label}</button>
         ))}
       </div>
       <div aria-live="polite">
-        <p key={code} ref={text} className="spoken" lang={code} dir={code === 'ar' ? 'rtl' : 'ltr'}>{address.text}</p>
+        <p key={code} ref={text} className="spoken" lang={code} dir={code === 'ar' ? 'rtl' : 'ltr'}>{turn.text}</p>
       </div>
-      <p className="under">Réponse réelle du service pour le point rouge du haut de page. Le code court <code>{PLUS_CODE}</code> reste le même partout.</p>
+      <p className="under">Une vraie consigne, au même endroit du même trajet. Les adresses et la carte changent de langue aussi.</p>
     </section>
   );
 }

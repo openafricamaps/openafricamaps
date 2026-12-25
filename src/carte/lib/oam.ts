@@ -54,12 +54,14 @@ const CODES: Record<string, string> = {
   NO_ROUTE_FOUND: 'Aucune route ne relie ces points.',
   LOCATION_NOT_COVERED: "Cet endroit n'est pas dans les pays installés sur le service.",
   ROUTING_ENGINE_UNAVAILABLE: 'Le moteur de trajets est arrêté. La recherche et la carte fonctionnent toujours.',
+  FEATURE_DISABLED: 'Cette fonction est éteinte sur ce service.',
   TILES_NOT_READY: "Le fond de carte n'est pas encore fabriqué sur ce service.",
 };
 
 /** What went wrong, in words the person can act on. */
 export function errorText(error: unknown): string {
   if (error instanceof OamApiError) {
+    if (error.code === 'FEATURE_DISABLED') return CODES.FEATURE_DISABLED;
     if (error.status === 429) return 'Trop de demandes à la suite. Attendez une minute, puis réessayez.';
     if (error.status === 401 || error.status === 403) {
       return "Le service demande une clé d'accès valable. Ajoutez-la dans les réglages.";

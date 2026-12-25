@@ -2,13 +2,7 @@ import { FACTS } from './facts';
 import { Reveal } from './Reveal';
 import trips from './trips.json';
 
-const PROBLEMS = [
-  {
-    title: '« C’est derrière le marché. »',
-    problem: 'On explique un endroit avec un repère. Une carte classique, elle, demande un numéro et une rue.',
-    answer: 'Ici, l’adresse donne le repère connu le plus proche, la distance et la direction. Le guidage aussi parle avec les repères.',
-    drawing: <Market />,
-  },
+const HABITS = [
   {
     title: 'Une moto n’est pas une voiture.',
     problem: `De Bolibana à Bougouba, elle roule ${FACTS.motorcycleKm}. La voiture en fait ${FACTS.carKm}.`,
@@ -18,25 +12,25 @@ const PROBLEMS = [
   {
     title: 'Le réseau coupe au mauvais moment.',
     problem: 'Une carte qui a besoin d’internet s’arrête avec lui, souvent loin du bureau.',
-    answer: `La carte et la recherche de Bamako tiennent dans ${FACTS.offlinePack}, gardés dans le téléphone.`,
+    answer: `La carte et la recherche d’une ville comme Bamako tiennent dans ${FACTS.offlinePack}, gardés dans le téléphone.`,
     drawing: <Phone />,
   },
   {
-    title: 'Chaque recherche se paie.',
-    problem: 'Avec un fournisseur, la facture grandit avec les livraisons, et les positions des clients partent chez lui.',
-    answer: 'Ici, le service tourne chez vous. Rien à payer par recherche, et aucune demande ne sort de votre serveur.',
-    drawing: <Home />,
+    title: '« C’est derrière le marché. »',
+    problem: 'On explique un endroit avec un repère. Une carte classique, elle, demande un numéro et une rue.',
+    answer: 'L’adresse donne le repère le plus proche, la distance et la direction. Le guidage aussi parle avec les repères.',
+    drawing: <Market />,
   },
 ];
 
-export function Problems() {
+export function Here() {
   return (
-    <section id="problemes" className="section" data-tone="ivory">
+    <section id="ici" className="section" data-tone="ivory">
       <Reveal className="section-head">
-        <h2 data-in>Trouver une adresse ne devrait pas demander dix appels.</h2>
+        <h2 data-in>Pensée pour ici, dès la première ligne.</h2>
       </Reveal>
       <ol className="problems">
-        {PROBLEMS.map(({ title, problem, answer, drawing }) => (
+        {HABITS.map(({ title, problem, answer, drawing }) => (
           <li key={title}>
             <Reveal className="problem">
               <div className="drawing" aria-hidden>{drawing}</div>
@@ -53,11 +47,11 @@ export function Problems() {
   );
 }
 
-function Drawing({ children }: { children: React.ReactNode }) {
+export function Drawing({ children }: { children: React.ReactNode }) {
   return <svg viewBox="0 0 480 300" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 }
 
-const Point = ({ x, y }: { x: number; y: number }) => <circle data-point cx={x} cy={y} r="12" fill="#C4502A" stroke="none" />;
+export const Point = ({ x, y }: { x: number; y: number }) => <circle data-point cx={x} cy={y} r="12" fill="#C4502A" stroke="none" />;
 
 function Market() {
   return (
@@ -96,17 +90,6 @@ function Phone() {
       <Point x={244} y={140} />
       <path data-draw d="M366 96v-14M388 96v-28M410 96v-42M432 96v-56" />
       <path data-draw d="M356 38l88 66" />
-    </Drawing>
-  );
-}
-
-function Home() {
-  return (
-    <Drawing>
-      <path data-draw d="M118 60 304 20 398 128 344 266 146 250 98 104Z" strokeWidth="10" />
-      <path data-draw d="M196 96h104v36H196zM196 142h104v36H196zM214 114h28M214 160h28" />
-      <Point x={248} y={214} />
-      <g className="faint"><path data-draw d="M14 118h58M56 102l16 16-16 16M72 202H14M30 186l-16 16 16 16" /></g>
     </Drawing>
   );
 }

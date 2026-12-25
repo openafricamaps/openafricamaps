@@ -2,9 +2,10 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 're
 import { ArrowLeft, CircleAlert, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import { create } from './toast';
 import type { TransportMode } from '@openafricamaps/sdk';
-import { MODES, type Tone } from '../lib/labels';
+import { type Tone } from '../lib/labels';
 import type { ModeFallback } from '@openafricamaps/sdk';
 import { modeLabel } from '../lib/labels';
+import { modesOf, service } from '../lib/service';
 
 export { create as toast };
 
@@ -110,9 +111,11 @@ export function Tabs<T extends string>({ value, options, onChange, label }: {
 }
 
 export function ModePicker({ value, onChange }: { value: TransportMode; onChange: (mode: TransportMode) => void }) {
+  const modes = modesOf(service.use());
+  if (modes.length < 2) return null;
   return (
-    <div className="modes" role="group" aria-label="Moyen de transport">
-      {MODES.map(({ id, label, icon: Icon }) => (
+    <div className="modes" style={{ gridTemplateColumns: `repeat(${modes.length}, 1fr)` }} role="group" aria-label="Moyen de transport">
+      {modes.map(({ id, label, icon: Icon }) => (
         <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>
           <Icon size={20} aria-hidden />
           <span>{label}</span>
@@ -132,10 +135,10 @@ export function FallbackNotice({ fallback }: { fallback?: ModeFallback }) {
   );
 }
 
-export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (on: boolean) => void; children: ReactNode }) {
+export function Switch({ checked, onChange, disabled, children }: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; children: ReactNode }) {
   return (
     <label className="switch">
-      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       <span>{children}</span>
     </label>
   );

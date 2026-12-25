@@ -35,10 +35,15 @@ test('mes lieux : saisir, chercher, modifier, importer, supprimer', async ({ pag
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await page.getByLabel('Nom', { exact: true }).fill('Dépôt Essai Web');
   await page.getByLabel('Horaires').fill('Mo-Sa 08:00-20:00');
+  await page.getByLabel('Groupe').fill('Dépôts');
+  await page.getByRole('radio', { name: 'Bleu' }).check();
+  await page.getByRole('radio', { name: 'Dépôt', exact: true }).check();
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Dépôt Essai Web')).toBeVisible();
   await shot(page, 'admin-lieux');
   await page.locator('.found', { hasText: 'Dépôt Essai Web' }).click();
+  await expect(page.getByRole('radio', { name: 'Bleu' })).toBeChecked();
+  await expect(page.getByLabel('Groupe')).toHaveValue('Dépôts');
   await page.getByLabel('Nom', { exact: true }).fill('Dépôt Essai Deux');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Dépôt Essai Deux')).toBeVisible();

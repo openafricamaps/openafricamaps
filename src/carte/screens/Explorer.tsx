@@ -12,9 +12,12 @@ import { openedPack } from '../lib/offline';
 import { go, useRoute } from '../lib/route';
 import { mainGroup, nearestFirst } from '../lib/nearest';
 import { fromAddress, fromOffline, fromPlace, LOOKUP_LIMIT, type Found } from '../lib/search';
-import { favorites, position } from '../lib/state';
+import { byGroup, type Mark } from '../lib/marks';
+import { sharedPlaces } from '../lib/shared-places';
+import { favorites, position, sameSpot } from '../lib/state';
 import { useAsync } from '../lib/useAsync';
-import { mapBounds, mapCenter, showBounds, showPoint, useMapClick, useOverlay, usePins } from '../map/map';
+import type { NamedPoint } from '../lib/tables';
+import { isVisible, mapCenter, mapBounds, showBounds, showPoint, useMapClick, useOverlay, usePins } from '../map/map';
 
 interface Results {
   title: string;
@@ -66,6 +69,7 @@ function Finder({ results, setResults, open }: { results: Results | null; setRes
   const [error, setError] = useState<string | null>(null);
   const offline = openedPack.use();
   const saved = favorites.use();
+  const shared = sharedPlaces.use();
   const categories = useAsync(offline ? null : () => oam().categories().then((answer) => answer.data), [offline]);
 
   const run = async (load: () => Promise<Results>, keepView = false) => {
@@ -136,22 +140,39 @@ function Finder({ results, setResults, open }: { results: Results | null; setRes
         </Section>
       )}
       {!results && !busy && (
-        <Section title="Favoris">
-          {saved.length === 0 ? (
-            <p className="hint">Touchez la carte pour connaître l'adresse d'un point, puis « Garder » pour le retrouver ici.</p>
-          ) : (
-            <ul className="list">
-              {saved.map((item) => (
-                <FoundRow
-                  key={`${item.location.latitude},${item.location.longitude}`} title={item.name} subtitle="Favori"
-                  onClick={() => open({ key: item.name, title: item.name, subtitle: '', point: item.location, placeId: item.placeId })}
-                />
-              ))}
-            </ul>
+        <>
+          <Section title="Favoris">
+            {saved.length === 0 && <p className="hint">Touchez la carte, puis « Garder » : le point reste sur la carte et dans cette liste, avec la couleur et l'icône de votre choix.</p>}
+            <MarkList items={saved.map((item) => ({ ...item, key: `${item.location.latitude},${item.location.longitude}` }))} usual="Favori" open={open} />
+          </Section>
+          {shared.length > 0 && (
+            <Section title="Lieux ajoutés">
+              <MarkList items={shared.map((place) => ({ ...place, key: place.id, placeId: place.id }))} usual="Lieu ajouté" open={open} />
+            </Section>
           )}
-        </Section>
+        </>
       )}
     </Page>
+  );
+}
+
+const LISTED = 30;
+
+function MarkList({ items, usual, open }: { items: Array<NamedPoint & Mark & { key: string; placeId?: string }>; usual: string; open: (found: Found) => void }) {
+  const [all, setAll] = useState(false);
+  const sorted = byGroup(items, (item) => item.group).flatMap((group) => group.items);
+  return (
+    <>
+      <ul className="list">
+        {(all ? sorted : sorted.slice(0, LISTED)).map((item) => (
+          <FoundRow
+            key={item.key} title={item.name} subtitle={item.group || usual} mark={item}
+            onClick={() => open({ key: item.key, title: item.name, subtitle: '', point: item.location, placeId: item.placeId })}
+          />
+        ))}
+      </ul>
+      {!all && sorted.length > LISTED && <Button onClick={() => setAll(true)}>Afficher les {number(sorted.length)}</Button>}
+    </>
   );
 }
 
@@ -221,18 +242,19 @@ function Place({ id, back }: { id: string; back: () => void }) {
 }
 
 function Point({ point, name, back }: { point: LatLng; name: string; back: () => void }) {
-  const title = name || 'Point choisi';
+  const kept = favorites.use().find((item) => sameSpot(item, { name, location: point }));
+  const title = kept?.name || name || 'Point choisi';
   usePins([{ id: 'point', point, title }]);
   const around = useAsync(
     openedPack.get() ? null : () => oam().places({ near: point, radiusMeters: 500, limit: 8 }).then(({ data }) => data.map(toResult)),
     [point.latitude, point.longitude],
   );
-  // A search result may be far from the visible part of the map.
-  useAsync(name ? async () => showPoint(point) : null, [name]);
+  // A search result, a favourite or a shared link may be far from the visible part of the map.
+  useAsync(name || !isVisible(point) ? async () => showPoint(point) : null, [name]);
   return (
     <Page title={title} back={back}>
       <Whereabouts point={point} />
-      <PointActions target={{ name: name || `Point ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`, location: point }} />
+      <PointActions target={{ name: kept?.name || name || `Point ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`, location: point }} />
       {!!around.data?.length && (
         <Section title={`${plural(around.data.length, 'lieu', 'lieux')} à côté`}>
           <ul className="list">

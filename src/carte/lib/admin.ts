@@ -1,5 +1,6 @@
 import type { Tone } from './labels';
-import { server } from './server';
+import { errorText } from './oam';
+import { server, ServerError } from './server';
 
 export interface UsageDay { date: string; requests: number; units: number; errors: number }
 export interface Usage { days: UsageDay[]; byDomain: Record<string, number>; totals: Omit<UsageDay, 'date'> }
@@ -40,10 +41,30 @@ export interface CatalogEntry { code: string; name: string; nameFr: string; regi
 
 export interface CustomPlace {
   externalId: string; name: string; countryCode: string; categorySlug: string | null; latitude: number; longitude: number;
-  address: string | null; phone: string | null; website: string | null; openingHours: string | null;
+  address: string | null; phone: string | null; website: string | null; openingHours: string | null; tags: Record<string, string> | null;
 }
 export type CustomPlaceInput = Pick<CustomPlace, 'externalId' | 'name' | 'latitude' | 'longitude'> &
-  Partial<Record<'categorySlug' | 'address' | 'phone' | 'website' | 'openingHours', string>>;
+  Partial<Record<'categorySlug' | 'address' | 'phone' | 'website' | 'openingHours', string>> & { tags?: Record<string, string> };
+
+export type SettingName =
+  | 'OAM_BASEMAP_PROVIDER' | 'OAM_TILES_AFTER_IMPORT' | 'OAM_UPDATE_SCHEDULE' | 'OAM_UPDATE_WINDOW' | 'OAM_PROFILES'
+  | 'OAM_ROUTING_AFTER_IMPORT' | 'OAM_TRAFFIC_PROFILE' | 'OAM_ETA_FACTOR' | 'OAM_RATE_LIMIT_PER_MINUTE';
+export interface ServiceSettings {
+  /** `initial` applies again once the choice of the administration is removed. */
+  settings: Record<SettingName, { value: string; source: 'admin' | 'env' | 'default'; initial: string }>;
+  features: Record<string, boolean>;
+  engines: Array<{ mode: string; profile: string; answers: boolean }>;
+  timezone: string;
+}
+
+/** The service explains its refusals in English. */
+export function settingsError(error: unknown): string {
+  if (error instanceof ServerError) {
+    if (error.status === 503) return "La base de données du service n'est pas à jour : lancez « pnpm db:migrate » dans le dossier d'OpenAfricaMaps, puis réessayez.";
+    if (error.status === 400) return `Valeur refusée, rien n'a changé. Réponse du service : ${error.message}`;
+  }
+  return errorText(error);
+}
 
 const call = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> =>
   (await server(`/v1/admin${path}`, { method, body })).json() as Promise<T>;
@@ -57,6 +78,11 @@ export const admin = {
   updateKey: (keyId: string, input: Omit<KeyInput, 'kind'>) => call(`/console/keys/${id(keyId)}`, 'PATCH', input),
   rotateKey: (keyId: string) => call<{ key: string }>(`/console/keys/${id(keyId)}/rotate`, 'POST'),
   revokeKey: (keyId: string) => call(`/console/keys/${id(keyId)}`, 'DELETE'),
+
+  settings: async () => (await call<{ data: ServiceSettings }>('/console/settings')).data,
+  /** `null` goes back to the value of `.env`. */
+  changeSettings: async (change: { settings?: Partial<Record<SettingName, string | null>>; features?: Record<string, boolean> }) =>
+    (await call<{ data: Pick<ServiceSettings, 'settings' | 'features'> }>('/console/settings', 'PATCH', change)).data,
 
   datasets: () => call<{ jobTypes: Record<string, { available: boolean; label: string }> }>('/geo/datasets'),
   catalog: () => call<CatalogEntry[]>('/geo/catalog'),

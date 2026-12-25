@@ -5,11 +5,11 @@ import { Logo } from './Logo';
 import { ScrollTrigger, useGSAP } from './motion';
 
 const LINKS = [
-  { href: '#problemes', label: 'Les problèmes' },
-  { href: '#vision', label: 'La vision' },
-  { href: '#ecrans', label: 'La carte' },
-  { href: '#installer', label: 'Installer' },
-  { href: '#etat', label: 'Où on en est' },
+  { href: '#puissance', label: 'Ce qu’elle fait' },
+  { href: '#metiers', label: 'Les métiers' },
+  { href: '#ici', label: 'Pensée pour ici' },
+  { href: '#installer', label: 'Développeurs' },
+  { href: '#avis', label: 'Votre avis' },
 ];
 
 export function Header() {
@@ -29,7 +29,7 @@ export function Header() {
   });
   return (
     <header ref={root} className="bar is-top" data-over="night">
-      <a className="skip" href="#problemes">Passer l’animation</a>
+      <a className="skip" href="#puissance">Passer l’animation</a>
       <a href="#contenu" className="brand" aria-label="OpenAfricaMaps, haut de la page">
         <Logo size={30} />
         <span>OpenAfricaMaps</span>
@@ -37,7 +37,7 @@ export function Header() {
       <nav aria-label="Dans la page">
         {LINKS.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
       </nav>
-      <a href="/carte" className="button button-small">Ouvrir la carte</a>
+      <a href="/carte" className="button button-small">Essayer<span className="wide">&nbsp;la carte</span></a>
     </header>
   );
 }

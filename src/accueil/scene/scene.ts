@@ -2,7 +2,7 @@ import gsap from 'gsap';
 import {
   BoxGeometry, BufferGeometry, CircleGeometry, Color, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, InstancedMesh,
   LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Quaternion,
-  Raycaster, RingGeometry, Scene, ShadowMaterial, Shape, ShapeGeometry, ShapeUtils, Vector2, Vector3, WebGLRenderer, type Material, type Object3D,
+  Raycaster, Scene, ShadowMaterial, Shape, ShapeGeometry, ShapeUtils, Vector2, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three';
 import { METRE, ORIGIN, poseAt, ramp, scaleBar } from './poses';
 import { ribbon, unpack, type Line, type Ribbon } from './ribbon';
@@ -17,7 +17,6 @@ interface City {
   water: number[][][];
   buildings: number[];
   quarter: number[];
-  landmark: [number, number];
   motorcycle: { line: number[] };
   driving: { line: number[] };
 }
@@ -298,23 +297,17 @@ function createCity(city: City, light: boolean) {
   );
   water.renderOrder = 1;
 
-  const streets = city.roads.map((kinds, i) => kinds.map((lines, unnamed) => ({
-    unnamed: unnamed === 1,
-    line: ribbon(lines.map(unpack), IVORY, GROUND, STREETS[i].metres, STREETS[i].pixels, 2 + (2 - i)),
-  })));
+  const streets = city.roads.map((lines, i) => ribbon(lines.flat().map(unpack), IVORY, GROUND, STREETS[i].metres, STREETS[i].pixels, 2 + (2 - i)));
   const quarter = ribbon([unpack(city.quarter)], IVORY, GROUND, 3.5, 3.5, 6);
   const car = ribbon([unpack(city.driving.line)], '#a89c97', GROUND, 14, 3, 7);
   const ride = ribbon([unpack(city.motorcycle.line)], LATERITE, GROUND, 18, 5.5, 8);
-  const mark = new Mesh(new RingGeometry(9, 13, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: IVORY, transparent: true, depthTest: false }));
-  mark.position.set(city.landmark[0], 0, -city.landmark[1]);
-  mark.renderOrder = 9;
 
   const houses = createHouses(city.buildings, light ? 420 : Infinity);
-  const ribbons: Ribbon[] = [...streets.flat().map(({ line }) => line), quarter, car, ride];
+  const ribbons: Ribbon[] = [...streets, quarter, car, ride];
   const shade = new Mesh(new CircleGeometry(4000, 32).rotateX(-Math.PI / 2), new ShadowMaterial({ opacity: 0.45, depthTest: false, depthWrite: false }));
   shade.receiveShadow = true;
   shade.renderOrder = 9;
-  group.add(water, shade, mark, houses.mesh, ...ribbons.map(({ mesh }) => mesh));
+  group.add(water, shade, houses.mesh, ...ribbons.map(({ mesh }) => mesh));
 
   return {
     group,
@@ -323,21 +316,14 @@ function createCity(city: City, light: boolean) {
       if (!group.visible) return;
       for (const item of ribbons) item.set({ width: Math.max(item.metres, item.pixels * metresPerPixel) });
       const shown = ramp(step, 1.5, 1.85);
-      // Once in the city, the streets that have a name step back.
-      const sorted = ramp(step, 1.86, 2) * (1 - ramp(step, 2.15, 2.5));
       const near = ramp(step, 2.3, 2.8);
       const trip = ramp(step, 3.2, 3.5);
       const reveal = 900 + ramp(step, 1.5, 1.98) * 13_000;
-      for (const { unnamed, line } of streets.flat()) {
-        line.set({ opacity: shown * (unnamed ? 0.8 : 0.8 - 0.64 * sorted) * (1 - 0.5 * near) * (1 - 0.6 * trip), reveal });
-      }
+      for (const line of streets) line.set({ opacity: 0.8 * shown * (1 - 0.5 * near) * (1 - 0.6 * trip), reveal });
       water.material.opacity = shown;
       quarter.set({ opacity: ramp(step, 2.08, 2.2) * (1 - trip), drawn: ramp(step, 2.08, 2.5) });
-      const close = ramp(step, 2.6, 2.95) * (1 - ramp(step, 3.05, 3.4));
       shade.visible = houses.mesh.visible;
       houses.grow(ramp(step, 2.45, 2.92) * (1 - ramp(step, 3.1, 3.5)));
-      mark.material.opacity = close;
-      mark.visible = close > 0.01;
       car.set({ opacity: 0.95 * ramp(step, 3.45, 3.6), drawn: ramp(step, 3.45, 3.98) });
       ride.set({ opacity: ramp(step, 3.4, 3.5), drawn: ramp(step, 3.4, 3.98) });
     },

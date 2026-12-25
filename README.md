@@ -43,10 +43,20 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | `src/accueil/scene` | La scène 3D (three.js) |
 | `src/carte` | L'application de cartes |
 | `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
-| `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`) et les captures d'écran (`ecrans.mjs`) |
+| `src/avis.ts`, `src/app/avis` | Recevoir et garder les avis des visiteurs |
+| `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`), les dix réponses de la page (`puissance.mjs`) et les captures d'écran (`ecrans.mjs`) |
 | `vendor` | Le SDK OpenAfricaMaps, pas encore publié |
 
 Les choix de couleurs, de polices et de mouvement sont dans [design.md](design.md).
+
+## Lire les avis
+
+Le formulaire de la page ajoute une ligne par avis dans `avis/avis.jsonl`, sur le serveur du site. `AVIS_FILE` change ce fichier.
+Il peut contenir des e-mails et des téléphones : il n'est jamais envoyé dans Git. Le site doit donc tourner sur un serveur qui garde ses fichiers.
+
+```powershell
+Get-Content avis/avis.jsonl -Encoding utf8 | ConvertFrom-Json | Format-List
+```
 
 ## Vérifier
 
@@ -58,7 +68,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-Les essais `test:e2e` ouvrent Edge et demandent le service. Celui de l'administration demande aussi son code, dans `E2E_ADMIN_CODE`.
+Les essais `test:e2e` ouvrent Edge et demandent le service. Celui de l'administration demande aussi son code, dans `E2E_ADMIN_CODE`. Il change des données : lancez-le seulement sur un service d'essai, avec une copie de la base et son propre `OAM_DATA_DIR`. `E2E_SITE` donne l'adresse d'un autre site à essayer.
 Celui de l'application installée demande la version construite (`pnpm build` puis `pnpm start`) et une carte hors ligne préparée.
 
 ## Données
