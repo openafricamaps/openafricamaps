@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import type { OfflinePack } from '@openafricamaps/sdk';
+import { Badge, Button, Confirm, Failure, IconButton, Loading, Notice, Page, Section, toast } from '../components/ui';
+import { bytes, date, number } from '../lib/format';
+import { errorText, oam } from '../lib/oam';
+import { closePack, deletePack, downloadPack, openedPack, openPack, savedPacks, type SavedPack } from '../lib/offline';
+import { useAsync } from '../lib/useAsync';
+
+export function Offline() {
+  const opened = openedPack.use();
+  const saved = useAsync(savedPacks, []);
+  const available = useAsync(() => oam().offlinePacks().then(({ data }) => data), []);
+  const [progress, setProgress] = useState<{ id: string; ratio: number } | null>(null);
+  const [removing, setRemoving] = useState<SavedPack | null>(null);
+
+  const get = async (pack: OfflinePack) => {
+    setProgress({ id: pack.id, ratio: 0 });
+    try {
+      await downloadPack(pack, (ratio) => setProgress({ id: pack.id, ratio }));
+      saved.reload();
+      toast(`${pack.name} est disponible hors ligne`);
+    } catch (error) {
+      toast(errorText(error));
+    } finally {
+      setProgress(null);
+    }
+  };
+  const open = async (pack: SavedPack) => {
+    try {
+      await openPack(pack);
+    } catch {
+      toast('Cette carte ne peut pas être ouverte. Supprimez-la, puis téléchargez-la de nouveau.');
+    }
+  };
+
+  return (
+    <Page title="Hors ligne">
+      <p className="hint">Une carte téléchargée permet de se repérer et de chercher un lieu sans connexion. Les trajets ont besoin du service.</p>
+      {opened && (
+        <Notice>
+          Vous utilisez la carte « {opened.pack.meta.name} ».
+          <button type="button" className="link" onClick={closePack}>Revenir au service</button>
+        </Notice>
+      )}
+      <Section title="Sur cet appareil">
+        {saved.error && <Failure text={saved.error} retry={saved.reload} />}
+        {saved.data?.length === 0 && <p className="hint">Aucune carte téléchargée.</p>}
+        <ul className="stack">
+          {saved.data?.map((pack) => (
+            <li key={pack.meta.id} className="row">
+              <span className="grow">
+                <span className="title">{pack.meta.name}</span>
+                <span className="subtitle">{bytes(pack.tiles.size + (pack.search?.size ?? 0))}, du {date(pack.meta.createdAt)}</span>
+              </span>
+              {opened?.pack.meta.id === pack.meta.id ? <Badge tone="good">Utilisée</Badge> : <Button look="main" onClick={() => void open(pack)}>Utiliser</Button>}
+              <IconButton label={`Supprimer ${pack.meta.name}`} onClick={() => setRemoving(pack)}><Trash2 size={18} /></IconButton>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="À télécharger">
+        {available.error && <Failure text={available.error} retry={available.reload} />}
+        {available.loading && <Loading />}
+        {available.data?.length === 0 && (
+          <Notice>
+            Le service ne propose pas encore de carte. Dans le dossier d'OpenAfricaMaps, créez-en une avec la commande{' '}
+            <code>node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name Bamako</code>
+          </Notice>
+        )}
+        <ul className="stack">
+          {available.data?.map((pack) => {
+            const mine = saved.data?.find((item) => item.meta.id === pack.id);
+            const current = mine?.meta.sha256 === pack.sha256;
+            return (
+              <li key={pack.id} className="stack">
+                <div className="row">
+                  <span className="grow">
+                    <span className="title">{pack.name}</span>
+                    <span className="subtitle">
+                      {bytes(pack.sizeBytes + (pack.search?.sizeBytes ?? 0))}
+                      {pack.search && `, ${number(pack.search.counts.places)} lieux et ${number(pack.search.counts.streets)} rues`}
+                    </span>
+                  </span>
+                  {current ? <Badge tone="good">À jour</Badge> : (
+                    <Button busy={progress?.id === pack.id} disabled={progress !== null} onClick={() => void get(pack)}>{mine ? 'Mettre à jour' : 'Télécharger'}</Button>
+                  )}
+                </div>
+                {progress?.id === pack.id && (
+                  <div className="progress" role="progressbar" aria-label="Téléchargement" aria-valuenow={Math.round(progress.ratio * 100)}><i style={{ width: `${progress.ratio * 100}%` }} /></div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+      {removing && (
+        <Confirm
+          title={`Supprimer ${removing.meta.name} ?`} text="La carte sera effacée de cet appareil. Vous pourrez la télécharger de nouveau." action="Supprimer" danger
+          onClose={() => setRemoving(null)}
+          onConfirm={() => void deletePack(removing.meta.id).then(() => { setRemoving(null); saved.reload(); }, (error: unknown) => toast(errorText(error)))}
+        />
+      )}
+    </Page>
+  );
+}
