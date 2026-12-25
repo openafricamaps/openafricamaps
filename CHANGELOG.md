@@ -18,6 +18,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- Dependencies: NestJS 11.2.12, `@nestjs/throttler` 6.8, `ioredis` 6.1, `sharp` 0.35.6, `terser` 5.51 (security fix), Jest 30.5 and the GitHub actions. With this throttler, `THROTTLE_LIMIT=0` blocks every request it covers. Dependabot now groups minor updates, one request per week and per family.
 - `.env.example` holds the 12 settings you normally change instead of 52; an existing `.env` keeps working. All settings and their defaults are in `docs/wiki/Installation.md`, which a test now compares with the code. `OAM_DOMAIN` and `OAM_TLS_EMAIL` are set in `.env`.
 - Outside Docker, `OAM_BASEMAP_PROVIDER` defaults to `protomaps` and `OAM_UPDATE_WINDOW` to `02:00-05:00`, as they already did with Docker. The code used `oam` and any time when they were not set.
 - Internal: routing, address search and place import no longer go through interfaces meant for other engines; there is one engine for each. API responses are unchanged.

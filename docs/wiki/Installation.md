@@ -91,7 +91,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `OAM_SWAGGER_INCLUDE_ADMIN` | non en production | `true` y ajoute l'administration |
 | `LOG_FORMAT` | texte | `json` pour des journaux structurés. `json` par défaut avec le fichier de production |
 | `OAM_ERRORS_DOCS_URL` | page [API](API.md#les-erreurs) | Adresse citée dans les erreurs |
-| `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Limite par adresse IP, hors API publique |
+| `THROTTLE_TTL`, `THROTTLE_LIMIT` | `60`, `100` | Limite par adresse IP, hors API publique. N'écrivez pas `0` : cela bloque tout, même `/health` |
 
 ### Base et cache
 

@@ -1,30 +1,67 @@
+# At most one grouped request per week and per family (libraries, GitHub
+# actions, Docker images). Major versions and security fixes come separately.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+      day: monday
+    open-pull-requests-limit: 5
+    # Broken or malicious releases are often withdrawn within a few days.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: deps
+    groups:
+      libraries:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # NestJS 12: the whole family moves together, by hand.
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      # TypeScript 6 needs changes to the project configuration.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Follows the Node version of the Dockerfiles.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]
 
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /
+      - /docker
     schedule:
       interval: weekly
+      day: monday
     commit-message:
       prefix: docker
-
-  - package-ecosystem: docker
-    directory: /docker
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: docker
+    groups:
+      images:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # OSRM refuses data built by another version. Change it by hand in
+      # docker/worker.Dockerfile, docker-compose.yml and src/tools/tool-runner.ts
+      # at once, then rebuild the routing data.
+      - dependency-name: project-osrm/osrm-backend
+      # The major version of Node and Java is chosen by hand.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']

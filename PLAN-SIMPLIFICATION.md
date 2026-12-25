@@ -59,7 +59,11 @@ Aucun effet pour les utilisateurs.
 - [x] **12. Réglages** — fait le 2026-12-25 : `.env.example` réduit aux essentiels (12 au lieu de 52), les autres expliqués dans le wiki. Un test compare les réglages du code avec le wiki.
 - [x] **13. Documentation** : un seul wiki de 10 pages dans `docs/wiki/`, environ 10 000 mots au lieu de 26 700.
 - [ ] **14. Logos et charte** : `brand/` (environ 7 Mo) déplacé dans un autre dépôt.
-- [ ] **15. Mises à jour automatiques** : les 20 demandes sont triées (9 à accepter, 6 à tester, 5 à refuser ou reporter). Reste à les appliquer et à les regrouper.
+- [x] **15. Mises à jour automatiques** — fait le 2026-12-25
+  - 15 demandes appliquées : 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20. La 5, la 8 et la 9 ne servent qu'à la publication : seule une version d'essai les vérifiera.
+  - 5 écartées : 7 (OSRM, à changer partout à la fois), 23 et 24 (Node 25, plus maintenu), 10 (TypeScript 6) et 13 (NestJS 12), à reprendre à la main.
+  - Les suivantes arriveront groupées, une par semaine et par famille.
+  - Reste à faire sur GitHub : envoyer `main`, puis fermer les demandes.
 
 ## Défauts trouvés en vérifiant la documentation
 

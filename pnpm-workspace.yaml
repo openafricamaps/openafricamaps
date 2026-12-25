@@ -2,6 +2,8 @@ packages:
   - packages/*
 
 allowBuilds:
+  # Used by jest --watch only; ships prebuilt binaries, nothing to compile.
+  '@parcel/watcher': false
   '@prisma/engines': true
   '@scarf/scarf': false
   prisma: true
