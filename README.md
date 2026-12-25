@@ -26,13 +26,16 @@ end so far. This repository is the backend only: it has no web console.
 
 ## What it serves
 
-| Area | Endpoints (under `/v1`) |
-| :--- | :--- |
-| Addresses and search | `/geocode`, `/geocode/autocomplete`, `/geocode/reverse`, `/search` |
-| Places | `/places`, `/places/along-route`, `/places/aggregate` |
-| Geography | `/countries`, `/areas/{id}`, `/localities` |
-| Routes | `/directions`, `/navigation`, `/eta`, `/matrix`, `/optimize`, `/isochrone`, `/nearest`, `/map-matching` |
-| Maps | `/maps/styles`, `/maps/static`, `/tiles/*`, `/offline/packs` |
+Four families, named the way developers already know them:
+
+| Family | APIs | Endpoints (under `/v1`) |
+| :--- | :--- | :--- |
+| **Maps** | Map Tiles, Static Maps, Offline Maps | `/maps/styles`, `/maps/tiles/*`, `/maps/static`, `/maps/offline/packs` |
+| **Routes** | Directions, Navigation, Distance Matrix, Route Optimization, Isochrone, Roads | `/routes/directions`, `/routes/eta`, `/routes/navigation`, `/routes/matrix`, `/routes/optimize`, `/routes/optimize/fleet`, `/routes/isochrone`, `/routes/nearest`, `/routes/map-matching` |
+| **Places** | Places, Geocoding, Address Validation | `/places`, `/places/search`, `/places/autocomplete`, `/places/along-route`, `/places/aggregate`, `/places/geocode`, `/places/plus-codes`, `/places/address-validation` |
+| **Regions** | Boundaries, Geofencing, Time Zone | `/regions/countries`, `/regions/areas/{id}`, `/regions/localities`, `/regions/geofence`, `/regions/timezone` |
+
+The former flat addresses (`/directions`, `/geocode`…) still answer.
 
 ## Quick start
 
@@ -62,7 +65,7 @@ refuses requests. Set `OAM_AUTH_MODE=open` only if you want a public API.
 Everything is in the **[wiki](docs/wiki/Home.md)** (in French): installation,
 data, API reference, search, routing, maps, operations, SDK and glossary.
 
-- [TypeScript SDK](packages/sdk/README.md)
+- [SDK for JavaScript](packages/sdk/README.md) and [SDK for Flutter](packages/flutter/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
