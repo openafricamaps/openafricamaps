@@ -1,5 +1,5 @@
 import type { OamClient } from '../client';
-import type { CoordinateInput, TransportMode } from '../types';
+import type { CoordinateInput, PlaceItem, TransportMode } from '../types';
 import { baseLanguage, locatedMatches } from './geocode-match';
 
 /**
@@ -57,6 +57,120 @@ export class GoogleMapsAdapter {
           },
         },
       ],
+    };
+  }
+
+  /** Suggestions while typing, as Places Autocomplete returns them. */
+  async placeAutocomplete(params: {
+    input: string;
+    location?: { lat: number; lng: number };
+    region?: string;
+    language?: string;
+  }) {
+    const res = await this.client.autocomplete({
+      q: params.input,
+      country: params.region,
+      at: params.location && toCoord(params.location),
+      lang: baseLanguage(params.language),
+    });
+    return {
+      status: res.data.length > 0 ? 'OK' : 'ZERO_RESULTS',
+      predictions: res.data.map((item) => {
+        const description = item.displayName ?? item.name;
+        return {
+          description,
+          place_id: item.id,
+          matched_substrings: item.matchedSubstrings ?? [],
+          structured_formatting: {
+            main_text: item.name,
+            secondary_text: description
+              .slice(description.startsWith(item.name) ? item.name.length : 0)
+              .replace(/^[,\s]+/, ''),
+          },
+        };
+      }),
+    };
+  }
+
+  /** `type` is a category of `client.categories()`, e.g. "pharmacie". */
+  async nearbySearch(params: {
+    location: { lat: number; lng: number };
+    radius?: number;
+    type?: string;
+    keyword?: string;
+    opennow?: boolean;
+  }) {
+    const res = await this.client.places({
+      near: toCoord(params.location),
+      radiusMeters: params.radius,
+      category: params.type,
+      q: params.keyword,
+      openNow: params.opennow,
+    });
+    return {
+      status: res.data.length > 0 ? 'OK' : 'ZERO_RESULTS',
+      results: res.data.map(toGooglePlace),
+    };
+  }
+
+  async placeDetails(params: { place_id: string }) {
+    const { data } = await this.client.place(params.place_id);
+    return {
+      status: 'OK',
+      result: {
+        ...toGooglePlace(data),
+        formatted_phone_number: data.contact.phone ?? undefined,
+        website: data.contact.website ?? undefined,
+      },
+    };
+  }
+
+  /** Shape of the Google Address Validation API, reduced to what is known. */
+  async validateAddress(params: {
+    address: { addressLines: string[]; regionCode?: string };
+  }) {
+    const { data } = await this.client.validateAddress({
+      address: params.address.addressLines.join(', '),
+      country: params.address.regionCode,
+    });
+    const is = (status: string) =>
+      data.parts.some((part) => part.status === status);
+    return {
+      result: {
+        verdict: {
+          addressComplete: data.verdict === 'CONFIRMED',
+          hasUnconfirmedComponents: is('NOT_FOUND') || is('AMBIGUOUS'),
+          hasReplacedComponents: is('CORRECTED'),
+        },
+        address: { formattedAddress: data.suggestedAddress },
+        geocode: data.location && {
+          location: data.location,
+          plusCode: { globalCode: data.place?.plusCode.global },
+        },
+      },
+    };
+  }
+
+  /** `timestamp` in seconds, as Google takes it. */
+  async timezone(params: {
+    location: { lat: number; lng: number };
+    timestamp?: number;
+    language?: string;
+  }) {
+    const { data } = await this.client.timeZone(toCoord(params.location), {
+      time:
+        params.timestamp === undefined
+          ? undefined
+          : new Date(params.timestamp * 1000),
+      lang: baseLanguage(params.language),
+    });
+    return {
+      status: 'OK',
+      timeZoneId: data.timeZone,
+      timeZoneName: data.name,
+      /** Summer time included: it is not told apart. */
+      rawOffset: data.utcOffsetMinutes * 60,
+      dstOffset: 0,
     };
   }
 
@@ -163,6 +277,23 @@ export class GoogleMapsAdapter {
       markers: params.markers,
     });
   }
+}
+
+function toGooglePlace(place: PlaceItem) {
+  return {
+    place_id: place.id,
+    name: place.name,
+    vicinity: place.address ?? place.geo.locality?.name,
+    types: place.category ? [place.category.slug] : [],
+    geometry: {
+      location: {
+        lat: place.location.latitude,
+        lng: place.location.longitude,
+      },
+    },
+    opening_hours:
+      place.isOpenNow === null ? undefined : { open_now: place.isOpenNow },
+  };
 }
 
 function toCoord(

@@ -86,18 +86,12 @@ export class MapboxAdapter {
      */
     language?: string;
   }) {
-    const profileMap: Record<string, TransportMode> = {
-      driving: 'driving',
-      'driving-traffic': 'driving',
-      walking: 'walking',
-      cycling: 'cycling',
-    };
     const [from, ...rest] = params.waypoints;
     const to = rest.pop() ?? from;
     const trip = {
       from: { latitude: from[1], longitude: from[0] },
       to: { latitude: to[1], longitude: to[0] },
-      mode: profileMap[params.profile ?? 'driving'] ?? 'driving',
+      mode: toMode(params.profile),
     };
     const lang = baseLanguage(params.language);
     const res =
@@ -147,4 +141,65 @@ export class MapboxAdapter {
         })),
     };
   }
+
+  /** Seconds and metres between every pair, as the Matrix API returns them. */
+  async getMatrix(params: {
+    coordinates: MapboxLngLat[];
+    sources?: number[];
+    destinations?: number[];
+    profile?: 'driving' | 'driving-traffic' | 'walking' | 'cycling';
+  }) {
+    const pick = (indexes?: number[]) =>
+      (indexes?.map((i) => params.coordinates[i]) ?? params.coordinates).map(
+        ([longitude, latitude]) => ({ latitude, longitude }),
+      );
+    const { data } = await this.client.matrix({
+      origins: pick(params.sources),
+      destinations: pick(params.destinations),
+      mode: toMode(params.profile),
+    });
+    return {
+      code: 'Ok',
+      durations: data.durations,
+      distances: data.distances,
+    };
+  }
+
+  /** Best order of the stops, back to the first one. */
+  async getOptimization(params: {
+    waypoints: MapboxLngLat[];
+    profile?: 'driving' | 'driving-traffic' | 'walking' | 'cycling';
+    roundtrip?: boolean;
+  }) {
+    const { data } = await this.client.optimize({
+      waypoints: params.waypoints.map(([longitude, latitude]) => ({
+        latitude,
+        longitude,
+      })),
+      mode: toMode(params.profile),
+      roundtrip: params.roundtrip,
+    });
+    return {
+      code: 'Ok',
+      waypoints: data.waypoints.map((stop) => ({
+        waypoint_index: stop.tripIndex,
+        name: stop.name ?? '',
+        location: [stop.location.longitude, stop.location.latitude] as [
+          number,
+          number,
+        ],
+      })),
+      trips: [
+        {
+          distance: data.route.distanceMeters,
+          duration: data.route.durationSeconds,
+          geometry: data.route.geometry,
+        },
+      ],
+    };
+  }
+}
+
+function toMode(profile = 'driving'): TransportMode {
+  return profile === 'driving-traffic' ? 'driving' : (profile as TransportMode);
 }

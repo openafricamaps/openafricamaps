@@ -501,6 +501,73 @@ describe('@openafricamaps/sdk', () => {
     expect(routes.sent(1).pathname).toBe('/v1/routes/directions');
   });
 
+  it('answers the other Google calls in their shape', async () => {
+    const place = {
+      id: 'n1',
+      name: 'Pharmacie du Fleuve',
+      location: { latitude: 12.6, longitude: -8 },
+      address: null,
+      category: { slug: 'pharmacie' },
+      contact: { phone: '+223 20', website: null },
+      isOpenNow: true,
+      geo: { locality: { name: 'Lafiabougou' } },
+    };
+    const nearby = await new GoogleMapsAdapter(
+      answering([place]).client,
+    ).nearbySearch({ location: { lat: 12.6, lng: -8 }, type: 'pharmacie' });
+    expect(nearby.results[0]).toEqual({
+      place_id: 'n1',
+      name: 'Pharmacie du Fleuve',
+      vicinity: 'Lafiabougou',
+      types: ['pharmacie'],
+      geometry: { location: { lat: 12.6, lng: -8 } },
+      opening_hours: { open_now: true },
+    });
+
+    const suggested = await new GoogleMapsAdapter(
+      answering([RUE_14]).client,
+    ).placeAutocomplete({ input: 'rue 14' });
+    expect(suggested.predictions[0].structured_formatting.main_text).toBe(
+      'Rue 14',
+    );
+    expect(
+      suggested.predictions[0].structured_formatting.secondary_text,
+    ).not.toMatch(/^,|Rue 14/);
+
+    const checked = await new GoogleMapsAdapter(
+      answering({
+        verdict: 'TO_CONFIRM',
+        parts: [{ status: 'CORRECTED' }, { status: 'CONFIRMED' }],
+        suggestedAddress: 'Badalabougou, Bamako',
+        location: null,
+      }).client,
+    ).validateAddress({ address: { addressLines: ['badalabugu', 'Bamako'] } });
+    expect(checked.result.verdict).toEqual({
+      addressComplete: false,
+      hasUnconfirmedComponents: false,
+      hasReplacedComponents: true,
+    });
+  });
+
+  it('answers the matrix of Mapbox for the points picked', async () => {
+    const { client, sent } = answering({ durations: [[60]], distances: [[1]] });
+    const matrix = await new MapboxAdapter(client).getMatrix({
+      coordinates: [
+        [-8, 12],
+        [-7, 13],
+      ],
+      sources: [1],
+      destinations: [0],
+    });
+    expect(matrix).toEqual({
+      code: 'Ok',
+      durations: [[60]],
+      distances: [[1]],
+    });
+    expect(sent().searchParams.get('origins')).toBe('13,-7');
+    expect(sent().searchParams.get('destinations')).toBe('12,-8');
+  });
+
   it('warns Google callers when a car route replaces the requested mode', async () => {
     const { client } = answering(
       {
