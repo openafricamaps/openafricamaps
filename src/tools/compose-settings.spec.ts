@@ -13,6 +13,10 @@ const NATIVE_ONLY = [
   'REDIS_URL',
   'OSRM_BASE_URL',
   'OSRM_MOTO_URL',
+  'OSRM_TRICYCLE_URL',
+  'OSRM_TRUCK_URL',
+  'OSRM_FOOT_URL',
+  'OSRM_BIKE_URL',
   'GEO_WORKER_ENABLED',
   'OAM_DATA_DIR',
   'OAM_TOOLS',
@@ -51,6 +55,21 @@ describe('docker-compose.yml', () => {
     for (const name of REMOVED_KEY_SETTINGS) {
       expect(api).toContain(`${name}: \${${name}:-}`);
     }
+  });
+
+  it('gives the API the address of every routing engine, and the modes in use', () => {
+    const api = compose.slice(compose.indexOf('\n  api:'));
+    const engines = [...compose.matchAll(/^ {2}(osrm-\w+):$/gm)].map(
+      (match) => match[1],
+    );
+
+    expect(engines).toHaveLength(6);
+    for (const engine of engines) {
+      expect(api).toMatch(
+        new RegExp(`OSRM_\\w+_URL: http://${engine}:5000\\n`),
+      );
+    }
+    expect(api).toContain('OAM_PROFILES: ${OAM_PROFILES:-car,moto}');
   });
 
   it('lets the API write segment speeds, and nothing else', () => {

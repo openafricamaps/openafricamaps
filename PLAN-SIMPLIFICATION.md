@@ -48,7 +48,7 @@ Aucun effet pour les utilisateurs.
   - Garder `OAM_API_KEYS` et les clés créées par l'administration.
   - Enlever `OAM_API_KEYS_FILE`, `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS` et les options écrites dans la clé (`|scopes=…`).
   - Étape de sécurité : une installation qui utilise un ancien réglage doit refuser de démarrer avec un message clair, jamais s'ouvrir à tous.
-- [ ] **9. Camion, tricycle, piéton, vélo : de trois réglages à deux**
+- [x] **9. Camion, tricycle, piéton, vélo : de trois réglages à deux** — fait le 2026-12-25
   - Adresses des moteurs remplies d'avance dans `docker-compose.yml`. Il reste `OAM_PROFILES` et `--profile full`.
 - [ ] **10. Couches prévues pour d'autres moteurs**
   - Enlever `routing-provider.ts` et l'équivalent pour les adresses : il n'y a qu'un moteur de chaque.

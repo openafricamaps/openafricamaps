@@ -27,21 +27,23 @@ Les règles de chaque mode sont dans `docker/osrm/*.lua`.
 
 ### Ajouter un mode
 
-Il faut trois réglages : calculer le mode, donner l'adresse du moteur, démarrer le moteur.
+Deux réglages : dire quels modes vous voulez, puis démarrer leurs moteurs.
 
 ```bash
 # Dans .env
 OAM_PROFILES=car,moto,tricycle,truck,foot,bicycle
-OSRM_TRICYCLE_URL=http://osrm-tricycle:5000
-OSRM_TRUCK_URL=http://osrm-truck:5000
-OSRM_FOOT_URL=http://osrm-foot:5000
-OSRM_BIKE_URL=http://osrm-bike:5000
 ```
 
 ```bash
 docker compose --profile full up -d
 docker compose exec worker oam routing --wait
 ```
+
+La dernière commande calcule le réseau routier de chaque mode. Un moteur sans réseau attend, et le trouve tout seul en quinze secondes environ.
+
+`--profile full` démarre les quatre moteurs en option. Pour n'en démarrer qu'un, le camion par exemple : `OAM_PROFILES=car,moto,truck`, puis `docker compose up -d` et `docker compose up -d osrm-truck`.
+
+L'API n'appelle que les modes de `OAM_PROFILES`. N'y mettez pas un mode dont le moteur n'est pas démarré : chaque demande attendrait environ 5 secondes avant de passer à la voiture ou de répondre par une erreur. Les adresses des moteurs sont déjà remplies avec Docker ; sans Docker, elles se règlent dans `.env` (`OSRM_TRUCK_URL`…).
 
 Chaque mode en plus prend de la mémoire : environ 0,8 à 1 Go pour le Mali.
 

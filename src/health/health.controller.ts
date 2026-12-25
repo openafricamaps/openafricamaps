@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { dataPath } from '../tools/data-dir';
 import { currentVersion } from '../tools/versioned-dir';
+import { dedicatedEngineUrls } from '../public-api/routing/osrm/osrm.config';
 
 @ApiTags('Health')
 @Controller('health')
@@ -59,13 +60,11 @@ export class HealthController {
     const redisHealthy = await this.redis.healthCheck();
     const redisStatus = redisHealthy ? 'ok' : 'disconnected';
 
-    const motoConfigured = Boolean(process.env.OSRM_MOTO_URL?.trim());
+    const [motoUrl] = dedicatedEngineUrls('motorcycle');
     const [basemap, osrmStatus, osrmMotoStatus, countries] = await Promise.all([
       currentVersion(dataPath('tiles')),
       this.checkOsrmUrl(process.env.OSRM_BASE_URL ?? 'http://localhost:5001'),
-      motoConfigured
-        ? this.checkOsrmUrl(process.env.OSRM_MOTO_URL!)
-        : Promise.resolve(null),
+      motoUrl ? this.checkOsrmUrl(motoUrl) : Promise.resolve(null),
       dbStatus === 'ok' ? this.readyCountryCodes() : Promise.resolve([]),
     ]);
 

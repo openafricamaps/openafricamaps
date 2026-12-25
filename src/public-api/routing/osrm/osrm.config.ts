@@ -35,43 +35,48 @@ export const REQUEST_TIMEOUT_MS = 8000;
 export const DEFAULT_OSRM_URL = 'http://localhost:5001';
 
 export function osrmBaseUrls(): string[] {
-  return splitUrls(process.env.OSRM_BASE_URL) ?? [DEFAULT_OSRM_URL];
+  const urls = splitList(process.env.OSRM_BASE_URL);
+  return urls.length > 0 ? urls : [DEFAULT_OSRM_URL];
 }
 
-export function osrmMotoUrls(): string[] {
-  return splitUrls(process.env.OSRM_MOTO_URL) ?? [];
-}
+/** Address and `OAM_PROFILES` name of the engines that can be left out. */
+const OPTIONAL_ENGINES = {
+  motorcycle: { url: 'OSRM_MOTO_URL', profile: 'moto' },
+  tricycle: { url: 'OSRM_TRICYCLE_URL', profile: 'tricycle' },
+  truck: { url: 'OSRM_TRUCK_URL', profile: 'truck' },
+  walking: { url: 'OSRM_FOOT_URL', profile: 'foot' },
+  cycling: { url: 'OSRM_BIKE_URL', profile: 'bicycle' },
+} as const;
 
-export function osrmTricycleUrls(): string[] {
-  return splitUrls(process.env.OSRM_TRICYCLE_URL) ?? [];
-}
-
-export function osrmTruckUrls(): string[] {
-  return splitUrls(process.env.OSRM_TRUCK_URL) ?? [];
-}
-
-export function osrmFootUrls(): string[] {
-  return splitUrls(process.env.OSRM_FOOT_URL) ?? [];
-}
-
-export function osrmBikeUrls(): string[] {
-  return splitUrls(process.env.OSRM_BIKE_URL) ?? [];
+/**
+ * Addresses of the engine dedicated to a mode; empty when it has none.
+ *
+ * docker-compose.yml gives every address in advance, so `OAM_PROFILES` tells
+ * which engines exist: calling one that was never started would slow down each
+ * request. Without `OAM_PROFILES`, every address given is used.
+ */
+export function dedicatedEngineUrls(
+  mode: keyof typeof OPTIONAL_ENGINES,
+): string[] {
+  const { url, profile } = OPTIONAL_ENGINES[mode];
+  const enabled = splitList(process.env.OAM_PROFILES?.toLowerCase());
+  if (enabled.length > 0 && !enabled.includes(profile)) return [];
+  return splitList(process.env[url]);
 }
 
 /**
  * Instances d'un mode, dans l'ordre de bascule.
  *
  * Motorized secondary profiles (moto, tricycle, truck) fall back to car when
- * dedicated instances are not configured; walking and cycling NEVER fall back
+ * dedicated instances are not enabled; walking and cycling NEVER fall back
  * to car (routing pedestrians on motorways would be unsafe).
  */
 export function osrmBaseUrlsFor(mode: TransportMode): string[] {
-  if (mode === 'motorcycle') return [...osrmMotoUrls(), ...osrmBaseUrls()];
-  if (mode === 'tricycle') return [...osrmTricycleUrls(), ...osrmBaseUrls()];
-  if (mode === 'truck') return [...osrmTruckUrls(), ...osrmBaseUrls()];
-  if (mode === 'walking') return osrmFootUrls();
-  if (mode === 'cycling') return osrmBikeUrls();
-  return osrmBaseUrls();
+  if (mode === 'driving') return osrmBaseUrls();
+  const dedicated = dedicatedEngineUrls(mode);
+  return mode === 'walking' || mode === 'cycling'
+    ? dedicated
+    : [...dedicated, ...osrmBaseUrls()];
 }
 
 /**
@@ -95,12 +100,11 @@ export function modeFallbackFor(
   };
 }
 
-function splitUrls(raw: string | undefined): string[] | null {
-  const urls = (raw ?? '')
+function splitList(raw: string | undefined): string[] {
+  return (raw ?? '')
     .split(',')
-    .map((u) => u.trim())
+    .map((item) => item.trim())
     .filter(Boolean);
-  return urls.length > 0 ? urls : null;
 }
 
 export function correctedSeconds(

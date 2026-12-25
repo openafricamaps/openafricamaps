@@ -108,9 +108,8 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
-| `OAM_PROFILES` | `car,moto` | Modes à calculer : `car`, `moto`, `tricycle`, `truck`, `foot`, `bicycle` |
-| `OSRM_BASE_URL`, `OSRM_MOTO_URL` | local | Moteurs voiture et moto. Plusieurs adresses possibles, séparées par des virgules : la suivante sert de secours |
-| `OSRM_TRICYCLE_URL`, `OSRM_TRUCK_URL`, `OSRM_FOOT_URL`, `OSRM_BIKE_URL` | vide | Moteurs des autres modes : voir [Itinéraires](Itineraires.md#ajouter-un-mode) |
+| `OAM_PROFILES` | `car,moto` | Modes utilisés : `car`, `moto`, `tricycle`, `truck`, `foot`, `bicycle`. Voir [Ajouter un mode](Itineraires.md#ajouter-un-mode) |
+| `OSRM_BASE_URL`, `OSRM_MOTO_URL`, `OSRM_TRICYCLE_URL`, `OSRM_TRUCK_URL`, `OSRM_FOOT_URL`, `OSRM_BIKE_URL` | déjà réglé avec Docker | Sans Docker : adresse de chaque moteur. Plusieurs adresses possibles, séparées par des virgules : la suivante sert de secours |
 | `OSRM_CAR_PORT`, `OSRM_MOTO_PORT`, `OSRM_TRICYCLE_PORT`, `OSRM_TRUCK_PORT`, `OSRM_FOOT_PORT`, `OSRM_BIKE_PORT` | `5001`, `5003` à `5007` | Ports sur la machine |
 | `OAM_ROUTING_AFTER_IMPORT` | `true` | Recalculer les routes après un import |
 | `OAM_TRAFFIC_PROFILE` | éteint | `urban` allonge les durées aux heures de pointe |
