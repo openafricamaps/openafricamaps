@@ -38,6 +38,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
 
 ### Fixed
+- After a Redis outage of more than a few seconds, or when Redis started after them, the API and the worker never used the cache again until restarted; the worker then no longer cleared it after an import. They now keep reconnecting, and log only when the state changes.
 - Importing only some kinds of places deleted all the others from the country. The list that allowed it is gone (see Removed).
 - A boundaries-only import fails with a message when no official source answers, instead of reporting success, and no longer rebuilds routes and the basemap, which do not change.
 - Creating or updating a key with an unknown scope or an unreadable site is refused. It was dropped silently, which could leave the key without any restriction.

@@ -10,11 +10,18 @@ const REDIS_OPTIONS: RedisOptions = {
   connectTimeout: 2000,
   commandTimeout: 2000,
   lazyConnect: true,
-  retryStrategy(times: number) {
-    if (times > 3) return null; // Stop retrying quickly if Redis is unavailable
-    return Math.min(times * 500, 2000);
-  },
+  retryStrategy: reconnectDelay,
 };
+
+const MAX_RECONNECT_DELAY_MS = 5000;
+
+/**
+ * Never gives up: requests do not wait for Redis, and a client that stopped
+ * trying would leave the process without a cache until its next restart.
+ */
+export function reconnectDelay(attempt: number): number {
+  return Math.min(attempt * 500, MAX_RECONNECT_DELAY_MS);
+}
 
 /** `REDIS_URL`, sinon `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`. */
 export function createRedisClient(config: ConfigService): Redis {
@@ -36,27 +43,33 @@ export function createRedisClient(config: ConfigService): Redis {
   });
 }
 
-/** Journalise l'état de connexion et le reporte via `onState`. */
+/**
+ * Reports the connection state through `onState`, and logs it when it changes:
+ * a missing Redis is retried forever and must not fill the logs.
+ */
 export function watchConnection(
-  client: Redis,
-  logger: Logger,
+  client: Pick<Redis, 'on'>,
+  logger: Pick<Logger, 'log' | 'warn'>,
   onState: (connected: boolean) => void,
 ): void {
-  client.on('connect', () => {
-    onState(true);
-    logger.log('Redis connected successfully');
-  });
+  let lastError: string | null = null;
+  let reported: string | null = null;
   client.on('ready', () => {
     onState(true);
-    logger.log('Redis client is ready');
+    lastError = null;
+    reported = null;
+    logger.log('Redis is ready');
   });
   client.on('error', (err: Error) => {
-    onState(false);
-    logger.warn(`Redis connection warning/error: ${err.message}`);
+    lastError = err.message;
   });
   client.on('close', () => {
     onState(false);
-    logger.warn('Redis connection closed');
+    const reason = lastError ?? 'connection closed';
+    if (reason === reported) return;
+    reported = reason;
+    logger.warn(
+      `Redis unavailable (${reason}). Running without the cache, reconnecting in the background.`,
+    );
   });
-  client.on('reconnecting', () => logger.log('Redis reconnecting...'));
 }

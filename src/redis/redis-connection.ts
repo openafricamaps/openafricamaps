@@ -27,13 +27,9 @@ export class RedisConnection implements OnModuleInit, OnModuleDestroy {
         this.logger,
         (up) => (this.isConnected = up),
       );
-      // Attempt initial connection without blocking app startup
-      await this.client.connect().catch((err: Error) => {
-        this.isConnected = false;
-        this.logger.warn(
-          `Redis initial connection failed: ${err.message}. Application will run with cache-aside fallback (direct DB queries).`,
-        );
-      });
+      // Waits for the first attempt only; `watchConnection` logs a failure and
+      // the client keeps trying in the background.
+      await this.client.connect().catch(() => undefined);
     } catch (error) {
       this.isConnected = false;
       this.logger.warn(
