@@ -97,4 +97,4 @@ Le trajet a 1 000 points au plus. La largeur va de 25 à 5 000 m, 300 m par déf
 
 ## Le cache
 
-Les réponses sont gardées dans Redis : adresses 24 h, pays 1 h, catégories 2 min, listes de lieux 1 min. Un import ou l'ajout de vos lieux vide le cache concerné.
+Les réponses sont gardées dans Redis : adresses 24 h, pays 1 h, catégories 2 min, listes de lieux 1 min. Un import ou l'ajout de vos lieux vide le cache concerné. Si Redis est arrêté à ce moment-là, d'anciennes réponses peuvent rester jusqu'à la fin de ces durées : voir [comment le vider](Exploitation.md#vider-le-cache).

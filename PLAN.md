@@ -66,7 +66,7 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
   - re-mesurer le benchmark de charge (vérifier `/v1/search` `> 200 req/s` et RAM `< 2,5 Go` sur Mali) ; → **partiel** : 409 à 548 req/s sur recherches répétées (cache), 82 à 90 req/s sur recherches toutes différentes (42 avant optimisation) ; RAM 2,4 Go au repos, 2,7 Go après la charge (hors worker)
   - valider `oam offline-pack bamako` (taille `.pmtiles` + `.search.sqlite` et recherche locale sans réseau) ; → **OK** (3,5 Mo + 2,1 Mo, recherche en moins de 4 ms)
   - valider `flutter analyze` / `flutter test` si Flutter SDK présent localement (sinon CI GitHub dédiée).
-- [ ] **10. Couper la release publique officielle** : mettre à jour versions + [CHANGELOG.md](CHANGELOG.md), passer le dépôt `openafricamaps/openafricamaps` et les 2 packages GHCR (`api`, `worker`) en **Public**, activer la protection de `main` + Private Vulnerability Reporting, poser le tag officiel et vérifier le workflow release complet + pull anonyme Docker.
+- [ ] **10. Couper la release publique officielle** : mettre à jour versions + [CHANGELOG.md](CHANGELOG.md), passer le dépôt `openafricamaps/openafricamaps` et les 2 packages GHCR (`api`, `worker`) en **Public**, ouvrir aussi `openafricamaps/brand` (logos), activer la protection de `main` + Private Vulnerability Reporting, poser le tag officiel et vérifier le workflow release complet + pull anonyme Docker.
 
 ---
 

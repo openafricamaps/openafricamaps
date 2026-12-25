@@ -206,13 +206,14 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <h2>Ce qui tourne sur le serveur, et comment le surveiller</h2>
 <dl class="notions">
 <div><dt>PostgreSQL et PostGIS</dt><dd><p>La base de données, et l'extension qui lui apprend la géographie : distances, surfaces, « ce point est-il dans cette zone ? ».</p><p class="why"><b>Une astuce.</b> Les grandes frontières sont coupées en petits morceaux. La base ne regarde que les morceaux proches.</p></dd></div>
-<div><dt>Redis</dt><dd><p>Une mémoire rapide qui garde les réponses récentes. Elle est facultative : si elle tombe, le service continue, un peu moins vite.</p></dd></div>
+<div><dt>Redis</dt><dd><p>Une mémoire rapide qui garde les réponses récentes. Elle est facultative : si elle tombe, le service continue, un peu moins vite, et la reprend tout seul à son retour.</p></dd></div>
 <div><dt>NestJS et Prisma</dt><dd><p>Les outils avec lesquels le code est écrit, en TypeScript. Le premier organise l'API, le second parle à la base.</p></dd></div>
 <div><dt>Docker</dt><dd><p>Chaque programme tourne dans sa boîte, avec tout ce qu'il lui faut. L'installation tient en une commande, et les boîtes ont le moins de droits possible.</p></dd></div>
 <div><dt>Caddy et le CDN</dt><dd><p>Caddy ajoute le HTTPS en production. Un CDN, facultatif, garde des copies de la carte près des utilisateurs.</p></dd></div>
 <div><dt>La commande <code>oam</code></dt><dd><p><code>oam import ml</code> importe un pays, <code>oam status</code> montre l'état, <code>oam doctor</code> vérifie la base, les outils, le disque et la mémoire.</p></dd></div>
 <div><dt>La surveillance</dt><dd><p>Des adresses de santé disent si tout répond. D'autres donnent des mesures à <b>Prometheus</b> : nombre, durée et résultat des requêtes.</p></dd></div>
 <div><dt>Les vérifications automatiques</dt><dd><p>À chaque envoi de code, GitHub lance les tests, essaie la base à neuf et cherche failles et secrets oubliés. Une version publiée passe aussi un contrôle de ses images.</p></dd></div>
+<div><dt>Les mises à jour des outils</dt><dd><p>Chaque semaine, GitHub propose les nouvelles versions des outils du projet, réunies par famille. Les plus délicates, comme celle d'OSRM, se font à la main.</p></dd></div>
 <div><dt>La mémoire</dt><dd><p>Pour le Mali, base, Redis et moteurs voiture et moto occupent environ 2 Go au repos. Un serveur de 8 Go est conseillé, car les imports en demandent plus.</p></dd></div>
 </dl>
 </div></section>
@@ -263,7 +264,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <dl id="terms"></dl><p id="none" hidden>Aucun mot ne correspond.</p>
 </div></section>
 </main>
-<footer class="band deep"><div class="in"><p>Pour installer, régler ou programmer, le wiki du projet (dossier <code>docs/wiki</code>) donne les commandes et tous les paramètres.</p><p style="margin-top:10px;color:var(--soft)">État au 24 décembre 2026. La ville du haut de page est imaginaire ; le calcul du repère est celui du projet. Données cartographiques citées : © OpenStreetMap contributors.</p></div></footer>
+<footer class="band deep"><div class="in"><p>Pour installer, régler ou programmer, le wiki du projet (dossier <code>docs/wiki</code>) donne les commandes et tous les paramètres.</p><p style="margin-top:10px;color:var(--soft)">État au 25 décembre 2026. La ville du haut de page est imaginaire ; le calcul du repère est celui du projet. Données cartographiques citées : © OpenStreetMap contributors.</p></div></footer>
 
 <script>
 {

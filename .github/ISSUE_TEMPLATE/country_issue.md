@@ -14,7 +14,6 @@ labels: data
 - [ ] Administrative boundary (COD-AB / geoBoundaries / OSM)
 - [ ] Localities / Voronoi cells / Place labels
 - [ ] Driving side (`left` / `right`) or timezone
-- [ ] GTFS Transit feed
 
 ## Details
 Coordinate or entity name showing the issue (`lat,lng`, OSM relation ID, expected vs. actual).

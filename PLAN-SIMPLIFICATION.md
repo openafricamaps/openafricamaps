@@ -1,6 +1,6 @@
 # Plan de simplification — OpenAfricaMaps
 
-Issu de l'audit du 2026-12-24. **Fait : étape 0, partie 1, étapes 3 et 13.**
+Issu de l'audit du 2026-12-24. **Tout est fait, sauf l'étape 7 (SDK Flutter), mise de côté.** État au 2026-12-25, en ligne sur `main`.
 
 **But** : garder un cœur simple et fiable (recherche, adresses, lieux, itinéraires, cartes) et enlever ce qui ne sert pas, avant l'ouverture au public.
 
@@ -65,7 +65,7 @@ Aucun effet pour les utilisateurs.
   - 15 demandes appliquées : 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19, 20. La 5, la 8 et la 9 ne servent qu'à la publication : seule une version d'essai les vérifiera.
   - 5 écartées : 7 (OSRM, à changer partout à la fois), 23 et 24 (Node 25, plus maintenu), 10 (TypeScript 6) et 13 (NestJS 12), à reprendre à la main.
   - Les suivantes arriveront groupées, une par semaine et par famille.
-  - Reste à faire sur GitHub : envoyer `main`, puis fermer les demandes.
+  - `main` est envoyé et les 20 demandes sont fermées sur GitHub.
 
 ## Défauts trouvés en vérifiant la documentation
 
@@ -73,6 +73,7 @@ Aucun effet pour les utilisateurs.
 - [x] Une quinzaine de réglages écrits dans `.env` n'étaient pas transmis aux conteneurs par `docker-compose.yml` (limite par minute, durées aux heures de pointe, durées de cache…).
 - [x] L'envoi des vitesses de flotte échouait avec Docker : l'API n'avait pas le droit d'écrire dans `data/osrm`. Elle écrit maintenant dans `data/traffic`, et rien d'autre.
 - [x] Images de carte (`/v1/maps/static`) : textes en carrés avec Docker (aucune police dans l'image de l'API), bandes vides dans l'eau au bord des tuiles, noms de lieux répétés. Touchait les deux fonds de carte.
+- [x] Après une coupure de Redis de quelques secondes, l'API et le worker ne s'en servaient plus jusqu'à leur redémarrage (`b1f3361`). Trouvé en essayant les mises à jour.
 
 ## Ce qu'on ne touche pas
 
@@ -82,4 +83,5 @@ Recherche, adresses, lieux, tous les calculs d'itinéraire, les deux fonds de ca
 
 1. Votre audit, sur un projet plus petit.
 2. Ce qui n'a jamais été vérifié : installation sur un serveur neuf, import d'un autre pays, navigation sur un vrai téléphone.
-3. Ouverture au public (étape 10 de `PLAN.md`), avec votre accord.
+3. Une version d'essai, seule façon de vérifier les outils de publication mis à jour.
+4. Ouverture au public (étape 10 de `PLAN.md`), avec votre accord. Le dépôt `openafricamaps/brand` est à ouvrir en même temps : le wiki y renvoie.

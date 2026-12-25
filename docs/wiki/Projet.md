@@ -44,6 +44,21 @@ Numéro de requête → clé, droits et limite (`ApiKeyGuard`) → contrôle des
 
 Ces tests ne remplacent pas un essai sur de vraies données. Après un changement de la carte ou des trajets, essayez-le sur un pays importé.
 
+## Les mises à jour des dépendances
+
+Dependabot, l'outil de GitHub, propose les nouvelles versions chaque lundi : une demande groupée au plus par famille (bibliothèques, outils GitHub, images Docker). Les versions majeures et les corrections de sécurité arrivent à part. Les règles sont dans `.github/dependabot.yml`.
+
+Quatre mises à jour ne sont jamais proposées, car elles se font à la main :
+
+| Quoi | Pourquoi |
+| :--- | :--- |
+| **OSRM** | Il refuse les données préparées par une autre version. Changez-le à la fois dans `docker/worker.Dockerfile`, `docker-compose.yml` et `src/tools/tool-runner.ts`, puis lancez `oam routing` |
+| **Node.js et Java** (version majeure) | Choisir une version maintenue longtemps |
+| **NestJS** (version majeure) | Toute la famille change ensemble |
+| **TypeScript** (version majeure) | La configuration du projet est à adapter |
+
+Les vérifications de GitHub ne construisent pas les images Docker : après un changement d'image, construisez-la et essayez-la.
+
 ## Contribuer
 
 Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/CONTRIBUTING.md). En bref :

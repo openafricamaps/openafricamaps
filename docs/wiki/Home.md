@@ -50,7 +50,7 @@ Trois programmes partagent le même code :
 | **Jamais de trajet voiture pour un piéton ou un vélo** | Les envoyer sur une voie rapide serait dangereux : l'API répond par une erreur. Pour la moto, le tricycle et le camion, le remplacement par la voiture est permis, mais signalé. |
 | **Deux façons de fabriquer la carte** | Protomaps, rapide et légère, par défaut. Planetiler, plus lourde, pour ne dépendre de personne. |
 | **File de travaux dans PostgreSQL** | Un service de moins à installer, et aucun travail perdu au redémarrage. |
-| **Redis facultatif** | S'il tombe, l'API continue, un peu moins vite. |
+| **Redis facultatif** | S'il tombe, l'API continue, un peu moins vite, et le reprend toute seule à son retour. |
 | **Limite par clé, pas par adresse IP** | En Afrique, des milliers de téléphones partagent souvent la même adresse IP. |
 | **Bascule entre versions** | Une nouvelle carte ou un nouveau réseau routier est préparé à côté, puis remplace l'ancien d'un coup. Un échec ne casse rien. |
 | **Peu de dépendances** | Plus Codes, lecture des tuiles, images de carte et planification sont écrits dans le projet : moins de choses à surveiller et à mettre à jour. |
