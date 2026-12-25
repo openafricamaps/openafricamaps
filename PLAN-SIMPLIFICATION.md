@@ -1,6 +1,6 @@
 # Plan de simplification — OpenAfricaMaps
 
-Issu de l'audit du 2026-12-24. **Tout est fait, sauf l'étape 7 (SDK Flutter), mise de côté.** État au 2026-12-25, en ligne sur `main`.
+Issu de l'audit du 2026-12-24. **Les 15 étapes sont terminées.** État au 2026-12-25, en ligne sur `main`.
 
 **But** : garder un cœur simple et fiable (recherche, adresses, lieux, itinéraires, cartes) et enlever ce qui ne sert pas, avant l'ouverture au public.
 
@@ -40,7 +40,7 @@ Aucun effet pour les utilisateurs.
 - [x] **6. Nettoyer la base** — fait le 2026-12-24, migration `0010_remove_unused`
   - Table `buildings`, tâches jamais programmées (`REBUILD_SEARCH_INDEX`, `VALIDATE_DATA`), `UPDATE_BOUNDARIES`, colonne `parentLocalityId` (jamais remplie).
   - La migration s'arrête, sans rien changer, si l'un de ces éléments contient des données. Essayée sur une base neuve et sur une copie de la base du Mali : contenu des 12 autres tables identique avant et après. Votre vraie base la recevra au prochain démarrage de l'API.
-- [ ] **7. SDK Flutter** — *conseil : le retirer de `PLAN.md`*, à reprendre si quelqu'un le demande.
+- [x] **7. SDK Flutter** — **retiré de `PLAN.md`** (décision du 2026-12-25). Rien n'avait été écrit ; à reprendre si quelqu'un le demande.
 
 ## Partie 3 — Simplifier ce qui reste
 

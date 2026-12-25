@@ -12,7 +12,6 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 - **Bloc A — Cœur Backend & Justesse SIG** : accélération `/v1/search` (`22 → > 250 req/s`), durées réelles sur `/v1/isochrone`, fuseau horaire dans `traffic-profile.ts`, concaténation complète sur `/v1/map-matching`, déduplication batch SQL Overture, re-customisation OSRM rapide (`REFRESH_TRAFFIC` `< 30 s`), repères pondérés + navigation par repères, et `POST /v1/places/aggregate`.
 - **Bloc B — Recherche hors ligne** : export d'une base légère `search.sqlite` (FTS5 + R-Tree) dans `oam offline-pack` aux côtés de `tiles.pmtiles`.
 - **Bloc C — Navigation GPS temps réel & recalcul automatique** : moteur client `NavigationSession` (projection sur route, ETA dynamique, détection hors-trajet, recalcul automatique, déclenchement vocal) dans `@openafricamaps/sdk` + validation sur simulateur GPS Bamako.
-- **Bloc D — SDK Mobile Flutter** : package officiel `packages/sdk-flutter` (`openafricamaps_flutter`) intégrant client API, MapLibre Native, badge compact OAM, navigation GPS temps réel et recherche SQLite hors ligne.
 - **Bloc E — Bâtiments interrogeables (opt-in par pays)** : importeur `Google Open Buildings` / `Overture Buildings` dans PostGIS + enrichissement optionnel de `/v1/geocode/reverse`.
 - **Bloc F — Publication publique** : validation complète `ml + sn`, bascule dépôt GitHub + images GHCR en Public et release officielle.
 
@@ -21,10 +20,11 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 - Contributions communautaires, photos de lieux, avis et file de modération.
 - Signalements routiers collaboratifs temps réel.
 - Routage 100 % hors ligne embarqué sur téléphone (nécessiterait Valhalla + compilation C++/Rust native).
+- SDK mobile Flutter ou React Native (ancien bloc D, étape 7 ; retiré le 2026-12-25) : à reprendre si quelqu'un le demande. À prévoir : le SQLite d'Android ne garantit pas FTS5, `sqflite` seul ne suffira pas.
 
 ---
 
-## Plan d'action (10 étapes atomiques)
+## Plan d'action (étapes 1 à 10, sans la 7, retirée)
 
 ### Bloc A — Performance, justesse SIG & avantage Afrique (Backend)
 - [x] **1. Optimiser `/v1/search` et `/v1/places`** : ajouter une migration Prisma créant des index GIN `pg_trgm` sur `places.address` et la forme collée sans espaces de `geo_names.nameNormalized` ; ajouter un cache Redis court (`60 s`, invalidé post-import) dans [public-places.service.ts](src/public-api/public-places.service.ts) et trier `listPlacesByFilters` ([place-search.query.ts](src/public-api/places/place-search.query.ts)) par `similarity()` quand `q` est présent.
@@ -48,24 +48,14 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 - [x] **5. Implémenter `NavigationSession` dans `@openafricamaps/sdk`** : créer `packages/sdk/src/navigation.ts` (pur TS, zéro dépendance) gérant suivi de position GPS (`updatePosition(lat, lng, heading, speed)`), projection sur la polyligne, distance restante / ETA dynamique, passage automatique d'une manœuvre à la suivante, callbacks d'annonces vocales (200 m / 50 m / manœuvre), détection hors-itinéraire (`> 45 m` sur fenêtre configurable) et **recalcul automatique** via `client.navigation(...)` avec cooldown anti-spam.
 - [x] **6. Valider la navigation temps réel par tests unitaires et simulateur Bamako** : écrire une suite Jest de traces GPS simulées (trajet nominal + déviation volontaire → recalcul automatique + reprise) dans `src/sdk/navigation.spec.ts`, et ajouter un mode « Simuler livreur GPS » dans la démo Bamako pour vérifier visuellement le suivi et le recalcul.
 
-### Bloc D — SDK Mobile Flutter (`packages/sdk-flutter`)
-> Mis de côté pour l'instant (décision du 2026-12-24). À prévoir : le SQLite d'Android ne garantit pas FTS5, `sqflite` seul ne suffira pas.
-
-- [ ] **7. Créer le package `packages/sdk-flutter` (`openafricamaps_flutter`)** :
-  - client Dart typé (`OamClient`) couvrant géocodage, recherche, directions, navigation, isochrones, matrice et offline packs ;
-  - composant carte prêt à l'emploi sur `maplibre_gl` avec injection de clé API et **badge compact OpenAfricaMaps + `/legal`** ;
-  - portage de `OamNavigationSession` (connecté à `geolocator` + `flutter_tts` pour guidage vocal temps réel & recalcul automatique) ;
-  - lecteur local `OamOfflineSearch` interrogeant `search.sqlite` (FTS5 + R-Tree) via `sqflite` sans connexion internet.
-
 ### Bloc E — Bâtiments interrogeables (opt-in par pays)
 - [x] **8. (Retiré le 2026-12-24, voir `PLAN-SIMPLIFICATION.md`) Ajouter l'importeur opt-in de bâtiments (`Google Open Buildings` / `Overture Buildings`)** : créer la table PostGIS `buildings` (géométrie polygone, centroïde, surface m², `countryId`, `localityId`, index GiST), la commande CLI `oam import-buildings <code> --file <path>` (sans impacter le profil VPS Light par défaut), et un paramètre optionnel `?includeBuilding=true` sur `GET /v1/geocode/reverse` + `GET /v1/buildings` (requête par point / `bbox`).
 
 ### Validation & Lancement Public
-- [ ] **9. Exécuter la batterie complète de validation** (passée le 2026-12-24 sur `bf048e4`, hors Flutter ; deux objectifs de charge restent ouverts) :
+- [ ] **9. Exécuter la batterie complète de validation** (passée le 2026-12-24 sur `bf048e4` ; deux objectifs de charge restent ouverts) :
   - `pnpm lint`, `pnpm test`, `pnpm test:e2e`, `pnpm build`, `pnpm build:ops`, `pnpm build:sdk` ; → **OK** (408 tests, 5 e2e)
   - re-mesurer le benchmark de charge (vérifier `/v1/search` `> 200 req/s` et RAM `< 2,5 Go` sur Mali) ; → **partiel** : 409 à 548 req/s sur recherches répétées (cache), 82 à 90 req/s sur recherches toutes différentes (42 avant optimisation) ; RAM 2,4 Go au repos, 2,7 Go après la charge (hors worker)
   - valider `oam offline-pack bamako` (taille `.pmtiles` + `.search.sqlite` et recherche locale sans réseau) ; → **OK** (3,5 Mo + 2,1 Mo, recherche en moins de 4 ms)
-  - valider `flutter analyze` / `flutter test` si Flutter SDK présent localement (sinon CI GitHub dédiée).
 - [ ] **10. Couper la release publique officielle** : mettre à jour versions + [CHANGELOG.md](CHANGELOG.md), passer le dépôt `openafricamaps/openafricamaps` et les 2 packages GHCR (`api`, `worker`) en **Public**, ouvrir aussi `openafricamaps/brand` (logos), activer la protection de `main` + Private Vulnerability Reporting, poser le tag officiel et vérifier le workflow release complet + pull anonyme Docker.
 
 ---
@@ -73,4 +63,3 @@ Combler méthodiquement toutes les lacunes **100 % techniques** identifiées lor
 ## Questions ouvertes
 
 1. **Stratégie de sortie publique** : publier **`v1.0.0` en Public dès la fin du Bloc A** puis livrer les Blocs B→E en `v1.1`, ou tout réaliser (Blocs A→E) en privé avant d'ouvrir en Public ?
-2. **SDK Mobile (Bloc D)** : confirmer **Flutter** en priorité, ou **React Native** ?
