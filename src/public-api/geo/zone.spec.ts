@@ -1,4 +1,4 @@
-import { parseAggregateZone } from './place-aggregate.query';
+import { parseZone } from './zone';
 
 const SQUARE = [
   [-8.1, 12.5],
@@ -10,14 +10,14 @@ const polygon = (...coordinates: unknown[]) => ({
   polygon: { type: 'Polygon' as const, coordinates },
 });
 
-describe('parseAggregateZone', () => {
+describe('parseZone', () => {
   it('accepts a polygon, or a center with a default radius', () => {
-    expect(parseAggregateZone(polygon(SQUARE))).toEqual({
+    expect(parseZone(polygon(SQUARE))).toEqual({
       kind: 'polygon',
       rings: [SQUARE],
     });
     expect(
-      parseAggregateZone({ center: { latitude: 12.6, longitude: -8 } }),
+      parseZone({ center: { latitude: 12.6, longitude: -8 } }),
     ).toMatchObject({ kind: 'circle', radiusMeters: 5000 });
   });
 
@@ -36,6 +36,6 @@ describe('parseAggregateZone', () => {
       polygon([...Array.from({ length: 1000 }, () => [-8.1, 12.5]), SQUARE[0]]),
     ],
   ])('refuses %s', (_, body) => {
-    expect(() => parseAggregateZone(body)).toThrow();
+    expect(() => parseZone(body)).toThrow();
   });
 });

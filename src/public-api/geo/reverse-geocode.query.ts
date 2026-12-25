@@ -1,6 +1,6 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { LatLng } from '../coordinates';
-import { encodePlusCode, shortenPlusCode } from '../geocoding/plus-code';
+import { encodePlusCode, townPlusCode } from '../geocoding/plus-code';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { InstructionLanguage } from '../routing/instruction-phrases';
 import { breadcrumb as areaBreadcrumb } from './area-breadcrumb.query';
@@ -63,11 +63,7 @@ export async function reverseGeocode(
     : null;
 
   const globalCode = encodePlusCode(point.latitude, point.longitude);
-  const localCode = shortenPlusCode(
-    globalCode,
-    point.latitude,
-    point.longitude,
-  );
+  const localCode = townPlusCode(globalCode, point.latitude, point.longitude);
 
   let resolution: 'POLYGON' | 'VORONOI' | 'NEAREST' = 'NEAREST';
   if (coveredLocality) {

@@ -337,6 +337,27 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(current.headers.link).toBeUndefined();
   });
 
+  it('turns a position into a Plus Code and back', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const encoded = await request(server)
+      .get('/v1/places/plus-codes?at=12.6392,-8.0028&near=12.649,-8.0')
+      .expect(200);
+    const { code, shortCode } = (
+      encoded.body as Envelope<{ code: string; shortCode: string }>
+    ).data;
+    expect([code, shortCode]).toEqual(['7C4HJXQW+MV', 'JXQW+MV']);
+
+    const decoded = await request(server)
+      .get('/v1/places/plus-codes')
+      .query({ code: shortCode, near: '12.649,-8.0' })
+      .expect(200);
+    expect((decoded.body as Envelope<{ code: string }>).data.code).toBe(code);
+    await request(server)
+      .get('/v1/places/plus-codes')
+      .query({ code: shortCode })
+      .expect(400);
+  });
+
   it('resolves Plus Codes in GET /v1/places/geocode and POST /v1/places/geocode/batch', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     const bamakoCode = encodePlusCode(12.6392, -8.0028);

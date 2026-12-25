@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Address Validation API**: `GET /v1/places/address-validation` reads a written address piece by piece, landmarks included ("behind the big mosque"), corrects spellings and says whether to trust it (`CONFIRMED`, `TO_CONFIRM`, `NOT_FOUND`).
+- **Geofencing API**: `POST /v1/regions/geofence` tells which zones contain each point (administrative area, polygon or circle), and how far the nearest one is. Nothing is stored.
+- **Time Zone API**: `GET /v1/regions/timezone` gives the time zone and local time of a place.
+- `POST /v1/routes/optimize/fleet` shares stops between several drivers, within capacities, working hours and the hours of each stop, and says why a stop could not be served.
+- `GET /v1/places/plus-codes` turns a position into a Plus Code and back.
 - Flutter SDK in `packages/flutter`: every endpoint, the `NavigationSession` engine and an `OamMap` widget for Android, iOS and the web. Its navigation is tested against drives recorded from the TypeScript engine.
 - `GET` and `PATCH /v1/admin/console/settings`: nine settings (basemap provider, update schedule and window, travel modes, duration factor, rate limit…) change without a restart and win over `.env`; ten features can be switched off. A feature that is off answers 403 `FEATURE_DISABLED`. The choices live in the new `settings` table: run the migration before using it. Until then, only `.env` applies.
 - `GET /v1/capabilities` lists the travel `modes` in use and the `adminAreas` feature, and reports switched-off features as `false`. SDK: `Capabilities.modes`.

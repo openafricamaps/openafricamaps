@@ -1,3 +1,4 @@
+import { AddressValidationService } from './addresses/address-validation.service';
 import { RateLimitService } from './rate-limit.service';
 import { PublicPlacesService } from './public-places.service';
 import { PublicGeoService } from './public-geo.service';
@@ -21,6 +22,7 @@ export const PUBLIC_API_PROVIDERS = [
   OfflinePacksService,
   GeoSearchService,
   LocalGeocodingProvider,
+  AddressValidationService,
   ApiKeyGuard,
   EnvelopeInterceptor,
   PublicExceptionFilter,

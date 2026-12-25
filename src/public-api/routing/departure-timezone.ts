@@ -6,8 +6,19 @@ export async function timezoneAt(
   prisma: PrismaService,
   point: RoutePoint,
 ): Promise<string | undefined> {
-  const rows = await prisma.$queryRaw<Array<{ timezone: string | null }>>`
-    SELECT c.timezone
+  return (await countryTimezoneAt(prisma, point))?.timezone ?? undefined;
+}
+
+export async function countryTimezoneAt(
+  prisma: PrismaService,
+  point: RoutePoint,
+): Promise<
+  { code: string; name: string; timezone: string | null } | undefined
+> {
+  const rows = await prisma.$queryRaw<
+    Array<{ code: string; name: string; timezone: string | null }>
+  >`
+    SELECT c.code, c.name, c.timezone
       FROM countries c
      WHERE c.status = 'READY'
        AND ST_Covers(
@@ -17,5 +28,5 @@ export async function timezoneAt(
      ORDER BY (c.boundary IS NOT NULL) DESC
      LIMIT 1
   `;
-  return rows[0]?.timezone ?? undefined;
+  return rows[0];
 }

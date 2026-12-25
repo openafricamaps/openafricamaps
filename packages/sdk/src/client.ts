@@ -1,5 +1,6 @@
 import { OamApiError } from './errors';
 import type {
+  AddressValidationResult,
   Area,
   AreaDetail,
   AvoidFeature,
@@ -12,6 +13,10 @@ import type {
   EtaResult,
   GeocodeBatchItem,
   GeocodeResultItem,
+  FleetResult,
+  GeofencePoint,
+  GeofenceResult,
+  GeofenceZone,
   HealthStatus,
   IsochroneResult,
   Locality,
@@ -22,13 +27,16 @@ import type {
   NearestResult,
   OamEnvelope,
   OfflinePack,
+  OptimizeFleetRequest,
   OptimizeResult,
   PlaceItem,
   PlacesAggregateResult,
+  PlusCodeResult,
   ReverseGeocodeBatchItem,
   ReverseGeocodeResult,
   SearchResult,
   StaticMapFormat,
+  TimeZoneResult,
   TransportMode,
 } from './types';
 
@@ -173,6 +181,50 @@ export class OamClient {
   }
 
   /** Places and addresses in one call; `limit` applies to each. */
+  /**
+   * Checks a written address ("Rue 14, Badalabougou, Bamako") piece by piece
+   * and proposes a clean version. `near` chooses between places of the same
+   * name.
+   */
+  validateAddress(params: {
+    address: string;
+    country?: string;
+    near?: CoordinateInput;
+  }) {
+    return this.getJson<OamEnvelope<AddressValidationResult>>(
+      '/places/address-validation',
+      {
+        address: params.address,
+        country: params.country,
+        near: params.near ? formatCoordinate(params.near) : undefined,
+      },
+    );
+  }
+
+  /**
+   * Plus Code of a position. With `near`, the answer also has the short code
+   * to write next to the name of that town. `length: 11` marks a square of 3 m
+   * instead of 14 m.
+   */
+  encodePlusCode(
+    at: CoordinateInput,
+    opts?: { near?: CoordinateInput; length?: 10 | 11 },
+  ) {
+    return this.getJson<OamEnvelope<PlusCodeResult>>('/places/plus-codes', {
+      at: formatCoordinate(at),
+      near: opts?.near ? formatCoordinate(opts.near) : undefined,
+      length: opts?.length,
+    });
+  }
+
+  /** Position of a Plus Code. A short code needs `near`. */
+  decodePlusCode(code: string, opts?: { near?: CoordinateInput }) {
+    return this.getJson<OamEnvelope<PlusCodeResult>>('/places/plus-codes', {
+      code,
+      near: opts?.near ? formatCoordinate(opts.near) : undefined,
+    });
+  }
+
   search(params: {
     q: string;
     country?: string;
@@ -331,6 +383,35 @@ export class OamClient {
   }
 
   /** Cities, villages and neighbourhoods. */
+  /**
+   * Zones that contain each point: administrative areas, polygons or circles.
+   * Nothing is stored; send the zones with the points. Up to 100 points and
+   * 50 zones.
+   */
+  geofence(params: { points: GeofencePoint[]; zones: GeofenceZone[] }) {
+    return this.postJson<OamEnvelope<GeofenceResult[]>>('/regions/geofence', {
+      points: params.points,
+      zones: params.zones.map((zone) =>
+        'center' in zone
+          ? { ...zone, center: toLatLngObject(zone.center) }
+          : zone,
+      ),
+    });
+  }
+
+  /** Time zone and local time of a place, now or at `time`. */
+  timeZone(
+    at: CoordinateInput,
+    opts?: { time?: string | Date; lang?: string },
+  ) {
+    const time = opts?.time;
+    return this.getJson<OamEnvelope<TimeZoneResult>>('/regions/timezone', {
+      at: formatCoordinate(at),
+      time: time instanceof Date ? time.toISOString() : time,
+      language: opts?.lang,
+    });
+  }
+
   localities(params?: {
     country?: string;
     q?: string;
@@ -479,6 +560,32 @@ export class OamClient {
       roundtrip: params.roundtrip,
       source: params.source,
       destination: params.destination,
+    });
+  }
+
+  /**
+   * Shares stops between several drivers: who serves what, in which order,
+   * within capacities and hours. Up to 20 vehicles and 80 stops.
+   */
+  optimizeFleet(params: OptimizeFleetRequest) {
+    const moment = (time?: string | Date) =>
+      time instanceof Date ? time.toISOString() : time;
+    return this.postJson<OamEnvelope<FleetResult>>('/routes/optimize/fleet', {
+      ...params,
+      departureTime: moment(params.departureTime),
+      vehicles: params.vehicles.map((vehicle) => ({
+        ...vehicle,
+        start: toLatLngObject(vehicle.start),
+        end: vehicle.end && toLatLngObject(vehicle.end),
+        availableFrom: moment(vehicle.availableFrom),
+        availableUntil: moment(vehicle.availableUntil),
+      })),
+      stops: params.stops.map(({ at, ...stop }) => ({
+        ...stop,
+        ...toLatLngObject(at),
+        notBefore: moment(stop.notBefore),
+        notAfter: moment(stop.notAfter),
+      })),
     });
   }
 

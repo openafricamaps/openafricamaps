@@ -262,6 +262,19 @@ export function shortenPlusCode(
   return upper;
 }
 
+/**
+ * The code people write next to a town name ("JXQW+MV, Bamako"): the four
+ * digits of the region dropped, when the town is close enough to read it back.
+ */
+export function townPlusCode(
+  fullCode: string,
+  townLatitude: number,
+  townLongitude: number,
+): string {
+  const shortest = shortenPlusCode(fullCode, townLatitude, townLongitude);
+  return shortest.length === fullCode.length ? fullCode : fullCode.slice(4);
+}
+
 export function recoverNearestPlusCode(
   shortCode: string,
   refLatitude: number,

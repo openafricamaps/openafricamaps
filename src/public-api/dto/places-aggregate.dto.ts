@@ -20,7 +20,7 @@ export class PolygonDto {
   @IsIn(['Polygon'])
   type: 'Polygon';
 
-  /** Rings of [lng, lat] pairs, checked by `parseAggregateZone`. */
+  /** Rings of [lng, lat] pairs, checked by `parseZone`. */
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)

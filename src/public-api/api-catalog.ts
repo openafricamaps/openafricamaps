@@ -15,7 +15,10 @@ export const API = {
   roads: 'Roads API',
   places: 'Places API',
   geocoding: 'Geocoding API',
+  addressValidation: 'Address Validation API',
   boundaries: 'Boundaries API',
+  geofencing: 'Geofencing API',
+  timeZone: 'Time Zone API',
   service: 'Service',
 } as const;
 
@@ -91,9 +94,10 @@ export const API_FAMILIES: readonly ApiFamily[] = [
       },
       {
         name: API.routeOptimization,
-        summary: 'Best order of the stops of a tour',
+        summary: 'Best order of the stops, for one driver or for several',
         resources: {
           optimize: '/v1/routes/optimize?waypoints=lat,lng;lat,lng;lat,lng',
+          optimizeFleet: '/v1/routes/optimize/fleet',
         },
       },
       {
@@ -132,12 +136,21 @@ export const API_FAMILIES: readonly ApiFamily[] = [
       },
       {
         name: API.geocoding,
-        summary: 'Address to position and back, one by one or in batches',
+        summary:
+          'Address to position and back, one by one or in batches, and Plus Codes',
         resources: {
           geocode: '/v1/places/geocode?q=',
           geocodeBatch: '/v1/places/geocode/batch',
           reverseGeocode: '/v1/places/geocode/reverse?at=lat,lng',
           reverseGeocodeBatch: '/v1/places/geocode/reverse/batch',
+          plusCodes: '/v1/places/plus-codes?at=lat,lng',
+        },
+      },
+      {
+        name: API.addressValidation,
+        summary: 'Check a written address and propose a clean version',
+        resources: {
+          addressValidation: '/v1/places/address-validation?address=',
         },
       },
     ],
@@ -156,6 +169,16 @@ export const API_FAMILIES: readonly ApiFamily[] = [
           area: '/v1/regions/areas/{id}',
           localities: '/v1/regions/localities',
         },
+      },
+      {
+        name: API.geofencing,
+        summary: 'Tell which delivery zones contain a point',
+        resources: { geofence: '/v1/regions/geofence' },
+      },
+      {
+        name: API.timeZone,
+        summary: 'Time zone and local time of a place',
+        resources: { timeZone: '/v1/regions/timezone?at=lat,lng' },
       },
     ],
   },

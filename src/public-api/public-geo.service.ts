@@ -15,7 +15,11 @@ import {
 import { listLocalities } from './geo/localities.query';
 import type { LocalityListParams } from './geo/locality-filters';
 import { reverseGeocode } from './geo/reverse-geocode.query';
-import { PublicApiError } from './public-api.errors';
+import type { GeofenceDto } from './dto/geofence.dto';
+import { geofence } from './geo/geofence.query';
+import { timeZoneAt } from './geo/time-zone';
+import { PublicApiError, PublicErrorCode } from './public-api.errors';
+import { countryTimezoneAt } from './routing/departure-timezone';
 import type { InstructionLanguage } from './routing/instruction-phrases';
 import type {
   PublicArea,
@@ -79,6 +83,25 @@ export class PublicGeoService {
   /** Point vers aire la plus profonde et localité la plus spécifique. */
   reverseGeocode(point: LatLng, language?: InstructionLanguage) {
     return reverseGeocode(this.prisma, point, language);
+  }
+
+  /** Zones that contain each point. */
+  geofence(request: GeofenceDto) {
+    return geofence(this.prisma, request);
+  }
+
+  async timeZone(point: LatLng, time: Date, language: InstructionLanguage) {
+    const country = await countryTimezoneAt(this.prisma, point);
+    if (!country?.timezone) {
+      throw PublicApiError.unprocessable(
+        PublicErrorCode.LOCATION_NOT_COVERED,
+        'Ce point ne se trouve dans aucun pays actuellement couvert par OpenAfricaMaps.',
+      );
+    }
+    return {
+      ...timeZoneAt(country.timezone, time, language),
+      country: { code: country.code, name: country.name },
+    };
   }
 
   /** Recherche d'un nom de lieu géographique dans `geo_names`. */

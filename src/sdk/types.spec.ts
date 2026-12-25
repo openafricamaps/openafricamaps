@@ -1,6 +1,9 @@
 import * as ts from 'typescript';
 import type * as Sdk from '../../packages/sdk/src';
 import type { OfflinePackMeta } from '../geo-ops/offline/offline-pack.builder';
+import type { AddressValidationService } from '../public-api/addresses/address-validation.service';
+import type { GeofencePointResult } from '../public-api/geo/geofence.query';
+import type { TimeZoneInfo } from '../public-api/geo/time-zone';
 import type { PUBLIC_API_FEATURES } from '../public-api/controllers/root-capabilities';
 import type { GeoMatch } from '../public-api/geocoding/geo-match.types';
 import type { GeoSearchService } from '../public-api/geocoding/geo-search.service';
@@ -8,6 +11,7 @@ import type { reverseGeocode } from '../public-api/geo/reverse-geocode.query';
 import type { AttributionEntry } from '../public-api/interceptors/envelope.interceptor';
 import type { PlaceAggregate } from '../public-api/places/place-aggregate.query';
 import type * as Operations from '../public-api/routing/routing-operations.types';
+import type { FleetResult } from '../public-api/routing/fleet/fleet.service';
 import type { RouteManeuver } from '../public-api/routing/route-maneuver.types';
 import type * as Routing from '../public-api/routing/routing.types';
 import type { PublicCategory } from '../public-api/serializers/category.serializer';
@@ -64,11 +68,20 @@ export const SAME_TYPES: {
     Sdk.OptimizeResult['waypoints'],
     Operations.OptimizeResult['waypoints']
   >;
+  fleet: Same<Flat<Sdk.FleetResult>, Served<FleetResult>>;
   nearest: Same<Flat<Sdk.NearestResult>, Served<Operations.NearestResult>>;
   offlinePack: Same<
     Flat<Omit<Sdk.OfflinePack, 'downloadUrl' | 'searchUrl'>>,
     Flat<OfflinePackMeta>
   >;
+  address: Same<
+    Flat<Omit<Sdk.AddressValidationResult, 'place'>>,
+    Flat<
+      Omit<Awaited<ReturnType<AddressValidationService['validate']>>, 'place'>
+    >
+  >;
+  geofence: Same<Sdk.GeofenceResult, GeofencePointResult>;
+  timeZone: Same<Flat<Omit<Sdk.TimeZoneResult, 'country'>>, Flat<TimeZoneInfo>>;
   features: Same<Sdk.ApiFeature, keyof typeof PUBLIC_API_FEATURES>;
 } = {
   place: true,
@@ -88,8 +101,12 @@ export const SAME_TYPES: {
   matrix: true,
   mapMatch: true,
   optimizeStops: true,
+  fleet: true,
   nearest: true,
   offlinePack: true,
+  address: true,
+  geofence: true,
+  timeZone: true,
   features: true,
 };
 
@@ -110,7 +127,10 @@ describe('SDK types', () => {
     });
     const errors = program
       .getSemanticDiagnostics(program.getSourceFile(__filename))
-      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+      .map(
+        (d) =>
+          `line ${d.file!.getLineAndCharacterOfPosition(d.start!).line + 1}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+      );
     expect(errors).toEqual([]);
   }, 120_000);
 });

@@ -79,6 +79,11 @@ async function sdkRequests() {
     client.autocomplete({ ...text, worldwide: true }),
     client.reverse(at, { detail: 'address', lang: 'fr' }),
     client.reverseBatch([at]),
+    client.validateAddress({ address: 'rue 14', country: 'ml', near: at }),
+    client.encodePlusCode(at, { near: at, length: 11 }),
+    client.decodePlusCode('JXQW+MV', { near: at }),
+    client.geofence({ points: [], zones: [{ id: 'z', center: at }] }),
+    client.timeZone(at, { time, lang: 'fr' }),
     client.search({
       q: 'pharmacie',
       country: 'ml',
@@ -129,6 +134,7 @@ async function sdkRequests() {
     client.matrix({ origins: [at], destinations: [at], mode: 'driving' }),
     client.mapMatching({ path: [at, at] }),
     client.optimize({ waypoints: [at, at] }),
+    client.optimizeFleet({ vehicles: [], stops: [] }),
     client.nearest(at, { mode: 'driving', number: 2 }),
     client.isochrone({ center: at, contours: [5], mode: 'driving' }),
     client.mapStyles(),
@@ -177,15 +183,23 @@ describe('SDK methods', () => {
       if (SERVED_OTHERWISE.includes(route.name)) continue;
       // `/places/categories` also matches `/places/:idOrSlug`: exact path first,
       // then a request that is not the exact path of another route.
-      const request =
-        requests.find((r) => route.name === `${r.method} ${r.path}`) ??
-        requests.find(
-          (r) =>
-            route.matches(r.method, r.path) &&
-            !names.has(`${r.method} ${r.path}`),
-        );
+      const exact = requests.filter(
+        (r) => route.name === `${r.method} ${r.path}`,
+      );
+      const made =
+        exact.length > 0
+          ? exact
+          : requests.filter(
+              (r) =>
+                route.matches(r.method, r.path) &&
+                !names.has(`${r.method} ${r.path}`),
+            );
       expected[route.name] = route.query.sort();
-      actual[route.name] = request?.query;
+      // Two methods may share a route, each with some of its parameters.
+      actual[route.name] =
+        made.length > 0
+          ? [...new Set(made.flatMap(({ query }) => query))].sort()
+          : undefined;
     }
     expect(Object.keys(expected).length).toBeGreaterThan(30);
     expect(actual).toEqual(expected);

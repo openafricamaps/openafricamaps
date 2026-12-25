@@ -167,6 +167,170 @@ export interface ReverseGeocodeResult {
   address?: StreetAddress | null;
 }
 
+export type AddressPartType =
+  | 'plus_code'
+  | 'street'
+  | 'landmark'
+  | 'locality'
+  | 'area'
+  | 'country'
+  /** Door or flat number, kept as written. */
+  | 'detail'
+  | 'unknown';
+
+export interface AddressPart {
+  /** As it was written. */
+  text: string;
+  type: AddressPartType;
+  /**
+   * `CORRECTED`: found under another spelling, in `name`. `AMBIGUOUS`: several
+   * places bear this name. `NOT_CHECKED`: door numbers are on no map.
+   */
+  status: 'CONFIRMED' | 'CORRECTED' | 'AMBIGUOUS' | 'NOT_FOUND' | 'NOT_CHECKED';
+  /** Name on the map. */
+  name: string | null;
+  location: LatLng | null;
+}
+
+export interface AddressValidationResult {
+  /** `TO_CONFIRM`: show `suggestedAddress` and ask the person. */
+  verdict: 'CONFIRMED' | 'TO_CONFIRM' | 'NOT_FOUND';
+  /** What `location` is the position of. */
+  precision: AddressPartType | null;
+  confirmedParts: number;
+  checkedParts: number;
+  suggestedAddress: string | null;
+  location: LatLng | null;
+  /** Same answer as `reverse()`; null outside the installed countries. */
+  place: ReverseGeocodeResult | null;
+  parts: AddressPart[];
+}
+
+export interface PlusCodeResult {
+  /** Full code, e.g. "7C4HJXQW+MV". */
+  code: string;
+  /** Only with `near`: "JXQW+MV", to write next to the name of the town. */
+  shortCode: string | null;
+  /** Centre of the square. */
+  location: LatLng;
+  /** [west, south, east, north] */
+  bbox: BoundingBox;
+}
+
+export interface GeofencePoint extends LatLng {
+  id?: string;
+}
+
+/** An administrative area (id or slug), a GeoJSON polygon or a circle. */
+export type GeofenceZone = { id: string } & (
+  | { area: string }
+  | { polygon: { type: 'Polygon'; coordinates: [number, number][][] } }
+  | {
+      center: CoordinateInput;
+      /** 5,000 m when omitted; 50,000 at most. */
+      radiusMeters?: number;
+    }
+);
+
+export interface GeofenceResult {
+  /** `id` of the point, or its position in the list. */
+  point: string;
+  /** Ids of the zones that contain it. */
+  inside: string[];
+  /** Closest zone when it is in none, and the way to its edge. */
+  nearest: { zone: string; distanceMeters: number } | null;
+}
+
+export interface TimeZoneResult {
+  /** IANA name, e.g. "Africa/Bamako". */
+  timeZone: string;
+  name: string;
+  utcOffsetMinutes: number;
+  /** Local date and time with its offset. */
+  localTime: string;
+  country: { code: string; name: string };
+}
+
+export interface FleetVehicle {
+  id: string;
+  start: CoordinateInput;
+  /** Back to `start` when omitted. */
+  end?: CoordinateInput;
+  /** The tour ends at its last stop. */
+  openEnd?: boolean;
+  /** In the unit of `demand`: parcels, kilos… */
+  capacity?: number;
+  maxStops?: number;
+  /** Leaves at this moment; `departureTime` when omitted. */
+  availableFrom?: string | Date;
+  availableUntil?: string | Date;
+}
+
+export interface FleetStop {
+  id: string;
+  at: CoordinateInput;
+  demand?: number;
+  /** Time spent on the spot. */
+  serviceSeconds?: number;
+  /** Not served before; the vehicle waits. */
+  notBefore?: string | Date;
+  notAfter?: string | Date;
+}
+
+export interface OptimizeFleetRequest {
+  vehicles: FleetVehicle[];
+  stops: FleetStop[];
+  mode?: TransportMode;
+  /** Now when omitted. */
+  departureTime?: string | Date;
+  /** Tours of similar length rather than the shortest total. */
+  balance?: boolean;
+  /** `false` leaves out the line of each tour, for a faster answer. */
+  geometry?: boolean;
+}
+
+export interface FleetTour {
+  vehicle: string;
+  stops: Array<{
+    stop: string;
+    arrival: string;
+    /** Later than the arrival when the vehicle waits for `notBefore`. */
+    serviceStart: string;
+    departure: string;
+    waitingSeconds: number;
+  }>;
+  /** Sum of the `demand` carried. */
+  load: number;
+  departure: string;
+  end: string;
+  /** From departure to end, waits and time on the spot included. */
+  durationSeconds: number;
+  travelSeconds: number;
+  distanceMeters: number;
+  /** GeoJSON, so [longitude, latitude]; null with `geometry: false`. */
+  geometry: { type: 'LineString'; coordinates: [number, number][] } | null;
+}
+
+export interface FleetResult {
+  /** Vehicles with at least one stop. */
+  tours: FleetTour[];
+  /**
+   * `UNREACHABLE`: no road. `CAPACITY`: heavier than any vehicle can take.
+   * `TIME`: nobody can be there in time. `NO_ROOM`: the vehicles are full.
+   */
+  unassigned: Array<{
+    stop: string;
+    reason: 'UNREACHABLE' | 'CAPACITY' | 'TIME' | 'NO_ROOM';
+  }>;
+  unusedVehicles: string[];
+  totals: {
+    distanceMeters: number;
+    travelSeconds: number;
+    durationSeconds: number;
+  };
+  engine: string;
+}
+
 export interface CategoryRef {
   id: string;
   name: string;
@@ -483,6 +647,9 @@ export type ApiFeature =
   | 'batchGeocoding'
   | 'reverseGeocoding'
   | 'plusCodes'
+  | 'addressValidation'
+  | 'geofencing'
+  | 'timeZone'
   | 'routing'
   | 'navigation'
   | 'eta'

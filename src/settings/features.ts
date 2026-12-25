@@ -9,6 +9,8 @@ export const SWITCHABLE_FEATURES = [
   'isochrone',
   'mapMatching',
   'batchGeocoding',
+  'addressValidation',
+  'geofencing',
   'adminAreas',
   'staticMaps',
   'offlineMaps',

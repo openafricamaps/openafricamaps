@@ -17,7 +17,7 @@ import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PlacesAlongRouteDto } from '../dto/places-along-route.dto';
 import { PlacesAggregateDto } from '../dto/places-aggregate.dto';
 import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
-import { parseAggregateZone } from '../places/place-aggregate.query';
+import { parseZone } from '../geo/zone';
 import { parsePlacesListQuery } from '../places/place-list-request';
 import { PLACE_SOURCES } from '../places/place-query.types';
 import { API } from '../api-catalog';
@@ -226,7 +226,7 @@ export class PublicPlacesController {
     },
   })
   async aggregate(@Body() body: PlacesAggregateDto) {
-    const zone = parseAggregateZone(body);
+    const zone = parseZone(body);
     return { data: await this.places.aggregate(zone, body.categories) };
   }
 

@@ -1,3 +1,7 @@
+import { AddressValidationController } from './controllers/geocode/address-validation.controller';
+import { PlusCodesController } from './controllers/geocode/plus-codes.controller';
+import { GeofenceController } from './controllers/geo/geofence.controller';
+import { TimeZoneController } from './controllers/geo/time-zone.controller';
 import { PublicPlacesController } from './controllers/places.controller';
 import { CountriesController } from './controllers/geo/countries.controller';
 import { AreasController } from './controllers/geo/areas.controller';
@@ -14,6 +18,7 @@ import { PublicEtaController } from './controllers/routing/eta.controller';
 import { PublicMatrixController } from './controllers/routing/matrix.controller';
 import { PublicMapMatchingController } from './controllers/routing/map-matching.controller';
 import { PublicNavigationController } from './controllers/routing/navigation.controller';
+import { PublicOptimizeFleetController } from './controllers/routing/optimize-fleet.controller';
 import { PublicOptimizeController } from './controllers/routing/optimize.controller';
 import { PublicNearestController } from './controllers/routing/nearest.controller';
 import { PublicIsochroneController } from './controllers/isochrone.controller';
@@ -31,6 +36,10 @@ export const PUBLIC_API_CONTROLLERS = [
   GeocodeReverseController,
   GeocodeBatchController,
   PublicSearchController,
+  PlusCodesController,
+  AddressValidationController,
+  GeofenceController,
+  TimeZoneController,
   // Last of its family: `/places/{id}` would answer for `/places/search`.
   PublicPlacesController,
   PublicMapsController,
@@ -41,6 +50,7 @@ export const PUBLIC_API_CONTROLLERS = [
   PublicMapMatchingController,
   PublicNavigationController,
   PublicOptimizeController,
+  PublicOptimizeFleetController,
   PublicNearestController,
   PublicIsochroneController,
   PublicOfflineController,

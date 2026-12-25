@@ -1,3 +1,4 @@
+import { FleetService } from './fleet/fleet.service';
 import { Module } from '@nestjs/common';
 
 import { RedisModule } from '../../redis/redis.module';
@@ -7,7 +8,7 @@ import { OsrmRoutingProvider } from './osrm.provider';
 /** The routing engine (OSRM), separate from the HTTP surface that exposes it. */
 @Module({
   imports: [RedisModule],
-  providers: [RoutingService, OsrmRoutingProvider],
-  exports: [RoutingService, OsrmRoutingProvider],
+  providers: [FleetService, RoutingService, OsrmRoutingProvider],
+  exports: [FleetService, RoutingService, OsrmRoutingProvider],
 })
 export class RoutingModule {}

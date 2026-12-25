@@ -10,7 +10,6 @@ import { PUBLIC_CATEGORY_SELECT } from './serializers/category.serializer';
 import { PublicApiError } from './public-api.errors';
 import {
   aggregatePlaces,
-  type AggregateZone,
   type PlaceAggregate,
 } from './places/place-aggregate.query';
 import { placeListCacheKey } from './places/place-list-cache-key';
@@ -24,6 +23,7 @@ import type {
   PlacePage,
   PlaceQuery,
 } from './places/place-query.types';
+import type { Zone } from './geo/zone';
 
 export type {
   AlongRoutePlaceQuery,
@@ -95,10 +95,7 @@ export class PublicPlacesService {
     };
   }
 
-  aggregate(
-    zone: AggregateZone,
-    categories?: string[],
-  ): Promise<PlaceAggregate> {
+  aggregate(zone: Zone, categories?: string[]): Promise<PlaceAggregate> {
     return aggregatePlaces(this.prisma, zone, categories);
   }
 
