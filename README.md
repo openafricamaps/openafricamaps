@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# openafricamaps-site
 
-## Getting Started
+Le site d'OpenAfricaMaps, en Next.js :
 
-First, run the development server:
+- `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako ;
+- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Démarrer
+
+Il faut Node 22 ou plus, pnpm, et le service OpenAfricaMaps en marche.
+
+```powershell
+# 1. Dans le dossier OpenAfricaMaps
+pnpm start:dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```powershell
+# 2. Dans ce dossier
+pnpm install
+pnpm dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Ouvrez <http://localhost:5190>. La page de présentation s'affiche même sans le service ; la carte, non.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Le service est cherché sur `http://localhost:3005`. Pour une autre adresse, copiez `.env.example` en `.env`.
+Ces valeurs sont lues à la construction : relancez `pnpm build` après un changement.
 
-## Learn More
+Pour la carte sans connexion, le service doit d'abord en préparer une. Dans le dossier `OpenAfricaMaps` :
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name Bamako
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Où se trouve quoi
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Dossier | Contenu |
+| --- | --- |
+| `src/app/(accueil)` | La page `/` |
+| `src/app/(carte)` | La page `/carte` |
+| `src/app/oam-server` | Le relais vers l'administration du service |
+| `src/accueil` | Les sections de la présentation ; textes et animations |
+| `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |
+| `src/accueil/scene` | La scène 3D (three.js) |
+| `src/carte` | L'application de cartes |
+| `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
+| `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`) et les captures d'écran (`ecrans.mjs`) |
+| `vendor` | Le SDK OpenAfricaMaps, pas encore publié |
 
-## Deploy on Vercel
+Les choix de couleurs, de polices et de mouvement sont dans [design.md](design.md).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vérifier
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
+Les essais `test:e2e` ouvrent Edge et demandent le service. Celui de l'administration demande aussi son code, dans `E2E_ADMIN_CODE`.
+Celui de l'application installée demande la version construite (`pnpm build` puis `pnpm start`) et une carte hors ligne préparée.
+
+## Données
+
+- Rues, bâtiments, lieux et trajets : © les contributeurs d'OpenStreetMap, licence ODbL. Les hauteurs des bâtiments de la scène 3D sont inventées.
+- Contours des pays : Natural Earth, domaine public.
