@@ -5,7 +5,8 @@ export type OamMapTheme = 'light' | 'dark' | 'white' | 'grayscale' | 'black';
 
 export interface MapLibreInitOptions {
   style: string;
-  attributionControl?: boolean;
+  /** Absent when MapLibre shows its own credits: its types refuse `true`. */
+  attributionControl?: false;
   transformRequest: (
     url: string,
     resourceType?: string,
@@ -60,7 +61,7 @@ export function createMapLibreOptions(
 
   return {
     style: styleUrl.toString(),
-    attributionControl: opts?.attributionControl ?? false,
+    ...(opts?.attributionControl ? {} : { attributionControl: false }),
     transformRequest(url: string) {
       if (client.apiKey) {
         try {

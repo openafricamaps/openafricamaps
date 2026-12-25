@@ -1,11 +1,11 @@
-# @openafricamaps/sdk
+# OpenAfricaMaps SDK for JavaScript
 
-Zero-dependency TypeScript/JavaScript SDK for [OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps).
+`@openafricamaps/sdk`: the whole API of [OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), a map, a search field and turn-by-turn navigation, in TypeScript, without any dependency.
 
 ## Quick start
 
 ```ts
-import { OamClient, createMapLibreOptions } from '@openafricamaps/sdk';
+import { OamClient, createMapLibreOptions, createOamAttributionControl } from '@openafricamaps/sdk';
 
 const oam = new OamClient({
   baseUrl: 'https://maps.example.org/v1',
@@ -24,6 +24,7 @@ const map = new maplibregl.Map({
   container: 'map',
   ...createMapLibreOptions(oam, { style: 'light', lang: 'fr' }),
 });
+map.addControl(createOamAttributionControl(oam)); // the credits, required by the licences
 ```
 
 ## Methods
