@@ -19,7 +19,6 @@ Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
 | `prisma/` | Schéma, migrations, catégories |
 | `docker/` | Images, Caddy, règles de conduite d'OSRM |
 | `assets/maps/` | Polices et icônes de la carte |
-| `brand/` | Logo et charte |
 | `test/` | Tests de l'API complète |
 
 ### Le chemin d'une requête
@@ -72,7 +71,7 @@ Le détail est dans `NOTICE`.
 
 ## Le logo et les couleurs
 
-Le dossier `brand/` contient les logos, les icônes web, iOS et Android, et la charte. L'idée du logo : un point couleur latérite dans le contour d'un quartier, pour dire où l'on est même quand la rue n'a pas de nom. Couleurs : latérite `#C4502A`, encre `#241C19`, ivoire `#FBF5F4`. Polices : Readex Pro et Fira Sans. Les règles sont dans `brand/BRAND.md`.
+Le dépôt [openafricamaps/brand](https://github.com/openafricamaps/brand) contient les logos, les icônes web, iOS et Android, et la charte. L'idée du logo : un point couleur latérite dans le contour d'un quartier, pour dire où l'on est même quand la rue n'a pas de nom. Couleurs : latérite `#C4502A`, encre `#241C19`, ivoire `#FBF5F4`. Polices : Readex Pro et Fira Sans. Les règles sont dans son fichier `BRAND.md`.
 
 ## Glossaire
 

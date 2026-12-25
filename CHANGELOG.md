@@ -33,6 +33,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
 
 ### Removed
+- The `brand/` folder (logos, icons, guidelines), moved with its history to `openafricamaps/brand`. Nothing in the code used it.
 - **Breaking:** the `datasets` list of `POST /v1/admin/geo/countries/{id}/import`, now refused with a 400, and the `groups` of `GET /v1/admin/geo/datasets`. There are two choices left: the whole country (`/import`) or its boundaries only (`/boundaries`). Jobs no longer have a `datasets` field; `params.boundariesOnly` tells the two apart. The migration converts existing jobs.
 - **Breaking:** `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS`, `OAM_API_KEYS_FILE` and the options after a key in `OAM_API_KEYS` (`|scopes=…`). Keys now come from `OAM_API_KEYS` (secret, full access) or the admin API (everything else). The API refuses to start, and says why, while an old setting is still filled. See "Remplacer les anciens réglages de clés" in `docs/wiki/Exploitation.md`.
 - Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
