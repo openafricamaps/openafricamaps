@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsArray,
   IsBoolean,
   IsNotEmpty,
   IsOptional,
@@ -71,17 +70,11 @@ export class SetScheduleDto {
   schedule: string | null;
 }
 
-export class StartImportDto {
-  @ApiPropertyOptional({
-    example: ['places.pharmacies', 'localities.osm'],
-    description:
-      'Clés du catalogue OpenAfricaMaps. Omis, la sélection par défaut couvre tout ce sans quoi la plateforme ne fonctionne pas.',
-  })
-  @IsArray()
-  @IsString({ each: true })
-  @IsOptional()
-  datasets?: string[];
-}
+/**
+ * No field: an import always covers the whole country. Validation answers 400
+ * to the former `datasets` list instead of ignoring it.
+ */
+export class StartImportDto {}
 
 export class ToggleCountryDto {
   @ApiProperty({ example: true })

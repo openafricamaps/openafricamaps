@@ -185,7 +185,7 @@ async function dispatch(
     }
     case 'import': {
       requireArgs(args, 1, 'oam import <code>');
-      const job = await launcher.startImport(args[0], undefined, 'cli', {
+      const job = await launcher.startImport(args[0], 'cli', {
         skipFollowUps: flags.has('no-follow-ups'),
       });
       return afterQueue(app, job.id, wait);

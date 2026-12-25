@@ -50,7 +50,6 @@ export class GeoJobQueueService {
   async enqueue(params: {
     type: GeoJobType;
     countryId?: string | null;
-    datasets?: string[];
     /** "api" | "cli" | "schedule" */
     trigger?: string;
     /** Paramètres propres au type (ex. IMPORT_GRAPH : bbox, reset). */
@@ -77,7 +76,6 @@ export class GeoJobQueueService {
       data: {
         type: params.type,
         countryId: params.countryId ?? null,
-        datasets: params.datasets ?? [],
         trigger: params.trigger ?? 'api',
         params: params.params,
         steps: steps as unknown as Prisma.InputJsonValue,

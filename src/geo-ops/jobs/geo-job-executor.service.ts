@@ -74,7 +74,8 @@ export class GeoJobExecutorService {
 
   /**
    * A successful country import changes the road network and the map:
-   * rebuild routing and the basemap (each can be turned off).
+   * rebuild routing and the basemap (each can be turned off). Boundaries alone
+   * change neither.
    */
   private async followUp(jobId: string): Promise<void> {
     const job = await this.prisma.geoJob.findUnique({
@@ -82,8 +83,11 @@ export class GeoJobExecutorService {
       select: { type: true, trigger: true, params: true },
     });
     if (job?.type !== GeoJobType.IMPORT_COUNTRY) return;
-    const params = job.params as { skipFollowUps?: boolean } | null;
-    if (params?.skipFollowUps) return;
+    const params = job.params as {
+      skipFollowUps?: boolean;
+      boundariesOnly?: boolean;
+    } | null;
+    if (params?.skipFollowUps || params?.boundariesOnly) return;
     const trigger = job.trigger as JobTrigger;
     try {
       if (process.env.OAM_ROUTING_AFTER_IMPORT !== 'false') {

@@ -421,8 +421,6 @@ model GeoJob {
   steps       Json?
   /// Counters: processed, created, updated, deleted, errors…
   stats       Json?
-  /// Datasets requested for an import (catalogue keys).
-  datasets    String[]
   /// Human-readable log, oldest first.
   logs        Json?
   params      Json?

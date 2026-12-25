@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { GeoJobStatus, GeoJobType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { BOUNDARY_DATASETS } from '../catalog/territory.datasets';
-import { validateDatasetSelection } from '../catalog/dataset-selection';
 import { GeoJobQueueService } from '../jobs/geo-job-queue.service';
 import { findCountryOrFail } from './country.lookup';
 
@@ -20,9 +18,9 @@ export class GeoJobLauncherService {
     private readonly queue: GeoJobQueueService,
   ) {}
 
+  /** Imports the whole country. */
   async startImport(
     countryId: string,
-    datasets: string[] | undefined,
     trigger: JobTrigger = 'api',
     options?: { skipFollowUps?: boolean },
   ) {
@@ -30,7 +28,6 @@ export class GeoJobLauncherService {
     return this.queue.enqueue({
       type: GeoJobType.IMPORT_COUNTRY,
       countryId: country.id,
-      datasets: validateDatasetSelection(datasets),
       trigger,
       ...(options?.skipFollowUps ? { params: { skipFollowUps: true } } : {}),
     });
@@ -42,9 +39,8 @@ export class GeoJobLauncherService {
     return this.queue.enqueue({
       type: GeoJobType.IMPORT_COUNTRY,
       countryId: country.id,
-      datasets: BOUNDARY_DATASETS.items.map((item) => item.key),
       trigger,
-      params: { forceBoundaries: true },
+      params: { boundariesOnly: true },
     });
   }
 

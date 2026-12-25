@@ -1,6 +1,5 @@
 import { Body, Get, Param, Patch, Post } from '@nestjs/common';
 import { ApiOperation } from '@nestjs/swagger';
-import { publicDatasetCatalog } from '../catalog/dataset-catalog';
 import { GeoCountryAdminService } from '../countries/geo-country-admin.service';
 import { GeoCountryQueryService } from '../countries/geo-country-query.service';
 import { COUNTRY_OPS_LABELS } from '../country-ops-status';
@@ -36,13 +35,10 @@ export class GeoCountriesController {
 
   @Get('datasets')
   @ApiOperation({
-    summary: 'Catalogue des jeux de données importables',
-    description:
-      'Vocabulaire OpenAfricaMaps uniquement — aucun tag OpenStreetMap n’est exposé. `storage` indique si le jeu alimente la base (interrogeable) ou les tuiles (affichage seul).',
+    summary: 'Labels of the country states and of the job types',
   })
   datasets() {
     return {
-      groups: publicDatasetCatalog(),
       statusLabels: COUNTRY_OPS_LABELS,
       jobTypes: JOB_TYPE_AVAILABILITY,
     };

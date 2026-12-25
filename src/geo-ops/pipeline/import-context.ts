@@ -1,5 +1,3 @@
-import { DATASET_BY_KEY } from '../catalog/dataset-catalog';
-import type { DatasetItem } from '../catalog/dataset.types';
 import type {
   ImportBounds,
   ImportContext,
@@ -7,17 +5,10 @@ import type {
 import { regionOf } from '../../sync/pbf/extract';
 import type { PipelineDeps } from './pipeline.deps';
 
-export function resolveDatasets(keys: string[]): DatasetItem[] {
-  return keys
-    .map((key) => DATASET_BY_KEY.get(key))
-    .filter((item): item is DatasetItem => item !== undefined);
-}
-
 export async function buildContext(
   deps: PipelineDeps,
   jobId: string,
   countryId: string,
-  datasetKeys: string[],
 ): Promise<ImportContext> {
   const country = await deps.prisma.country.findUniqueOrThrow({
     where: { id: countryId },
@@ -30,7 +21,6 @@ export async function buildContext(
     osmRegion: country.osmRegion,
     region: regionOf(country),
     bounds: await boundsOf(deps, countryId),
-    datasets: resolveDatasets(datasetKeys),
     runStartedAt: new Date(),
     log: (message, level) => deps.logs.log(jobId, message, level),
   };

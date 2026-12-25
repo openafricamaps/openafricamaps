@@ -1,5 +1,3 @@
-import type { DatasetItem } from '../catalog/dataset.types';
-
 /** Ce qu'une étape d'import rapporte. */
 export interface ImportOutcome {
   processed: number;
@@ -41,8 +39,6 @@ export interface ImportContext {
   /** Geofabrik region of the extract, e.g. "africa/mali". */
   region: string;
   bounds: ImportBounds;
-  /** Jeux de données demandés par l'administrateur, déjà validés. */
-  datasets: DatasetItem[];
   /** Début de l'exécution — sert de repère de fraîcheur. */
   runStartedAt: Date;
   /** Remonte un message lisible dans le journal du travail. */

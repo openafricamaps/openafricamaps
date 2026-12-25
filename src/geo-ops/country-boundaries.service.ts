@@ -24,6 +24,9 @@ export interface BoundaryImportOutcome {
  *   1. OCHA COD-AB (most granular, P-codes)
  *   2. geoBoundaries gbOpen (covers all 54 African countries)
  *   3. OSM staging (`boundary=administrative`, invoked right after osm2pgsql)
+ *
+ * OSM comes last because it is far less complete: for Mali it has 49 cercles,
+ * COD-AB has all 160.
  */
 @Injectable()
 export class CountryBoundariesService implements OnModuleDestroy {

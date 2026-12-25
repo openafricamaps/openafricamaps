@@ -165,7 +165,6 @@ export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
 
     const job = await this.launcher.startImport(
       country.id,
-      undefined,
       force ? 'cli' : 'schedule',
     );
     return {

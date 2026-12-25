@@ -8,7 +8,7 @@ import {
   type ImportContext,
   type ImportOutcome,
 } from './import-engine.types';
-import type { DatasetItem } from '../catalog/dataset.types';
+import { PLACE_SELECTORS } from '../catalog/place-selectors';
 import { writePlaceFeatures } from './places/place-features.import';
 
 /**
@@ -37,20 +37,13 @@ export class PbfPlacesEngine {
     return toolAvailable('osmium');
   }
 
-  async run(
-    context: ImportContext,
-    datasets: DatasetItem[],
-  ): Promise<ImportOutcome> {
+  async run(context: ImportContext): Promise<ImportOutcome> {
     const outcome = emptyOutcome();
-    if (datasets.length === 0) return outcome;
 
-    // Les sélecteurs viennent du catalogue et sont traduits en filtres osmium.
     // `nwr/` couvre les trois formes : un hôpital peut être un point, un
     // contour de bâtiment ou une relation, et n'en retenir qu'une ferait
     // disparaître la majorité d'entre eux.
-    const filters = [...new Set(datasets.flatMap((d) => d.osmSelectors))].map(
-      (selector) => `nwr/${selector}`,
-    );
+    const filters = PLACE_SELECTORS.map((selector) => `nwr/${selector}`);
 
     await context.log(
       `Import hors ligne des lieux — ${filters.length} sélecteur(s).`,

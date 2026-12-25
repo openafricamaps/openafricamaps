@@ -10,18 +10,26 @@ import { countryCounts, runStep, type PipelineDeps } from './pipeline.deps';
 
 /** `geo_jobs.params` of an IMPORT_COUNTRY job. */
 export interface TerritoryImportParams {
-  /** Re-import boundaries even if they already exist. */
-  forceBoundaries: boolean;
+  /** Boundaries only, re-imported even if they already exist. */
+  boundariesOnly: boolean;
 }
 
 export function territoryImportParams(raw: unknown): TerritoryImportParams {
   const value = (raw ?? {}) as Partial<TerritoryImportParams>;
-  return { forceBoundaries: value.forceBoundaries === true };
+  return { boundariesOnly: value.boundariesOnly === true };
 }
 
+/** What a boundaries-only import leaves untouched. */
+const FULL_IMPORT_STEPS = [
+  'download',
+  'staging',
+  'localities',
+  'streets',
+  'places',
+];
+
 /**
- * IMPORT_COUNTRY: everything the API serves for a country, always the whole
- * country.
+ * IMPORT_COUNTRY: everything the API serves for a country.
  *
  *   1. administrative boundaries (they give the country its extent);
  *   2. OSM extract of the country (Geofabrik) → osm2pgsql (osm_staging);
@@ -29,7 +37,7 @@ export function territoryImportParams(raw: unknown): TerritoryImportParams {
  *   4. places (points of interest);
  *   5. statistics, then a PENDING country becomes READY.
  *
- * Groups not requested (`job.datasets`) are marked "not requested".
+ * With `boundariesOnly`, steps 2 to 4 are skipped. There is no finer choice.
  */
 export async function runTerritoryImport(
   deps: PipelineDeps,
@@ -38,118 +46,37 @@ export async function runTerritoryImport(
   const job = await deps.jobs.findOne(jobId);
   if (!job.countryId) throw new Error('Country import without a country.');
   const countryId = job.countryId;
-  const params = territoryImportParams(job.params);
-  const wants = (prefix: string) =>
-    job.datasets.some((key) => key.startsWith(prefix));
-  const skip = (step: string) =>
-    deps.progress.setStep(jobId, step, 'skipped', 'Not requested');
+  const { boundariesOnly } = territoryImportParams(job.params);
 
   // Boundaries first: later steps need the extent and the border.
   let boundariesDeferredToOsm = false;
-  if (wants('boundaries.')) {
-    await runStep(deps, jobId, 'boundaries', async () => {
-      const result = await deps.boundaries.importBoundariesForCountry(
-        countryId,
-        {
-          force: params.forceBoundaries,
-          onProgress: (message) => deps.logs.log(jobId, message, 'info'),
-        },
-      );
-      boundariesDeferredToOsm = result.deferredToOsm === true;
-      return result.message;
+  await runStep(deps, jobId, 'boundaries', async () => {
+    const result = await deps.boundaries.importBoundariesForCountry(countryId, {
+      force: boundariesOnly,
+      onProgress: (message) => deps.logs.log(jobId, message, 'info'),
     });
-  } else {
-    await skip('boundaries');
-  }
-
-  const context = await buildContext(deps, jobId, countryId, job.datasets);
-
-  // The extract is needed by localities, streets and places; downloaded once.
-  // Filled by the download step; a holder object, because TypeScript does not
-  // track assignments made inside the step callbacks.
-  const downloaded: { extract: ExtractInfo | null } = { extract: null };
-  if (wants('localities.') || wants('places.')) {
-    await runStep(deps, jobId, 'download', async () => {
-      const extract = await ensureExtract(
-        context.region,
-        (message) => void context.log(message),
+    boundariesDeferredToOsm = result.deferredToOsm === true;
+    // OpenStreetMap boundaries need the extract, which this job does not load.
+    if (boundariesOnly && boundariesDeferredToOsm) {
+      throw new Error(
+        'No boundaries received from COD-AB or geoBoundaries; nothing was changed. Retry later, or import the whole country to use OpenStreetMap.',
       );
-      downloaded.extract = extract;
-      return extract.downloaded
-        ? `Downloaded ${extract.region}`
-        : `${extract.region} already up to date`;
-    });
-  } else {
-    await skip('download');
-  }
+    }
+    return result.message;
+  });
 
-  if (wants('localities.')) {
-    try {
-      await runStep(deps, jobId, 'staging', async () => {
-        if (!(await toolAvailable('osm2pgsql'))) {
-          throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
-        }
-        await loadIntoStaging(
-          deps.prisma,
-          downloaded.extract!.relativePath,
-          (m) => context.log(m),
-        );
-        if (boundariesDeferredToOsm) {
-          const osmBoundaries =
-            await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
-              onProgress: (message) => deps.logs.log(jobId, message, 'info'),
-            });
-          await deps.progress.setStep(
-            jobId,
-            'boundaries',
-            'done',
-            osmBoundaries.message,
-          );
-        }
-        return `${downloaded.extract!.region} loaded`;
-      });
-      await runStep(deps, jobId, 'localities', async () => {
-        const outcome = emptyOutcome();
-        await importLocalities(deps.prisma, context, outcome);
-        return outcome.detail;
-      });
-      await runStep(deps, jobId, 'streets', async () => {
-        const outcome = emptyOutcome();
-        await importStreets(deps.prisma, context, outcome);
-        return outcome.detail;
-      });
-    } finally {
-      // Staging tables (planet_osm_*) can exceed 4 GB per country and are never
-      // read at runtime; always reclaim disk space once extraction finishes.
-      await deps.prisma
-        .$executeRawUnsafe('DROP SCHEMA IF EXISTS osm_staging CASCADE')
-        .catch(() => undefined);
+  let extract: ExtractInfo | null = null;
+  if (boundariesOnly) {
+    for (const step of FULL_IMPORT_STEPS) {
+      await deps.progress.setStep(jobId, step, 'skipped', 'Boundaries only');
     }
   } else {
-    for (const step of ['staging', 'localities', 'streets']) {
-      await skip(step);
-    }
-  }
-
-  const placeDatasets = context.datasets.filter((d) =>
-    d.key.startsWith('places.'),
-  );
-  if (placeDatasets.length > 0) {
-    await runStep(deps, jobId, 'places', async () => {
-      if (!(await deps.placesEngine.isAvailable())) {
-        throw new Error('osmium is not available (see OAM_TOOLS).');
-      }
-      const outcome = await deps.placesEngine.run(context, placeDatasets);
-      await deps.progress.mergeStats(jobId, {
-        placesCreated: outcome.created,
-        placesUpdated: outcome.updated,
-        placesDeleted: outcome.deleted,
-        placesFailed: outcome.failed,
-      });
-      return outcome.detail;
-    });
-  } else {
-    await skip('places');
+    extract = await importFromExtract(
+      deps,
+      jobId,
+      countryId,
+      boundariesDeferredToOsm,
+    );
   }
 
   await runStep(deps, jobId, 'stats', async () => {
@@ -160,16 +87,94 @@ export async function runTerritoryImport(
       where: { id: countryId, status: CountryStatus.PENDING },
       data: { status: CountryStatus.READY },
     });
-    const finishedExtract = downloaded.extract;
     await deps.prisma.country.update({
       where: { id: countryId },
       data: {
         lastImportedAt: new Date(),
-        ...(finishedExtract?.timestamp
-          ? { osmDataTimestamp: finishedExtract.timestamp }
-          : {}),
+        ...(extract?.timestamp ? { osmDataTimestamp: extract.timestamp } : {}),
       },
     });
     return `${counts.adminAreas} area(s), ${counts.localities} locality(ies), ${counts.streets} street(s), ${counts.places} place(s)`;
   });
+}
+
+/** Steps 2 to 4: everything read from the OSM extract of the country. */
+async function importFromExtract(
+  deps: PipelineDeps,
+  jobId: string,
+  countryId: string,
+  boundariesDeferredToOsm: boolean,
+): Promise<ExtractInfo> {
+  const context = await buildContext(deps, jobId, countryId);
+
+  // A holder object, because TypeScript does not track assignments made inside
+  // the step callbacks.
+  const downloaded: { extract: ExtractInfo | null } = { extract: null };
+  await runStep(deps, jobId, 'download', async () => {
+    const extract = await ensureExtract(
+      context.region,
+      (message) => void context.log(message),
+    );
+    downloaded.extract = extract;
+    return extract.downloaded
+      ? `Downloaded ${extract.region}`
+      : `${extract.region} already up to date`;
+  });
+  const extract = downloaded.extract!;
+
+  try {
+    await runStep(deps, jobId, 'staging', async () => {
+      if (!(await toolAvailable('osm2pgsql'))) {
+        throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
+      }
+      await loadIntoStaging(deps.prisma, extract.relativePath, (m) =>
+        context.log(m),
+      );
+      if (boundariesDeferredToOsm) {
+        const osmBoundaries =
+          await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
+            onProgress: (message) => deps.logs.log(jobId, message, 'info'),
+          });
+        await deps.progress.setStep(
+          jobId,
+          'boundaries',
+          'done',
+          osmBoundaries.message,
+        );
+      }
+      return `${extract.region} loaded`;
+    });
+    await runStep(deps, jobId, 'localities', async () => {
+      const outcome = emptyOutcome();
+      await importLocalities(deps.prisma, context, outcome);
+      return outcome.detail;
+    });
+    await runStep(deps, jobId, 'streets', async () => {
+      const outcome = emptyOutcome();
+      await importStreets(deps.prisma, context, outcome);
+      return outcome.detail;
+    });
+  } finally {
+    // Staging tables (planet_osm_*) can exceed 4 GB per country and are never
+    // read at runtime; always reclaim disk space once extraction finishes.
+    await deps.prisma
+      .$executeRawUnsafe('DROP SCHEMA IF EXISTS osm_staging CASCADE')
+      .catch(() => undefined);
+  }
+
+  await runStep(deps, jobId, 'places', async () => {
+    if (!(await deps.placesEngine.isAvailable())) {
+      throw new Error('osmium is not available (see OAM_TOOLS).');
+    }
+    const outcome = await deps.placesEngine.run(context);
+    await deps.progress.mergeStats(jobId, {
+      placesCreated: outcome.created,
+      placesUpdated: outcome.updated,
+      placesDeleted: outcome.deleted,
+      placesFailed: outcome.failed,
+    });
+    return outcome.detail;
+  });
+
+  return extract;
 }

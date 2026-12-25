@@ -45,7 +45,16 @@ Tous les pays d'Afrique sont décrits dans `src/geo-ops/catalog/africa-countries
 
 ### Choisir ce qu'on importe
 
-Par défaut, tout est importé. L'administration peut envoyer une liste de `datasets` pour n'en prendre qu'une partie : frontières (`boundaries.*`), localités (`localities.osm`), ou familles de lieux (`places.pharmacies`, `places.health`, `places.schools`…). La liste complète est donnée par `GET /v1/admin/geo/datasets`.
+Il y a deux choix :
+
+| Choix | Ce qui est importé | Comment |
+| :--- | :--- | :--- |
+| Pays complet | Tout ce qui est décrit plus haut | `oam import <code>` ou `POST /v1/admin/geo/countries/{id}/import` |
+| Frontières seules | Pays, régions, cercles, communes | `POST /v1/admin/geo/countries/{id}/boundaries` |
+
+« Frontières seules » sert surtout à mettre à jour celles d'un pays déjà importé : le reste ne change pas, et ni les routes ni la carte ne sont refaites. Sur un pays nouveau, la mise à jour automatique importera le reste ensuite ; pour l'éviter, mettez sa fréquence à `manual`.
+
+On ne peut pas importer une partie des lieux seulement : l'import efface les lieux absents du fichier lu, donc les autres types disparaîtraient.
 
 ## Les zones de quartier
 

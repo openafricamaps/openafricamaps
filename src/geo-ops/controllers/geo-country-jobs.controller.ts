@@ -13,17 +13,20 @@ export class GeoCountryJobsController {
   @ApiOperation({
     summary: 'Import (or re-import) a country',
     description:
-      'Boundaries, localities and places from the OSM extract. Re-running it updates the country to the latest OSM data.',
+      'Always the whole country: boundaries, localities, streets and places. Re-running it updates the country to the latest OSM data. Takes no parameters.',
   })
   startImport(
     @Param('countryId') countryId: string,
-    @Body() dto: StartImportDto,
+    @Body() _body: StartImportDto,
   ) {
-    return this.launcher.startImport(countryId, dto.datasets);
+    return this.launcher.startImport(countryId);
   }
 
   @Post('countries/:countryId/boundaries')
-  @ApiOperation({ summary: 'Re-import administrative boundaries only' })
+  @ApiOperation({
+    summary: 'Import (or re-import) administrative boundaries only',
+    description: 'Routes and the basemap do not change and are not rebuilt.',
+  })
   startBoundaries(@Param('countryId') countryId: string) {
     return this.launcher.startBoundaries(countryId);
   }

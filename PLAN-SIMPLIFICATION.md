@@ -53,8 +53,9 @@ Aucun effet pour les utilisateurs.
 - [x] **10. Couches prévues pour d'autres moteurs** — fait le 2026-12-25
   - Enlever `routing-provider.ts` et l'équivalent pour les adresses : il n'y a qu'un moteur de chaque.
   - Une troisième couche du même genre, pour l'import des lieux, est partie aussi.
-- [ ] **11. Choix des données à importer**
-  - Les 18 cases du catalogue sont toutes cochées par défaut. Garder deux choix : pays complet, ou frontières seulement. La liste des types de lieux reste, l'import s'en sert.
+- [x] **11. Choix des données à importer** — fait le 2026-12-25
+  - Les 18 cases du catalogue étaient toutes cochées par défaut. Il reste deux choix : pays complet, ou frontières seulement. La liste des types de lieux reste, l'import s'en sert.
+  - Les cases avaient un défaut : importer seulement les pharmacies effaçait les autres lieux du pays (22 667 sur une copie de la base du Mali).
 - [ ] **12. Réglages** : `.env.example` réduit aux essentiels, les autres expliqués dans le wiki.
 - [x] **13. Documentation** : un seul wiki de 10 pages dans `docs/wiki/`, environ 10 000 mots au lieu de 26 700.
 - [ ] **14. Logos et charte** : `brand/` (environ 7 Mo) déplacé dans un autre dépôt.
