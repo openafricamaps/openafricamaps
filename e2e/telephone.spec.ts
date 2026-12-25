@@ -40,3 +40,18 @@ test('téléphone : chaque écran tient dans la largeur', async ({ page }) => {
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
+
+test('téléphone : le menu de la documentation s’ouvre, et se ferme après un choix', async ({ page }) => {
+  await page.goto('/docs/places');
+  const menu = page.locator('#menu');
+  await expect(menu).toBeHidden();
+  // The first tap can come before the page is ready to answer it.
+  await expect(async () => {
+    if (await menu.isHidden()) await page.getByRole('button', { name: 'Places API' }).click();
+    await expect(menu).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await menu.getByRole('link', { name: 'SDK for Flutter' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('OpenAfricaMaps SDK for Flutter');
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
