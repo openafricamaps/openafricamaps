@@ -9,6 +9,7 @@ import { parseAvoid } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
 import { parseMode } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Heure d'arrivée estimée.
@@ -20,8 +21,8 @@ import { Feature } from '../../decorators/feature.decorator';
  * `trafficAware` le dit explicitement dans chaque réponse : un développeur ne
  * doit jamais avoir à deviner ce qu'une estimation vaut.
  */
-@ApiTags('Public · ETA')
-@Controller('eta')
+@ApiTags(API.directions)
+@Controller('routes/eta')
 @PublicApiEndpoint()
 @Feature('eta')
 @EndpointScope('routing')

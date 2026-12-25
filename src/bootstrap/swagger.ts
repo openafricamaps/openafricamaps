@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { API_FAMILIES } from '../public-api/api-catalog';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 /** Whether OpenAPI documentation should be mounted in the current environment. */
@@ -15,7 +16,7 @@ export function isSwaggerEnabled(
 export function setupSwagger(app: INestApplication): boolean {
   if (!isSwaggerEnabled()) return false;
 
-  const config = new DocumentBuilder()
+  const builder = new DocumentBuilder()
     .setTitle('OpenAfricaMaps API')
     .setDescription(
       'Self-hosted geospatial API built on OpenStreetMap: geocoding, places, ' +
@@ -36,8 +37,13 @@ export function setupSwagger(app: INestApplication): boolean {
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', description: 'OAM_ADMIN_TOKEN' },
       'bearer',
-    )
-    .build();
+    );
+  for (const family of API_FAMILIES) {
+    for (const { name, summary } of family.apis) {
+      builder.addTag(name, `${family.name}. ${summary}.`);
+    }
+  }
+  const config = builder.build();
 
   const document = SwaggerModule.createDocument(app, config);
 

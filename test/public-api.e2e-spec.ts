@@ -247,7 +247,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       router: { stack: { route?: { path: string } }[] };
     };
     const paths = router.stack.flatMap(({ route }) => route?.path ?? []);
-    expect(paths).toContain('/v1/search');
+    expect(paths).toContain('/v1/places/search');
     const unversioned = paths.filter((path) => !/^\/v1(\/|$)/.test(path));
     expect([...new Set(unversioned)].sort()).toEqual([
       '/health',
@@ -296,7 +296,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       resources: Record<string, string>;
     }>;
     expect(rootBody.data.resources.staticMap).toContain('/v1/maps/static');
-    expect(rootBody.data.resources.offlinePacks).toBe('/v1/offline/packs');
+    expect(rootBody.data.resources.offlinePacks).toBe('/v1/maps/offline/packs');
 
     const caps = await request(server).get('/v1/capabilities').expect(200);
     const capsBody = caps.body as Envelope<{
@@ -319,12 +319,30 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(metrics.text).toContain('oam_process_uptime_seconds');
   });
 
-  it('resolves Plus Codes in GET /v1/geocode and POST /v1/geocode/batch', async () => {
+  it('still answers at the addresses used before the families', async () => {
+    const server = app.getHttpServer() as Parameters<typeof request>[0];
+    const from = '12.6392,-8.0028';
+    const former = await request(server)
+      .get(`/v1/nearest?at=${from}`)
+      .expect(200);
+    const current = await request(server)
+      .get(`/v1/routes/nearest?at=${from}`)
+      .expect(200);
+    expect((former.body as Envelope<unknown>).data).toEqual(
+      (current.body as Envelope<unknown>).data,
+    );
+    expect(former.headers.link).toBe(
+      '</v1/routes/nearest>; rel="successor-version"',
+    );
+    expect(current.headers.link).toBeUndefined();
+  });
+
+  it('resolves Plus Codes in GET /v1/places/geocode and POST /v1/places/geocode/batch', async () => {
     const server = app.getHttpServer() as Parameters<typeof request>[0];
     const bamakoCode = encodePlusCode(12.6392, -8.0028);
 
     const single = await request(server)
-      .get(`/v1/geocode?q=${encodeURIComponent(bamakoCode)}`)
+      .get(`/v1/places/geocode?q=${encodeURIComponent(bamakoCode)}`)
       .expect(200);
     const singleBody = single.body as Envelope<
       Array<{ location: { latitude: number; longitude: number } }>
@@ -333,7 +351,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(singleBody.data[0].location.longitude).toBeCloseTo(-8.0028, 2);
 
     const batch = await request(server)
-      .post('/v1/geocode/batch')
+      .post('/v1/places/geocode/batch')
       .send({ items: [{ q: bamakoCode }] })
       .expect(201);
     const batchBody = batch.body as Envelope<
@@ -358,14 +376,14 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     const from = '12.6392,-8.0028';
     const to = '12.65,-7.98';
     const calls: Array<[string, string]> = [
-      ['route', `/v1/directions?from=${from}&to=${to}`],
-      ['route', `/v1/navigation?from=${from}&to=${to}`],
-      ['route', `/v1/eta?from=${from}&to=${to}`],
-      ['matrix', `/v1/matrix?origins=${from}&destinations=${to}`],
-      ['match', `/v1/map-matching?path=${from};${to}`],
-      ['isochrone', `/v1/isochrone?center=${from}&contours=5`],
-      ['optimize', `/v1/optimize?waypoints=${from};${to}`],
-      ['nearest', `/v1/nearest?at=${from}`],
+      ['route', `/v1/routes/directions?from=${from}&to=${to}`],
+      ['route', `/v1/routes/navigation?from=${from}&to=${to}`],
+      ['route', `/v1/routes/eta?from=${from}&to=${to}`],
+      ['matrix', `/v1/routes/matrix?origins=${from}&destinations=${to}`],
+      ['match', `/v1/routes/map-matching?path=${from};${to}`],
+      ['isochrone', `/v1/routes/isochrone?center=${from}&contours=5`],
+      ['optimize', `/v1/routes/optimize?waypoints=${from};${to}`],
+      ['nearest', `/v1/routes/nearest?at=${from}`],
     ];
 
     for (const [method, url] of calls) {
@@ -402,7 +420,7 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(svgBody).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
 
     const opt = await request(server)
-      .post('/v1/optimize')
+      .post('/v1/routes/optimize')
       .send({
         waypoints: [
           { latitude: 12.6392, longitude: -8.0028 },
@@ -416,17 +434,19 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(optBody.data.waypointOrder).toEqual([0, 1, 2]);
 
     const near = await request(server)
-      .get('/v1/nearest?at=12.6392,-8.0028')
+      .get('/v1/routes/nearest?at=12.6392,-8.0028')
       .expect(200);
     const nearBody = near.body as Envelope<{ points: Array<{ name: string }> }>;
     expect(nearBody.data.points[0].name).toBe('Avenue de la Nation');
 
-    const packs = await request(server).get('/v1/offline/packs').expect(200);
+    const packs = await request(server)
+      .get('/v1/maps/offline/packs')
+      .expect(200);
     const packsBody = packs.body as Envelope<Array<{ id: string }>>;
     expect(packsBody.data[0].id).toBe('bamako');
 
     const partial = await request(server)
-      .get('/v1/offline/packs/bamako/download')
+      .get('/v1/maps/offline/packs/bamako/download')
       .set('Range', 'bytes=0-6')
       .expect(206);
     expect(partial.headers['content-range']).toMatch(/^bytes 0-6\//);
@@ -483,35 +503,35 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       { secret: 'sk_style_cache_test' },
     ]);
 
-    await request(server).get('/v1/geocode?q=7C4HJXQ9%2B22').expect(401);
+    await request(server).get('/v1/places/geocode?q=7C4HJXQ9%2B22').expect(401);
 
     // Wrong Origin -> 403
     await request(server)
-      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .get('/v1/places/geocode?q=7C4HJXQ9%2B22')
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://evil.example')
       .expect(403);
 
     // Public key lacks routing scope -> 403
     await request(server)
-      .get('/v1/nearest?at=12.6392,-8.0028')
+      .get('/v1/routes/nearest?at=12.6392,-8.0028')
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://maps.mali.org')
       .expect(403);
 
     // Authorized origin & scope succeeds (1st & 2nd pass, 3rd rate-limited 429)
     await request(server)
-      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .get('/v1/places/geocode?q=7C4HJXQ9%2B22')
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://maps.mali.org')
       .expect(200);
     await request(server)
-      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .get('/v1/places/geocode?q=7C4HJXQ9%2B22')
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://maps.mali.org')
       .expect(200);
     await request(server)
-      .get('/v1/geocode?q=7C4HJXQ9%2B22')
+      .get('/v1/places/geocode?q=7C4HJXQ9%2B22')
       .set('Authorization', 'Bearer pk_e2e')
       .set('Origin', 'https://maps.mali.org')
       .expect(429);

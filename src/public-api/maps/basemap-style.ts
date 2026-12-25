@@ -155,13 +155,13 @@ export function basemapSources(
   return {
     basemap: {
       type: 'vector',
-      tiles: [withKey(`${baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`, key)],
+      tiles: [withKey(`${baseUrl}/maps/tiles/basemap/{z}/{x}/{y}.pbf`, key)],
       maxzoom,
       attribution,
     },
     oam: {
       type: 'vector',
-      tiles: [withKey(`${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`, key)],
+      tiles: [withKey(`${baseUrl}/maps/tiles/admin/{z}/{x}/{y}.pbf`, key)],
       minzoom: 5,
       maxzoom: 14,
       attribution:

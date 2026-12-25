@@ -56,7 +56,7 @@ export class PublicGeoService {
     );
     if (!found) {
       throw PublicApiError.notFound(
-        `Aucun pays couvert ne correspond au code « ${iso2} ». Consultez /v1/countries.`,
+        `Aucun pays couvert ne correspond au code « ${iso2} ». Consultez /v1/regions/countries.`,
       );
     }
     return found;

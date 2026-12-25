@@ -5,6 +5,7 @@ import { GeoSearchService } from '../geocoding/geo-search.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { parseUnifiedSearchQuery } from '../search-request';
+import { API } from '../api-catalog';
 
 /**
  * Recherche unifiée — les lieux OpenAfricaMaps ET les adresses, en un appel.
@@ -25,8 +26,8 @@ import { parseUnifiedSearchQuery } from '../search-request';
  * et une rue, alors que l'interface, elle, sait ce qu'elle veut mettre devant.
  * La construction des paramètres vit dans `search-request.ts`.
  */
-@ApiTags('Public · Search')
-@Controller('search')
+@ApiTags(API.places)
+@Controller('places/search')
 @PublicApiEndpoint()
 @EndpointScope('places')
 export class PublicSearchController {

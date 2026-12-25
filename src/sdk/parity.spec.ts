@@ -15,10 +15,10 @@ interface ServerRoute {
 
 const SERVED_OTHERWISE = [
   'GET /', // list of routes, for people
-  'GET /tiles/basemap/:z/:x/:y', // addresses given by `mapMetadata()`
-  'GET /tiles/admin/:z/:x/:y',
-  'GET /map-matching', // short forms of the POST routes
-  'GET /optimize',
+  'GET /maps/tiles/basemap/:z/:x/:y', // addresses given by `mapMetadata()`
+  'GET /maps/tiles/admin/:z/:x/:y',
+  'GET /routes/map-matching', // short forms of the POST routes
+  'GET /routes/optimize',
 ];
 
 function serverRoutes(): ServerRoute[] {
@@ -171,12 +171,19 @@ describe('SDK methods', () => {
     const requests = await sdkRequests();
     const actual: Record<string, string[] | undefined> = {};
     const expected: Record<string, string[]> = {};
-    for (const route of serverRoutes()) {
+    const routes = serverRoutes();
+    const names = new Set(routes.map(({ name }) => name));
+    for (const route of routes) {
       if (SERVED_OTHERWISE.includes(route.name)) continue;
-      // `/places/categories` also matches `/places/:idOrSlug`: exact path first.
+      // `/places/categories` also matches `/places/:idOrSlug`: exact path first,
+      // then a request that is not the exact path of another route.
       const request =
         requests.find((r) => route.name === `${r.method} ${r.path}`) ??
-        requests.find((r) => route.matches(r.method, r.path));
+        requests.find(
+          (r) =>
+            route.matches(r.method, r.path) &&
+            !names.has(`${r.method} ${r.path}`),
+        );
       expected[route.name] = route.query.sort();
       actual[route.name] = request?.query;
     }

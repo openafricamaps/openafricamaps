@@ -50,7 +50,7 @@ export type NavigationRouteClient = Pick<OamClient, 'navigation'>;
 
 export interface NavigationSessionOptions {
   destination: CoordinateInput;
-  /** Intermediate stops, in order. Each leg is a separate `/v1/navigation` call. */
+  /** Intermediate stops, in order. Each leg is a separate `/v1/routes/navigation` call. */
   waypoints?: CoordinateInput[];
   mode?: TransportMode;
   lang?: string;

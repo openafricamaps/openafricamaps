@@ -8,11 +8,12 @@ import { OfflinePacksService } from '../offline/offline-packs.service';
 import { publicBaseUrl } from '../public-base-url';
 import { sendRangedFile } from './ranged-file';
 import { Feature } from '../decorators/feature.decorator';
+import { API } from '../api-catalog';
 
 const CACHE_CONTROL = 'public, max-age=86400';
 
-@ApiTags('Public · Offline Maps')
-@Controller('offline')
+@ApiTags(API.offlineMaps)
+@Controller('maps/offline')
 @PublicApiEndpoint()
 @Feature('offlineMaps')
 @EndpointScope('offline')
@@ -29,10 +30,10 @@ export class PublicOfflineController {
     return {
       data: packs.map((pack) => ({
         ...pack,
-        downloadUrl: `${base}/offline/packs/${pack.id}/download`,
+        downloadUrl: `${base}/maps/offline/packs/${pack.id}/download`,
         // Packs built before the search database existed have none.
         ...(pack.search
-          ? { searchUrl: `${base}/offline/packs/${pack.id}/search` }
+          ? { searchUrl: `${base}/maps/offline/packs/${pack.id}/search` }
           : {}),
       })),
       meta: { count: packs.length },

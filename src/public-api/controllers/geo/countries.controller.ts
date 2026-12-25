@@ -3,14 +3,15 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Pays couverts par OpenAfricaMaps. Voir `AreasController` pour leurs aires
  * administratives — un endpoint à part, `countries/:iso2/areas`, qui vit dans
  * la même classe pour partager le paramètre `:iso2`.
  */
-@ApiTags('Public · Geography')
-@Controller('countries')
+@ApiTags(API.boundaries)
+@Controller('regions/countries')
 @PublicApiEndpoint()
 @EndpointScope('geocode')
 export class CountriesController {

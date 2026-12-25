@@ -7,9 +7,10 @@ import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import { parseMode } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
-@ApiTags('Public · Nearest')
-@Controller('nearest')
+@ApiTags(API.roads)
+@Controller('routes/nearest')
 @PublicApiEndpoint()
 @Feature('nearest')
 @EndpointScope('routing')

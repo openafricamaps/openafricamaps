@@ -10,6 +10,7 @@ import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { matchesEtag, parseByteRange } from './ranged-file';
+import { API } from '../api-catalog';
 
 const gzipAsync = promisify(gzip);
 
@@ -21,8 +22,8 @@ const PROTOMAPS_MAX_ZOOM = 15;
  * Vector tiles and PMTiles archive endpoint.
  * Uses async zlib compression and ETag 304 responses to avoid blocking Node's event loop.
  */
-@ApiTags('Public · Maps')
-@Controller('tiles')
+@ApiTags(API.mapTiles)
+@Controller('maps/tiles')
 @PublicApiEndpoint()
 @EndpointScope('tiles')
 export class PublicTilesController {

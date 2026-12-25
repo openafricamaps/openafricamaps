@@ -13,6 +13,7 @@ import {
   parsePointList,
 } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Matrice des distances et durées.
@@ -22,8 +23,8 @@ import { Feature } from '../../decorators/feature.decorator';
  * facturer une matrice comme une requête simple rendrait l'offre intenable dès
  * le premier client sérieux.
  */
-@ApiTags('Public · Matrix')
-@Controller('matrix')
+@ApiTags(API.distanceMatrix)
+@Controller('routes/matrix')
 @PublicApiEndpoint()
 @Feature('matrix')
 @EndpointScope('routing')

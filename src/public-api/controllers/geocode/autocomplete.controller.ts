@@ -10,9 +10,10 @@ import {
   MIN_AUTOCOMPLETE_LENGTH,
 } from '../../geocoding/geo-search.service';
 import { parseFlag } from './query-flags';
+import { API } from '../../api-catalog';
 
-@ApiTags('Public · Geocoding')
-@Controller('geocode/autocomplete')
+@ApiTags(API.places)
+@Controller('places/autocomplete')
 @PublicApiEndpoint()
 @EndpointScope('geocode')
 export class GeocodeAutocompleteController {

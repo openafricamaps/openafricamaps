@@ -177,7 +177,7 @@ export class MapsService {
     return {
       stylesUrl: `${baseUrl}/maps/styles`,
       basemap: {
-        tiles: `${baseUrl}/tiles/basemap/{z}/{x}/{y}.pbf`,
+        tiles: `${baseUrl}/maps/tiles/basemap/{z}/{x}/{y}.pbf`,
         provider: meta.provider,
         schema: meta.schema,
         maxzoom: meta.maxzoom,
@@ -185,7 +185,7 @@ export class MapsService {
         ...(basemap?.meta.bbox ? { bbox: basemap.meta.bbox } : {}),
       },
       overlay: {
-        tiles: `${baseUrl}/tiles/admin/{z}/{x}/{y}.pbf`,
+        tiles: `${baseUrl}/maps/tiles/admin/{z}/{x}/{y}.pbf`,
         layers: ['admin_area'],
       },
       glyphs: `${origin}/static/maps/fonts/{fontstack}/{range}.pbf`,

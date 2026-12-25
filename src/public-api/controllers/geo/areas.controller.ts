@@ -6,18 +6,19 @@ import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { normalizeLimit } from '../../pagination';
 import { parseAreaLevel } from './area-level';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Aires administratives.
  *
  * Le chemin ne contient JAMAIS un nom de niveau administratif : pas de
- * `/regions` ni de `/communes`. Ces noms varient d'un pays à l'autre — région
+ * `/communes`, et `regions` y est la famille d'API, pas un niveau. Ces noms varient d'un pays à l'autre — région
  * au Mali, département au Bénin — et les inscrire dans l'URL rendrait l'API
  * spécifique à un pays. On expose `/areas?level=`, et le libellé voyage dans la
  * réponse (`localType`, et `levelLabels` sur le pays).
  */
-@ApiTags('Public · Geography')
-@Controller()
+@ApiTags(API.boundaries)
+@Controller('regions')
 @PublicApiEndpoint()
 @Feature('adminAreas')
 @EndpointScope('geocode')

@@ -23,7 +23,6 @@ import { PublicRootController } from './controllers/root.controller';
 /** Every controller served under `/v1`, in registration order. */
 export const PUBLIC_API_CONTROLLERS = [
   PublicRootController,
-  PublicPlacesController,
   CountriesController,
   AreasController,
   LocalitiesController,
@@ -32,6 +31,8 @@ export const PUBLIC_API_CONTROLLERS = [
   GeocodeReverseController,
   GeocodeBatchController,
   PublicSearchController,
+  // Last of its family: `/places/{id}` would answer for `/places/search`.
+  PublicPlacesController,
   PublicMapsController,
   PublicTilesController,
   PublicDirectionsController,

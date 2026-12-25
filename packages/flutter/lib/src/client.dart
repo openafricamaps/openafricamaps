@@ -58,7 +58,7 @@ class OamClient {
     GeoPoint? near,
     int? limit,
     bool? worldwide,
-  }) => _get('/geocode', {
+  }) => _get('/places/geocode', {
     'q': query,
     'country': country,
     'lang': lang,
@@ -75,7 +75,7 @@ class OamClient {
     GeoPoint? near,
     int? limit,
     bool? worldwide,
-  }) => _get('/geocode/autocomplete', {
+  }) => _get('/places/autocomplete', {
     'q': query,
     'country': country,
     'lang': lang,
@@ -91,7 +91,7 @@ class OamClient {
     String? lang,
     GeoPoint? near,
     int? limit,
-  }) => _post('/geocode/batch', {
+  }) => _post('/places/geocode/batch', {
     'items': [
       for (final query in queries)
         _compact({
@@ -109,7 +109,7 @@ class OamClient {
     GeoPoint at, {
     bool withStreet = false,
     String? lang,
-  }) => _get('/geocode/reverse', {
+  }) => _get('/places/geocode/reverse', {
     'at': at,
     'detail': withStreet ? 'address' : null,
     'language': lang,
@@ -118,9 +118,10 @@ class OamClient {
   Future<OamResponse<List<BatchItem<ReverseGeocodeResult>>>> reverseBatch(
     List<GeoPoint> points, {
     bool withStreet = false,
-  }) => _post('/geocode/reverse/batch', {
+  }) => _post('/places/geocode/reverse/batch', {
     'points': [
-      for (final point in points) {...point.toJson(), if (withStreet) 'detail': 'address'},
+      for (final point in points)
+        {...point.toJson(), if (withStreet) 'detail': 'address'},
     ],
   }, _batch((json) => ReverseGeocodeResult.fromJson(json['result'] as Json)));
 
@@ -138,7 +139,7 @@ class OamClient {
 
     /// Also search addresses outside the default country.
     bool? worldwide,
-  }) => _get('/search', {
+  }) => _get('/places/search', {
     'q': query,
     'country': country,
     'near': near,
@@ -188,8 +189,11 @@ class OamClient {
     'cursor': cursor,
   }, _list(Place.fromJson));
 
-  Future<OamResponse<Place>> place(String id) =>
-      _get('/places/${Uri.encodeComponent(id)}', const {}, _one(Place.fromJson));
+  Future<OamResponse<Place>> place(String id) => _get(
+    '/places/${Uri.encodeComponent(id)}',
+    const {},
+    _one(Place.fromJson),
+  );
 
   Future<OamResponse<List<PlaceCategory>>> categories() =>
       _get('/places/categories', const {}, _list(PlaceCategory.fromJson));
@@ -236,7 +240,8 @@ class OamClient {
               'coordinates': [
                 [
                   for (final point in polygon) pointToGeoJson(point),
-                  if (polygon.first != polygon.last) pointToGeoJson(polygon.first),
+                  if (polygon.first != polygon.last)
+                    pointToGeoJson(polygon.first),
                 ],
               ],
             },
@@ -245,10 +250,13 @@ class OamClient {
   }
 
   Future<OamResponse<List<Country>>> countries() =>
-      _get('/countries', const {}, _list(Country.fromJson));
+      _get('/regions/countries', const {}, _list(Country.fromJson));
 
-  Future<OamResponse<Country>> country(String iso2) =>
-      _get('/countries/${Uri.encodeComponent(iso2)}', const {}, _one(Country.fromJson));
+  Future<OamResponse<Country>> country(String iso2) => _get(
+    '/regions/countries/${Uri.encodeComponent(iso2)}',
+    const {},
+    _one(Country.fromJson),
+  );
 
   /// Administrative areas of a country, widest first.
   Future<OamResponse<List<Area>>> areas(
@@ -261,7 +269,7 @@ class OamClient {
     String? parent,
     String? query,
     int? limit,
-  }) => _get('/countries/${Uri.encodeComponent(iso2)}/areas', {
+  }) => _get('/regions/countries/${Uri.encodeComponent(iso2)}/areas', {
     'level': level,
     'parent': parent,
     'q': query,
@@ -269,8 +277,11 @@ class OamClient {
   }, _list(Area.fromJson));
 
   /// One area, with the areas that contain it.
-  Future<OamResponse<Area>> area(String idOrSlug) =>
-      _get('/areas/${Uri.encodeComponent(idOrSlug)}', const {}, _one(Area.fromJson));
+  Future<OamResponse<Area>> area(String idOrSlug) => _get(
+    '/regions/areas/${Uri.encodeComponent(idOrSlug)}',
+    const {},
+    _one(Area.fromJson),
+  );
 
   /// Cities, villages and neighbourhoods.
   Future<OamResponse<List<Locality>>> localities({
@@ -286,7 +297,7 @@ class OamClient {
 
     /// Adds `boundary`, and leaves out localities without one. Heavy.
     bool? withBoundary,
-  }) => _get('/localities', {
+  }) => _get('/regions/localities', {
     'country': country,
     'q': query,
     'kind': kinds?.join(','),
@@ -307,7 +318,7 @@ class OamClient {
     DateTime? departureTime,
   }) {
     if (via.isNotEmpty) {
-      return _post('/directions', {
+      return _post('/routes/directions', {
         'waypoints': [
           for (final point in [from, ...via, to]) point.toJson(),
         ],
@@ -317,7 +328,7 @@ class OamClient {
         'departure_time': _iso(departureTime),
       }, _one(DirectionsResult.fromJson));
     }
-    return _get('/directions', {
+    return _get('/routes/directions', {
       'from': from,
       'to': to,
       'mode': mode?.name,
@@ -338,7 +349,7 @@ class OamClient {
 
     /// Named in the arrival instruction.
     String? destinationName,
-  }) => _get('/navigation', {
+  }) => _get('/routes/navigation', {
     'from': from,
     'to': to,
     'mode': mode?.name,
@@ -354,7 +365,7 @@ class OamClient {
     TransportMode? mode,
     DateTime? departAt,
     List<AvoidFeature> avoid = const [],
-  }) => _get('/eta', {
+  }) => _get('/routes/eta', {
     'from': from,
     'to': to,
     'mode': mode?.name,
@@ -367,25 +378,29 @@ class OamClient {
     required List<GeoPoint> origins,
     List<GeoPoint>? destinations,
     TransportMode? mode,
-  }) => _get('/matrix', {
+  }) => _get('/routes/matrix', {
     'origins': origins.join(';'),
     'destinations': destinations?.join(';'),
     'mode': mode?.name,
   }, _one(MatrixResult.fromJson));
 
   /// Puts a recorded GPS track back on the roads.
-  Future<OamResponse<MapMatchResult>> mapMatching(List<TrackPoint> path, {TransportMode? mode}) =>
-      _post('/map-matching', {
-        'mode': mode?.name,
-        'path': [
-          for (final point in path)
-            _compact({
-              ...point.location.toJson(),
-              'timestamp': point.time == null ? null : point.time!.millisecondsSinceEpoch ~/ 1000,
-              'accuracyMeters': point.accuracyMeters,
-            }),
-        ],
-      }, _one(MapMatchResult.fromJson));
+  Future<OamResponse<MapMatchResult>> mapMatching(
+    List<TrackPoint> path, {
+    TransportMode? mode,
+  }) => _post('/routes/map-matching', {
+    'mode': mode?.name,
+    'path': [
+      for (final point in path)
+        _compact({
+          ...point.location.toJson(),
+          'timestamp': point.time == null
+              ? null
+              : point.time!.millisecondsSinceEpoch ~/ 1000,
+          'accuracyMeters': point.accuracyMeters,
+        }),
+    ],
+  }, _one(MapMatchResult.fromJson));
 
   /// Best order to visit [waypoints].
   Future<OamResponse<OptimizeResult>> optimize(
@@ -400,7 +415,7 @@ class OamClient {
 
     /// Keep the last point last.
     bool endAtLast = false,
-  }) => _post('/optimize', {
+  }) => _post('/routes/optimize', {
     'waypoints': [for (final point in waypoints) point.toJson()],
     'mode': mode?.name,
     'roundtrip': roundtrip,
@@ -409,19 +424,22 @@ class OamClient {
   }, _one(OptimizeResult.fromJson));
 
   /// Closest points on a road.
-  Future<OamResponse<NearestResult>> nearest(GeoPoint at, {TransportMode? mode, int? number}) =>
-      _get('/nearest', {
-        'at': at,
-        'mode': mode?.name,
-        'number': number,
-      }, _one(NearestResult.fromJson));
+  Future<OamResponse<NearestResult>> nearest(
+    GeoPoint at, {
+    TransportMode? mode,
+    int? number,
+  }) => _get('/routes/nearest', {
+    'at': at,
+    'mode': mode?.name,
+    'number': number,
+  }, _one(NearestResult.fromJson));
 
   /// Zones reachable within each number of minutes.
   Future<OamResponse<List<Isochrone>>> isochrone(
     GeoPoint center, {
     required List<int> minutes,
     TransportMode? mode,
-  }) => _get('/isochrone', {
+  }) => _get('/routes/isochrone', {
     'center': center,
     'contours': minutes.join(','),
     'mode': mode?.name,
@@ -470,20 +488,25 @@ class OamClient {
     'key': apiKey,
   }).toString();
 
-  String get pmtilesUrl => _uri('/tiles/basemap.pmtiles', {'key': apiKey}).toString();
+  String get pmtilesUrl =>
+      _uri('/maps/tiles/basemap.pmtiles', {'key': apiKey}).toString();
 
   /// Page listing the licences and the data sources.
   String get legalUrl => '${Uri.parse(baseUrl).origin}/legal';
 
   Future<OamResponse<List<OfflinePack>>> offlinePacks() =>
-      _get('/offline/packs', const {}, _list(OfflinePack.fromJson));
+      _get('/maps/offline/packs', const {}, _list(OfflinePack.fromJson));
 
-  String offlinePackDownloadUrl(String id) =>
-      _uri('/offline/packs/${Uri.encodeComponent(id)}/download', {'key': apiKey}).toString();
+  String offlinePackDownloadUrl(String id) => _uri(
+    '/maps/offline/packs/${Uri.encodeComponent(id)}/download',
+    {'key': apiKey},
+  ).toString();
 
   /// SQLite search database of a pack.
-  String offlinePackSearchUrl(String id) =>
-      _uri('/offline/packs/${Uri.encodeComponent(id)}/search', {'key': apiKey}).toString();
+  String offlinePackSearchUrl(String id) => _uri(
+    '/maps/offline/packs/${Uri.encodeComponent(id)}/search',
+    {'key': apiKey},
+  ).toString();
 
   // ── Service ───────────────────────────────────────────────────────────────
 
@@ -523,12 +546,18 @@ class OamClient {
     read,
   );
 
-  Future<OamResponse<T>> _send<T>(http.Request Function() build, T Function(Object?) read) async {
+  Future<OamResponse<T>> _send<T>(
+    http.Request Function() build,
+    T Function(Object?) read,
+  ) async {
     for (var attempt = 0; ; attempt++) {
       // A request can be sent only once.
       final request = build();
       if (apiKey != null) request.headers['Authorization'] = 'Bearer $apiKey';
-      final response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
+      final response = await _http
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
       final status = response.statusCode;
       final Json? body = _decode(response);
 
@@ -548,7 +577,9 @@ class OamClient {
         );
       }
       if ((status == 429 || status == 503) && attempt < maxRetries) {
-        await Future<void>.delayed(_delay(response.headers['retry-after'], attempt));
+        await Future<void>.delayed(
+          _delay(response.headers['retry-after'], attempt),
+        );
         continue;
       }
       final error = body?['error'];
@@ -607,5 +638,8 @@ List<BatchItem<T>> Function(Object?) _batch<T>(T Function(Json) read) =>
       data,
       (json) => json['ok'] == true
           ? BatchItem(index: json['index'] as int, value: read(json))
-          : BatchItem(index: json['index'] as int, error: json['error']?.toString() ?? 'UNKNOWN'),
+          : BatchItem(
+              index: json['index'] as int,
+              error: json['error']?.toString() ?? 'UNKNOWN',
+            ),
     );

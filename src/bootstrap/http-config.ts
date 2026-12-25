@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
+import { serveFormerAddresses } from './former-addresses';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 
 /**
@@ -18,6 +19,7 @@ export function configureProxy(app: NestExpressApplication): void {
 
 /** Global error filter, validation and the `/v1` prefix. */
 export function configureHttp(app: NestExpressApplication): void {
+  app.use(serveFormerAddresses);
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(
     new ValidationPipe({

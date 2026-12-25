@@ -97,7 +97,7 @@ export class OamClient {
     limit?: number;
     worldwide?: boolean;
   }) {
-    return this.getJson<OamEnvelope<GeocodeResultItem[]>>('/geocode', {
+    return this.getJson<OamEnvelope<GeocodeResultItem[]>>('/places/geocode', {
       q: params.q,
       country: params.country,
       lang: params.lang,
@@ -116,12 +116,15 @@ export class OamClient {
       limit?: number;
     }>,
   ) {
-    return this.postJson<OamEnvelope<GeocodeBatchItem[]>>('/geocode/batch', {
-      items: items.map((item) => ({
-        ...item,
-        ...(item.at ? { at: toLatLngObject(item.at) } : {}),
-      })),
-    });
+    return this.postJson<OamEnvelope<GeocodeBatchItem[]>>(
+      '/places/geocode/batch',
+      {
+        items: items.map((item) => ({
+          ...item,
+          ...(item.at ? { at: toLatLngObject(item.at) } : {}),
+        })),
+      },
+    );
   }
 
   autocomplete(params: {
@@ -133,7 +136,7 @@ export class OamClient {
     worldwide?: boolean;
   }) {
     return this.getJson<OamEnvelope<GeocodeResultItem[]>>(
-      '/geocode/autocomplete',
+      '/places/autocomplete',
       {
         q: params.q,
         country: params.country,
@@ -147,16 +150,19 @@ export class OamClient {
 
   /** `detail: 'address'` adds the street, in `address`. */
   reverse(at: CoordinateInput, opts?: { detail?: 'address'; lang?: string }) {
-    return this.getJson<OamEnvelope<ReverseGeocodeResult>>('/geocode/reverse', {
-      at: formatCoordinate(at),
-      detail: opts?.detail,
-      language: opts?.lang,
-    });
+    return this.getJson<OamEnvelope<ReverseGeocodeResult>>(
+      '/places/geocode/reverse',
+      {
+        at: formatCoordinate(at),
+        detail: opts?.detail,
+        language: opts?.lang,
+      },
+    );
   }
 
   reverseBatch(points: CoordinateInput[], opts?: { detail?: 'address' }) {
     return this.postJson<OamEnvelope<ReverseGeocodeBatchItem[]>>(
-      '/geocode/reverse/batch',
+      '/places/geocode/reverse/batch',
       {
         points: points.map((p) => ({
           ...toLatLngObject(p),
@@ -181,7 +187,7 @@ export class OamClient {
     at?: CoordinateInput;
   }) {
     const near = params.near ?? params.at;
-    return this.getJson<OamEnvelope<SearchResult>>('/search', {
+    return this.getJson<OamEnvelope<SearchResult>>('/places/search', {
       q: params.q,
       country: params.country,
       near: near ? formatCoordinate(near) : undefined,
@@ -285,12 +291,12 @@ export class OamClient {
   }
 
   countries() {
-    return this.getJson<OamEnvelope<Country[]>>('/countries');
+    return this.getJson<OamEnvelope<Country[]>>('/regions/countries');
   }
 
   country(iso2: string) {
     return this.getJson<OamEnvelope<Country>>(
-      `/countries/${encodeURIComponent(iso2)}`,
+      `/regions/countries/${encodeURIComponent(iso2)}`,
     );
   }
 
@@ -307,7 +313,7 @@ export class OamClient {
     },
   ) {
     return this.getJson<OamEnvelope<Area[]>>(
-      `/countries/${encodeURIComponent(iso2)}/areas`,
+      `/regions/countries/${encodeURIComponent(iso2)}/areas`,
       {
         level: opts?.level,
         parent: opts?.parent,
@@ -320,7 +326,7 @@ export class OamClient {
   /** One area, with the areas that contain it. */
   area(idOrSlug: string) {
     return this.getJson<OamEnvelope<AreaDetail>>(
-      `/areas/${encodeURIComponent(idOrSlug)}`,
+      `/regions/areas/${encodeURIComponent(idOrSlug)}`,
     );
   }
 
@@ -336,7 +342,7 @@ export class OamClient {
     /** Adds `boundary`, and leaves out localities without one. Heavy. */
     geometry?: boolean;
   }) {
-    return this.getJson<OamEnvelope<Locality[]>>('/localities', {
+    return this.getJson<OamEnvelope<Locality[]>>('/regions/localities', {
       country: params?.country,
       q: params?.q,
       kind: params?.kind,
@@ -358,15 +364,20 @@ export class OamClient {
     departureTime?: string;
   }) {
     if (params.via && params.via.length > 0) {
-      return this.postJson<OamEnvelope<DirectionsResult>>('/directions', {
-        waypoints: [params.from, ...params.via, params.to].map(toLatLngObject),
-        mode: params.mode,
-        alternatives: params.alternatives,
-        avoid: params.avoid,
-        departure_time: params.departureTime,
-      });
+      return this.postJson<OamEnvelope<DirectionsResult>>(
+        '/routes/directions',
+        {
+          waypoints: [params.from, ...params.via, params.to].map(
+            toLatLngObject,
+          ),
+          mode: params.mode,
+          alternatives: params.alternatives,
+          avoid: params.avoid,
+          departure_time: params.departureTime,
+        },
+      );
     }
-    return this.getJson<OamEnvelope<DirectionsResult>>('/directions', {
+    return this.getJson<OamEnvelope<DirectionsResult>>('/routes/directions', {
       from: formatCoordinate(params.from),
       to: formatCoordinate(params.to),
       mode: params.mode,
@@ -386,7 +397,7 @@ export class OamClient {
     /** Named in the arrival instruction. */
     destinationName?: string;
   }) {
-    return this.getJson<OamEnvelope<DirectionsResult>>('/navigation', {
+    return this.getJson<OamEnvelope<DirectionsResult>>('/routes/navigation', {
       from: formatCoordinate(params.from),
       to: formatCoordinate(params.to),
       mode: params.mode,
@@ -404,7 +415,7 @@ export class OamClient {
     departAt?: string;
     avoid?: AvoidFeature[];
   }) {
-    return this.getJson<OamEnvelope<EtaResult>>('/eta', {
+    return this.getJson<OamEnvelope<EtaResult>>('/routes/eta', {
       from: formatCoordinate(params.from),
       to: formatCoordinate(params.to),
       mode: params.mode,
@@ -418,7 +429,7 @@ export class OamClient {
     destinations?: CoordinateInput[];
     mode?: TransportMode;
   }) {
-    return this.getJson<OamEnvelope<MatrixResult>>('/matrix', {
+    return this.getJson<OamEnvelope<MatrixResult>>('/routes/matrix', {
       origins: params.origins.map(formatCoordinate).join(';'),
       destinations: params.destinations?.map(formatCoordinate).join(';'),
       mode: params.mode,
@@ -436,7 +447,7 @@ export class OamClient {
     >;
     mode?: TransportMode;
   }) {
-    return this.postJson<OamEnvelope<MapMatchResult>>('/map-matching', {
+    return this.postJson<OamEnvelope<MapMatchResult>>('/routes/map-matching', {
       mode: params.mode,
       path: params.path.map((p) => {
         if (typeof p === 'string') return toLatLngObject(p);
@@ -462,7 +473,7 @@ export class OamClient {
     source?: 'any' | 'first';
     destination?: 'any' | 'last';
   }) {
-    return this.postJson<OamEnvelope<OptimizeResult>>('/optimize', {
+    return this.postJson<OamEnvelope<OptimizeResult>>('/routes/optimize', {
       waypoints: params.waypoints.map(toLatLngObject),
       mode: params.mode,
       roundtrip: params.roundtrip,
@@ -475,7 +486,7 @@ export class OamClient {
     at: CoordinateInput,
     opts?: { mode?: TransportMode; number?: number },
   ) {
-    return this.getJson<OamEnvelope<NearestResult>>('/nearest', {
+    return this.getJson<OamEnvelope<NearestResult>>('/routes/nearest', {
       at: formatCoordinate(at),
       mode: opts?.mode,
       number: opts?.number,
@@ -487,7 +498,7 @@ export class OamClient {
     contours: number[];
     mode?: TransportMode;
   }) {
-    return this.getJson<OamEnvelope<IsochroneResult>>('/isochrone', {
+    return this.getJson<OamEnvelope<IsochroneResult>>('/routes/isochrone', {
       center: formatCoordinate(params.center),
       contours: params.contours.join(','),
       mode: params.mode,
@@ -537,7 +548,7 @@ export class OamClient {
   }
 
   pmtilesUrl(): string {
-    return this.buildUrl('/tiles/basemap.pmtiles', { key: this.apiKey });
+    return this.buildUrl('/maps/tiles/basemap.pmtiles', { key: this.apiKey });
   }
 
   /** Self-hosted legal & data attribution page (`/legal`). */
@@ -546,20 +557,26 @@ export class OamClient {
   }
 
   offlinePacks() {
-    return this.getJson<OamEnvelope<OfflinePack[]>>('/offline/packs');
+    return this.getJson<OamEnvelope<OfflinePack[]>>('/maps/offline/packs');
   }
 
   offlinePackDownloadUrl(id: string): string {
-    return this.buildUrl(`/offline/packs/${encodeURIComponent(id)}/download`, {
-      key: this.apiKey,
-    });
+    return this.buildUrl(
+      `/maps/offline/packs/${encodeURIComponent(id)}/download`,
+      {
+        key: this.apiKey,
+      },
+    );
   }
 
   /** SQLite search database of a pack (see `searchUrl` in `offlinePacks()`). */
   offlinePackSearchUrl(id: string): string {
-    return this.buildUrl(`/offline/packs/${encodeURIComponent(id)}/search`, {
-      key: this.apiKey,
-    });
+    return this.buildUrl(
+      `/maps/offline/packs/${encodeURIComponent(id)}/search`,
+      {
+        key: this.apiKey,
+      },
+    );
   }
 
   // ── Service ───────────────────────────────────────────────────────────────

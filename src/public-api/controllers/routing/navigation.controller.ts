@@ -13,6 +13,7 @@ import { withInstructions } from '../../routing/route-instructions-enrich';
 import { RoutingService } from '../../routing/routing.service';
 import { parseLanguage, parseMode } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Navigation — un itinéraire, avec ses instructions rédigées.
@@ -26,8 +27,8 @@ import { Feature } from '../../decorators/feature.decorator';
  * développeur qui construit sa propre voix veut la structure, celui qui veut
  * faire parler son application ce soir veut la phrase.
  */
-@ApiTags('Public · Navigation')
-@Controller('navigation')
+@ApiTags(API.navigation)
+@Controller('routes/navigation')
 @PublicApiEndpoint()
 @Feature('navigation')
 @EndpointScope('routing')

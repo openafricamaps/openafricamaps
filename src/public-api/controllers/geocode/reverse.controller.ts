@@ -7,9 +7,10 @@ import { parseLatLng } from '../../coordinates';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
 import { SUPPORTED_LANGUAGES } from '../../routing/instructions';
 import { parseLanguage } from '../routing/routing-params';
+import { API } from '../../api-catalog';
 
-@ApiTags('Public · Geocoding')
-@Controller('geocode/reverse')
+@ApiTags(API.geocoding)
+@Controller('places/geocode/reverse')
 @PublicApiEndpoint()
 @EndpointScope('geocode')
 export class GeocodeReverseController {

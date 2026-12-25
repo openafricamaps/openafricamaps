@@ -8,11 +8,12 @@ import { RoutingService } from '../../routing/routing.service';
 import type { RoutePoint } from '../../routing/routing.types';
 import { parseMode, parsePointList } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 const MAX_OPTIMIZE_WAYPOINTS = 50;
 
-@ApiTags('Public · Routing Optimization')
-@Controller('optimize')
+@ApiTags(API.routeOptimization)
+@Controller('routes/optimize')
 @PublicApiEndpoint()
 @Feature('routeOptimization')
 @EndpointScope('routing')

@@ -11,7 +11,9 @@ import 'models.dart';
 class RouteDrive {
   RouteDrive(this.points) : assert(points.length > 1), _cumulative = [0] {
     for (var i = 1; i < points.length; i++) {
-      _cumulative.add(_cumulative.last + distanceMeters(points[i - 1], points[i]));
+      _cumulative.add(
+        _cumulative.last + distanceMeters(points[i - 1], points[i]),
+      );
     }
   }
 
@@ -27,7 +29,9 @@ class RouteDrive {
       i++;
     }
     final length = _cumulative[i + 1] - _cumulative[i];
-    final t = length > 0 ? ((meters - _cumulative[i]) / length).clamp(0.0, 1.0) : 0.0;
+    final t = length > 0
+        ? ((meters - _cumulative[i]) / length).clamp(0.0, 1.0)
+        : 0.0;
     return (
       point: interpolate(points[i], points[i + 1], t),
       heading: bearingDegrees(points[i], points[i + 1]),

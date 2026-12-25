@@ -20,6 +20,7 @@ import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import { parseAggregateZone } from '../places/place-aggregate.query';
 import { parsePlacesListQuery } from '../places/place-list-request';
 import { PLACE_SOURCES } from '../places/place-query.types';
+import { API } from '../api-catalog';
 
 /**
  * Lieux — la ressource centrale de l'API publique.
@@ -30,7 +31,7 @@ import { PLACE_SOURCES } from '../places/place-query.types';
  * à choisir avant de comprendre, et triplent la surface à documenter. La
  * construction des paramètres de recherche vit dans `places/place-list-request.ts`.
  */
-@ApiTags('Public · Places')
+@ApiTags(API.places)
 @Controller('places')
 @PublicApiEndpoint()
 @EndpointScope('places')

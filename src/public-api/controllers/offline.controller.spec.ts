@@ -43,7 +43,7 @@ describe('PublicOfflineController', () => {
   let root: string;
   let app: INestApplication;
   const get = (path: string) =>
-    request(app.getHttpServer() as Server).get(`/offline/packs${path}`);
+    request(app.getHttpServer() as Server).get(`/maps/offline/packs${path}`);
 
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'oam-offline-'));
@@ -86,9 +86,11 @@ describe('PublicOfflineController', () => {
       response.body as { data: Record<string, unknown>[] }
     ).data;
     expect(bamako.downloadUrl).toMatch(
-      /\/v1\/offline\/packs\/bamako\/download$/,
+      /\/v1\/maps\/offline\/packs\/bamako\/download$/,
     );
-    expect(bamako.searchUrl).toMatch(/\/v1\/offline\/packs\/bamako\/search$/);
+    expect(bamako.searchUrl).toMatch(
+      /\/v1\/maps\/offline\/packs\/bamako\/search$/,
+    );
     expect(bamako.search).toEqual(META.search);
     expect(kati).toMatchObject(LEGACY_META);
     expect(kati).not.toHaveProperty('search');

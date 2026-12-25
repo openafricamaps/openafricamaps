@@ -6,11 +6,13 @@ List<T> listOf<T>(Object? raw, T Function(Json) read) => [
   for (final item in raw as List<dynamic>? ?? const []) read(item as Json),
 ];
 
-T? _maybe<T>(Object? raw, T Function(Json) read) => raw == null ? null : read(raw as Json);
+T? _maybe<T>(Object? raw, T Function(Json) read) =>
+    raw == null ? null : read(raw as Json);
 
 double? _double(Object? raw) => (raw as num?)?.toDouble();
 
-DateTime? _date(Object? raw) => raw == null ? null : DateTime.parse(raw as String);
+DateTime? _date(Object? raw) =>
+    raw == null ? null : DateTime.parse(raw as String);
 
 /// GeoJSON writes `[longitude, latitude]`.
 GeoPoint pointOf(Object? raw) {
@@ -18,10 +20,14 @@ GeoPoint pointOf(Object? raw) {
   return GeoPoint((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
 }
 
-List<double> pointToGeoJson(GeoPoint point) => [point.longitude, point.latitude];
+List<double> pointToGeoJson(GeoPoint point) => [
+  point.longitude,
+  point.latitude,
+];
 
 List<GeoPoint> _line(Object? geometry) => [
-  for (final pair in (geometry as Json)['coordinates'] as List<dynamic>) pointOf(pair),
+  for (final pair in (geometry as Json)['coordinates'] as List<dynamic>)
+    pointOf(pair),
 ];
 
 /// Rings of a GeoJSON Polygon: the outline, then its holes.
@@ -42,13 +48,18 @@ class GeoPoint {
   final double longitude;
 
   bool get isValid =>
-      latitude.isFinite && longitude.isFinite && latitude.abs() <= 90 && longitude.abs() <= 180;
+      latitude.isFinite &&
+      longitude.isFinite &&
+      latitude.abs() <= 90 &&
+      longitude.abs() <= 180;
 
   Json toJson() => {'latitude': latitude, 'longitude': longitude};
 
   @override
   bool operator ==(Object other) =>
-      other is GeoPoint && other.latitude == latitude && other.longitude == longitude;
+      other is GeoPoint &&
+      other.latitude == latitude &&
+      other.longitude == longitude;
 
   @override
   int get hashCode => Object.hash(latitude, longitude);
@@ -147,7 +158,8 @@ class OamMeta {
   int? get minLength => json['minLength'] as int?;
 
   /// Routes: null when the requested mode was served.
-  ModeFallback? get modeFallback => _maybe(json['modeFallback'], ModeFallback.fromJson);
+  ModeFallback? get modeFallback =>
+      _maybe(json['modeFallback'], ModeFallback.fromJson);
 }
 
 /// No engine for the requested mode answered and the result was computed for
@@ -215,8 +227,12 @@ class GeocodeResult {
       confidence = _double(json['confidence']),
       address = _maybe(json['address'], GeocodeAddress.fromJson),
       matchedSubstrings = [
-        for (final match in json['matchedSubstrings'] as List<dynamic>? ?? const [])
-          (offset: (match as Json)['offset'] as int, length: match['length'] as int),
+        for (final match
+            in json['matchedSubstrings'] as List<dynamic>? ?? const [])
+          (
+            offset: (match as Json)['offset'] as int,
+            length: match['length'] as int,
+          ),
       ];
 
   /// `local`: areas and localities; `osm`: streets and places.
@@ -267,7 +283,9 @@ class SearchResult {
 }
 
 class PlusCode {
-  PlusCode.fromJson(Json json) : global = json['global'] as String, local = json['local'] as String;
+  PlusCode.fromJson(Json json)
+    : global = json['global'] as String,
+      local = json['local'] as String;
 
   final String global;
   final String local;
@@ -339,7 +357,9 @@ class ReverseGeocodeResult {
 // ── Places and geography ────────────────────────────────────────────────────
 
 class CountryRef {
-  CountryRef.fromJson(Json json) : code = json['code'] as String, name = json['name'] as String;
+  CountryRef.fromJson(Json json)
+    : code = json['code'] as String,
+      name = json['name'] as String;
 
   final String code;
   final String name;
@@ -407,7 +427,10 @@ class Place {
       isOpenNow = json['isOpenNow'] as bool?,
       country = _maybe((json['geo'] as Json?)?['country'], CountryRef.fromJson),
       area = _maybe((json['geo'] as Json?)?['area'], AreaRef.fromJson),
-      locality = _maybe((json['geo'] as Json?)?['locality'], LocalityRef.fromJson),
+      locality = _maybe(
+        (json['geo'] as Json?)?['locality'],
+        LocalityRef.fromJson,
+      ),
       osmUrl = (json['osm'] as Json?)?['url'] as String?,
       tags = (json['tags'] as Json? ?? const {}).map(
         (key, value) => MapEntry(key, value.toString()),
@@ -533,10 +556,11 @@ class Locality {
       areaId = json['areaId'] as String?,
       location = _maybe(json['location'], GeoPoint.fromJson),
       boundary = switch (json['boundary']) {
-        {'type': 'Polygon', 'coordinates': final Object rings} => [_rings(rings)],
-        {'type': 'MultiPolygon', 'coordinates': final List<dynamic> polygons} => [
-          for (final rings in polygons) _rings(rings),
+        {'type': 'Polygon', 'coordinates': final Object rings} => [
+          _rings(rings),
         ],
+        {'type': 'MultiPolygon', 'coordinates': final List<dynamic> polygons} =>
+          [for (final rings in polygons) _rings(rings)],
         _ => const [],
       },
       boundaryIsApproximate = json['boundaryIsApproximate'] as bool? ?? false;
@@ -560,7 +584,16 @@ class Locality {
 
 // ── Routes ──────────────────────────────────────────────────────────────────
 
-enum ManeuverType { depart, turn, roundabout, fork, merge, ramp, continueOn, arrive }
+enum ManeuverType {
+  depart,
+  turn,
+  roundabout,
+  fork,
+  merge,
+  ramp,
+  continueOn,
+  arrive,
+}
 
 enum ManeuverModifier {
   left('left'),
@@ -619,7 +652,9 @@ class Lane {
 class RouteIntersection {
   RouteIntersection.fromJson(Json json)
     : location = GeoPoint.fromJson(json['location'] as Json),
-      bearings = [for (final value in json['bearings'] as List<dynamic>) _double(value)!],
+      bearings = [
+        for (final value in json['bearings'] as List<dynamic>) _double(value)!,
+      ],
       lanes = listOf(json['lanes'], Lane.fromJson);
 
   final GeoPoint location;
@@ -675,7 +710,8 @@ class RouteManeuver {
   final String importance;
 
   /// A second turn, too close to the first to be announced on its own.
-  final ({ManeuverType type, ManeuverModifier? modifier, String? streetName})? secondary;
+  final ({ManeuverType type, ManeuverModifier? modifier, String? streetName})?
+  secondary;
 
   /// Headings in degrees (0 = north), null when unknown.
   final double? bearingBefore;
@@ -746,7 +782,8 @@ class EtaResult {
 }
 
 List<List<double?>> _table(Object? raw) => [
-  for (final row in raw as List<dynamic>) [for (final cell in row as List<dynamic>) _double(cell)],
+  for (final row in raw as List<dynamic>)
+    [for (final cell in row as List<dynamic>) _double(cell)],
 ];
 
 class MatrixResult {
@@ -834,7 +871,8 @@ class OptimizeResult {
 
   /// Indices of the points sent, in the order to visit them.
   final List<int> waypointOrder;
-  final List<({int inputIndex, int tripIndex, GeoPoint location, String? name})> waypoints;
+  final List<({int inputIndex, int tripIndex, GeoPoint location, String? name})>
+  waypoints;
   final String engine;
 }
 
@@ -929,7 +967,8 @@ class MapMetadata {
       boundaryTiles = (json['overlay'] as Json)['tiles'] as String,
       glyphs = json['glyphs'] as String,
       sprites = json['sprites'] as String,
-      countries = ((json['coverage'] as Json)['countries'] as List<dynamic>).cast<String>();
+      countries = ((json['coverage'] as Json)['countries'] as List<dynamic>)
+          .cast<String>();
 
   /// URL template with `{z}`, `{x}` and `{y}`.
   final String tiles;
@@ -956,7 +995,9 @@ class MapMetadata {
 class Capabilities {
   Capabilities.fromJson(Json json)
     : version = json['version'] as String,
-      features = (json['features'] as Json).map((key, value) => MapEntry(key, value == true)),
+      features = (json['features'] as Json).map(
+        (key, value) => MapEntry(key, value == true),
+      ),
       modes = json['modes'] == null
           ? null
           : [for (final raw in json['modes'] as List<dynamic>) ?_mode(raw)];

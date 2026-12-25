@@ -86,7 +86,7 @@ describe('@openafricamaps/sdk', () => {
     expect(calls[0][0]).toContain('destination_name=Point+G');
     expect(calls[1][0]).toContain('language=en');
     expect(client.offlinePackSearchUrl('bamako')).toBe(
-      'https://maps.example.org/v1/offline/packs/bamako/search',
+      'https://maps.example.org/v1/maps/offline/packs/bamako/search',
     );
     expect(calls[2][0]).toBe('https://maps.example.org/v1/places/aggregate');
     expect(JSON.parse(calls[2][1].body!)).toEqual({
@@ -260,19 +260,19 @@ describe('@openafricamaps/sdk', () => {
     expect(client.legalUrl()).toBe('https://maps.example.org/legal');
     expect(
       ml.transformRequest(
-        'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
+        'https://maps.example.org/v1/maps/tiles/basemap/0/0/0.pbf',
       ),
     ).toEqual({
-      url: 'https://maps.example.org/v1/tiles/basemap/0/0/0.pbf',
+      url: 'https://maps.example.org/v1/maps/tiles/basemap/0/0/0.pbf',
       headers: { Authorization: 'Bearer pk_123' },
     });
     // Prefix-lookalike origin must NEVER receive the Bearer API key.
     expect(
       ml.transformRequest(
-        'https://maps.example.org.attacker.tld/v1/tiles/0/0/0.pbf',
+        'https://maps.example.org.attacker.tld/v1/maps/tiles/0/0/0.pbf',
       ),
     ).toEqual({
-      url: 'https://maps.example.org.attacker.tld/v1/tiles/0/0/0.pbf',
+      url: 'https://maps.example.org.attacker.tld/v1/maps/tiles/0/0/0.pbf',
     });
 
     const gmaps = new GoogleMapsAdapter(client);
@@ -428,7 +428,7 @@ describe('@openafricamaps/sdk', () => {
 
     expect(sent(0).search).toBe('?area=a1&bbox=-8.1%2C12.55%2C-7.9%2C12.7');
     expect(sent(1).search).toBe('?level=2&parent=a1&q=kati');
-    expect(sent(2).pathname).toBe('/v1/areas/bamako%20adm2');
+    expect(sent(2).pathname).toBe('/v1/regions/areas/bamako%20adm2');
     expect(sent(3).search).toBe('?area=a1&geometry=true');
   });
 
@@ -496,9 +496,9 @@ describe('@openafricamaps/sdk', () => {
     ] as Array<[number, number]>;
     await mapbox.getDirections({ waypoints, language: 'pt-BR' });
     await mapbox.getDirections({ waypoints });
-    expect(routes.sent(0).pathname).toBe('/v1/navigation');
+    expect(routes.sent(0).pathname).toBe('/v1/routes/navigation');
     expect(routes.sent(0).searchParams.get('language')).toBe('pt');
-    expect(routes.sent(1).pathname).toBe('/v1/directions');
+    expect(routes.sent(1).pathname).toBe('/v1/routes/directions');
   });
 
   it('warns Google callers when a car route replaces the requested mode', async () => {

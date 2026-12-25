@@ -14,6 +14,7 @@ import {
 } from './map-match-body';
 import { MAX_MATCH_POINTS, parseMode, parsePointList } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Recalage d'une trace GPS sur le réseau routier.
@@ -23,8 +24,8 @@ import { Feature } from '../../decorators/feature.decorator';
  * puisse essayer l'endpoint depuis une barre d'adresse — la même règle que
  * `/directions`.
  */
-@ApiTags('Public · Map Matching')
-@Controller('map-matching')
+@ApiTags(API.roads)
+@Controller('routes/map-matching')
 @PublicApiEndpoint()
 @Feature('mapMatching')
 @EndpointScope('routing')

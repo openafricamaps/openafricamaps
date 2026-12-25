@@ -59,9 +59,9 @@ describe('OpenAfricaMaps basemap styles', () => {
       glyphs: string;
     };
     expect(style.sources.basemap.tiles).toEqual([
-      'https://maps.example.org/v1/tiles/basemap/{z}/{x}/{y}.pbf',
+      'https://maps.example.org/v1/maps/tiles/basemap/{z}/{x}/{y}.pbf',
     ]);
-    expect(style.sources.oam.tiles[0]).toContain('/v1/tiles/admin/');
+    expect(style.sources.oam.tiles[0]).toContain('/v1/maps/tiles/admin/');
     expect(style.sources.basemap.attribution).toContain('OpenStreetMap');
     expect(style.glyphs).toBe(
       'https://maps.example.org/static/maps/fonts/{fontstack}/{range}.pbf',
@@ -136,7 +136,7 @@ describe('Protomaps basemap styles', () => {
       const errors = validateStyleMin(style);
       expect(errors.map((e) => e.message)).toEqual([]);
       expect(style.sources.basemap.maxzoom).toBe(15);
-      expect(style.sources.oam.tiles[0]).toContain('/v1/tiles/admin/');
+      expect(style.sources.oam.tiles[0]).toContain('/v1/maps/tiles/admin/');
       expect(style.sprite).toBe(
         `https://maps.example.org/static/maps/sprites/protomaps/${theme}`,
       );

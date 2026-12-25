@@ -11,7 +11,7 @@ import {
 /**
  * Traces GPS simulées dans Bamako, à horloge injectée : aucun minuteur réel,
  * aucun réseau. Deux itinéraires sont des réponses enregistrées de
- * `GET /v1/navigation` ; les autres sont des tracés géométriques qui isolent un
+ * `GET /v1/routes/navigation` ; les autres sont des tracés géométriques qui isolent un
  * piège précis (boucle, aller-retour, arrêt intermédiaire).
  */
 

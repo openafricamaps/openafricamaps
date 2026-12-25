@@ -32,15 +32,21 @@ class RouteLine {
   /// Null when the route cannot be followed.
   static RouteLine? measure(OamRoute route) {
     final points = route.points;
-    if (route.legs.length > 1 || points.length < 2 || !points.every((point) => point.isValid)) {
+    if (route.legs.length > 1 ||
+        points.length < 2 ||
+        !points.every((point) => point.isValid)) {
       return null;
     }
     final cumulative = [0.0];
     for (var i = 1; i < points.length; i++) {
-      cumulative.add(cumulative[i - 1] + distanceMeters(points[i - 1], points[i]));
+      cumulative.add(
+        cumulative[i - 1] + distanceMeters(points[i - 1], points[i]),
+      );
     }
     final line = RouteLine._(route, points, cumulative);
-    final maneuvers = route.legs.isEmpty ? const <RouteManeuver>[] : route.legs.first.maneuvers;
+    final maneuvers = route.legs.isEmpty
+        ? const <RouteManeuver>[]
+        : route.legs.first.maneuvers;
     final positions = line._placeManeuvers(maneuvers);
     line._timeline = line._buildTimeline(maneuvers, positions);
     for (final (i, maneuver) in maneuvers.indexed) {
@@ -77,7 +83,10 @@ class RouteLine {
       final high = _clamp((to - start) / length, 0, 1);
       t = _clamp(t, low, high);
     }
-    return Match(start + t * length, distanceMeters(interpolate(a, b, t), position));
+    return Match(
+      start + t * length,
+      distanceMeters(interpolate(a, b, t), position),
+    );
   }
 
   double secondsAt(double along) {
@@ -136,7 +145,8 @@ class RouteLine {
         for (final from in previous) {
           if (from.along > along + 1) continue;
           final cost = from.cost + (along - from.along - announced).abs();
-          if (best == null || cost < best.cost) best = _Option(along, cost, from, index);
+          if (best == null || cost < best.cost)
+            best = _Option(along, cost, from, index);
         }
         if (best != null) options.add(best);
       }
@@ -167,7 +177,8 @@ class RouteLine {
         final a = points[i].latitude;
         final b = points[i + 1].latitude;
         final nearby =
-            location.latitude >= min(a, b) - margin && location.latitude <= max(a, b) + margin;
+            location.latitude >= min(a, b) - margin &&
+            location.latitude <= max(a, b) + margin;
         final match = nearby ? project(i, location, 0, total) : null;
         if (match != null && match.lateral <= tolerance) {
           // A U-turn passes twice on consecutive segments: two distinct passes.
@@ -224,7 +235,10 @@ class RouteLine {
 
     final sum = timeline.last.seconds;
     final scale = sum > 0 ? duration / sum : 0.0;
-    return [for (final (:along, :seconds) in timeline) (along: along, seconds: seconds * scale)];
+    return [
+      for (final (:along, :seconds) in timeline)
+        (along: along, seconds: seconds * scale),
+    ];
   }
 }
 
@@ -237,4 +251,5 @@ class _Option {
   final int index;
 }
 
-double _clamp(double value, double low, double high) => min(high, max(low, value));
+double _clamp(double value, double low, double high) =>
+    min(high, max(low, value));

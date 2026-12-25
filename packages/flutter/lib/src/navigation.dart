@@ -155,7 +155,12 @@ class ProgressEvent extends NavigationEvent {
 
 /// Something to say to the driver.
 class AnnouncementEvent extends NavigationEvent {
-  const AnnouncementEvent(this.stage, this.maneuver, this.distanceMeters, this.text);
+  const AnnouncementEvent(
+    this.stage,
+    this.maneuver,
+    this.distanceMeters,
+    this.text,
+  );
 
   final AnnouncementStage stage;
   final RouteManeuver maneuver;
@@ -349,8 +354,9 @@ class NavigationSession {
 
   /// What happens during the trip. Listen before [start]: the first events come
   /// as soon as the route is ready. Nothing comes after [stop].
-  Stream<NavigationEvent> get events =>
-      _controller.stream.where((entry) => entry.$1 == _epoch).map((entry) => entry.$2);
+  Stream<NavigationEvent> get events => _controller.stream
+      .where((entry) => entry.$1 == _epoch)
+      .map((entry) => entry.$2);
 
   NavigationState get state => _snapshot();
 
@@ -358,15 +364,21 @@ class NavigationSession {
   OamRoute? get route => _legs.elementAtOrNull(_legIndex)?.route;
 
   /// Routes still to drive, the current one first.
-  List<OamRoute> get routes => [for (final leg in _legs.skip(_legIndex)) leg.route];
+  List<OamRoute> get routes => [
+    for (final leg in _legs.skip(_legIndex)) leg.route,
+  ];
 
   /// Fetches the routes and starts guidance.
   ///
   /// Pass [routes] (one per leg, from `client.navigation()`) to reuse routes the
   /// user has already seen. Throws when the request fails; the session is then
   /// idle again and [start] can be retried.
-  Future<NavigationState> start(GeoPoint origin, {List<OamRoute>? routes}) async {
-    if (_status == NavigationStatus.starting || _status == NavigationStatus.navigating) {
+  Future<NavigationState> start(
+    GeoPoint origin, {
+    List<OamRoute>? routes,
+  }) async {
+    if (_status == NavigationStatus.starting ||
+        _status == NavigationStatus.navigating) {
       throw const NavigationException(
         NavigationErrorCode.alreadyStarted,
         'This navigation session is already running.',
@@ -428,8 +440,13 @@ class NavigationSession {
   ///
   /// Never throws on bad input: an unusable fix is reported by a [ProblemEvent]
   /// and ignored. Does nothing unless a trip is running.
-  NavigationState updatePosition(GeoPoint position, {double? heading, double? speed}) {
-    if (_status != NavigationStatus.starting && _status != NavigationStatus.navigating) {
+  NavigationState updatePosition(
+    GeoPoint position, {
+    double? heading,
+    double? speed,
+  }) {
+    if (_status != NavigationStatus.starting &&
+        _status != NavigationStatus.navigating) {
       return _snapshot();
     }
     if (!position.isValid) {
@@ -459,12 +476,16 @@ class NavigationSession {
     final verdict = _screen(fix);
     if (verdict == _Verdict.jump) {
       _report(
-        const NavigationException(NavigationErrorCode.gpsJump, 'Ignored an impossible GPS jump.'),
+        const NavigationException(
+          NavigationErrorCode.gpsJump,
+          'Ignored an impossible GPS jump.',
+        ),
       );
     } else {
       final previous = _lastFix;
       _lastFix = fix;
-      if (previous != null) _travelled += distanceMeters(previous.point, fix.point);
+      if (previous != null)
+        _travelled += distanceMeters(previous.point, fix.point);
       // After a real relocation nothing links the vehicle to its old progress.
       if (verdict == _Verdict.relocated) _missCount = _rejoinConfirmations;
       _advance(fix, previous);
@@ -485,7 +506,9 @@ class NavigationSession {
   /// Gives up the next waypoint and heads for the following stop.
   NavigationState skipWaypoint() {
     final fix = _lastFix;
-    if (_status == NavigationStatus.navigating && fix != null && _legIndex < _legs.length - 1) {
+    if (_status == NavigationStatus.navigating &&
+        fix != null &&
+        _legIndex < _legs.length - 1) {
       _cancelRequests();
       _legIndex++;
       _enterLeg(fix);
@@ -511,7 +534,9 @@ class NavigationSession {
       return _Verdict.ok;
     }
     final suspect = _suspectFix;
-    _suspectCount = suspect != null && _isReachable(suspect, fix) ? _suspectCount + 1 : 1;
+    _suspectCount = suspect != null && _isReachable(suspect, fix)
+        ? _suspectCount + 1
+        : 1;
     _suspectFix = fix;
     if (_suspectCount < _jumpConfirmations) return _Verdict.jump;
     _suspectFix = null;
@@ -556,7 +581,10 @@ class NavigationSession {
   bool _matchPosition(_Fix fix, double? course, _Fix? previous) {
     final leg = _legs[_legIndex];
     final reach =
-        min(_travelled * 3, options.maxSpeedMps * max(0, fix.at - _matchedAt) / 1000) +
+        min(
+          _travelled * 3,
+          options.maxSpeedMps * max(0, fix.at - _matchedAt) / 1000,
+        ) +
         _searchMarginMeters;
     final expected = _along + _travelled;
     final local = _match(
@@ -584,10 +612,13 @@ class NavigationSession {
         anywhere.lateral <= options.offRouteThresholdMeters &&
         leg.headingGap(anywhere.along, course) <= _headingToleranceDegrees;
     if (plausible) {
-      final step = previous == null ? 0.0 : distanceMeters(previous.point, fix.point);
+      final step = previous == null
+          ? 0.0
+          : distanceMeters(previous.point, fix.point);
       final candidate = _candidate;
       final consistent =
-          candidate != null && (anywhere.along - candidate.along).abs() <= step * 1.5 + 30;
+          candidate != null &&
+          (anywhere.along - candidate.along).abs() <= step * 1.5 + 30;
       final count = consistent ? candidate.count + 1 : 1;
       _candidate = (along: anywhere.along, count: count);
       if (count >= _rejoinConfirmations) {
@@ -603,18 +634,38 @@ class NavigationSession {
   }
 
   /// A stop passed between two distant fixes: the vehicle is already on the next leg.
-  bool _matchNextLeg(RouteLine leg, _Fix fix, double? course, double reach, double expected) {
+  bool _matchNextLeg(
+    RouteLine leg,
+    _Fix fix,
+    double? course,
+    double reach,
+    double expected,
+  ) {
     final next = _legs.elementAtOrNull(_legIndex + 1);
     final rest = leg.total - _along;
     if (next == null || rest > reach) return false;
-    final match = _match(next, fix, course, 0, reach - rest, expected - leg.total);
+    final match = _match(
+      next,
+      fix,
+      course,
+      0,
+      reach - rest,
+      expected - leg.total,
+    );
     if (match.lateral > options.offRouteThresholdMeters) return false;
     _completeStop(fix);
     _accept(match, fix);
     return true;
   }
 
-  Match _match(RouteLine leg, _Fix fix, double? course, double from, double to, double expected) {
+  Match _match(
+    RouteLine leg,
+    _Fix fix,
+    double? course,
+    double from,
+    double to,
+    double expected,
+  ) {
     Match? best;
     var bestScore = double.infinity;
     Match? nearest;
@@ -625,7 +676,10 @@ class NavigationSession {
       if (match.lateral > options.offRouteThresholdMeters) continue;
       final gap = course == null
           ? 0.0
-          : angleBetween(course, bearingDegrees(leg.points[i], leg.points[i + 1]));
+          : angleBetween(
+              course,
+              bearingDegrees(leg.points[i], leg.points[i + 1]),
+            );
       final excess = max(0, gap - _headingToleranceDegrees);
       final score =
           match.lateral +
@@ -636,7 +690,9 @@ class NavigationSession {
         best = match;
       }
     }
-    return best ?? nearest ?? Match(_along, distanceMeters(leg.points.first, fix.point));
+    return best ??
+        nearest ??
+        Match(_along, distanceMeters(leg.points.first, fix.point));
   }
 
   void _accept(Match match, _Fix fix) {
@@ -658,7 +714,9 @@ class NavigationSession {
     } else {
       final lateral = _lateral ?? 0;
       if (!_joined) _joinOffset = min(_joinOffset, lateral);
-      isOff = lateral > options.offRouteThresholdMeters + (_joined ? 0 : _joinOffset);
+      isOff =
+          lateral >
+          options.offRouteThresholdMeters + (_joined ? 0 : _joinOffset);
       // Close to the line but not confirmed yet: no verdict either way.
       if (!isOff && _offRoute) return;
     }
@@ -673,7 +731,9 @@ class NavigationSession {
     }
     final since = _offSince ??= fix.at;
     _offCount++;
-    if (!_offRoute && _offCount >= 2 && fix.at - since >= options.offRouteWindow.inMilliseconds) {
+    if (!_offRoute &&
+        _offCount >= 2 &&
+        fix.at - since >= options.offRouteWindow.inMilliseconds) {
       _offRoute = true;
       _outbox.add(() => OffRouteEvent(_snapshot()));
     }
@@ -682,7 +742,8 @@ class NavigationSession {
   void _learnPace(_Fix fix, _Fix previous, double before) {
     final seconds = max(0, fix.at - previous.at) / 1000;
     if (seconds == 0) return;
-    final speed = fix.speed ?? distanceMeters(previous.point, fix.point) / seconds;
+    final speed =
+        fix.speed ?? distanceMeters(previous.point, fix.point) / seconds;
     // A delivery stop says nothing about how fast the vehicle drives.
     if (speed < _stationarySpeedMps) return;
     final leg = _legs[_legIndex];
@@ -696,7 +757,9 @@ class NavigationSession {
 
   /// Actual over planned driving time: above 1 when slower than the API expected.
   double _pace() {
-    final ratio = (_movingSeconds + _pacePriorSeconds) / (_plannedSeconds + _pacePriorSeconds);
+    final ratio =
+        (_movingSeconds + _pacePriorSeconds) /
+        (_plannedSeconds + _pacePriorSeconds);
     return min(2, max(0.5, ratio));
   }
 
@@ -716,7 +779,14 @@ class NavigationSession {
       if (!reached) return;
       _completeStop(fix);
       if (_status != NavigationStatus.navigating) return;
-      final first = _match(_legs[_legIndex], fix, null, 0, _searchMarginMeters, 0);
+      final first = _match(
+        _legs[_legIndex],
+        fix,
+        null,
+        0,
+        _searchMarginMeters,
+        0,
+      );
       onRoute = first.lateral <= options.offRouteThresholdMeters;
       if (onRoute) _accept(first, fix);
     }
@@ -749,7 +819,14 @@ class NavigationSession {
 
   /// Resets the progress on the current leg, for a vehicle located at [fix].
   void _enterLeg(_Fix fix) {
-    final start = _match(_legs[_legIndex], fix, null, 0, _searchMarginMeters, 0);
+    final start = _match(
+      _legs[_legIndex],
+      fix,
+      null,
+      0,
+      _searchMarginMeters,
+      0,
+    );
     final last = _lastFix;
     _along = 0;
     _maxAlong = 0;
@@ -772,7 +849,8 @@ class NavigationSession {
     final steps = _legs[_legIndex].steps;
     final previousIndex = _stepIndex;
     var index = _stepIndex;
-    while (index > 0 && steps[index - 1].along - _along > _maneuverRetreatMeters) {
+    while (index > 0 &&
+        steps[index - 1].along - _along > _maneuverRetreatMeters) {
       index--;
     }
     Step? missed;
@@ -781,7 +859,9 @@ class NavigationSession {
         steps[index].along <= _along) {
       final step = steps[index];
       final isRecent = _along - step.along <= _lateAnnouncementMeters;
-      missed = isRecent && !step.fired.contains(AnnouncementStage.now) ? step : null;
+      missed = isRecent && !step.fired.contains(AnnouncementStage.now)
+          ? step
+          : null;
       index++;
     }
     _stepIndex = index;
@@ -789,7 +869,9 @@ class NavigationSession {
     final next = steps.elementAtOrNull(index);
     final left = next == null ? 0.0 : next.along - _along;
     if (index != previousIndex) {
-      _outbox.add(() => ManeuverEvent(next?.maneuver, next == null ? null : left.round()));
+      _outbox.add(
+        () => ManeuverEvent(next?.maneuver, next == null ? null : left.round()),
+      );
     }
 
     final stage = next == null ? null : _stageAt(next, left);
@@ -804,7 +886,8 @@ class NavigationSession {
 
   AnnouncementStage? _stageAt(Step step, double left) {
     // The arrival itself is announced when the stop is reached.
-    if (left <= options.nowMeters && step.maneuver.type != ManeuverType.arrive) {
+    if (left <= options.nowMeters &&
+        step.maneuver.type != ManeuverType.arrive) {
       return AnnouncementStage.now;
     }
     if (left <= options.nearMeters) return AnnouncementStage.near;
@@ -815,7 +898,8 @@ class NavigationSession {
     // Reaching a stage makes the earlier ones obsolete.
     step.fired.addAll(AnnouncementStage.values.take(stage.index + 1));
     final maneuver = step.maneuver;
-    final premature = maneuver.type == ManeuverType.arrive && stage != AnnouncementStage.now;
+    final premature =
+        maneuver.type == ManeuverType.arrive && stage != AnnouncementStage.now;
     _outbox.add(
       () => AnnouncementEvent(
         stage,
@@ -830,9 +914,12 @@ class NavigationSession {
 
   bool _canReroute(int at) {
     final last = _lastAttemptAt;
-    if (last != null && at - last < options.rerouteCooldown.inMilliseconds) return false;
+    if (last != null && at - last < options.rerouteCooldown.inMilliseconds)
+      return false;
     // One request at a time, but a lost one must not block the trip.
-    return _pending.values.every((sentAt) => at - sentAt >= options.rerouteTimeout.inMilliseconds);
+    return _pending.values.every(
+      (sentAt) => at - sentAt >= options.rerouteTimeout.inMilliseconds,
+    );
   }
 
   Future<void> _requestReroute() async {
@@ -927,11 +1014,13 @@ class NavigationSession {
   NavigationState _snapshot() {
     final position = _lastFix?.point;
     final leg = _legs.elementAtOrNull(_legIndex);
-    if (leg == null) return NavigationState(status: _status, position: position);
+    if (leg == null)
+      return NavigationState(status: _status, position: position);
 
     final pace = _pace();
     final stopMeters = leg.total - _along;
-    final stopSeconds = (leg.secondsAt(leg.total) - leg.secondsAt(_along)) * pace;
+    final stopSeconds =
+        (leg.secondsAt(leg.total) - leg.secondsAt(_along)) * pace;
     var meters = stopMeters;
     var seconds = stopSeconds;
     for (final later in _legs.skip(_legIndex + 1)) {
@@ -949,7 +1038,9 @@ class NavigationSession {
       isRerouting: _pending.isNotEmpty,
       remainingDistanceMeters: meters,
       remainingDurationSeconds: seconds,
-      arrivalTime: DateTime.fromMillisecondsSinceEpoch(_now() + (seconds * 1000).round()),
+      arrivalTime: DateTime.fromMillisecondsSinceEpoch(
+        _now() + (seconds * 1000).round(),
+      ),
       nextStop: arrived
           ? null
           : NavigationStop(
@@ -960,11 +1051,14 @@ class NavigationSession {
               durationSeconds: stopSeconds,
             ),
       nextManeuver: step?.maneuver,
-      distanceToNextManeuverMeters: step == null ? null : max(0, step.along - _along),
+      distanceToNextManeuverMeters: step == null
+          ? null
+          : max(0, step.along - _along),
     );
   }
 
-  void _report(NavigationException error) => _outbox.add(() => ProblemEvent(error));
+  void _report(NavigationException error) =>
+      _outbox.add(() => ProblemEvent(error));
 
   /// Sends the queued events once the session is consistent again, so that a
   /// listener can safely call back into it.
@@ -997,18 +1091,23 @@ double? _courseOf(_Fix fix, _Fix? previous) {
   if (fix.heading != null && (speed == null || speed >= _minHeadingSpeedMps)) {
     return fix.heading;
   }
-  if (previous != null && distanceMeters(previous.point, fix.point) >= _minCourseMeters) {
+  if (previous != null &&
+      distanceMeters(previous.point, fix.point) >= _minCourseMeters) {
     return bearingDegrees(previous.point, fix.point);
   }
   return null;
 }
 
 /// Some devices send -1 for "unknown".
-double? _usable(double? value) => value != null && value.isFinite && value >= 0 ? value : null;
+double? _usable(double? value) =>
+    value != null && value.isFinite && value >= 0 ? value : null;
 
 void _requireValid(GeoPoint point) {
   if (!point.isValid) {
-    throw NavigationException(NavigationErrorCode.invalidPosition, 'Invalid coordinate: $point.');
+    throw NavigationException(
+      NavigationErrorCode.invalidPosition,
+      'Invalid coordinate: $point.',
+    );
   }
 }
 

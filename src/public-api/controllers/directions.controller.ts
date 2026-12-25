@@ -12,6 +12,7 @@ import {
   parseWaypoints,
 } from '../routing/directions-request';
 import { Feature } from '../decorators/feature.decorator';
+import { API } from '../api-catalog';
 
 /**
  * Itinéraires.
@@ -28,8 +29,8 @@ import { Feature } from '../decorators/feature.decorator';
  *
  * La validation du mode et des points vit dans `routing/directions-request.ts`.
  */
-@ApiTags('Public · Directions')
-@Controller('directions')
+@ApiTags(API.directions)
+@Controller('routes/directions')
 @PublicApiEndpoint()
 @Feature('routing')
 @EndpointScope('routing')

@@ -5,14 +5,15 @@ import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { localityLimit } from './locality-limit';
 import { Feature } from '../../decorators/feature.decorator';
+import { API } from '../../api-catalog';
 
 /**
  * Localités (villes, villages, quartiers) — distinctes des aires
  * administratives : une localité est un lieu habité nommé, qui peut
  * chevaucher plusieurs communes.
  */
-@ApiTags('Public · Geography')
-@Controller('localities')
+@ApiTags(API.boundaries)
+@Controller('regions/localities')
 @PublicApiEndpoint()
 @Feature('adminAreas')
 @EndpointScope('geocode')

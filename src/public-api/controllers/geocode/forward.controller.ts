@@ -11,6 +11,7 @@ import {
 } from '../../../common/utils/sql-like.util';
 import { GeoSearchService } from '../../geocoding/geo-search.service';
 import { parseFlag } from './query-flags';
+import { API } from '../../api-catalog';
 
 /**
  * Géocodage direct — nom vers coordonnées.
@@ -20,8 +21,8 @@ import { parseFlag } from './query-flags';
  * d'intérêt. Le champ `source` (`local` ou `osm`) dit d'où vient chaque
  * résultat — voir `GeoSearchService`.
  */
-@ApiTags('Public · Geocoding')
-@Controller('geocode')
+@ApiTags(API.geocoding)
+@Controller('places/geocode')
 @PublicApiEndpoint()
 @EndpointScope('geocode')
 export class GeocodeForwardController {

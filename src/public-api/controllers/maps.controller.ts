@@ -17,8 +17,8 @@ import { publicBaseUrl } from '../public-base-url';
 import { parseLatLng } from '../coordinates';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { Feature } from '../decorators/feature.decorator';
+import { API } from '../api-catalog';
 
-@ApiTags('Public · Maps')
 @Controller('maps')
 @PublicApiEndpoint()
 @EndpointScope('styles')
@@ -26,6 +26,7 @@ export class PublicMapsController {
   constructor(private readonly maps: MapsService) {}
 
   @Get('styles')
+  @ApiTags(API.mapTiles)
   @ApiOperation({
     summary: 'List the map styles available for the active basemap',
   })
@@ -35,6 +36,7 @@ export class PublicMapsController {
   }
 
   @Get('metadata')
+  @ApiTags(API.mapTiles)
   @ApiOperation({
     summary: 'Low-level map configuration',
     description:
@@ -45,6 +47,7 @@ export class PublicMapsController {
   }
 
   @Get('styles/:id')
+  @ApiTags(API.mapTiles)
   @ApiOperation({
     summary: 'Get a MapLibre style',
     description:
@@ -85,6 +88,7 @@ export class PublicMapsController {
   }
 
   @Get('static')
+  @ApiTags(API.staticMaps)
   @Feature('staticMaps')
   @RateLimitCost(5)
   @ApiOperation({

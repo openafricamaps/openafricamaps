@@ -100,7 +100,9 @@ class OamZone {
       other is OamZone &&
       other.id == id &&
       other.rings.length == rings.length &&
-      rings.indexed.every((ring) => listEquals(ring.$2, other.rings[ring.$1])) &&
+      rings.indexed.every(
+        (ring) => listEquals(ring.$2, other.rings[ring.$1]),
+      ) &&
       other.color == color &&
       other.opacity == opacity;
 
@@ -124,7 +126,12 @@ class OamMapController {
     Duration duration = const Duration(milliseconds: 600),
   }) => _move(
     CameraUpdate.newCameraPosition(
-      CameraPosition(target: point._latLng, zoom: zoom, bearing: bearing, tilt: tilt),
+      CameraPosition(
+        target: point._latLng,
+        zoom: zoom,
+        bearing: bearing,
+        tilt: tilt,
+      ),
     ),
     duration,
   );
@@ -234,6 +241,7 @@ class OamMap extends StatefulWidget {
   final bool showCredits;
   final ValueChanged<OamMapController>? onReady;
   final ValueChanged<GeoPoint>? onTap;
+
   /// On the web it is a double click, or a double tap.
   final ValueChanged<GeoPoint>? onLongPress;
   final ValueChanged<OamMarker>? onMarkerTap;
@@ -278,7 +286,9 @@ class _OamMapState extends State<OamMap> {
   @override
   void didUpdateWidget(OamMap old) {
     super.didUpdateWidget(old);
-    if (old.theme != widget.theme || old.lang != widget.lang || old.client != widget.client) {
+    if (old.theme != widget.theme ||
+        old.lang != widget.lang ||
+        old.client != widget.client) {
       _styleReady = false;
       _style++;
       return;
@@ -287,7 +297,8 @@ class _OamMapState extends State<OamMap> {
     if (!listEquals(old.zones, widget.zones)) _set(_zones, _zoneData());
     if (!listEquals(old.lines, widget.lines)) _set(_lines, _lineData());
     if (!listEquals(old.markers, widget.markers)) _set(_markers, _markerData());
-    if (old.position != widget.position || old.positionColor != widget.positionColor) {
+    if (old.position != widget.position ||
+        old.positionColor != widget.positionColor) {
       _set(_position, _positionData());
     }
   }
@@ -312,7 +323,10 @@ class _OamMapState extends State<OamMap> {
       () => map.addFillLayer(
         _zones,
         _zones,
-        const FillLayerProperties(fillColor: ['get', 'color'], fillOpacity: ['get', 'opacity']),
+        const FillLayerProperties(
+          fillColor: ['get', 'color'],
+          fillOpacity: ['get', 'opacity'],
+        ),
         enableInteraction: false,
       ),
       () => map.addLineLayer(
@@ -429,7 +443,8 @@ class _OamMapState extends State<OamMap> {
           zone.id,
           'Polygon',
           [
-            for (final ring in zone.rings) [for (final point in ring) pointToGeoJson(point)],
+            for (final ring in zone.rings)
+              [for (final point in ring) pointToGeoJson(point)],
           ],
           {'color': _hex(zone.color), 'opacity': zone.opacity},
         ),
@@ -457,7 +472,9 @@ class _OamMapState extends State<OamMap> {
 
   Map<String, dynamic> _positionData() => _collection([
     if (widget.position case final point?)
-      _feature('position', 'Point', pointToGeoJson(point), {'color': _hex(widget.positionColor)}),
+      _feature('position', 'Point', pointToGeoJson(point), {
+        'color': _hex(widget.positionColor),
+      }),
   ]);
 
   @override
@@ -466,7 +483,10 @@ class _OamMapState extends State<OamMap> {
     children: [
       MapLibreMap(
         styleString: widget.client.styleUrl(widget.theme.name, widget.lang),
-        initialCameraPosition: CameraPosition(target: widget.center._latLng, zoom: widget.zoom),
+        initialCameraPosition: CameraPosition(
+          target: widget.center._latLng,
+          zoom: widget.zoom,
+        ),
         onMapCreated: _onCreated,
         onStyleLoadedCallback: () => unawaited(_draw()),
         onMapClick: (_, at) => widget.onTap?.call(at._point),
@@ -522,7 +542,10 @@ class OamCredits extends StatelessWidget {
 
   /// Page listing the licences and every data source.
   Future<void> _open() async {
-    await launchUrl(Uri.parse(client.legalUrl), mode: LaunchMode.externalApplication);
+    await launchUrl(
+      Uri.parse(client.legalUrl),
+      mode: LaunchMode.externalApplication,
+    );
   }
 }
 
@@ -551,4 +574,5 @@ Map<String, dynamic> _feature(
   'properties': properties,
 };
 
-String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+String _hex(Color color) =>
+    '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';

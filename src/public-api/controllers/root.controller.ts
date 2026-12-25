@@ -3,7 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { isSwaggerEnabled } from '../../bootstrap/swagger';
 import { EnvelopeInterceptor } from '../interceptors/envelope.interceptor';
 import { PublicExceptionFilter } from '../filters/public-exception.filter';
-import { PUBLIC_API_RESOURCES } from './root-resources';
+import { API, API_FAMILIES, PUBLIC_API_RESOURCES } from '../api-catalog';
 import { availableModes } from '../routing/osrm/osrm.config';
 import { currentFeatures } from './root-capabilities';
 
@@ -12,10 +12,10 @@ import { currentFeatures } from './root-capabilities';
  *
  * Volontairement SANS authentification : un développeur qui découvre OpenAfricaMaps doit
  * pouvoir vérifier que l'API répond avant même d'avoir une clé. La liste des
- * ressources vit dans `root-resources.ts`, celle des fonctionnalités dans
+ * ressources vit dans `api-catalog.ts`, celle des fonctionnalités dans
  * `root-capabilities.ts`.
  */
-@ApiTags('Public · Service')
+@ApiTags(API.service)
 @Controller()
 @UseInterceptors(EnvelopeInterceptor)
 @UseFilters(PublicExceptionFilter)
@@ -34,6 +34,7 @@ export class PublicRootController {
         name: 'OpenAfricaMaps API',
         version: 'v1',
         ...(swaggerEnabled ? { documentation: '/v1/docs' } : {}),
+        families: API_FAMILIES,
         resources,
         authentication:
           'When the installation requires keys: "Authorization: Bearer <key>", or ?key= for URLs loaded by the browser (styles, tiles).',

@@ -16,6 +16,7 @@ import {
 } from '../routing/isochrone-request';
 import { toIsochroneResponse } from '../routing/isochrone-response';
 import { Feature } from '../decorators/feature.decorator';
+import { API } from '../api-catalog';
 
 /**
  * Isochrone — la zone atteignable en un temps donné.
@@ -32,8 +33,8 @@ import { Feature } from '../decorators/feature.decorator';
  * la mise en forme GeoJSON dans `routing/isochrone-response.ts`.
  */
 
-@ApiTags('Public · Isochrone')
-@Controller('isochrone')
+@ApiTags(API.isochrone)
+@Controller('routes/isochrone')
 @PublicApiEndpoint()
 @Feature('isochrone')
 @EndpointScope('routing')
