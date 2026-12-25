@@ -3,7 +3,7 @@
 import { ChevronDown, Search } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { MENU } from './pages';
 
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -12,6 +12,9 @@ export function Menu({ menu }: { menu: typeof MENU }) {
   const path = usePathname();
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  // On a slow connection, someone may type before the page is ready: keep those letters.
+  useEffect(() => { if (field.current?.value) setText(field.current.value); }, []);
   const words = plain(useDeferredValue(text)).split(/\s+/).filter(Boolean);
   const matches = (value: string) => words.every((word) => plain(value).includes(word));
   const close = () => { setOpen(false); setText(''); };
@@ -34,7 +37,7 @@ export function Menu({ menu }: { menu: typeof MENU }) {
       <div id="menu" className="menu-list">
         <label className="search">
           <Search size={18} aria-hidden />
-          <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Chercher" aria-label="Chercher dans la documentation" />
+          <input ref={field} type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Chercher" aria-label="Chercher dans la documentation" />
         </label>
         <nav aria-label="Documentation">
           {shown.map(({ title, entries }) => (

@@ -7,6 +7,7 @@ test('documentation : chercher un service, changer de langage, garder ce choix',
   await page.goto('/docs');
   await expect(page.getByRole('main').getByRole('link', { name: /API$/ })).toHaveCount(15);
 
+  // Typed at once, before the page is ready: the letters must not be lost.
   await page.getByRole('searchbox').fill('livreurs');
   await page.getByRole('navigation', { name: 'Documentation' }).getByRole('link', { name: 'Partager les arrêts entre plusieurs livreurs' }).click();
   await expect(page).toHaveURL(/route-optimization#fleet$/);

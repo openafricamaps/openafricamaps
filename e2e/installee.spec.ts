@@ -14,7 +14,7 @@ test('version construite : tout marche sans aucune connexion', async ({ page, co
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Hors ligne' })).toBeVisible();
   await page.getByRole('button', { name: 'Utiliser' }).click();
-  await expect(page.getByText('Hors ligne : Bamako')).toBeVisible();
+  await expect(page.getByText(/^Hors ligne : .*Bamako/)).toBeVisible();
   await page.getByRole('link', { name: 'Explorer' }).click();
   await page.getByRole('button', { name: 'Pharmacies' }).click();
   await expect(page.locator('.list .found').first()).toBeVisible();

@@ -203,7 +203,7 @@ test('outils : image, développeurs et état', async ({ page }) => {
   }
   await shot(page, 'image');
   await page.goto('/carte#/outils/developpeurs');
-  for (const [kit, count] of [['Google Maps', 5], ['Mapbox', 4]] as const) {
+  for (const [kit, count] of [['Google Maps', 9], ['Mapbox', 6]] as const) {
     await page.getByRole('button', { name: kit, exact: true }).click();
     const list = page.getByRole('combobox', { name: 'Fonction' });
     await expect(list.locator('option')).toHaveCount(count);
@@ -228,7 +228,7 @@ test('hors ligne : télécharger, couper le service, chercher', async ({ page, c
   await page.getByRole('button', { name: 'Télécharger' }).click();
   await expect(page.getByText('À jour')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Utiliser' }).click();
-  await expect(page.getByText('Hors ligne : Bamako')).toBeVisible();
+  await expect(page.getByText(/^Hors ligne : .*Bamako/)).toBeVisible();
   // From here nothing may reach the service.
   await context.route(/:3015\/|:3005\//, (route) => route.abort());
   await page.getByRole('link', { name: 'Explorer' }).click();
