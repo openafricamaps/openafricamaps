@@ -6,6 +6,8 @@ allowBuilds:
   '@parcel/watcher': false
   '@prisma/engines': true
   '@scarf/scarf': false
+  # Its binary comes in a package of its own; the script only checks it.
+  esbuild: false
   prisma: true
   sharp: true
   unrs-resolver: true
