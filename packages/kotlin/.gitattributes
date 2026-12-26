@@ -1,0 +1,3 @@
+# cmd.exe misreads the labels of a batch file with LF.
+*.bat text eol=crlf
+*.jar binary
