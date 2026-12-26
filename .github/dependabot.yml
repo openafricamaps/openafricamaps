@@ -3,7 +3,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directory: /OpenAfricaMaps
     schedule:
       interval: weekly
       day: monday
@@ -44,8 +44,8 @@ updates:
 
   - package-ecosystem: docker
     directories:
-      - /
-      - /docker
+      - /OpenAfricaMaps
+      - /OpenAfricaMaps/docker
     schedule:
       interval: weekly
       day: monday
@@ -67,7 +67,7 @@ updates:
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: gradle
-    directory: /sdks/kotlin
+    directory: /OpenAfricaMaps/sdks/kotlin
     schedule:
       interval: weekly
       day: monday
@@ -88,7 +88,7 @@ updates:
       - dependency-name: 'androidx.lifecycle:*'
 
   - package-ecosystem: swift
-    directory: /sdks/swift
+    directory: /OpenAfricaMaps/sdks/swift
     schedule:
       interval: weekly
       day: monday
@@ -102,7 +102,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: composer
-    directory: /sdks/laravel
+    directory: /OpenAfricaMaps/sdks/laravel
     schedule:
       interval: weekly
       day: monday

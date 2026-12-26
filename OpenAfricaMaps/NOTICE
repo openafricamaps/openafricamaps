@@ -1,0 +1,40 @@
+OpenAfricaMaps
+Copyright 2026 The OpenAfricaMaps contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Map data
+--------
+OpenAfricaMaps does not ship map data. Every installation downloads data from
+OpenStreetMap (https://www.openstreetmap.org), which is made available under
+the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/
+
+Any service built with OpenAfricaMaps must display the attribution
+"© OpenStreetMap contributors". The API includes it in every response and the
+map styles include it in their sources.
+
+Third-party components
+----------------------
+Fonts: Noto Sans (Regular, Medium, Italic), SIL Open Font License 1.1
+(assets/maps/fonts/OFL.txt), sourced from protomaps/basemaps-assets.
+The API Docker image adds Noto Sans, Noto Sans Arabic and Noto Sans Ethiopic
+(Regular, Bold), same licence, from the Alpine Linux packages.
+
+Map icons (sprites): Protomaps v4 spritesheets (assets/maps/sprites/protomaps/),
+derived from tangrams/icons under the MIT License.
+
+Protomaps styles: @protomaps/basemaps (BSD 3-Clause License for the software
+package; CC0 1.0 Public Domain Dedication for the map style design).
+
+Map engine of the JavaScript SDK: MapLibre GL JS (BSD 3-Clause License), built
+into the npm package @openafricamaps/sdk and into the script of the Laravel SDK.
+Its notice and those of the libraries it contains are in
+dist/THIRD_PARTY_LICENSES.txt of the first and
+resources/dist/THIRD_PARTY_LICENSES.txt of the second.
+
+Administrative boundaries
+-------------------------
+Boundaries (ADM0 to ADM3) are downloaded at import time from the OCHA Common
+Operational Datasets (COD-AB) on the Humanitarian Data Exchange
+(https://data.humdata.org). Licences vary by country (most are CC BY-IGO
+3.0); check the dataset page of each country you import.

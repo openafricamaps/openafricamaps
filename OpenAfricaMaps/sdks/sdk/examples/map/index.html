@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenAfricaMaps — Afficher une carte</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        height: 100dvh;
+        margin: 0;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+        color: #241c19;
+        background: #fffcf7;
+      }
+      #bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px;
+      }
+      button {
+        min-height: 40px;
+        padding: 0 12px;
+        border: 1px solid #e6ded6;
+        border-radius: 8px;
+        background: #fff;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #log {
+        flex: 1 1 240px;
+        margin: 0;
+        color: #6b6259;
+      }
+    </style>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div id="map"></div>
+    <div id="bar">
+      <button id="in" type="button" aria-label="Zoomer">+</button>
+      <button id="out" type="button" aria-label="Dézoomer">−</button>
+      <button id="fit" type="button">Tout voir</button>
+      <button id="go" type="button">Ma position</button>
+      <button id="theme" type="button">Thème</button>
+      <button id="lang" type="button">Langue</button>
+      <button id="destroy" type="button">Fermer</button>
+      <p id="log" role="status">Chargement…</p>
+    </div>
+  </body>
+</html>

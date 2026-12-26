@@ -1,0 +1,97 @@
+# Changelog
+
+All notable changes to OpenAfricaMaps are documented in this file.
+This project follows [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - unreleased
+
+### Added
+- **`OamMap` in the JavaScript SDK** (`@openafricamaps/sdk/map`): a map in a few lines, with markers, lines, zones, position, camera, themes, languages and events, under the names of the other SDKs. MapLibre is included, with its styles and worker: nothing else to install or configure. The main entry of the SDK does not load it. `createMapLibreOptions` and `createOamAttributionControl` keep working; the latter also takes `lang`.
+- **Lighter credits on the maps of the six SDKs**: "© OpenStreetMap" shows for five seconds or until the first gesture, then only the OpenAfricaMaps icon stays. It opens the `/legal` page of the server; on a map without network, the first tap shows the licence in the application.
+- **OpenAfricaMaps SDK for React Native** (`sdks/react-native`): a map, navigation and search hooks and components, and offline maps with resumable downloads, on top of the JavaScript SDK. Not tried on a phone yet.
+- **OpenAfricaMaps SDK for Kotlin** (`sdks/kotlin`): the whole API, turn-by-turn navigation and Google Maps and Mapbox adapters for Android and servers, plus a map, a search field, a list of places and offline maps for Jetpack Compose (Android 6 and later). The map has not been tried on a device yet.
+- **OpenAfricaMaps SDK for Swift** (`sdks/swift`): the whole API, turn-by-turn navigation, Google Maps and Mapbox adapters, offline packs, and a SwiftUI map, search field and list of places for iOS 15.5 and later. Tested on Linux and macOS, and compiled for iOS. The map has not been tried on an iPhone yet.
+- **OpenAfricaMaps SDK for Laravel** (`sdks/laravel`): the whole API with typed answers, a Blade map drawn by the `OamMap` of the JavaScript SDK (markers, lines, zones, position, events) and served by the application itself, without a CDN, a fake for tests, and Google Maps and Mapbox adapters, for Laravel 12 and 13.
+- **OpenAfricaMaps SDK for Flutter**: offline map and search, a search field, a list of places, Google Maps and Mapbox adapters, and every new service.
+- **Address Validation API**: `GET /v1/places/address-validation` reads a written address piece by piece, landmarks included ("behind the big mosque"), corrects spellings and says whether to trust it (`CONFIRMED`, `TO_CONFIRM`, `NOT_FOUND`).
+- **Geofencing API**: `POST /v1/regions/geofence` tells which zones contain each point (administrative area, polygon or circle), and how far the nearest one is. Nothing is stored.
+- **Time Zone API**: `GET /v1/regions/timezone` gives the time zone and local time of a place.
+- `POST /v1/routes/optimize/fleet` shares stops between several drivers, within capacities, working hours and the hours of each stop, and says why a stop could not be served.
+- `GET /v1/places/plus-codes` turns a position into a Plus Code and back.
+- Flutter SDK in `sdks/flutter`: every endpoint, the `NavigationSession` engine and an `OamMap` widget for Android, iOS and the web. Its navigation is tested against drives recorded from the TypeScript engine.
+- `GET` and `PATCH /v1/admin/console/settings`: nine settings (basemap provider, update schedule and window, travel modes, duration factor, rate limit…) change without a restart and win over `.env`; ten features can be switched off. A feature that is off answers 403 `FEATURE_DISABLED`. The choices live in the new `settings` table: run the migration before using it. Until then, only `.env` applies.
+- `GET /v1/capabilities` lists the travel `modes` in use and the `adminAreas` feature, and reports switched-off features as `false`. SDK: `Capabilities.modes`.
+- `GET /v1/places?source=custom` lists only the places added by the operator (`osm` and `overture` also work). SDK: `places({ source })`.
+- SDK: `area()` and `health()`, the missing filters of `search()`, `autocomplete()`, `places()`, `areas()` and `localities()`, real types for every answer, and `docs` on `OamApiError`. Tests fail when the SDK and the API drift apart.
+- `GET /v1/geocode/reverse` returns `humanAddress`, a spoken-style address in 5 languages (`language`), and the landmark's `direction`. The landmark is now the best-known place nearby rather than the nearest one, using the new generated column `places.prominenceScore`.
+- `GET /v1/navigation` names a landmark on turns without a street name ("turn right after Pharmacie X") and reads `departure_time`.
+- `POST /v1/places/aggregate`: counts places by category inside a polygon or a radius. SDK: `aggregatePlaces()`.
+- `REFRESH_TRAFFIC` job (`oam traffic`, or `refresh: true` on `routing/traffic-speeds`): applies segment speeds to the routing data in service without a rebuild. Sending no segments removes them.
+- `/v1/map-matching` returns `segments`, one per continuous stretch of the track.
+- Offline packs ship a SQLite search database (`<id>.search.sqlite`): localities with aliases, streets and places, with an FTS5 name index and an R-Tree. `GET /v1/offline/packs/:id/search` serves it with ETag and Range; the pack list exposes `search` and `searchUrl`. SDK: `offlinePackSearchUrl()`.
+- SDK: `NavigationSession`, a dependency-free real-time navigation engine: route tracking, dynamic ETA, voice announcements, off-route detection, automatic rerouting with cooldown, and intermediate waypoints. `examples/navigation-simulator` shows it on a GPS courier in Bamako (not shipped in the npm package).
+- Routing responses carry `meta.modeFallback` (`requested`, `used`, `message`) when no motorcycle, tricycle or truck engine answered and the result was computed for a car. Until now this happened silently. SDK: `ModeFallback` type on `meta`.
+- SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
+
+### Changed
+- The SDKs moved from `packages/` to `sdks/`. An application that takes the Flutter SDK from Git must change its `path` to `sdks/flutter`.
+- The JavaScript SDK also runs where `URL` and `AbortSignal.timeout` are missing or partial, as on some versions of React Native. Its public API is unchanged.
+- The API is grouped in four families, **Maps**, **Routes**, **Places** and **Regions**, and each service has a product name (Places API, Directions API, Geocoding API…). Addresses follow: `/v1/directions` is now `/v1/routes/directions`, `/v1/geocode` is `/v1/places/geocode`, `/v1/search` is `/v1/places/search`, `/v1/countries` is `/v1/regions/countries`, `/v1/tiles` is `/v1/maps/tiles`, `/v1/offline` is `/v1/maps/offline`. **The former addresses keep working**, with a `Link` header that gives the new one. `GET /v1` lists the `families`. Both SDKs use the new addresses, so they need this version of the service.
+- Dependencies: NestJS 11.2.14, `@nestjs/throttler` 6.8, `ioredis` 6.2, `helmet` 9, `dotenv` 18, `sharp` 0.35.6, `terser` 5.51 (security fix), Jest 30.5, ESLint 10 and the GitHub actions. With this throttler, `THROTTLE_LIMIT=0` blocks every request it covers. Dependabot now groups minor updates, one request per week and per family.
+- `.env.example` holds the 12 settings you normally change instead of 52; an existing `.env` keeps working. All settings and their defaults are in `docs/wiki/Installation.md`, which a test now compares with the code. `OAM_DOMAIN` and `OAM_TLS_EMAIL` are set in `.env`.
+- Outside Docker, `OAM_BASEMAP_PROVIDER` defaults to `protomaps` and `OAM_UPDATE_WINDOW` to `02:00-05:00`, as they already did with Docker. The code used `oam` and any time when they were not set.
+- Internal: routing, address search and place import no longer go through interfaces meant for other engines; there is one engine for each. API responses are unchanged.
+- Adding tricycle, truck, walking or cycling now takes two settings instead of three: `OAM_PROFILES` and `--profile full`. `docker-compose.yml` sets the engine addresses itself and no longer reads `OSRM_TRICYCLE_URL`, `OSRM_TRUCK_URL`, `OSRM_FOOT_URL` and `OSRM_BIKE_URL` from `.env`. The API only calls the engines listed in `OAM_PROFILES`; when the variable is unset outside Docker, it calls every address given.
+- Fleet speeds are stored in `data/traffic/traffic-overrides.csv` instead of `data/osrm/`. Move the file if you had placed one by hand.
+- `docker-compose.prod.yml` lets `.env` override `TRUST_PROXY` (default 1; 2 behind a CDN) and `LOG_FORMAT` (default `json`).
+- SDK, breaking: answer types now match what the API sends. Geocoding results have `type` (not `kind`) and may have `location: null`; batch entries are `{ index, ok, results | result | error }`; `meta` and `attribution` are always present.
+- Documentation rewritten as one short wiki in `docs/wiki/` (10 pages, in French). It replaces the 16 former chapters, `docs/errors.md`, `docs/deployment-cdn.md` and `docs/migration-from-google-mapbox.md`. The `docs` link of API errors now points to `docs/wiki/API.md`.
+- `oam offline-pack` publishes every file at the end: a failed build leaves the previous pack untouched. Offline downloads honour `If-Range`, so a resumed download never mixes two builds.
+- `GET /v1/places?q=` sorts by name relevance instead of id. A cursor issued by an earlier version for a text search is refused (`INVALID_CURSOR`).
+- `/v1/places` lists are cached for 60 s and cleared after every import or custom place write; searches use new trigram indexes.
+- Address search no longer reads every place of a type ("école hamdallaye") nor the whole table on three words or more: about twice the throughput on `/v1/search`, with the same results. Ties are now returned in a fixed order.
+
+### Removed
+- The `brand/` folder (logos, icons, guidelines), moved with its history to `openafricamaps/brand`. Nothing in the code used it.
+- **Breaking:** the `datasets` list of `POST /v1/admin/geo/countries/{id}/import`, now refused with a 400, and the `groups` of `GET /v1/admin/geo/datasets`. There are two choices left: the whole country (`/import`) or its boundaries only (`/boundaries`). Jobs no longer have a `datasets` field; `params.boundariesOnly` tells the two apart. The migration converts existing jobs.
+- **Breaking:** `OAM_PUBLIC_KEYS`, `OAM_KEY_ALLOWED_ORIGINS`, `OAM_API_KEYS_FILE` and the options after a key in `OAM_API_KEYS` (`|scopes=…`). Keys now come from `OAM_API_KEYS` (secret, full access) or the admin API (everything else). The API refuses to start, and says why, while an old setting is still filled. See "Remplacer les anciens réglages de clés" in `docs/wiki/Exploitation.md`.
+- Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
+
+### Fixed
+- `./scripts/install.sh` runs as written in the guide: Git had not kept it executable, so a fresh copy answered "Permission denied".
+- SDK: `createMapLibreOptions()` type-checks with recent versions of MapLibre, whose `attributionControl` refuses `true`.
+- Bus stops were filed as the place they are named after: the stop "Pharmacie Da" came back as a pharmacy, and 914 stops in Mali were counted as pharmacies, fuel stations, banks or schools. The name of a stop (`highway=bus_stop`, `public_transport=*`) no longer gives it a category; a real tag such as `amenity=pharmacy` still does. Stops stay in the data as landmarks, with `category: null` (`slug: null` in `POST /v1/places/aggregate`), and an Overture place is no longer dropped because a stop bears its name. Import each country again (`oam import <code>`), then rebuild the offline packs.
+- `/v1/geocode`, its autocomplete and its batch ignored `at` for towns, villages, neighbourhoods and areas: from Bamako, "Hamdallaye" answered a village 485 km away. Among equally good names the nearest now comes first, and a town comes before the region of the same name. Places with more than 60 namesakes could miss the nearest one too. Answers without `at` are unchanged.
+- After a Redis outage of more than a few seconds, or when Redis started after them, the API and the worker never used the cache again until restarted; the worker then no longer cleared it after an import. They now keep reconnecting, and log only when the state changes.
+- Importing only some kinds of places deleted all the others from the country. The list that allowed it is gone (see Removed).
+- A boundaries-only import fails with a message when no official source answers, instead of reporting success, and no longer rebuilds routes and the basemap, which do not change.
+- Creating or updating a key with an unknown scope or an unreadable site is refused. It was dropped silently, which could leave the key without any restriction.
+- `GET /v1/admin/geo/jobs` answers 400, not 500, to an unknown `type` or `status`.
+- Static map images (`/v1/maps/static`): text is readable with Docker (the API image had no font), water has no more gaps along tile edges, and place names are no longer repeated or overlapping.
+- Docker Compose passes every documented setting to the services. About fifteen were silently ignored, `OAM_RATE_LIMIT_PER_MINUTE` among them: check your `.env` before updating, as its values now apply.
+- `POST /v1/admin/geo/routing/traffic-speeds` works with Docker Compose: the API could not write the file.
+- The `oam` basemap builds again with Docker: Planetiler 0.11 needs Java 25 and the worker image had Java 21. The image build and `oam doctor` now start Planetiler, so this cannot go unnoticed.
+- SDK: `search()` takes the position into account; it was sent under a name the API ignores. Use `near`; `at` still works.
+- SDK: the Google and Mapbox adapters return the full label, honour the requested language and report a car route served to a motorcycle.
+- `/v1/search` and `/v1/places?q=` understand a place type followed by a name or a neighbourhood: "pharmacie hamdallaye" lists the pharmacies of Hamdallaye instead of the nearest ones or places called "Hamdallaye". With `near` and no `radius`, such a search reaches 50 km instead of 5. Mosques and churches are told apart.
+- `GET /v1/admin/console/overview` returned zero for every country, place and job counter.
+- Isochrones use OSRM's real durations instead of a flat speed, and interpolate between sample rings.
+- `/v1/map-matching` no longer drops everything after the first GPS gap.
+- The urban traffic profile uses the time zone of the departure country instead of UTC.
+- Overture deduplication runs one query per batch instead of one per place.
+- SDK: `navigation()` and `reverse()` sent the language under a name the API ignores, so instructions were always in French.
+
+## [1.0.0-rc.1] - 2026-12-08
+
+### Added
+- **Self-Hosted Geospatial Core for Africa (54 countries)** on PostgreSQL 16 + PostGIS 3.4, Redis 7, OSRM MLD, and NestJS 11 (`linux/amd64`, VPS Light footprint ~2 GB RAM at rest).
+- **Geocoding & Search**: multilingual forward/autocomplete/batch geocoding, neighbourhood-level reverse geocoding (`COD-AB` → `geoBoundaries` → `OSM` cascade + 2.5 km Voronoi localities + nearby landmarks + Google Plus Codes).
+- **Places**: OSM POIs (nodes, closed ways, relations), Overture Maps Places importer (`oam import-overture`), custom places CRUD, opening hours (`?openNow=true`), and corridor search (`POST /v1/places/along-route`).
+- **Africa-Calibrated Routing**: OSRM `car` and `motorcycle` profiles by default (`tricycle`, `truck`, `foot`, `bicycle` opt-in via `--profile full`), `avoid` rules, turn-by-turn voice instructions (`fr`, `en`, `ar`, `pt`, `sw`), ETA, distance matrix, TSP optimization, snap-to-road, map matching, and isochrones.
+- **Self-Hosted Maps & Offline**: Protomaps v4 daily PMTiles extract (default) or local Planetiler OpenMapTiles build, self-hosted Noto Sans fonts & POI sprites, SVG/PNG/WebP (`1x`/`2x`) static maps, and downloadable offline PMTiles packs with HTTP Range support.
+- **Operations, Security & Distribution**:
+  - Hardened non-root containers (`Dockerfile`, `docker/worker.Dockerfile`), `read_only: true` API runtime, `cap_drop: ALL`, Caddy automatic TLS override, and fail-closed production authentication (`ApiKeyGuard`, `AdminTokenGuard`, `/metrics` Bearer auth).
+  - Prebuilt GHCR image support in `docker-compose.yml` + hardened one-command `./scripts/install.sh`.
+  - Readiness probe `GET /health/ready` (HTTP 503 when PostgreSQL is unavailable) and automatic Redis cache invalidation after imports, routing rebuilds, and basemap builds.
+  - Reliable `oam import <code> --wait` tracking when jobs are claimed by the background worker.
+  - Official zero-dependency TypeScript SDK (`@openafricamaps/sdk`) packaged in dual ESM + CommonJS format with MapLibre helper and Google Maps / Mapbox drop-in adapters.

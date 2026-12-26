@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: OpenAfricaMaps
+
 jobs:
   verify:
     name: Build, Lint & Test (Node 22)
@@ -23,6 +27,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'pnpm'
+          cache-dependency-path: OpenAfricaMaps/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -44,6 +49,11 @@ jobs:
           pnpm build
           pnpm build:ops
           pnpm build:sdk
+
+      - name: Verify the map script kept in the Laravel SDK
+        run: |
+          pnpm build:laravel
+          git diff --exit-code --stat -- sdks/laravel/resources/dist || { echo '::error::Run pnpm build:sdk && pnpm build:laravel, then commit sdks/laravel/resources/dist.'; exit 1; }
 
       - name: Verify SDK CJS & ESM entrypoints
         run: |
@@ -78,6 +88,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'pnpm'
+          cache-dependency-path: OpenAfricaMaps/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

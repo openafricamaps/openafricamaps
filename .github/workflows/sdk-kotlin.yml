@@ -4,17 +4,17 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'sdks/kotlin/**'
+      - 'OpenAfricaMaps/sdks/kotlin/**'
       # The method list and the recorded drives are compared with these.
-      - 'sdks/sdk/src/client.ts'
-      - 'sdks/flutter/test/fixtures/navigation_drives.json'
+      - 'OpenAfricaMaps/sdks/sdk/src/client.ts'
+      - 'OpenAfricaMaps/sdks/flutter/test/fixtures/navigation_drives.json'
       - '.github/workflows/sdk-kotlin.yml'
   pull_request:
     paths:
-      - 'sdks/kotlin/**'
+      - 'OpenAfricaMaps/sdks/kotlin/**'
       # The method list and the recorded drives are compared with these.
-      - 'sdks/sdk/src/client.ts'
-      - 'sdks/flutter/test/fixtures/navigation_drives.json'
+      - 'OpenAfricaMaps/sdks/sdk/src/client.ts'
+      - 'OpenAfricaMaps/sdks/flutter/test/fixtures/navigation_drives.json'
       - '.github/workflows/sdk-kotlin.yml'
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: sdks/kotlin
+        working-directory: OpenAfricaMaps/sdks/kotlin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
