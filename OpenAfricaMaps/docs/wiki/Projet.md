@@ -68,12 +68,12 @@ Les vérifications de GitHub ne construisent pas les images Docker : après un c
 
 ## Contribuer
 
-Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/CONTRIBUTING.md). En bref :
+Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/CONTRIBUTING.md). En bref :
 
 - garder les calculs dans des fonctions simples, hors des contrôleurs ;
 - déclarer chaque nouvelle adresse dans `root-resources.ts` et `root-capabilities.ts` (un test le vérifie) ;
 - corriger ce wiki dans le même changement que le code ;
-- signaler une faille **en privé** : voir [SECURITY](https://github.com/openafricamaps/openafricamaps/blob/main/SECURITY.md).
+- signaler une faille **en privé** : voir [SECURITY](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/SECURITY.md).
 
 Une erreur sur la carte se corrige dans [OpenStreetMap](https://www.openstreetmap.org).
 

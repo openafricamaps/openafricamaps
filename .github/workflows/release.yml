@@ -20,12 +20,12 @@ jobs:
       matrix:
         include:
           - component: api
-            dockerfile: Dockerfile
+            dockerfile: OpenAfricaMaps/Dockerfile
             # Public HTTP server: strict gate on both CRITICAL and HIGH.
             trivy_fail_severity: 'CRITICAL,HIGH'
             cache_mode: max
           - component: worker
-            dockerfile: docker/worker.Dockerfile
+            dockerfile: OpenAfricaMaps/docker/worker.Dockerfile
             # Internal offline CLI worker (no listening port): block on CRITICAL;
             # report upstream CLI (go-pmtiles / planetiler.jar) HIGH findings below.
             trivy_fail_severity: 'CRITICAL'
@@ -65,7 +65,7 @@ jobs:
       - name: Build image for vulnerability scan
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: .
+          context: OpenAfricaMaps
           file: ${{ matrix.dockerfile }}
           load: true
           tags: ${{ steps.img.outputs.name }}:scan
@@ -99,7 +99,7 @@ jobs:
         id: push
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: .
+          context: OpenAfricaMaps
           file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -123,6 +123,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    defaults:
+      run:
+        working-directory: OpenAfricaMaps
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -135,6 +138,7 @@ jobs:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
+          cache-dependency-path: OpenAfricaMaps/pnpm-lock.yaml
 
       - name: Install & build SDK
         run: |

@@ -44,7 +44,7 @@ recommended.
 
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
-cd openafricamaps
+cd openafricamaps/OpenAfricaMaps
 ./scripts/install.sh ml
 ```
 

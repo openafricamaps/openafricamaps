@@ -1,6 +1,6 @@
 # Application mobile OpenAfricaMaps
 
-Recherche, trajets, guidage et cartes hors ligne sur Android, iOS et le web. Elle utilise le [SDK Flutter d'OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps/tree/main/sdks/flutter), que `flutter pub get` télécharge depuis GitHub.
+Recherche, trajets, guidage et cartes hors ligne sur Android, iOS et le web. Elle utilise le [SDK Flutter d'OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/flutter), pris dans le dossier voisin `OpenAfricaMaps`.
 
 ## Lancer
 
@@ -39,19 +39,6 @@ L'APK est signé avec la clé d'essai de l'ordinateur : il s'installe, mais ne s
 Choisissez un lieu, « Y aller », puis « Simuler » : le véhicule roule seul, quatre fois plus vite. « Démarrer » utilise la position du téléphone.
 
 Pour partir d'un autre endroit : appui long sur la carte (double-clic dans un navigateur), puis « Partir d'ici ».
-
-## Travailler sur le SDK
-
-Pour que l'application utilise votre copie du SDK au lieu de celle de GitHub, créez un fichier `pubspec_overrides.yaml` (Git l'ignore), puis relancez `flutter pub get` :
-
-```yaml
-dependency_overrides:
-  openafricamaps:
-    path: ../OpenAfricaMaps/sdks/flutter
-```
-
-N'enregistrez pas le `pubspec.lock` obtenu ainsi : il contiendrait le chemin de votre copie.
-Pour prendre la dernière version du SDK sur GitHub : `flutter pub upgrade openafricamaps`.
 
 ## Tests
 

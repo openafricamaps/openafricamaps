@@ -200,4 +200,4 @@ const watch = navigator.geolocation.watchPosition(
 
 Retries happen on the next `updatePosition()` call, since the session has no timer. In the last metres (`arrivalRadiusMeters`), the arrival replaces the `now` announcement of any remaining turn.
 
-A visual demo is in [`examples/navigation-simulator`](https://github.com/openafricamaps/openafricamaps/tree/main/sdks/sdk/examples/navigation-simulator) (not part of the npm package).
+A visual demo is in [`examples/navigation-simulator`](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/sdk/examples/navigation-simulator) (not part of the npm package).

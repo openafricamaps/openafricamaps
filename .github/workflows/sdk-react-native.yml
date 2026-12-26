@@ -4,15 +4,15 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'sdks/react-native/**'
-      - 'sdks/sdk/**'
-      - 'pnpm-lock.yaml'
+      - 'OpenAfricaMaps/sdks/react-native/**'
+      - 'OpenAfricaMaps/sdks/sdk/**'
+      - 'OpenAfricaMaps/pnpm-lock.yaml'
       - '.github/workflows/sdk-react-native.yml'
   pull_request:
     paths:
-      - 'sdks/react-native/**'
-      - 'sdks/sdk/**'
-      - 'pnpm-lock.yaml'
+      - 'OpenAfricaMaps/sdks/react-native/**'
+      - 'OpenAfricaMaps/sdks/sdk/**'
+      - 'OpenAfricaMaps/pnpm-lock.yaml'
       - '.github/workflows/sdk-react-native.yml'
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: sdks/react-native
+        working-directory: OpenAfricaMaps/sdks/react-native
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -36,6 +36,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'pnpm'
+          cache-dependency-path: OpenAfricaMaps/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

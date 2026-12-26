@@ -483,11 +483,9 @@ packages:
   openafricamaps:
     dependency: "direct main"
     description:
-      path: "sdks/flutter"
-      ref: main
-      resolved-ref: "8fe7e4b9d174b0f8b48b693c162128f3411a792e"
-      url: "https://github.com/openafricamaps/openafricamaps.git"
-    source: git
+      path: "../OpenAfricaMaps/sdks/flutter"
+      relative: true
+    source: path
     version: "1.0.0"
   package_config:
     dependency: transitive

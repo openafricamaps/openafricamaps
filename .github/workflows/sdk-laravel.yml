@@ -4,13 +4,13 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'sdks/laravel/**'
-      - 'sdks/sdk/src/**'
+      - 'OpenAfricaMaps/sdks/laravel/**'
+      - 'OpenAfricaMaps/sdks/sdk/src/**'
       - '.github/workflows/sdk-laravel.yml'
   pull_request:
     paths:
-      - 'sdks/laravel/**'
-      - 'sdks/sdk/src/**'
+      - 'OpenAfricaMaps/sdks/laravel/**'
+      - 'OpenAfricaMaps/sdks/sdk/src/**'
       - '.github/workflows/sdk-laravel.yml'
 
 permissions:
@@ -18,7 +18,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: sdks/laravel
+    working-directory: OpenAfricaMaps/sdks/laravel
 
 jobs:
   test:

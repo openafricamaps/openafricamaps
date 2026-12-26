@@ -31,9 +31,9 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/openafricamaps/openafricamaps.git",
-    "directory": "sdks/react-native"
+    "directory": "OpenAfricaMaps/sdks/react-native"
   },
-  "homepage": "https://github.com/openafricamaps/openafricamaps/tree/main/sdks/react-native#readme",
+  "homepage": "https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/react-native#readme",
   "bugs": {
     "url": "https://github.com/openafricamaps/openafricamaps/issues"
   },

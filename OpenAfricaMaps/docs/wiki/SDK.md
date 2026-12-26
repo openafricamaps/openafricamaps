@@ -4,12 +4,12 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 
 | | Pour | Dossier |
 | :--- | :--- | :--- |
-| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`sdks/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/sdk/README.md) |
-| **OpenAfricaMaps SDK for React Native** | Android et iOS | [`sdks/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/react-native/README.md) |
-| **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`sdks/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/flutter/README.md) |
-| **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`sdks/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/kotlin/README.md) |
-| **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`sdks/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/swift/README.md) |
-| **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`sdks/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/laravel/README.md) |
+| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`sdks/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md) |
+| **OpenAfricaMaps SDK for React Native** | Android et iOS | [`sdks/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/react-native/README.md) |
+| **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`sdks/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/flutter/README.md) |
+| **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`sdks/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/kotlin/README.md) |
+| **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`sdks/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/swift/README.md) |
+| **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`sdks/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/laravel/README.md) |
 
 Aucune n'est encore publiée (npm, pub.dev, Maven Central, Packagist…) : chaque README dit comment l'installer depuis son dossier. Celle de JavaScript se construit avec `pnpm build:sdk`.
 
