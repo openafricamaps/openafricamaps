@@ -1,0 +1,34 @@
+OpenAfricaMaps website
+Copyright 2026 The OpenAfricaMaps contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The items below keep their own licence.
+
+Code copied into this repository
+--------------------------------
+Keyframery (src/components/keyframery): MIT License, see the LICENSE file in
+that folder. https://keyframery.com
+
+Data copied into this repository
+--------------------------------
+Streets, buildings and route of Bamako (public/donnees/bamako.*), places and
+routes visible in the screenshots and in the examples of the documentation:
+© OpenStreetMap contributors, Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+
+Outlines of the countries (public/donnees/afrique.*): Natural Earth, public
+domain.
+
+Outlines of the letters of the name (public/donnees/nom.json): drawn from the
+font Readex Pro, SIL Open Font License 1.1.
+
+Libraries with a particular licence
+-----------------------------------
+GSAP (gsap, @gsap/react) is installed from npm and is not open source: it is
+free to use under its "no charge" licence. https://gsap.com/standard-license
+
+Trademarks
+----------
+The logos in public/agents belong to their owners. They only name the tools the
+documentation works with, and are not covered by the licence of this
+repository. The name and the logos of OpenAfricaMaps are not covered either.
