@@ -1,0 +1,77 @@
+name: openafricamaps_mobile
+description: "Application mobile OpenAfricaMaps, faite avec le SDK Flutter et le starter kit."
+# Empêche la publication accidentelle sur pub.dev.
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+# Pour mettre les versions à jour : `flutter pub outdated`, puis `flutter pub upgrade --major-versions`.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Pour essayer une copie locale du SDK : voir « Travailler sur le SDK » dans README.md.
+  openafricamaps:
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: sdks/flutter
+      ref: main
+  geolocator: ^14.0.2 # position du téléphone
+  path_provider: ^2.1.5 # dossier des cartes téléchargées
+  flutter_tts: ^4.2.5 # consignes parlées
+  pointer_interceptor: ^0.10.1 # web : les boutons posés sur la carte reçoivent les clics
+
+  # État, navigation, injection de dépendances
+  get: ^4.7.2
+  get_storage: ^2.1.1
+
+  # Interface
+  iconsax_plus: ^1.0.0 # icônes : Iconsax uniquement (style Linear par défaut, Bold pour l'état sélectionné)
+  flutter_svg: ^2.0.0 # BulkIcon, logos SVG
+  lottie: ^3.3.1 # animations d'illustration
+
+  # Données et appareil
+  http: ^1.2.0
+  intl: ^0.20.2
+  connectivity_plus: ^6.1.5
+  url_launcher: ^6.3.1
+  logger: ^2.6.1
+  wakelock_plus: ^1.8.0
+
+  # Optionnels, à ajouter seulement si le projet en a besoin :
+  #   geolocator, smooth_page_indicator, carousel_slider, rive (mascotte)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  maplibre_gl_platform_interface: ^0.28.1 # la fausse carte des tests
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icons/
+    - assets/images/
+    - assets/logos/
+    - assets/animations/
+
+  # Police de marque (puis renseigner appFontFamily dans lib/utils/theme/brand.dart) :
+  # fonts:
+  #   - family: MaPolice
+  #     fonts:
+  #       - asset: assets/fonts/MaPolice-Regular.ttf
+  #       - asset: assets/fonts/MaPolice-SemiBold.ttf
+  #         weight: 600
+
+  fonts:
+    - family: Fira Sans
+      fonts:
+        - asset: assets/fonts/FiraSans-Regular.ttf
+        - asset: assets/fonts/FiraSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/FiraSans-SemiBold.ttf
+          weight: 600
