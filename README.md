@@ -1,12 +1,13 @@
 # Application mobile OpenAfricaMaps
 
-Faite sur une copie du starter kit Flutter. Elle utilise le SDK `packages/flutter` d'OpenAfricaMaps, qui doit se trouver dans le dossier voisin `../OpenAfricaMaps`.
+Recherche, trajets, guidage et cartes hors ligne sur Android, iOS et le web. Elle utilise le [SDK Flutter d'OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps/tree/main/packages/flutter), que `flutter pub get` télécharge depuis GitHub.
 
 ## Lancer
 
-Le service de cartes doit tourner (port 3005).
+Il faut Flutter 3.44 ou plus, et un [service OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps) en marche, sur le port 3005 de votre ordinateur ou à l'adresse donnée par `OAM_URL`.
 
 ```powershell
+flutter pub get
 flutter run -d edge
 ```
 
@@ -21,6 +22,8 @@ Pour refaire l'APK :
 ```powershell
 flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=OAM_URL=http://192.168.1.6:3005
 ```
+
+Remplacez `192.168.1.6` par l'adresse de votre ordinateur.
 
 L'APK est signé avec la clé d'essai de l'ordinateur : il s'installe, mais ne se publie pas sur le Play Store.
 
@@ -37,6 +40,19 @@ Choisissez un lieu, « Y aller », puis « Simuler » : le véhicule roule seul,
 
 Pour partir d'un autre endroit : appui long sur la carte (double-clic dans un navigateur), puis « Partir d'ici ».
 
+## Travailler sur le SDK
+
+Pour que l'application utilise votre copie du SDK au lieu de celle de GitHub, créez un fichier `pubspec_overrides.yaml` (Git l'ignore), puis relancez `flutter pub get` :
+
+```yaml
+dependency_overrides:
+  openafricamaps:
+    path: ../OpenAfricaMaps/packages/flutter
+```
+
+N'enregistrez pas le `pubspec.lock` obtenu ainsi : il contiendrait le chemin de votre copie.
+Pour prendre la dernière version du SDK sur GitHub : `flutter pub upgrade openafricamaps`.
+
 ## Tests
 
 ```powershell
@@ -45,3 +61,7 @@ flutter test --update-goldens test/screen_matrix_test.dart
 ```
 
 La seconde commande refait les captures de `test/goldens/`. Les réponses du service sont enregistrées dans `test/fixtures/`.
+
+## Licence
+
+[MIT](LICENSE.md), comme le starter kit dont l'application est partie. La police Fira Sans est sous licence SIL OFL, MapLibre (`web/maplibre`) sous licence BSD ; leurs textes sont à côté des fichiers. Données de la carte : © les contributeurs d'OpenStreetMap, licence ODbL.

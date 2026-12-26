@@ -46,3 +46,6 @@ app.*.map.json
 
 # Écarts laissés par les tests de captures
 /test/failures/
+
+# Copie locale du SDK, propre à chaque machine
+pubspec_overrides.yaml

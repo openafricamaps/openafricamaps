@@ -13,8 +13,12 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Pour essayer une copie locale du SDK : voir « Travailler sur le SDK » dans README.md.
   openafricamaps:
-    path: ../OpenAfricaMaps/packages/flutter
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: packages/flutter
+      ref: main
   geolocator: ^14.0.2 # position du téléphone
   path_provider: ^2.1.5 # dossier des cartes téléchargées
   flutter_tts: ^4.2.5 # consignes parlées
