@@ -9,8 +9,10 @@
   /// MapLibre Native inside SwiftUI, with what `OamMap` draws over the map.
   struct MapCanvas: UIViewRepresentable {
     let map: OamMap
+    /// The user tapped, pressed or moved the map.
+    let onTouch: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(map) }
+    func makeCoordinator() -> Coordinator { Coordinator(map, onTouch: onTouch) }
 
     func makeUIView(context: Context) -> MLNMapView {
       let view: MLNMapView
@@ -40,13 +42,15 @@
     @MainActor
     final class Coordinator: NSObject {
       private var map: OamMap
+      private let onTouch: () -> Void
       private var source: MapSource
       /// Empty while a style loads: the drawings of the previous one are gone.
       private var sources: [String: MLNShapeSource] = [:]
       private var announced = false
 
-      init(_ map: OamMap) {
+      init(_ map: OamMap, onTouch: @escaping () -> Void) {
         self.map = map
+        self.onTouch = onTouch
         source = MapSource(map)
       }
 
@@ -187,6 +191,7 @@
 
       @objc private func tapped(_ gesture: UITapGestureRecognizer) {
         guard gesture.state == .ended, let view = gesture.view as? MLNMapView else { return }
+        onTouch()
         let point = gesture.location(in: view)
         let position = LatLng(view.convert(point, toCoordinateFrom: view))
         if let onMarkerTap = map.onMarkerTap, let marker = marker(at: point, position, view) {
@@ -208,6 +213,7 @@
 
       @objc private func pressed(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let view = gesture.view as? MLNMapView else { return }
+        onTouch()
         map.onLongPress?(
           LatLng(view.convert(gesture.location(in: view), toCoordinateFrom: view)))
       }
@@ -230,7 +236,9 @@
         .gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut,
         .gestureOneFingerZoom, .gestureTilt,
       ]
-      if !reason.isDisjoint(with: byHand) { map.onUserMove?() }
+      if reason.isDisjoint(with: byHand) { return }
+      onTouch()
+      map.onUserMove?()
     }
   }
 

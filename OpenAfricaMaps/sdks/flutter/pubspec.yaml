@@ -22,3 +22,4 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   maplibre_gl_platform_interface: ^0.28.1 # the fake map of the tests
+  url_launcher_platform_interface: ^2.3.2 # the fake browser of the tests

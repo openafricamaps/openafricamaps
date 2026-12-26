@@ -1,7 +1,6 @@
 package io.github.openafricamaps.android
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -10,22 +9,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -55,8 +51,9 @@ import io.github.openafricamaps.OamClient
  *   `OfflineArea.style()` for a map without a network. [theme] still chooses the colours of what
  *   is drawn over it.
  * @param position where the user is, drawn as a dot.
- * @param showCredits the licence of the map data requires its credits to stay visible. Set this to
- *   false only to show [OamCredits] elsewhere, clear of your own widgets.
+ * @param showCredits the licence of the map data requires its credits: "© OpenStreetMap" for five
+ *   seconds, then the OpenAfricaMaps icon. Set this to false only to show [OamCredits] elsewhere,
+ *   clear of your own widgets.
  * @param onReady called once, when the first style is there.
  * @param onTap not called when [onMarkerTap] was.
  * @param onUserMove the user moved the map by hand: stop following their position.
@@ -82,6 +79,7 @@ public fun OamMap(
     onMarkerTap: ((OamMarker) -> Unit)? = null,
     onUserMove: () -> Unit = {},
 ) {
+    var touched by remember { mutableStateOf(false) }
     Box(modifier) {
         if (LocalInspectionMode.current) {
             // The preview of Android Studio cannot run the map engine.
@@ -98,7 +96,7 @@ public fun OamMap(
                 source,
                 // Copies: a list changed in place would look the same as before.
                 MapContent(markers.toList(), lines.toList(), zones.toList(), position, positionColor),
-                MapCallbacks(onReady, onTap, onLongPress, onMarkerTap, onUserMove),
+                MapCallbacks(onReady, onTap, onLongPress, onMarkerTap, onUserMove, onTouch = { touched = true }),
             )
         }
         if (showCredits) {
@@ -109,6 +107,8 @@ public fun OamMap(
                     .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                     .padding(8.dp),
                 dark = theme.isDark,
+                compact = touched,
+                offline = style != null,
             )
         }
     }
@@ -136,25 +136,4 @@ private fun MapEngine(
         onDispose { lifecycle.removeObserver(observer) }
     }
     AndroidView(factory = { host.view }, modifier = Modifier.fillMaxSize(), onRelease = { host.destroy() })
-}
-
-/** Who made the map; a tap opens the licences. See `showCredits` of [OamMap]. */
-@Composable
-public fun OamCredits(client: OamClient, modifier: Modifier = Modifier, dark: Boolean = false) {
-    val links = LocalUriHandler.current
-    BasicText(
-        text = "© OpenStreetMap · OpenAfricaMaps",
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (dark) Color(0xDB16110F) else Color(0xE6FFFCF7))
-            .clickable {
-                try {
-                    links.openUri(client.legalUrl())
-                } catch (_: IllegalArgumentException) {
-                    // No browser on this device.
-                }
-            }
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        style = TextStyle(color = if (dark) Color(0xFFEDE6E4) else Color(0xFF241C19), fontSize = 11.sp),
-    )
 }

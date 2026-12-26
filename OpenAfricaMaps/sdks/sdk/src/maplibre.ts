@@ -14,22 +14,25 @@ export interface MapLibreInitOptions {
 }
 
 export interface OamAttributionControlOptions {
-  /** Visual theme of the compact badge (`light` or `dark`). */
+  /** Theme of the map the badge is on, `light` by default. */
   theme?: OamMapTheme;
   /** Override the legal page URL (defaults to `client.legalUrl()`). */
   legalUrl?: string;
-  /** Label shown next to the OpenAfricaMaps icon on hover / screen readers. */
+  /** Name for screen readers, also shown when the mouse is over the badge. */
   ariaLabel?: string;
-  /** Language of its texts, `fr` by default. */
+  /** Language of its name, `fr` by default. */
   lang?: 'fr' | 'en';
-  /** Writes "© OpenStreetMap · OpenAfricaMaps" next to the icon. */
-  showText?: boolean;
-  /** Side of the map it is added to, `right` by default. */
-  side?: 'left' | 'right';
+}
+
+/** What the badge needs from a MapLibre map. */
+export interface OamAttributionHost {
+  on(type: string, listener: (event: any) => void): unknown;
+  off(type: string, listener: (event: any) => void): unknown;
 }
 
 export interface OamAttributionControl {
-  onAdd(): HTMLElement;
+  /** MapLibre gives the map. Without one, only time hides the text. */
+  onAdd(map?: OamAttributionHost): HTMLElement;
   onRemove(): void;
   setTheme(theme: OamMapTheme): void;
   setLang(lang: 'fr' | 'en'): void;
@@ -40,11 +43,13 @@ const DARK_THEMES = new Set<OamMapTheme>(['dark', 'black']);
 export const isDarkTheme = (theme: OamMapTheme): boolean =>
   DARK_THEMES.has(theme);
 
-const CREDITS = '© OpenStreetMap · OpenAfricaMaps';
-const CREDITS_TEXTS = {
-  fr: { label: 'Licences et mentions légales', link: 'Licences & mentions →' },
-  en: { label: 'Licences and legal notices', link: 'Licences & notices →' },
+const CREDITS = '© OpenStreetMap';
+const CREDITS_LABELS = {
+  fr: 'Licences et mentions légales',
+  en: 'Licences and legal notices',
 };
+/** The guideline of OpenStreetMap asks for five seconds, or a gesture. */
+const CREDITS_SHOWN_MS = 5000;
 
 function buildOamSymbolSvg(dark: boolean): string {
   const frameColor = dark ? '#EDE6E4' : '#241C19';
@@ -57,8 +62,8 @@ function buildOamSymbolSvg(dark: boolean): string {
  * client API key cleanly on tile and style requests targeting this OAM server.
  *
  * Sets `attributionControl: false` by default so you can pair it with
- * `createOamAttributionControl(client)` for a compact Apple-Maps-style badge
- * with one-click legal attributions.
+ * `createOamAttributionControl(client)` for the credits, which the licence
+ * of the data requires.
  */
 export function createMapLibreOptions(
   client: OamClient,
@@ -97,180 +102,132 @@ export function createMapLibreOptions(
 }
 
 /**
- * Compact MapLibre `IControl` rendering the OpenAfricaMaps icon with a
- * one-click attribution popover and link to the self-hosted `/legal` page
- * (compliant with OpenStreetMap ODbL and OCHA COD-AB guidelines).
+ * MapLibre `IControl` with the credits of the map: the OpenAfricaMaps icon and
+ * "© OpenStreetMap". The text goes away after five seconds or at the first
+ * gesture on the map; the icon stays, and opens the `/legal` page of the server.
+ *
+ * The icon must not come alone: OpenStreetMap asks to be named without anyone
+ * having to touch the map.
+ * https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
  */
 export function createOamAttributionControl(
   client: OamClient,
   opts?: OamAttributionControlOptions,
 ): OamAttributionControl {
   let theme: OamMapTheme = opts?.theme ?? 'light';
-  const legalHref = opts?.legalUrl ?? client.legalUrl();
-  const showText = opts?.showText ?? false;
-  const side = opts?.side ?? 'right';
   let lang = opts?.lang ?? 'fr';
 
   let container: HTMLDivElement | null = null;
-  let button: HTMLButtonElement | null = null;
-  let iconHost: HTMLSpanElement | null = null;
-  let infoIcon: HTMLSpanElement | null = null;
-  let popover: HTMLDivElement | null = null;
-  let legalLink: HTMLAnchorElement | null = null;
-  let open = false;
+  let link: HTMLAnchorElement | null = null;
+  let icon: HTMLSpanElement | null = null;
+  let text: HTMLSpanElement | null = null;
+  let host: OamAttributionHost | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let observer: IntersectionObserver | undefined;
 
   const applyLang = () => {
-    const texts = CREDITS_TEXTS[lang];
+    if (!link) return;
     // The name read aloud starts with the text shown.
     const label =
       opts?.ariaLabel ??
-      `${showText ? CREDITS : 'OpenAfricaMaps'} — ${texts.label}`;
-    if (button) {
-      button.title = label;
-      button.setAttribute('aria-label', label);
-    }
-    popover?.setAttribute('aria-label', label);
-    if (legalLink) legalLink.textContent = texts.link;
+      `${CREDITS} · OpenAfricaMaps — ${CREDITS_LABELS[lang]}`;
+    link.title = label;
+    link.setAttribute('aria-label', label);
   };
 
   const applyTheme = () => {
+    if (!link || !icon) return;
     const dark = isDarkTheme(theme);
-    if (button) {
-      button.style.background = dark
-        ? 'rgba(22, 17, 15, 0.86)'
-        : 'rgba(255, 252, 247, 0.9)';
-      button.style.borderColor = dark
-        ? 'rgba(237, 230, 228, 0.16)'
-        : 'rgba(36, 28, 25, 0.14)';
-      button.style.color = dark ? '#EDE6E4' : '#241C19';
-    }
-    if (iconHost) {
-      iconHost.innerHTML = buildOamSymbolSvg(dark);
-    }
-    if (infoIcon) {
-      infoIcon.style.color = dark ? '#C8BFB9' : '#6B6259';
-    }
-    if (popover) {
-      popover.style.background = dark
-        ? 'rgba(22, 17, 15, 0.96)'
-        : 'rgba(255, 252, 247, 0.98)';
-      popover.style.borderColor = dark
-        ? 'rgba(237, 230, 228, 0.18)'
-        : 'rgba(36, 28, 25, 0.14)';
-      popover.style.color = dark ? '#EDE6E4' : '#241C19';
-    }
+    link.style.background = dark
+      ? 'rgba(22, 17, 15, 0.86)'
+      : 'rgba(255, 252, 247, 0.9)';
+    link.style.borderColor = dark
+      ? 'rgba(237, 230, 228, 0.16)'
+      : 'rgba(36, 28, 25, 0.14)';
+    link.style.color = dark ? '#EDE6E4' : '#241C19';
+    icon.innerHTML = buildOamSymbolSvg(dark);
   };
 
-  const setOpen = (next: boolean) => {
-    open = next;
-    if (popover) popover.style.display = open ? 'block' : 'none';
-    if (button) button.setAttribute('aria-expanded', String(open));
+  const stopWaiting = () => {
+    clearTimeout(timer);
+    observer?.disconnect();
+    host?.off('movestart', onMove);
+    host?.off('click', hideText);
+    timer = observer = host = undefined;
   };
 
-  const onDocClick = (event: MouseEvent) => {
-    if (open && container && !container.contains(event.target as Node)) {
-      setOpen(false);
-    }
+  const hideText = () => {
+    stopWaiting();
+    if (!text) return;
+    text.style.maxWidth = '0';
+    text.style.opacity = '0';
+    text.style.visibility = 'hidden';
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (open && event.key === 'Escape') setOpen(false);
+  // Absent when the application moves the map.
+  const onMove = (event?: { originalEvent?: unknown }) => {
+    if (event?.originalEvent) hideText();
+  };
+
+  const startTimer = () => {
+    timer ??= setTimeout(hideText, CREDITS_SHOWN_MS);
   };
 
   return {
-    onAdd(): HTMLElement {
+    onAdd(map?: OamAttributionHost): HTMLElement {
+      stopWaiting();
       container = document.createElement('div');
       container.className = 'maplibregl-ctrl oam-attribution-ctrl';
-      container.style.cssText = `position:relative;margin:0 ${side === 'right' ? '10px 10px 0' : '0 10px 10px'};font-family:system-ui,-apple-system,Segoe UI,sans-serif;`;
+      container.style.cssText = 'margin:0 10px 10px;';
 
-      button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('aria-expanded', 'false');
-      button.style.cssText =
-        'display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;border:1px solid transparent;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 1px 4px rgba(0,0,0,0.16);line-height:1;';
+      link = document.createElement('a');
+      link.href = opts?.legalUrl ?? client.legalUrl();
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.style.cssText =
+        'display:inline-flex;align-items:center;box-sizing:border-box;height:30px;padding:0 5px;border-radius:999px;border:1px solid transparent;backdrop-filter:blur(8px);box-shadow:0 1px 4px rgba(0,0,0,0.16);font:11px/1 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;';
 
-      iconHost = document.createElement('span');
-      iconHost.style.cssText =
-        'display:inline-flex;align-items:center;flex-shrink:0;';
+      icon = document.createElement('span');
+      icon.style.cssText = 'display:inline-flex;flex-shrink:0;';
 
-      infoIcon = document.createElement('span');
-      infoIcon.textContent = 'ⓘ';
-      infoIcon.style.cssText = 'font-size:12px;font-weight:600;';
-
-      button.appendChild(iconHost);
-      if (showText) {
-        const text = document.createElement('span');
-        text.textContent = CREDITS;
-        text.style.cssText = 'font-size:11px;white-space:nowrap;';
-        button.appendChild(text);
+      text = document.createElement('span');
+      text.style.cssText =
+        'max-width:160px;overflow:hidden;white-space:nowrap;line-height:1.5;';
+      const calm =
+        typeof matchMedia === 'function' &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!calm) {
+        text.style.transition = 'max-width 0.3s, opacity 0.2s, visibility 0.3s';
       }
-      button.appendChild(infoIcon);
-      button.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setOpen(!open);
-      });
+      const inner = document.createElement('span');
+      inner.textContent = CREDITS;
+      inner.style.cssText = 'padding:0 4px 0 5px;';
+      text.append(inner);
 
-      popover = document.createElement('div');
-      popover.setAttribute('role', 'dialog');
-      popover.style.cssText = `display:none;position:absolute;bottom:34px;${side}:0;min-width:230px;padding:10px 12px;border-radius:10px;border:1px solid transparent;box-shadow:0 8px 24px rgba(0,0,0,0.22);font-size:12px;line-height:1.5;z-index:10;`;
-
-      const heading = document.createElement('div');
-      heading.textContent = 'OpenAfricaMaps';
-      heading.style.cssText = 'font-weight:700;margin-bottom:4px;';
-
-      const osmLine = document.createElement('div');
-      const osmLink = document.createElement('a');
-      osmLink.href = 'https://www.openstreetmap.org/copyright';
-      osmLink.target = '_blank';
-      osmLink.rel = 'noopener noreferrer';
-      osmLink.textContent = '© OpenStreetMap contributors';
-      osmLink.style.cssText = 'color:inherit;text-decoration:underline;';
-      osmLine.appendChild(osmLink);
-
-      const sourcesLine = document.createElement('div');
-      sourcesLine.textContent = 'OCHA COD-AB';
-      sourcesLine.style.cssText = 'opacity:0.78;margin-top:2px;';
-
-      const legalWrap = document.createElement('div');
-      legalWrap.style.cssText =
-        'margin-top:8px;padding-top:6px;border-top:1px solid rgba(128,128,128,0.25);';
-      legalLink = document.createElement('a');
-      legalLink.href = legalHref;
-      legalLink.target = '_blank';
-      legalLink.rel = 'noopener noreferrer';
-      legalLink.style.cssText =
-        'color:#C4502A;font-weight:600;text-decoration:none;';
-      legalWrap.appendChild(legalLink);
-
-      popover.appendChild(heading);
-      popover.appendChild(osmLine);
-      popover.appendChild(sourcesLine);
-      popover.appendChild(legalWrap);
-
-      container.appendChild(popover);
-      container.appendChild(button);
+      link.append(icon, text);
+      container.append(link);
       applyLang();
       applyTheme();
 
-      if (typeof document !== 'undefined') {
-        document.addEventListener('click', onDocClick);
-        document.addEventListener('keydown', onKeyDown);
+      host = map;
+      host?.on('movestart', onMove);
+      host?.on('click', hideText);
+      if (typeof IntersectionObserver === 'function') {
+        // A map lower in the page: its five seconds start when it is seen.
+        observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) startTimer();
+        });
+        observer.observe(container);
+      } else {
+        startTimer();
       }
       return container;
     },
 
     onRemove(): void {
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('click', onDocClick);
-        document.removeEventListener('keydown', onKeyDown);
-      }
+      stopWaiting();
       container?.remove();
-      container = null;
-      button = null;
-      iconHost = null;
-      infoIcon = null;
-      popover = null;
-      legalLink = null;
+      container = link = icon = text = null;
     },
 
     setTheme(nextTheme: OamMapTheme): void {

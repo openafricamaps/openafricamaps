@@ -155,18 +155,24 @@ it('says what was pressed', async () => {
       onUserMove,
     }),
   );
-  fakeMap.send('onPress', { lngLat: [-8, 12.6] });
+  await act(() => fakeMap.send('onPress', { lngLat: [-8, 12.6] }));
   expect(onPress).toHaveBeenCalledWith({ latitude: 12.6, longitude: -8 });
-  fakeMap.send('onLongPress', { lngLat: [-8, 12.6] });
+  await act(() => fakeMap.send('onLongPress', { lngLat: [-8, 12.6] }));
   expect(onLongPress).toHaveBeenCalledWith({ latitude: 12.6, longitude: -8 });
 
-  expect(fakeMap.pressIn('oam-sdk-markers', [{ id: 'a' }])).toBe(true);
-  fakeMap.pressIn('oam-sdk-markers', [{ id: 'gone' }]);
+  await act(() =>
+    expect(fakeMap.pressIn('oam-sdk-markers', [{ id: 'a' }])).toBe(true),
+  );
+  await act(() => fakeMap.pressIn('oam-sdk-markers', [{ id: 'gone' }]));
   expect(onMarkerPress.mock.calls).toEqual([[marker]]);
 
-  fakeMap.send('onRegionWillChange', { userInteraction: false });
+  await act(() =>
+    fakeMap.send('onRegionWillChange', { userInteraction: false }),
+  );
   expect(onUserMove).not.toHaveBeenCalled();
-  fakeMap.send('onRegionWillChange', { userInteraction: true });
+  await act(() =>
+    fakeMap.send('onRegionWillChange', { userInteraction: true }),
+  );
   expect(onUserMove).toHaveBeenCalledTimes(1);
 });
 
@@ -211,11 +217,55 @@ it('moves the camera, until the map is closed', async () => {
   expect(fakeMap.stops).toHaveLength(4);
 });
 
-it('shows the credits unless they are placed elsewhere', async () => {
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  const { rerender } = await render(map());
-  await act(() => fireEvent.press(screen.getByText(/OpenStreetMap/)));
-  expect(openURL).toHaveBeenCalledWith('https://maps.test/legal');
-  await rerender(map({ showCredits: false }));
-  expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
+describe('credits', () => {
+  const link = () => screen.getByRole('link', { name: /OpenStreetMap/ });
+  const text = () => screen.queryByText(/OpenStreetMap/);
+  const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+  let openURL: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    openURL.mockRestore();
+  });
+
+  it('name OpenStreetMap for five seconds, then only the icon stays', async () => {
+    const { rerender } = await render(map());
+    await wait(4999);
+    expect(text()).not.toBeNull();
+    await wait(1);
+    expect(text()).toBeNull();
+    await act(() => fireEvent.press(link()));
+    expect(openURL).toHaveBeenCalledWith('https://maps.test/legal');
+    await rerender(map({ showCredits: false }));
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('keep the icon only once the user touches the map', async () => {
+    await render(map());
+    await act(() =>
+      fakeMap.send('onRegionWillChange', { userInteraction: false }),
+    );
+    expect(text()).not.toBeNull();
+    await act(() =>
+      fakeMap.send('onRegionWillChange', { userInteraction: true }),
+    );
+    expect(text()).toBeNull();
+    expect(link()).toBeTruthy();
+  });
+
+  it('show the licence in the app when the map works without a network', async () => {
+    await render(map({ mapStyle: '{}' }));
+    await act(() => fakeMap.send('onPress', { lngLat: [-8, 12.6] }));
+    await act(() => fireEvent.press(link()));
+    expect(screen.getByText(/ODbL 1\.0/)).toBeTruthy();
+    expect(openURL).not.toHaveBeenCalled();
+    await act(() => fireEvent.press(link()));
+    expect(openURL).toHaveBeenCalledWith('https://maps.test/legal');
+    await wait(10_000);
+    expect(text()).toBeNull();
+  });
 });

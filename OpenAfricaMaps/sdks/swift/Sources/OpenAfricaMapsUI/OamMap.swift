@@ -33,6 +33,8 @@
     let onLongPress: ((LatLng) -> Void)?
     let onMarkerTap: ((OamMarker) -> Void)?
     let onUserMove: (() -> Void)?
+    /// By the user: the credits leave them the room.
+    @State private var touched = false
 
     /// - Parameters:
     ///   - center: applies, like `zoom`, when the map opens; then use the
@@ -43,9 +45,9 @@
     ///     network. `theme` still chooses the colours of what is drawn over it.
     ///   - position: where the user is, drawn as a dot. The map does not read
     ///     the GPS itself.
-    ///   - showCredits: the licence of the map data requires its credits to stay
-    ///     visible. Pass `false` only to show `OamCredits` elsewhere, clear of
-    ///     your own views.
+    ///   - showCredits: the licence of the map data requires its credits:
+    ///     "© OpenStreetMap" for five seconds, then the OpenAfricaMaps icon. Pass
+    ///     `false` only to show `OamCredits` elsewhere, clear of your own views.
     ///   - onUserMove: the user moved the map by hand: stop following their
     ///     position.
     public init(
@@ -89,40 +91,12 @@
     public var body: some View {
       ZStack(alignment: .bottomLeading) {
         // The map goes under the system bars; the credits stay clear of them.
-        MapCanvas(map: self).ignoresSafeArea()
+        MapCanvas(map: self, onTouch: { touched = true }).ignoresSafeArea()
         if showCredits {
-          OamCredits(client: client, dark: theme.isDark).padding(8)
+          OamCredits(
+            client: client, dark: theme.isDark, compact: touched, offline: style != nil
+          ).padding(8)
         }
-      }
-    }
-  }
-
-  /// Who made the map; a tap opens the licences. See `showCredits` of `OamMap`.
-  public struct OamCredits: View {
-    private let client: OamClient
-    private let dark: Bool
-
-    public init(client: OamClient, dark: Bool = false) {
-      self.client = client
-      self.dark = dark
-    }
-
-    public var body: some View {
-      Link(destination: client.legalUrl()) {
-        Text(verbatim: "© OpenStreetMap · OpenAfricaMaps")
-          .font(.caption2)
-          .foregroundColor(
-            dark
-              ? Color(red: 0.93, green: 0.9, blue: 0.89) : Color(red: 0.14, green: 0.11, blue: 0.1)
-          )
-          .padding(.horizontal, 8)
-          .padding(.vertical, 4)
-          .background(
-            dark
-              ? Color(red: 0.09, green: 0.07, blue: 0.06).opacity(0.86)
-              : Color(red: 1, green: 0.99, blue: 0.97).opacity(0.9),
-            in: RoundedRectangle(cornerRadius: 6)
-          )
       }
     }
   }

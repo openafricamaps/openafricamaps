@@ -144,6 +144,13 @@ createServer((req, res) => {
     send(res, fonts, decodeURIComponent(pathname.slice(19)));
     return;
   }
+  if (pathname === '/legal') {
+    res.writeHead(200, { 'Content-Type': TYPES['.html'] });
+    res.end(
+      '<!doctype html><title>Mentions</title><h1>Licences (exemple)</h1>',
+    );
+    return;
+  }
   const theme = /^\/v1\/maps\/styles\/(light|dark)$/.exec(pathname)?.[1];
   if (!theme) {
     res.writeHead(404).end('Introuvable');

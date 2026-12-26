@@ -61,6 +61,8 @@ internal class MapCallbacks(
     val onLongPress: (GeoPoint) -> Unit = {},
     val onMarkerTap: ((OamMarker) -> Unit)? = null,
     val onUserMove: () -> Unit = {},
+    /** The user did any of these on the map. */
+    val onTouch: () -> Unit = {},
 )
 
 /** One map view: its life, its style and what is drawn on it. Main thread only. */
@@ -99,13 +101,20 @@ internal class MapHost(private val context: Context, center: GeoPoint, zoom: Dou
     private fun onMap(ready: MapLibreMap) {
         if (stage == Lifecycle.State.DESTROYED) return
         map = ready
-        ready.addOnMapClickListener { at -> tap(ready, at) }
+        ready.addOnMapClickListener { at ->
+            callbacks.onTouch()
+            tap(ready, at)
+        }
         ready.addOnMapLongClickListener { at ->
+            callbacks.onTouch()
             callbacks.onLongPress(at.toGeoPoint())
             true
         }
         ready.addOnCameraMoveStartedListener { reason ->
-            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) callbacks.onUserMove()
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                callbacks.onTouch()
+                callbacks.onUserMove()
+            }
         }
         loadStyle()
     }

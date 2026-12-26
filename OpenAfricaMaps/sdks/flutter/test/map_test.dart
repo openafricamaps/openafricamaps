@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_gl_platform_interface/maplibre_gl_platform_interface.dart'
+    show CameraMoveReason;
 import 'package:openafricamaps/openafricamaps.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'support/fake_launcher.dart';
 import 'support/fake_map.dart';
 
 const _center = GeoPoint(12.6392, -8.0028);
@@ -18,6 +22,7 @@ void main() {
     ValueChanged<OamMapController>? onReady,
     ValueChanged<OamMarker>? onMarkerTap,
     bool showCredits = true,
+    String? style,
   }) => tester.pumpWidget(
     MaterialApp(
       home: OamMap(
@@ -33,6 +38,7 @@ void main() {
         onReady: onReady,
         onMarkerTap: onMarkerTap,
         showCredits: showCredits,
+        style: style,
       ),
     ),
   );
@@ -114,10 +120,48 @@ void main() {
     expect(map.cameraMoves, 2, reason: 'the map is closed');
   });
 
-  testWidgets('shows the credits unless they are placed elsewhere', (tester) async {
-    await show(tester);
-    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
-    await show(tester, showCredits: false);
-    expect(find.textContaining('OpenStreetMap'), findsNothing);
+  group('credits', () {
+    final text = find.textContaining('OpenStreetMap');
+    final badge = find.byType(OamCredits);
+    late FakeLauncher launcher;
+    setUp(() => UrlLauncherPlatform.instance = launcher = FakeLauncher());
+
+    testWidgets('name OpenStreetMap for five seconds, then only the icon stays', (tester) async {
+      await show(tester);
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(text, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(text, findsNothing);
+      expect(find.bySemanticsLabel('© OpenStreetMap · OpenAfricaMaps'), findsOneWidget);
+      await tester.tap(badge);
+      expect(launcher.opened, ['https://maps.test/legal']);
+      await show(tester, showCredits: false);
+      expect(badge, findsNothing);
+    });
+
+    testWidgets('keep the icon only once the user touches the map', (tester) async {
+      await show(tester);
+      await tester.pump();
+      map.onCameraMoveStartedPlatform(CameraMoveReason.programmatic);
+      await tester.pump();
+      expect(text, findsOneWidget);
+      map.onCameraMoveStartedPlatform(CameraMoveReason.gesture);
+      await tester.pump();
+      expect(text, findsNothing);
+      expect(badge, findsOneWidget);
+    });
+
+    testWidgets('show the licence in the app when the map works without a network', (tester) async {
+      await show(tester, style: '{}');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(badge);
+      await tester.pump();
+      expect(find.textContaining('ODbL 1.0'), findsOneWidget);
+      expect(launcher.opened, isEmpty);
+      await tester.tap(badge);
+      expect(launcher.opened, ['https://maps.test/legal']);
+      await tester.pump(const Duration(seconds: 10));
+      expect(text, findsNothing);
+    });
   });
 }

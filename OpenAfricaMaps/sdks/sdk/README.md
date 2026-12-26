@@ -49,7 +49,7 @@ The first argument is a CSS selector or an element, which needs a height.
 | `theme` | `light` | `light`, `dark`, `white`, `grayscale` or `black`; the last three need a Protomaps basemap |
 | `lang` | Chosen by the server | Language of the names on the map |
 | `positionColor` | `#2563EB` | |
-| `showCredits` | `true` | The licence of the data requires them. Set it to `false` only to show `createOamAttributionControl(oam).onAdd()` elsewhere in the page |
+| `showCredits` | `true` | "© OpenStreetMap" for five seconds or until the first gesture, then the OpenAfricaMaps icon, which opens the `/legal` page of your server. The licence of the data requires them. Set it to `false` only to show `createOamAttributionControl(oam).onAdd()` elsewhere in the page |
 | `label` | `Carte` in French, else `Map` | Name read by screen readers |
 | `workerUrl` | | See [Content Security Policy](#content-security-policy) |
 

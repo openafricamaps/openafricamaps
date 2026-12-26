@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'client.dart';
+import 'credits.dart';
 import 'models.dart';
 
 /// [white], [grayscale] and [black] need a Protomaps basemap: see `mapStyles()`.
@@ -242,8 +241,8 @@ class OamMap extends StatefulWidget {
   final GeoPoint? position;
   final Color positionColor;
 
-  /// The licence of the map data requires its credits to stay visible. Set this
-  /// to false only to show [OamCredits] elsewhere, clear of your own widgets.
+  /// The licence of the map data requires its credits: "© OpenStreetMap" for
+  /// five seconds, then the OpenAfricaMaps icon. Set this to false only to show [OamCredits] elsewhere, clear of your own widgets.
   final bool showCredits;
   final ValueChanged<OamMapController>? onReady;
   final ValueChanged<GeoPoint>? onTap;
@@ -285,6 +284,9 @@ class _OamMapState extends State<OamMap> {
   /// False while a style loads: the drawings of the previous one are gone.
   bool _styleReady = false;
   bool _announced = false;
+
+  /// By the user: the credits leave them the room.
+  bool _touched = false;
 
   /// Changes with every style: a drawing started for another one stops.
   int _style = 0;
@@ -433,9 +435,14 @@ class _OamMapState extends State<OamMap> {
     }
   }
 
+  void _touch() {
+    if (!_touched && mounted) setState(() => _touched = true);
+  }
+
   void _onCreated(MapLibreMapController map) {
     _map = map;
     map.onFeatureTapped.add((_, _, id, layer, _) {
+      _touch();
       if (layer != _markers) return;
       for (final marker in widget.markers) {
         if (marker.id == id) return widget.onMarkerTap?.call(marker);
@@ -498,10 +505,18 @@ class _OamMapState extends State<OamMap> {
         ),
         onMapCreated: _onCreated,
         onStyleLoadedCallback: () => unawaited(_draw()),
-        onMapClick: (_, at) => widget.onTap?.call(at._point),
-        onMapLongClick: (_, at) => widget.onLongPress?.call(at._point),
+        onMapClick: (_, at) {
+          _touch();
+          widget.onTap?.call(at._point);
+        },
+        onMapLongClick: (_, at) {
+          _touch();
+          widget.onLongPress?.call(at._point);
+        },
         onCameraMoveStarted: (reason) {
-          if (reason == CameraMoveReason.gesture) widget.onUserMove?.call();
+          if (reason != CameraMoveReason.gesture) return;
+          _touch();
+          widget.onUserMove?.call();
         },
         annotationOrder: const [],
         compassEnabled: false,
@@ -513,49 +528,16 @@ class _OamMapState extends State<OamMap> {
           alignment: AlignmentDirectional.bottomStart,
           child: SafeArea(
             minimum: const EdgeInsets.all(8),
-            child: OamCredits(client: widget.client, dark: widget.theme.isDark),
+            child: OamCredits(
+              client: widget.client,
+              dark: widget.theme.isDark,
+              compact: _touched,
+              offline: widget.style != null,
+            ),
           ),
         ),
     ],
   );
-}
-
-/// Who made the map; a tap opens the licences. See [OamMap.showCredits].
-class OamCredits extends StatelessWidget {
-  const OamCredits({super.key, required this.client, this.dark = false});
-
-  final OamClient client;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = dark ? const Color(0xFFEDE6E4) : const Color(0xFF241C19);
-    return PointerInterceptor(
-      child: Material(
-        color: dark ? const Color(0xDB16110F) : const Color(0xE6FFFCF7),
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () => unawaited(_open()),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              '© OpenStreetMap · OpenAfricaMaps',
-              style: TextStyle(fontSize: 11, color: ink),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Page listing the licences and every data source.
-  Future<void> _open() async {
-    await launchUrl(
-      Uri.parse(client.legalUrl),
-      mode: LaunchMode.externalApplication,
-    );
-  }
 }
 
 extension on GeoPoint {

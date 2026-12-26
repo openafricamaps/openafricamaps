@@ -33,7 +33,7 @@ export interface EngineOptions {
 }
 
 interface FakeControl {
-  onAdd: () => HTMLElement;
+  onAdd: (map: Map) => HTMLElement;
   onRemove: () => void;
 }
 
@@ -52,7 +52,7 @@ export class Map {
   queried: unknown[] = [];
   removed = false;
   moving = false;
-  private readonly handlers: Array<{ type: string; handler: Handler }> = [];
+  private handlers: Array<{ type: string; handler: Handler }> = [];
 
   constructor(readonly options: EngineOptions) {
     if (Map.failure) throw Map.failure;
@@ -64,6 +64,12 @@ export class Map {
   /** `on(type, handler)` or `on(type, layers, handler)`. */
   on(type: string, ...rest: unknown[]) {
     this.handlers.push({ type, handler: rest[rest.length - 1] as Handler });
+  }
+
+  off(type: string, handler: Handler) {
+    this.handlers = this.handlers.filter(
+      (one) => one.type !== type || one.handler !== handler,
+    );
   }
 
   fire(type: string, event: Record<string, unknown> = {}) {
@@ -105,7 +111,7 @@ export class Map {
     return this.layers.find((layer) => layer.id === id);
   }
   addControl(control: FakeControl, position: string) {
-    const element = control.onAdd();
+    const element = control.onAdd(this);
     element.dataset.position = position;
     this.options.container.append(element);
     this.controls.push(control);

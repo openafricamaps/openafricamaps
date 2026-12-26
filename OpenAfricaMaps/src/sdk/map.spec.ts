@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { OamClient } from '../../sdks/sdk/src';
+import { createOamAttributionControl, OamClient } from '../../sdks/sdk/src';
 import { OamMap, type OamMapOptions } from '../../sdks/sdk/src/map';
 import * as engine from '../../test/support/fake-engine';
 
@@ -29,7 +29,8 @@ function openReady(options?: Partial<OamMapOptions>) {
 const ids = (inside: engine.Map, source: string) =>
   inside.sources[source].features.map(({ properties }) => properties.id);
 
-const credits = () => document.querySelector('.oam-attribution-ctrl button');
+const credits = () =>
+  document.querySelector<HTMLAnchorElement>('.oam-attribution-ctrl a');
 
 beforeAll(() => {
   // Missing from jsdom.
@@ -343,12 +344,84 @@ describe('appearance', () => {
     expect(credits()?.getAttribute('aria-label')).toContain('mentions légales');
     map.setLang('en');
     expect(credits()?.getAttribute('aria-label')).toContain('legal notices');
-    expect(
-      document.querySelector<HTMLAnchorElement>('a[href$="/legal"]')?.href,
-    ).toBe('https://maps.example.org/legal');
+    expect(credits()?.href).toBe('https://maps.example.org/legal');
+    expect(credits()?.target).toBe('_blank');
     map.destroy();
     openReady({ showCredits: false });
     expect(credits()).toBeNull();
+  });
+
+  describe('text of the credits', () => {
+    const text = () => credits()!.lastElementChild as HTMLElement;
+    const shown = () => text().style.visibility !== 'hidden';
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => {
+      jest.useRealTimers();
+      Reflect.deleteProperty(globalThis, 'IntersectionObserver');
+    });
+
+    it('goes away after five seconds, and the icon stays', () => {
+      const { map } = openReady();
+      jest.advanceTimersByTime(4999);
+      expect(shown()).toBe(true);
+      jest.advanceTimersByTime(1);
+      expect(shown()).toBe(false);
+      expect(credits()?.querySelector('svg')).not.toBeNull();
+      expect(credits()?.getAttribute('aria-label')).toContain('OpenStreetMap');
+      map.setTheme('dark');
+      map.setLang('en');
+      expect(shown()).toBe(false);
+    });
+
+    it('goes away when the user touches the map, not the application', () => {
+      const { inside } = openReady();
+      inside.fire('movestart');
+      expect(shown()).toBe(true);
+      inside.fire('movestart', { originalEvent: {} });
+      expect(shown()).toBe(false);
+
+      document.body.innerHTML = '<div id="map"></div>';
+      openReady().inside.press('click', [-8, 12]);
+      expect(shown()).toBe(false);
+    });
+
+    it('waits until the map is seen', () => {
+      let see: (entries: Array<{ isIntersecting: boolean }>) => void;
+      const disconnect = jest.fn();
+      Object.assign(globalThis, {
+        IntersectionObserver: class {
+          constructor(callback: typeof see) {
+            see = callback;
+          }
+          observe = jest.fn();
+          disconnect = disconnect;
+        },
+      });
+      openReady();
+      see!([{ isIntersecting: false }]);
+      jest.advanceTimersByTime(60_000);
+      expect(shown()).toBe(true);
+      see!([{ isIntersecting: true }]);
+      jest.advanceTimersByTime(5000);
+      expect(shown()).toBe(false);
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it('leaves nothing behind once the map is closed', () => {
+      openReady().map.destroy();
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('also works alone in a page, without a map', () => {
+      const badge = createOamAttributionControl(client);
+      document.body.append(badge.onAdd());
+      expect(shown()).toBe(true);
+      jest.advanceTimersByTime(5000);
+      expect(shown()).toBe(false);
+      badge.onRemove();
+      expect(credits()).toBeNull();
+    });
   });
 
   it('has a name for screen readers', () => {

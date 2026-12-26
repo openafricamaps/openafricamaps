@@ -6,10 +6,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -31,7 +34,9 @@ import io.github.openafricamaps.OamClient
 import io.github.openafricamaps.Place
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -176,24 +181,70 @@ class WidgetsTest {
         compose.onNodeWithText("Sans détail").assertIsDisplayed()
     }
 
-    @Test
-    fun `shows the credits unless they are placed elsewhere`() {
-        var opened: String? = null
-        var shown by mutableStateOf(true)
+    private val opened = mutableListOf<String>()
+    private val badge get() = compose.onNodeWithContentDescription("OpenAfricaMaps", substring = true)
+    private fun creditsShown() =
+        compose.onAllNodesWithText("OpenStreetMap", substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun showCredits(content: @Composable () -> Unit) {
         val links = object : UriHandler {
             override fun openUri(uri: String) {
-                opened = uri
+                opened += uri
             }
         }
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             // The map engine needs a device: here only what is around it.
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalUriHandler provides links) {
-                OamMap(client, center, showCredits = shown)
-            }
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalUriHandler provides links,
+                content = content,
+            )
         }
-        compose.onNodeWithText("© OpenStreetMap · OpenAfricaMaps").assertIsDisplayed().performClick()
-        assertEquals(server.url("/legal").toString(), opened)
+    }
+
+    @Test
+    fun `the credits name OpenStreetMap for five seconds, then only the icon stays`() {
+        var shown by mutableStateOf(true)
+        showCredits { OamMap(client, center, showCredits = shown) }
+        compose.mainClock.advanceTimeBy(4_800)
+        assertTrue(creditsShown())
+        compose.mainClock.advanceTimeBy(400)
+        assertFalse(creditsShown())
+        badge.assertIsDisplayed().performClick()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(listOf(server.url("/legal").toString()), opened)
+        compose.mainClock.autoAdvance = true
         shown = false
-        compose.onAllNodesWithText("© OpenStreetMap · OpenAfricaMaps").assertCountEquals(0)
+        badge.assertDoesNotExist()
+    }
+
+    @Test
+    fun `the credits keep the icon only after a gesture`() {
+        var touched by mutableStateOf(false)
+        showCredits { OamCredits(client, compact = touched) }
+        assertTrue(creditsShown())
+        compose.runOnUiThread {
+            touched = true
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(100)
+        assertFalse(creditsShown())
+        badge.assertIsDisplayed()
+    }
+
+    @Test
+    fun `the credits show the licence in the app when the map works without a network`() {
+        showCredits { OamMap(client, center, style = "{}") }
+        compose.mainClock.advanceTimeBy(5_200)
+        badge.performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("ODbL 1.0", substring = true).assertIsDisplayed()
+        assertEquals(emptyList(), opened)
+        badge.performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertEquals(listOf(server.url("/legal").toString()), opened)
+        compose.mainClock.advanceTimeBy(10_200)
+        assertFalse(creditsShown())
     }
 }

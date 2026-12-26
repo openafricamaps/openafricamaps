@@ -6,6 +6,7 @@ export {
   type MapLibreInitOptions,
   type OamAttributionControl,
   type OamAttributionControlOptions,
+  type OamAttributionHost,
   type OamMapTheme,
 } from './maplibre';
 export {

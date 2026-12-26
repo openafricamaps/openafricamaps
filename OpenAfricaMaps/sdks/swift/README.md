@@ -106,7 +106,7 @@ OamMap(
 
 Change the values to change what it shows; use the controller to move the camera. `controller.maplibre` is the `MLNMapView`, for everything else.
 
-The map does not read the GPS: pass the `position` your app gets. The credits must stay visible. If your views cover them, set `showCredits: false` and place `OamCredits` yourself.
+The map does not read the GPS: pass the `position` your app gets. The credits show "© OpenStreetMap" for five seconds or until the first gesture, then only the OpenAfricaMaps icon: a tap opens the licences. The licence of the map data requires them. With `style`, for a map without a network, the first tap shows the licence in the app. If your views cover the credits, set `showCredits: false` and place `OamCredits` yourself, with `compact` once the user has touched the map.
 
 ```swift
 OamSearchField("Où allez-vous ?", client: oam, near: position, country: "ml") { choice in
