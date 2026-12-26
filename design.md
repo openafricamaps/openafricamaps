@@ -22,4 +22,4 @@
 
 **Interdits.** Dégradés néon, lueurs, émojis, cartes empilées sans raison, sous-titres qui répètent le titre.
 
-**Inspiration.** Sites notés dans Obsidian : Annnimate et React Bits (textes et cartes qui s'empilent au défilement), Designeer. Aucun code copié.
+**Inspiration.** Annnimate et React Bits (textes et cartes qui s'empilent au défilement), Designeer. Aucun code copié.

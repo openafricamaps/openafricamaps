@@ -91,3 +91,8 @@ Celui de l'application installée demande la version construite (`pnpm build` pu
 
 - Rues, bâtiments, lieux et trajets : © les contributeurs d'OpenStreetMap, licence ODbL. Les hauteurs des bâtiments de la scène 3D sont inventées.
 - Contours des pays : Natural Earth, domaine public.
+
+## Licences
+
+Le code est sous [licence Apache 2.0](LICENSE). Les composants Keyframery gardent leur licence MIT, les données et les logos la leur : le détail est dans [NOTICE](NOTICE).
+GSAP, qui fait les animations de la présentation, s'utilise gratuitement mais n'est pas un logiciel libre.
