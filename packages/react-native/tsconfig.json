@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitOverride": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": ["jest", "node", "geojson"],
+    "paths": {
+      "@openafricamaps/react-native": ["./src/index.ts"],
+      "@openafricamaps/react-native/offline": ["./src/offline/index.ts"]
+    }
+  },
+  "include": ["src", "test", "example"]
+}
