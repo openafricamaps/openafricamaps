@@ -1,0 +1,51 @@
+name: SDK Swift
+
+on:
+  push:
+    branches: [main, master]
+    paths: &paths
+      - 'packages/swift/**'
+      # The tests compare the Swift SDK with these files.
+      - 'packages/sdk/src/client.ts'
+      - 'packages/flutter/test/fixtures/**'
+      - '.github/workflows/sdk-swift.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/swift
+
+jobs:
+  linux:
+    name: Tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install SQLite
+        run: apt-get update && apt-get install -y libsqlite3-dev
+
+      - name: Test
+        run: swift test
+
+  apple:
+    name: Build (macOS & iOS)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Test on macOS
+        run: swift test
+
+      # The map is only built here: it needs MapLibre Native, which is for iOS.
+      - name: Build for iOS
+        run: |
+          for scheme in OpenAfricaMapsUI OpenAfricaMapsOffline; do
+            xcodebuild build -scheme "$scheme" -destination 'generic/platform=iOS' \
+              -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+          done
