@@ -119,7 +119,7 @@ OamMap(
 `sdks/swift` contient trois bibliothèques : `OpenAfricaMaps` (toute l'API, la navigation et les adaptateurs, sans dépendance), `OpenAfricaMapsOffline` (téléchargement des packs et recherche sans réseau) et `OpenAfricaMapsUI` (carte, champ de recherche, liste de lieux et crédits pour SwiftUI).
 
 - Il faut iOS 15.5 et Swift 6.2 (Xcode 26) ou plus récents.
-- Les deux premières sont testées sous Linux, avec les mêmes parcours que Flutter. `OpenAfricaMapsUI` n'a pas encore été compilée, et rien n'a tourné sur un Mac ou un iPhone.
+- Les deux premières sont testées sous Linux et macOS, avec les mêmes parcours que Flutter. `OpenAfricaMapsUI` est compilée pour iOS à chaque changement, mais n'a pas encore été essayée sur un iPhone.
 
 ## Laravel
 

@@ -44,7 +44,10 @@ let package = Package(
     )
   )
 #else
-  package.dependencies.append(.package(url: "https://github.com/apple/swift-crypto", from: "5.0.0"))
+  // On several lines: Dependabot cannot read it when the brackets close together.
+  package.dependencies.append(
+    .package(url: "https://github.com/apple/swift-crypto", from: "5.0.0")
+  )
   package.targets += [
     .systemLibrary(
       name: "CSQLite",

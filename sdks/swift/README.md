@@ -8,7 +8,7 @@ The whole API, turn-by-turn navigation, offline maps, a SwiftUI map, a search fi
 | `OpenAfricaMapsOffline` | Downloading packs, searching in them | ✓ | ✓ | ✓ |
 | `OpenAfricaMapsUI` | `OamMap`, `OamSearchField`, `OamPlacesList`, `OamCredits` | ✓ | — | — |
 
-> **What was tested.** The first two libraries were compiled and tested on Linux with Swift 6.4.4. `OpenAfricaMapsUI` has not been compiled nor shown on a device yet: it was written on a machine without Xcode, and checked against the headers of MapLibre 7.1.0. Nothing was built on a Mac yet; the workflow `sdk-swift.yml` does it.
+> **What was tested.** The first two libraries are tested on Linux and macOS. `OpenAfricaMapsUI` is compiled for iOS by the workflow `sdk-swift.yml`, but its map has not been shown on a device yet.
 
 It needs Swift 6.2 (Xcode 26), and iOS 15.5 or macOS 12. MapLibre Native 7 asks for iOS 15.5.
 
