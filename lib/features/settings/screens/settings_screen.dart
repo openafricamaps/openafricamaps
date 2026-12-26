@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/common/widgets/adaptive_platform.dart';
-import 'package:openafricamaps_essai/common/widgets/responsive.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/data/services/offline_service.dart';
-import 'package:openafricamaps_essai/features/settings/controllers/settings_controller.dart';
-import 'package:openafricamaps_essai/features/settings/widgets/service_dialog.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
-import 'package:openafricamaps_essai/utils/constants/enums.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/adaptive_platform.dart';
+import 'package:openafricamaps_mobile/common/widgets/responsive.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/data/services/offline_service.dart';
+import 'package:openafricamaps_mobile/features/settings/controllers/settings_controller.dart';
+import 'package:openafricamaps_mobile/features/settings/widgets/service_dialog.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/utils/constants/enums.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 

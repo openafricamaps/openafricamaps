@@ -1,5 +1,5 @@
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
 
 /// Un endroit affiché dans l'app : lieu, adresse ou point choisi sur la carte.
 class Spot {

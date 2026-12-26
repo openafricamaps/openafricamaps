@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/features/explore/models/spot.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/features/explore/models/spot.dart';
 
 class OfflineService extends GetxService {
   OfflineService(MapsRepository _);

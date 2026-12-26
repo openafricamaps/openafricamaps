@@ -5,15 +5,15 @@ import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:get/get.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/data/services/location_service.dart';
-import 'package:openafricamaps_essai/data/services/offline_service.dart';
-import 'package:openafricamaps_essai/features/explore/models/spot.dart';
-import 'package:openafricamaps_essai/features/navigation/models/trip.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
-import 'package:openafricamaps_essai/utils/popups/loaders.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/data/services/location_service.dart';
+import 'package:openafricamaps_mobile/data/services/offline_service.dart';
+import 'package:openafricamaps_mobile/features/explore/models/spot.dart';
+import 'package:openafricamaps_mobile/features/navigation/models/trip.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/utils/popups/loaders.dart';
 
 /// Ce que montre le panneau posé sur la carte.
 enum ExplorePanel { none, results, spot, trip }

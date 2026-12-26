@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/common/widgets/adaptive_platform.dart';
-import 'package:openafricamaps_essai/common/widgets/responsive.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/data/services/offline_service.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/popups/loaders.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/adaptive_platform.dart';
+import 'package:openafricamaps_mobile/common/widgets/responsive.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/data/services/offline_service.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/popups/loaders.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 
 /// Télécharger une zone, la supprimer, et choisir de l'utiliser à la place du service.
 class OfflineScreen extends StatefulWidget {

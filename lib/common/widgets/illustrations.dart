@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
 
 /// 1. Lottie : recoloré avec les couleurs du thème, figé si l'utilisateur a réduit les animations.
 class ThemedLottie extends StatelessWidget {

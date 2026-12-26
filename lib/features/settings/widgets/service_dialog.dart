@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:openafricamaps_essai/common/widgets/forms.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/common/widgets/forms.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
 
 /// Change l'adresse du service. Rien n'est enregistré tant que le service n'a pas répondu.
 class ServiceDialog extends StatefulWidget {

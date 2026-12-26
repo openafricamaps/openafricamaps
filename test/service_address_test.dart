@@ -4,10 +4,10 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/features/settings/screens/settings_screen.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/theme/app_themes.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/features/settings/screens/settings_screen.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/theme/app_themes.dart';
 
 import 'support/fake_app.dart';
 

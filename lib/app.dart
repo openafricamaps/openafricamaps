@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/bindings/general_bindings.dart';
-import 'package:openafricamaps_essai/features/settings/controllers/settings_controller.dart';
-import 'package:openafricamaps_essai/routes/app_pages.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/bindings/general_bindings.dart';
+import 'package:openafricamaps_mobile/features/settings/controllers/settings_controller.dart';
+import 'package:openafricamaps_mobile/routes/app_pages.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
 import 'package:get/get.dart';
 
 class App extends StatelessWidget {

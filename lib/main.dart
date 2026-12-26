@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/app.dart';
-import 'package:openafricamaps_essai/common/widgets/adaptive_platform.dart';
-import 'package:openafricamaps_essai/features/settings/controllers/settings_controller.dart';
+import 'package:openafricamaps_mobile/app.dart';
+import 'package:openafricamaps_mobile/common/widgets/adaptive_platform.dart';
+import 'package:openafricamaps_mobile/features/settings/controllers/settings_controller.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:openafricamaps/openafricamaps.dart';

@@ -6,7 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:openafricamaps_essai/utils/theme/motion_personality.dart';
+import 'package:openafricamaps_mobile/utils/theme/motion_personality.dart';
 
 /// Titre d'accroche qui entre MOT PAR MOT : fondu + léger glissement vers le haut, en cascade.
 /// Durée et courbes viennent de la personnalité du mouvement ; instantané si « Réduire les animations ».

@@ -16,15 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:get/get.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/features/explore/controllers/explore_controller.dart';
-import 'package:openafricamaps_essai/features/explore/models/spot.dart';
-import 'package:openafricamaps_essai/features/explore/screens/explore_screen.dart';
-import 'package:openafricamaps_essai/features/navigation/controllers/navigation_controller.dart';
-import 'package:openafricamaps_essai/features/navigation/models/trip.dart';
-import 'package:openafricamaps_essai/features/navigation/screens/navigation_screen.dart';
-import 'package:openafricamaps_essai/features/settings/screens/settings_screen.dart';
+import 'package:openafricamaps_mobile/features/explore/controllers/explore_controller.dart';
+import 'package:openafricamaps_mobile/features/explore/models/spot.dart';
+import 'package:openafricamaps_mobile/features/explore/screens/explore_screen.dart';
+import 'package:openafricamaps_mobile/features/navigation/controllers/navigation_controller.dart';
+import 'package:openafricamaps_mobile/features/navigation/models/trip.dart';
+import 'package:openafricamaps_mobile/features/navigation/screens/navigation_screen.dart';
+import 'package:openafricamaps_mobile/features/settings/screens/settings_screen.dart';
 // Les VRAIS thèmes de l'app : `appThemes()` renvoie {'clair', 'sombre', 'black'}.
-import 'package:openafricamaps_essai/utils/theme/app_themes.dart';
+import 'package:openafricamaps_mobile/utils/theme/app_themes.dart';
 
 import 'support/fake_app.dart';
 

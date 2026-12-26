@@ -5,8 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
-import 'package:openafricamaps_essai/common/widgets/adaptive_platform.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/adaptive_platform.dart';
 
 // Couleurs de TEST uniquement (teintes variées, y compris des cas difficiles : très claire, très sombre, grise).
 // Dans l'app, la couleur de marque vient du fichier de marque, jamais d'ici.

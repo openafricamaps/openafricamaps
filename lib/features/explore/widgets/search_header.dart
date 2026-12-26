@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:openafricamaps_essai/features/explore/controllers/explore_controller.dart';
-import 'package:openafricamaps_essai/features/explore/widgets/choice_pill.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/features/explore/controllers/explore_controller.dart';
+import 'package:openafricamaps_mobile/features/explore/widgets/choice_pill.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Champ de recherche, puis les catégories en une ligne qui défile.

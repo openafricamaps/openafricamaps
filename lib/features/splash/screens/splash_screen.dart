@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
-import 'package:openafricamaps_essai/features/splash/controllers/splash_controller.dart';
-import 'package:openafricamaps_essai/utils/constants/image_strings.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/features/splash/controllers/splash_controller.dart';
+import 'package:openafricamaps_mobile/utils/constants/image_strings.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 
 class SplashScreen extends GetView<SplashController> {
   const SplashScreen({super.key});

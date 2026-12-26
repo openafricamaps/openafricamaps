@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
 
 /// iOS / macOS ? (basé sur le thème, donc testable avec `Theme(data: ThemeData(platform: ...))`)
 extension PlatformContext on BuildContext {

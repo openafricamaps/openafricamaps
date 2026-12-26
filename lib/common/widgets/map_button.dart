@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 
 /// Bouton carré de 48 dp posé sur la carte.
 class MapButton extends StatelessWidget {

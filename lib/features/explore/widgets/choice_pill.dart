@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 
 /// Un choix parmi quelques-uns : catégorie ou moyen de transport. La hauteur vient du parent.
 class ChoicePill extends StatelessWidget {

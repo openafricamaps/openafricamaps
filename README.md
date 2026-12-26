@@ -1,6 +1,6 @@
-# Application d'essai du SDK Flutter OpenAfricaMaps
+# Application mobile OpenAfricaMaps
 
-Faite sur une copie du starter kit Flutter. Elle sert à essayer `packages/flutter` d'OpenAfricaMaps, qui doit se trouver dans le dossier voisin `../OpenAfricaMaps`.
+Faite sur une copie du starter kit Flutter. Elle utilise le SDK `packages/flutter` d'OpenAfricaMaps, qui doit se trouver dans le dossier voisin `../OpenAfricaMaps`.
 
 ## Lancer
 

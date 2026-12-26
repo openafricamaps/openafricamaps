@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/utils/constants/enums.dart';
-import 'package:openafricamaps_essai/utils/constants/storage_keys.dart';
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
-import 'package:openafricamaps_essai/utils/local_storage/storage_utility.dart';
-import 'package:openafricamaps_essai/utils/theme/app_themes.dart';
+import 'package:openafricamaps_mobile/utils/constants/enums.dart';
+import 'package:openafricamaps_mobile/utils/constants/storage_keys.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/utils/local_storage/storage_utility.dart';
+import 'package:openafricamaps_mobile/utils/theme/app_themes.dart';
 import 'package:get/get.dart';
 
 /// Réglages globaux : thème (automatique, clair, sombre, black), vibrations et voix. Créé dans main(), vit toute la session.

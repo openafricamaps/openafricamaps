@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/common/widgets/loaders.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/loaders.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:get/get.dart';
 
 /// Chargement plein écran bloquant, RÉSERVÉ aux actions courtes qui doivent verrouiller l'interface

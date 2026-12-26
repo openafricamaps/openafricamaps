@@ -1,6 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
 
 /// Position donnée par le téléphone. `heading` et `speed` sont absents quand le téléphone ne les connaît pas.
 typedef Fix = ({GeoPoint point, double? heading, double? speed});

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/data/services/location_service.dart';
-import 'package:openafricamaps_essai/data/services/screen_service.dart';
-import 'package:openafricamaps_essai/data/services/voice_service.dart';
-import 'package:openafricamaps_essai/features/navigation/models/trip.dart';
-import 'package:openafricamaps_essai/features/settings/controllers/settings_controller.dart';
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/data/services/location_service.dart';
+import 'package:openafricamaps_mobile/data/services/screen_service.dart';
+import 'package:openafricamaps_mobile/data/services/voice_service.dart';
+import 'package:openafricamaps_mobile/features/navigation/models/trip.dart';
+import 'package:openafricamaps_mobile/features/settings/controllers/settings_controller.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
 
 /// Suit un trajet : donne les positions à la session du SDK et montre ce qu'elle répond.
 class NavigationController extends GetxController {

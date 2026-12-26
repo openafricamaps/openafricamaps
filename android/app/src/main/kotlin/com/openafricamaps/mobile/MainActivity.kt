@@ -1,4 +1,4 @@
-package com.openafricamaps.essai
+package com.openafricamaps.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

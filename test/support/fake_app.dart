@@ -7,13 +7,13 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/data/services/location_service.dart';
-import 'package:openafricamaps_essai/data/services/offline_service.dart';
-import 'package:openafricamaps_essai/data/services/screen_service.dart';
-import 'package:openafricamaps_essai/data/services/voice_service.dart';
-import 'package:openafricamaps_essai/features/explore/models/spot.dart';
-import 'package:openafricamaps_essai/features/settings/controllers/settings_controller.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/data/services/location_service.dart';
+import 'package:openafricamaps_mobile/data/services/offline_service.dart';
+import 'package:openafricamaps_mobile/data/services/screen_service.dart';
+import 'package:openafricamaps_mobile/data/services/voice_service.dart';
+import 'package:openafricamaps_mobile/features/explore/models/spot.dart';
+import 'package:openafricamaps_mobile/features/settings/controllers/settings_controller.dart';
 
 import 'fake_map.dart';
 

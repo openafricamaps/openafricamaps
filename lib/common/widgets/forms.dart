@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 
-import 'package:openafricamaps_essai/utils/device/haptics.dart';
+import 'package:openafricamaps_mobile/utils/device/haptics.dart';
 
 /// Un type de champ = un clavier, une action, un autofill, une casse. Plus jamais « champ texte générique ».
 enum FieldKind { name, email, password, newPassword, phone, otp, number, amount, search, multiline, url }

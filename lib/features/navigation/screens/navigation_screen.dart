@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/common/widgets/illustrations.dart';
-import 'package:openafricamaps_essai/common/widgets/map_button.dart';
-import 'package:openafricamaps_essai/common/widgets/map_theme.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/features/navigation/controllers/navigation_controller.dart';
-import 'package:openafricamaps_essai/features/navigation/widgets/maneuver_arrow.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/formatters/formatter.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/illustrations.dart';
+import 'package:openafricamaps_mobile/common/widgets/map_button.dart';
+import 'package:openafricamaps_mobile/common/widgets/map_theme.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/features/navigation/controllers/navigation_controller.dart';
+import 'package:openafricamaps_mobile/features/navigation/widgets/maneuver_arrow.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/formatters/formatter.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Guidage : la prochaine manœuvre en haut, le temps restant en bas, la carte qui suit entre les deux.

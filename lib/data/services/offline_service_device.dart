@@ -1,11 +1,11 @@
 import 'package:get/get.dart';
 import 'package:openafricamaps/offline.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/features/explore/models/spot.dart';
-import 'package:openafricamaps_essai/utils/constants/storage_keys.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/local_storage/storage_utility.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/features/explore/models/spot.dart';
+import 'package:openafricamaps_mobile/utils/constants/storage_keys.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/local_storage/storage_utility.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Les cartes téléchargées sur l'appareil : la carte et la recherche marchent alors sans réseau.

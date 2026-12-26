@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:http/http.dart' show ClientException;
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/utils/constants/api_constants.dart';
-import 'package:openafricamaps_essai/utils/constants/storage_keys.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/local_storage/storage_utility.dart';
+import 'package:openafricamaps_mobile/utils/constants/api_constants.dart';
+import 'package:openafricamaps_mobile/utils/constants/storage_keys.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/local_storage/storage_utility.dart';
 
 /// Le service de cartes, et la traduction de ses erreurs en phrases simples.
 class MapsRepository {

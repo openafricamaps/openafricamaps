@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:openafricamaps_essai/utils/theme/app_themes.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/utils/theme/app_themes.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

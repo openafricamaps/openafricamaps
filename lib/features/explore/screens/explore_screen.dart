@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:openafricamaps/openafricamaps.dart';
-import 'package:openafricamaps_essai/common/widgets/map_button.dart';
-import 'package:openafricamaps_essai/common/widgets/map_theme.dart';
-import 'package:openafricamaps_essai/common/widgets/responsive.dart';
-import 'package:openafricamaps_essai/data/repositories/maps_repository.dart';
-import 'package:openafricamaps_essai/features/explore/controllers/explore_controller.dart';
-import 'package:openafricamaps_essai/features/explore/widgets/explore_panel_view.dart';
-import 'package:openafricamaps_essai/features/explore/widgets/search_header.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
-import 'package:openafricamaps_essai/utils/constants/text_strings.dart';
-import 'package:openafricamaps_essai/utils/theme/design_tokens.dart';
+import 'package:openafricamaps_mobile/common/widgets/map_button.dart';
+import 'package:openafricamaps_mobile/common/widgets/map_theme.dart';
+import 'package:openafricamaps_mobile/common/widgets/responsive.dart';
+import 'package:openafricamaps_mobile/data/repositories/maps_repository.dart';
+import 'package:openafricamaps_mobile/features/explore/controllers/explore_controller.dart';
+import 'package:openafricamaps_mobile/features/explore/widgets/explore_panel_view.dart';
+import 'package:openafricamaps_mobile/features/explore/widgets/search_header.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/utils/constants/text_strings.dart';
+import 'package:openafricamaps_mobile/utils/theme/design_tokens.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// La carte plein écran. Sur téléphone le panneau monte du bas ; sur grand écran il reste à gauche.

@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:openafricamaps_essai/routes/app_routes.dart';
+import 'package:openafricamaps_mobile/routes/app_routes.dart';
 
 /// Montre le logo un instant, puis la carte : l'app n'a pas de compte.
 class SplashController extends GetxController {

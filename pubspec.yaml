@@ -1,5 +1,5 @@
-name: openafricamaps_essai
-description: "Application d'essai du SDK Flutter OpenAfricaMaps, faite avec le starter kit."
+name: openafricamaps_mobile
+description: "Application mobile OpenAfricaMaps, faite avec le SDK Flutter et le starter kit."
 # Empêche la publication accidentelle sur pub.dev.
 publish_to: "none"
 
