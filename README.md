@@ -45,7 +45,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
 | `src/accueil` | Les sections de la présentation et leurs animations |
 | `src/accueil/texts.ts` | Tous les textes de la présentation, en anglais et en français |
-| `src/docs` | La documentation : `apis.ts` (anglais), `apis.fr.ts` (traduction), `guides/en`, `guides/fr`, la recherche, les consignes pour les agents (`agents.ts`) |
+| `src/docs` | La documentation : `apis.ts` (anglais), `apis.fr.ts` (traduction), `guides/en`, `guides/fr`, la recherche, les consignes pour les agents (`agents.ts`), le thème clair ou sombre (`theme.ts`, couleurs dans `docs.css`) |
 | `src/components/keyframery` | Composants animés Keyframery, copiés tels quels : ne pas les modifier |
 | `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |
 | `src/accueil/scene` | Les scènes 3D (three.js) : `scene.ts` en haut, `name.ts` en bas |

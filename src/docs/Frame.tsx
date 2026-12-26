@@ -13,8 +13,9 @@ import { docsHref } from './addresses';
 import type { IconName, MenuGroup } from './pages';
 import { SearchDialog } from './SearchDialog';
 import type { DocsTexts } from './texts';
+import { ThemeMenu } from './ThemeMenu';
 
-type Texts = Pick<DocsTexts, 'brand' | 'nav' | 'tryMap' | 'banner' | 'bannerLink' | 'menu' | 'search' | 'language'>;
+type Texts = Pick<DocsTexts, 'brand' | 'nav' | 'tryMap' | 'banner' | 'bannerLink' | 'menu' | 'search' | 'language' | 'theme'>;
 
 export const ICONS: Record<IconName, typeof MapPin> = { guides: BookOpen, maps: Layers, routes: Route, places: MapPin, regions: Shapes };
 
@@ -46,6 +47,7 @@ export function Frame({ lang, menu, t, home, children }: { lang: Lang; menu: Men
         </nav>
         <SearchDialog lang={lang} t={t.search} />
         <LanguageMenu lang={lang} label={t.language} />
+        <ThemeMenu t={t.theme} />
         <a href="/carte" className="button">{t.tryMap}</a>
       </header>
       <p className="banner"><Compass size={15} aria-hidden /><span>{t.banner} <Link href={`${docsHref(lang)}#agents`}>{t.bannerLink}</Link></span></p>

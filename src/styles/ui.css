@@ -57,6 +57,21 @@
     --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);
     }
+  .dark {
+    --background: #16110f;
+    --foreground: #ede6e4;
+    --card: #1c1613;
+    --card-foreground: #ede6e4;
+    --popover: #211a17;
+    --popover-foreground: #ede6e4;
+    --muted: #211a17;
+    --muted-foreground: #a8a19f;
+    --accent: #352a25;
+    --accent-foreground: #ede6e4;
+    --destructive: #eb9a7b;
+    --border: #352c28;
+    --ring: #e07b58;
+    }
   [data-motion="subtle"] {
     --kf-spring-zeta: 1;
     --kf-spring-omega: 0;

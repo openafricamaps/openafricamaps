@@ -18,7 +18,7 @@
 
 **Vérité.** Chaque chiffre vient du service ou des données (voir `src/accueil/facts.ts`). Aucun faux client, aucun faux avis.
 
-**Documentation.** Même charte, en clair, dans `/docs` (`src/docs`) : page blanche, barre latérale que l'on ferme et rouvre, recherche de tout le site avec Ctrl+K, boutons qui copient une consigne pour chaque agent. Les réponses affichées viennent du service : `node scripts/docs.mjs`.
+**Documentation.** Même charte, dans `/docs` (`src/docs`). Deux thèmes : clair sur page blanche, sombre sur la nuit `#16110F` avec une latérite plus claire (`#E07B58`, liens `#EB9A7B`) pour rester lisible ; par défaut, celui de l'appareil. Une couleur s'écrit avec une variable de `docs.css`, jamais en dur, et reste lisible dans les deux (4,5 au moins). Barre latérale que l'on ferme et rouvre, recherche de tout le site avec Ctrl+K, boutons qui copient une consigne pour chaque agent. Les réponses affichées viennent du service : `node scripts/docs.mjs`.
 
 **Interdits.** Dégradés néon, lueurs, émojis, cartes empilées sans raison, sous-titres qui répètent le titre.
 

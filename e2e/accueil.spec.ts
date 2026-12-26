@@ -54,7 +54,13 @@ test('accueil : chaque question a son dessin, au défilement et au clic', async 
   }).toPass();
   await expect(page.locator('.power-map .zone')).toHaveCount(3);
   const zone = questions.filter({ hasText: 'Savoir qui est dans la zone' });
-  await zone.getByRole('button').click();
+  // The list still moves after the wheel: the press may land on the next question.
+  await expect(async () => {
+    await zone.getByRole('button').click();
+    await expect(zone).toHaveClass('is-shown', { timeout: 1500 });
+    await page.waitForTimeout(500);
+    await expect(zone).toHaveClass('is-shown', { timeout: 100 });
+  }).toPass();
   await expect(page.locator('.power-map .dot')).toHaveCount(10);
   await zone.getByRole('link', { name: 'Geofencing API' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('OpenAfricaMaps Geofencing API');

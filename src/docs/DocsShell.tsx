@@ -12,6 +12,7 @@ import { Footer } from './Footer';
 import { Frame } from './Frame';
 import { menuIn } from './pages';
 import { DOCS } from './texts';
+import { FIRST_THEME } from './theme';
 
 export const docsMetadata = (lang: Lang): Metadata => ({
   metadataBase: new URL(SITE),
@@ -20,19 +21,19 @@ export const docsMetadata = (lang: Lang): Metadata => ({
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
 });
 
-export const viewport: Viewport = { themeColor: '#FFFFFF', colorScheme: 'light' };
+export const viewport: Viewport = { colorScheme: 'light dark' };
 
 /** Read before the first paint: a menu that was closed stays closed, without a jump. */
 const REMEMBER = "try{if(localStorage.getItem('oam.docs.menu')==='closed')document.documentElement.dataset.menu='closed'}catch{}";
 
 export function DocsShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  const { skip, brand, nav, tryMap, banner, bannerLink, menu, search, language } = DOCS[lang];
+  const { skip, brand, nav, tryMap, banner, bannerLink, menu, search, language, theme } = DOCS[lang];
   return (
     <html lang={lang} data-motion="subtle" suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: REMEMBER }} />
+        <script dangerouslySetInnerHTML={{ __html: FIRST_THEME + REMEMBER }} />
         <a className="skip" href="#content">{skip}</a>
-        <Frame lang={lang} menu={menuIn(lang)} t={{ brand, nav, tryMap, banner, bannerLink, menu, search, language }} home={inLang(lang, '/')}>
+        <Frame lang={lang} menu={menuIn(lang)} t={{ brand, nav, tryMap, banner, bannerLink, menu, search, language, theme }} home={inLang(lang, '/')}>
           <main id="content" tabIndex={-1}>{children}</main>
           <Footer lang={lang} />
         </Frame>
