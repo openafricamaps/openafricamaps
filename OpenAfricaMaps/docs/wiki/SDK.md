@@ -4,7 +4,7 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 
 | | Pour | Dossier |
 | :--- | :--- | :--- |
-| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`sdks/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md) |
+| **OpenAfricaMaps SDK for JavaScript** | Navigateur (avec la carte) et Node.js 18 ou plus, sans aucune dépendance | [`sdks/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md) |
 | **OpenAfricaMaps SDK for React Native** | Android et iOS | [`sdks/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/react-native/README.md) |
 | **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`sdks/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/flutter/README.md) |
 | **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`sdks/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/kotlin/README.md) |
@@ -13,7 +13,45 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 
 Aucune n'est encore publiée (npm, pub.dev, Maven Central, Packagist…) : chaque README dit comment l'installer depuis son dossier. Celle de JavaScript se construit avec `pnpm build:sdk`.
 
-## Premiers pas
+## Afficher une carte
+
+```ts
+import { OamClient } from '@openafricamaps/sdk';
+import { OamMap } from '@openafricamaps/sdk/map';
+
+const oam = new OamClient({ baseUrl: 'https://cartes.exemple.org/v1', apiKey: 'cle-publique' });
+
+// <div id="map" style="height: 400px"></div>
+const map = new OamMap('#map', {
+  client: oam,
+  center: [12.6392, -8.0028],   // latitude d'abord
+  zoom: 13,
+  theme: 'light',
+  lang: 'fr',
+});
+map.setMarkers([{ id: 'a', point: [12.65, -8.0], label: 'Boutique' }]);
+map.on('markerclick', (marqueur) => ouvrir(marqueur.id));
+```
+
+Rien d'autre à installer : ni feuille de style, ni moteur de carte. `OamMap` existe aussi en React Native, Flutter, Kotlin et Swift, avec les mêmes noms et les mêmes valeurs par défaut.
+
+| Pour | Méthodes et événements |
+| :--- | :--- |
+| Dessiner | `setMarkers`, `setLines`, `setZones`, `setPosition` : chaque appel remplace le contenu précédent |
+| Déplacer la vue | `moveTo`, `fit`, `zoomBy`, `visibleBounds` |
+| Changer l'apparence | `setTheme`, `setLang` : les dessins restent affichés |
+| Réagir, avec `map.on(…)` | `ready`, `click`, `longpress`, `markerclick`, `usermove`, `error` |
+| Fermer | `destroy()` |
+
+- Le conteneur doit avoir une hauteur.
+- La clé se lit dans la page : utilisez une clé publique. Elle ne part que vers votre serveur OpenAfricaMaps.
+- Les crédits OpenStreetMap sont affichés, car la licence des données l'exige.
+- Avec Next.js, l'import marche côté serveur ; créez la carte dans `useEffect` et appelez `destroy()` en sortant.
+- Le clavier déplace la carte et zoome, mais n'atteint pas les marqueurs : si besoin, donnez aussi les lieux dans une liste.
+
+**Usage avancé.** Le moteur est MapLibre, inclus dans le paquet. `map.maplibre` y donne accès pour les besoins rares. Pour piloter votre propre MapLibre, `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare ses options et `createOamAttributionControl(oam)` affiche les sources. Toutes les options sont dans le [README du SDK](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md#map).
+
+## Appeler l'API
 
 ```ts
 import { OamClient, OamApiError } from '@openafricamaps/sdk';
@@ -43,7 +81,7 @@ Une position s'écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `"la
 | Regions | `countries`, `country`, `areas`, `area`, `localities`, `geofence`, `timeZone` |
 | Service | `capabilities`, `health`, `legalUrl` |
 
-Deux aides pour l'affichage : `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare une carte MapLibre, à compléter par `createOamAttributionControl(oam)`, qui affiche les sources comme les licences l'exigent ; `createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
+`createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
 
 ## La navigation GPS
 

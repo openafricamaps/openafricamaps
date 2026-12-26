@@ -1,7 +1,7 @@
 {
   "name": "@openafricamaps/sdk",
   "version": "1.0.0",
-  "description": "Official zero-dependency TypeScript SDK for OpenAfricaMaps with MapLibre integration and Google Maps / Mapbox drop-in adapters.",
+  "description": "Official zero-dependency TypeScript SDK for OpenAfricaMaps: the whole API, a ready-made map, turn-by-turn navigation and Google Maps / Mapbox drop-in adapters.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -11,6 +11,20 @@
       "types": "./dist/cjs/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js"
+    },
+    "./map": {
+      "types": "./dist/cjs/map/index.d.ts",
+      "import": "./dist/esm/map/index.js",
+      "require": "./dist/cjs/map/index.js"
+    },
+    "./map/worker": "./dist/maplibre-gl-worker.mjs",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "map": [
+        "./dist/cjs/map/index.d.ts"
+      ]
     }
   },
   "sideEffects": false,
@@ -31,7 +45,7 @@
     "url": "https://github.com/openafricamaps/openafricamaps/issues"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node scripts/emit-dual.mjs"
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node scripts/emit-dual.mjs && node scripts/build-engine.mjs && node scripts/check-dist.mjs"
   },
   "keywords": [
     "openafricamaps",
@@ -44,5 +58,8 @@
   ],
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "maplibre-gl": "6.23.1"
   }
 }

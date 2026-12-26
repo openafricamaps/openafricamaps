@@ -5,27 +5,131 @@
 ## Quick start
 
 ```ts
-import { OamClient, createMapLibreOptions, createOamAttributionControl } from '@openafricamaps/sdk';
+import { OamClient } from '@openafricamaps/sdk';
+import { OamMap } from '@openafricamaps/sdk/map';
 
 const oam = new OamClient({
   baseUrl: 'https://maps.example.org/v1',
-  apiKey: process.env.OAM_API_KEY,
+  apiKey: 'your-public-key', // anyone can read it in a web page
 });
 
-const geo = await oam.geocode({ q: 'Badalabougou', country: 'ml' });
-const route = await oam.directions({
+// <div id="map" style="height: 400px"></div>
+const map = new OamMap('#map', {
+  client: oam,
+  center: [12.6392, -8.0028], // latitude first
+  zoom: 13,
+  theme: 'light',
+  lang: 'fr',
+});
+map.setMarkers([{ id: 'a', point: [12.65, -8.0], label: 'Boutique' }]);
+map.on('markerclick', (marker) => console.log(marker.id));
+
+const { data } = await oam.directions({
   from: [12.6392, -8.0028],
   to: [12.65, -7.98],
   mode: 'motorcycle',
 });
+const route = data.routes[0].geometry;
+map.setLines([{ id: 'route', points: route }]);
+await map.fit(route);
+```
 
-// With MapLibre GL JS
+There is nothing else to install: no style sheet, no worker, no map engine.
+
+## Map
+
+`OamMap` lives in `@openafricamaps/sdk/map`. The rest of the SDK never loads it, so a server or a page without a map does not pay for it (about 430 kB compressed). Its names and defaults are those of `OamMap` in the React Native, Flutter, Kotlin and Swift SDKs.
+
+The first argument is a CSS selector or an element, which needs a height.
+
+| Option | Default | |
+|---|---|---|
+| `client`, `center` | | Required |
+| `zoom` | `13` | |
+| `theme` | `light` | `light`, `dark`, `white`, `grayscale` or `black`; the last three need a Protomaps basemap |
+| `lang` | Chosen by the server | Language of the names on the map |
+| `positionColor` | `#2563EB` | |
+| `showCredits` | `true` | The licence of the data requires them. Set it to `false` only to show `createOamAttributionControl(oam).onAdd()` elsewhere in the page |
+| `label` | `Carte` in French, else `Map` | Name read by screen readers |
+| `workerUrl` | | See [Content Security Policy](#content-security-policy) |
+
+| Method | |
+|---|---|
+| `setMarkers([{ id, point, label, color, radius }])` | Replaces the markers |
+| `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry` |
+| `setZones([{ id, rings, color, opacity }])` | Replaces the zones; `rings` also takes the `geometry` of an isochrone or a `boundary` |
+| `setPosition(point)` | Where the user is; `null` removes it. The map does not read the GPS itself |
+| `moveTo(point, { zoom: 15, bearing: 0, tilt: 0, durationMs: 600 })` | |
+| `fit(points, { padding: 48, durationMs: 600 })` | Shows all the points, or a route |
+| `zoomBy(levels)` | Negative to zoom out |
+| `visibleBounds()` | `[west, south, east, north]` |
+| `setTheme(theme)`, `setLang(lang)` | What you drew stays |
+| `destroy()` | Frees everything; later calls do nothing |
+
+`moveTo`, `fit` and `zoomBy` return a promise, resolved when the move ends or another one interrupts it. A position that is not one throws a `TypeError`.
+
+| Event | When | Payload |
+|---|---|---|
+| `ready` | The map is drawn; once, also for a listener added later | The map |
+| `click` | | `{ latitude, longitude }` |
+| `longpress` | A finger held for half a second, or a right click | `{ latitude, longitude }` |
+| `markerclick` | A marker or its label; `click` is not sent. Without a listener, the map receives a `click` | The marker |
+| `usermove` | The user moved the map, by hand or with the keyboard: stop following their position | |
+| `error` | A style, a tile or a font did not load; without a listener, it goes to the console | `Error` |
+
+`map.on(event, listener)` returns the function that unsubscribes.
+
+### With React and Next.js
+
+The import works on a server; only creating the map needs a browser.
+
+```tsx
+'use client';
+
+export function ShopMap() {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const map = new OamMap(box.current!, { client: oam, center: [12.6392, -8.0028] });
+    return () => map.destroy();
+  }, []);
+  return <div ref={box} style={{ height: 400 }} />;
+}
+```
+
+### Accessibility
+
+The map has a name, can be reached with Tab, moves with the arrows and zooms with `+` and `-`. Moves are immediate when the system asks for reduced motion. Markers are drawn in the picture, so neither the keyboard nor a screen reader can reach them: when they matter, list the same places next to the map, for instance with `renderPlacesList()`.
+
+### Content Security Policy
+
+The map needs `img-src data: blob:`, `worker-src blob:`, and your server in `connect-src`. If your policy refuses `blob:` workers, serve the worker from your site:
+
+```ts
+import workerUrl from '@openafricamaps/sdk/map/worker?url'; // with Vite; otherwise copy the file
+
+new OamMap('#map', { client: oam, center, workerUrl });
+```
+
+### Advanced: MapLibre
+
+`OamMap` is drawn by [MapLibre GL JS](https://maplibre.org) 6.23.1, included in this package (BSD-3-Clause; notices in `dist/THIRD_PARTY_LICENSES.txt`). `map.maplibre` is its `Map` object, for what `OamMap` does not offer; `null` once destroyed. A change of theme or language removes what you added through it: add it again on its `style.load` event. For its types, install `maplibre-gl` as a development dependency.
+
+To drive your own copy of MapLibre instead, without `OamMap`:
+
+```ts
+import * as maplibregl from 'maplibre-gl';
+import { createMapLibreOptions, createOamAttributionControl } from '@openafricamaps/sdk';
+
 const map = new maplibregl.Map({
   container: 'map',
+  center: [-8.0028, 12.6392], // MapLibre wants longitude first
+  zoom: 13,
   ...createMapLibreOptions(oam, { style: 'light', lang: 'fr' }),
 });
 map.addControl(createOamAttributionControl(oam)); // the credits, required by the licences
 ```
+
+A page to try is in [`examples/map`](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/sdk/examples/map) (not part of the npm package).
 
 ## Methods
 

@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [1.0.0] - unreleased
 
 ### Added
+- **`OamMap` in the JavaScript SDK** (`@openafricamaps/sdk/map`): a map in a few lines, with markers, lines, zones, position, camera, themes, languages and events, under the names of the other SDKs. MapLibre is included, with its styles and worker: nothing else to install or configure. The main entry of the SDK does not load it. `createMapLibreOptions` and `createOamAttributionControl` keep working; the latter also takes `lang`, `showText` and `side`.
 - **OpenAfricaMaps SDK for React Native** (`sdks/react-native`): a map, navigation and search hooks and components, and offline maps with resumable downloads, on top of the JavaScript SDK. Not tried on a phone yet.
 - **OpenAfricaMaps SDK for Kotlin** (`sdks/kotlin`): the whole API, turn-by-turn navigation and Google Maps and Mapbox adapters for Android and servers, plus a map, a search field, a list of places and offline maps for Jetpack Compose (Android 6 and later). The map has not been tried on a device yet.
 - **OpenAfricaMaps SDK for Swift** (`sdks/swift`): the whole API, turn-by-turn navigation, Google Maps and Mapbox adapters, offline packs, and a SwiftUI map, search field and list of places for iOS 15.5 and later. Tested on Linux and macOS, and compiled for iOS. The map has not been tried on an iPhone yet.
