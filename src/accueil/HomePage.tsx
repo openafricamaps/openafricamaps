@@ -7,6 +7,7 @@ import '@fontsource/fira-code/400.css';
 import '@/styles/ui.css';
 import './accueil.css';
 import { nextCountries } from '@/avis';
+import { DOCS } from '@/docs/texts';
 import { type Lang } from '@/langue';
 import { SITE } from '@/site';
 import { Closing } from './Closing';
@@ -52,7 +53,7 @@ export function HomePage({ lang }: { lang: Lang }) {
     <>
       <Header lang={lang} t={t.header} />
       <main id="content">
-        <Stage lang={lang} t={t.stage} lead={t.description} tryMap={t.header.try} />
+        <Stage lang={lang} t={t.stage} lead={t.description} tryMap={t.header.try} agents={DOCS[lang].agents} />
         <Power lang={lang} t={t.power} />
         <Families lang={lang} t={t.families} />
         <Screens lang={lang} t={t.screens} />

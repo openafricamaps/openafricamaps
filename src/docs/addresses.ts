@@ -8,6 +8,7 @@ export const GUIDES: Array<{ slug: Both; name: Both; text: Both }> = [
   { slug: { en: 'keys-errors-limits', fr: 'cles-erreurs-limites' }, name: { en: 'Keys, errors and limits', fr: 'Clés, erreurs et limites' }, text: { en: 'What to know before you put an app online.', fr: 'Ce qu’il faut savoir avant de mettre en ligne.' } },
   { slug: { en: 'javascript', fr: 'javascript' }, name: { en: 'SDK for JavaScript', fr: 'SDK for JavaScript' }, text: { en: 'The map, the address field and the guidance, in a web page.', fr: 'La carte, le champ d’adresse et le guidage, dans une page web.' } },
   { slug: { en: 'flutter', fr: 'flutter' }, name: { en: 'SDK for Flutter', fr: 'SDK for Flutter' }, text: { en: 'The same, in an Android or iOS app.', fr: 'La même chose, dans une application Android ou iOS.' } },
+  { slug: { en: 'more-sdks', fr: 'autres-sdk' }, name: { en: 'React Native, Kotlin, Swift, Laravel', fr: 'React Native, Kotlin, Swift, Laravel' }, text: { en: 'The same methods, in the language of your project.', fr: 'Les mêmes méthodes, dans le langage de votre projet.' } },
   { slug: { en: 'offline', fr: 'hors-ligne' }, name: { en: 'Work without a network', fr: 'Travailler sans réseau' }, text: { en: 'Keep a whole city in the phone.', fr: 'Garder une ville entière dans le téléphone.' } },
   { slug: { en: 'migrate', fr: 'migrer' }, name: { en: 'Move from Google Maps or Mapbox', fr: 'Venir de Google Maps ou Mapbox' }, text: { en: 'Keep almost all of your code.', fr: 'Garder presque tout votre code.' } },
 ];

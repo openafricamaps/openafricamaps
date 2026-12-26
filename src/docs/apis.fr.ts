@@ -92,7 +92,7 @@ export const SENTENCES: Record<string, string> = {
   'The route with the sentences to show and to say at each turn, in five languages.': 'Le trajet avec les phrases à afficher et à dire à chaque virage, en cinq langues.',
   'Guide a courier or a driver in your own app': 'Guider un livreur ou un chauffeur dans votre propre application',
   'Give landmarks where the streets have no name': 'Donner des repères là où les rues n’ont pas de nom',
-  'To follow the vehicle live (announcements, leaving the route, new route, arrival), use `NavigationSession` in both SDKs. You give it the GPS positions, it tells you what happens.': 'Pour suivre le véhicule en direct (annonces, sortie du trajet, nouveau calcul, arrivée), utilisez `NavigationSession` dans les deux SDK. Vous lui donnez les positions du GPS, elle vous prévient.',
+  'To follow the vehicle live (announcements, leaving the route, new route, arrival), use `NavigationSession`, in every SDK but the one for Laravel. You give it the GPS positions, it tells you what happens.': 'Pour suivre le véhicule en direct (annonces, sortie du trajet, nouveau calcul, arrivée), utilisez `NavigationSession`, présent dans tous les SDK sauf celui de Laravel. Vous lui donnez les positions du GPS, elle vous prévient.',
   'Compute a guided route': 'Calculer un trajet guidé',
   'Like Directions, with the text of each maneuver.': 'Comme Directions, avec le texte de chaque manœuvre.',
   'Language of the sentences: `fr`, `en`, `ar`, `pt` or `sw`.': 'Langue des phrases : `fr`, `en`, `ar`, `pt` ou `sw`.',

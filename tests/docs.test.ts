@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LANGS } from '../src/langue';
-import { AGENTS, agentPrompt } from '../src/docs/agents';
+import { AGENTS, agentPrompt, otherAgent } from '../src/docs/agents';
 import { APIS, FAMILIES } from '../src/docs/apis';
 import { SAME, SENTENCES, sentences } from '../src/docs/apis.fr';
 import { look } from '../src/docs/look';
@@ -91,6 +91,11 @@ describe('documentation', () => {
       expect(agentPrompt(agent, 'fr', 'https://site.test')).toContain('https://site.test/fr/llms.txt');
       expect(agentPrompt(agent, 'en', 'https://site.test')).toContain(agent.file);
     }
+  });
+
+  it('has a prompt for an agent that is not in the list', () => {
+    expect(agentPrompt(otherAgent('en'), 'en', 'https://site.test')).toContain('write them in the instructions file you read');
+    expect(agentPrompt(otherAgent('fr'), 'fr', 'https://site.test')).toContain('écris-les dans le fichier de consignes que tu lis');
   });
 
   it('reads the Markdown of the guides', () => {

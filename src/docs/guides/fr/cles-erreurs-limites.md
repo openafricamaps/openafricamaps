@@ -39,7 +39,7 @@ Chaque clé a 600 unités par minute, sauf autre choix de l’administrateur.
 | 5 | Matrice, tournée d’un livreur, isochrone, image de carte, comptage de lieux, vérification d’adresse, zones |
 | 25 | Tournées de plusieurs livreurs, adresses et positions en lot |
 
-Les en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset` disent où vous en êtes. Au-delà, la réponse est `429`, avec le nombre de secondes à attendre dans `Retry-After`. Les deux SDK attendent et recommencent deux fois.
+Les en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset` disent où vous en êtes. Au-delà, la réponse est `429`, avec le nombre de secondes à attendre dans `Retry-After`. Les SDK attendent et recommencent deux fois.
 
 ## Lire une erreur
 

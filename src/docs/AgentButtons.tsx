@@ -4,7 +4,7 @@ import { Bot, Check, ChevronDown, Copy, ExternalLink } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuItemIcon, MenuSeparator, MenuTrigger } from '@/components/keyframery/menu';
 import type { Lang } from '@/langue';
-import { type Agent, AGENTS, agentPrompt } from './agents';
+import { type Agent, AGENTS, agentPrompt, otherAgent } from './agents';
 import type { DocsTexts } from './texts';
 
 type Texts = DocsTexts['agents'];
@@ -57,6 +57,43 @@ export function AgentButtons({ lang, t }: { lang: Lang; t: Texts }) {
       </ul>
       <p role="status">{said?.text}</p>
     </div>
+  );
+}
+
+/** One button for all the agents: it opens the list, and a choice copies its prompt. `note` stands beside it until then. */
+export function AgentMenu({ lang, t, label, note }: { lang: Lang; t: Texts; label: string; note: string }) {
+  const [said, say] = useSaid();
+  const copy = async (id: string) => {
+    const agent = AGENTS.find((one) => one.id === id);
+    try {
+      await copyText(agentPrompt(agent ?? otherAgent(lang), lang, window.location.origin));
+      say(id, agent ? t.copied.replace('{name}', agent.name) : t.copiedOther);
+    } catch {
+      say('failed', t.failed);
+    }
+  };
+  return (
+    <>
+      <Menu onAction={(id) => void copy(id)}>
+        <MenuTrigger className="button button-quiet agent-menu">
+          <span className="agent-row" aria-hidden>{AGENTS.map(({ id }) => <AgentLogo key={id} id={id} />)}</span>
+          {label}
+          {said && said.id !== 'failed' ? <Check aria-hidden /> : <ChevronDown aria-hidden />}
+        </MenuTrigger>
+        <MenuContent align="start" className="agent-list">
+          <MenuGroup>
+            <MenuGroupLabel>{t.pick}</MenuGroupLabel>
+            {AGENTS.map(({ id, name }) => <MenuItem key={id} value={id}><AgentLogo id={id} /><span>{name}</span><Copy aria-hidden /></MenuItem>)}
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuItem value="other"><span className="agent-logo"><Bot aria-hidden /></span><span>{t.other}</span><Copy aria-hidden /></MenuItem>
+        </MenuContent>
+      </Menu>
+      <div className="agent-said">
+        {!said && <p className="note">{note}</p>}
+        <p role="status">{said?.text}</p>
+      </div>
+    </>
   );
 }
 

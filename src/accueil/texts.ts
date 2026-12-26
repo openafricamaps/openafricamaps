@@ -34,7 +34,7 @@ const EN = () => {
     stage: {
       label: 'From the continent to the street',
       title: 'The map platform for Africa.',
-      note: 'No account, right in your browser.',
+      note: 'No account, right in your browser.', agent: 'Build with your agent',
       captions: [
         { title: [`Built for ${FACTS.countries} countries.`, 'Mali is ready.'], text: `${n.places} places and ${n.localities} cities, villages and neighborhoods are already in. The other countries install the same way, and still have to be tried.` },
         { title: ['It knows the city, street by street.'], text: 'Find a place, count a neighborhood, see what you can reach in ten minutes: it all starts from OpenStreetMap, the map anyone can complete.' },
@@ -114,7 +114,7 @@ const EN = () => {
       title: 'One command, and your application has its map.',
       texts: [
         'The script downloads the data of the country, prepares the map, the search and the routes, then checks that everything answers. Plan for 8 GB of memory.',
-        'Your applications then ask a single address. The SDKs for JavaScript and Flutter cover the whole API, with the map, an address field and the guidance ready to use. An application written for Google Maps or Mapbox keeps almost all its code.',
+        'Your applications then ask a single address. Six SDKs cover the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel. An application written for Google Maps or Mapbox keeps almost all its code.',
       ],
       docs: 'Read the documentation', agents: 'Or hand it to your agent',
       agentsText: 'Copy the prompt and paste it. It says where the documentation is and what is easy to get wrong.',
@@ -124,11 +124,11 @@ const EN = () => {
       title: 'Where we are, plainly.', works: 'It works', missing: 'Not yet',
       working: [
         'Mali, tried from start to finish', 'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces',
-        'Search in Bamako without a connection, and its map in the browser', 'The SDKs for JavaScript and Flutter, with the whole API',
+        'Search in Bamako without a connection, and its map in the browser', 'The SDKs for JavaScript, Flutter and Laravel, with the whole API',
       ],
       waiting: [
         `The ${FACTS.countries - 1} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'The downloaded map on a real phone: built, not tried yet', 'The SDKs on npm and pub.dev: they are installed from the project folder',
+        'The downloaded map on a real phone: built, not tried yet', 'The maps of the SDKs for React Native, Kotlin and Swift on a real phone', 'The SDKs in the public registries: they are installed from the project folder',
         'Official neighborhood boundaries: many are estimated', 'The code in public access: it will be open under the Apache 2.0 license', 'The first users: your feedback counts double',
       ],
     },
@@ -144,7 +144,7 @@ const EN = () => {
       columns: [
         { title: 'This page', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback']] },
         { title: 'The map', links: [['/carte#/explorer', 'Search'], ['/carte#/trajet', 'Route'], ['/carte#/tournee', 'Round'], ['/carte#/zones', 'Zones'], ['/carte#/hors-ligne', 'Offline']] },
-        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/migrate', 'Move from Google Maps']] },
+        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/more-sdks', 'Other SDKs'], ['/docs/migrate', 'Move from Google Maps']] },
         { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
       ],
       scene: 'The name OpenAfricaMaps standing over the streets of Bamako, and a trip that passes in front of it',
@@ -169,7 +169,7 @@ const FR = (): HomeTexts => {
     stage: {
       label: 'Du continent à la rue',
       title: 'La plateforme de cartes de l’Afrique.',
-      note: 'Sans compte, dans le navigateur.',
+      note: 'Sans compte, dans le navigateur.', agent: 'Avec votre agent',
       captions: [
         { title: [`Prévue pour ${FACTS.countries} pays.`, 'Le Mali est prêt.'], text: `${n.places} lieux et ${n.localities} villes, villages et quartiers y sont déjà rangés. Les autres pays s’installent de la même façon, et restent à essayer.` },
         { title: ['Elle connaît la ville, rue par rue.'], text: 'Chercher un lieu, compter un quartier, voir ce qu’on atteint en dix minutes : tout part d’OpenStreetMap, la carte que chacun peut compléter.' },
@@ -249,7 +249,7 @@ const FR = (): HomeTexts => {
       title: 'Une commande, et votre application a sa carte.',
       texts: [
         'Le script télécharge les données du pays, prépare la carte, la recherche et les trajets, puis vérifie que tout répond. Prévoyez 8 Go de mémoire.',
-        'Vos applications interrogent ensuite une seule adresse. Les SDK for JavaScript et for Flutter couvrent toute l’API, avec la carte, un champ d’adresse et le guidage prêts à poser. Une application écrite pour Google Maps ou Mapbox garde presque tout son code.',
+        'Vos applications interrogent ensuite une seule adresse. Six SDK couvrent toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel. Une application écrite pour Google Maps ou Mapbox garde presque tout son code.',
       ],
       docs: 'Lire la documentation', agents: 'Ou confiez-la à votre agent',
       agentsText: 'Copiez la consigne et collez-la. Elle dit où est la documentation et où l’on se trompe facilement.',
@@ -259,11 +259,11 @@ const FR = (): HomeTexts => {
       title: 'Où on en est, sans embellir.', works: 'Ça marche', missing: 'Pas encore',
       working: [
         'Le Mali, essayé du début à la fin', 'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS',
-        'La recherche dans Bamako sans connexion, et sa carte dans le navigateur', 'Les SDK for JavaScript et for Flutter, avec toute l’API',
+        'La recherche dans Bamako sans connexion, et sa carte dans le navigateur', 'Les SDK for JavaScript, for Flutter et for Laravel, avec toute l’API',
       ],
       waiting: [
         `Les ${FACTS.countries - 1} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'La carte téléchargée sur un vrai téléphone : construite, pas encore essayée', 'Les SDK sur npm et pub.dev : on les installe depuis le dossier du projet',
+        'La carte téléchargée sur un vrai téléphone : construite, pas encore essayée', 'Les cartes des SDK for React Native, for Kotlin et for Swift sur un vrai téléphone', 'Les SDK dans les registres publics : on les installe depuis le dossier du projet',
         'Des limites de quartiers officielles : beaucoup sont estimées', 'Le code en accès public : il sera ouvert sous licence Apache 2.0', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
@@ -279,7 +279,7 @@ const FR = (): HomeTexts => {
       columns: [
         { title: 'La page', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis']] },
         { title: 'La carte', links: [['/fr/carte#/explorer', 'Chercher'], ['/fr/carte#/trajet', 'Trajet'], ['/fr/carte#/tournee', 'Tournée'], ['/fr/carte#/zones', 'Zones'], ['/fr/carte#/hors-ligne', 'Hors ligne']] },
-        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/migrer', 'Venir de Google Maps']] },
+        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/autres-sdk', 'Autres SDK'], ['/docs/migrer', 'Venir de Google Maps']] },
         { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
       ],
       scene: 'Le nom OpenAfricaMaps dressé sur les rues de Bamako, et un trajet qui passe devant',

@@ -176,7 +176,7 @@ export const FAMILIES: Family[] = [
         slug: 'navigation', name: 'Navigation API', right: '`routing`',
         lead: 'The route with the sentences to show and to say at each turn, in five languages.',
         uses: ['Guide a courier or a driver in your own app', 'Give landmarks where the streets have no name'],
-        notes: ['To follow the vehicle live (announcements, leaving the route, new route, arrival), use `NavigationSession` in both SDKs. You give it the GPS positions, it tells you what happens.'],
+        notes: ['To follow the vehicle live (announcements, leaving the route, new route, arrival), use `NavigationSession`, in every SDK but the one for Laravel. You give it the GPS positions, it tells you what happens.'],
         endpoints: [
           {
             id: 'navigation', title: 'Compute a guided route', method: 'GET', path: '/v1/routes/navigation', text: 'Like Directions, with the text of each maneuver.',

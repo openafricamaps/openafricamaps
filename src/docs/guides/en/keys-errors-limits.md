@@ -39,7 +39,7 @@ Each key has 600 units per minute, unless the administrator chose otherwise.
 | 5 | Matrix, round for one courier, isochrone, map picture, counting places, address validation, geofencing |
 | 25 | Rounds for several couriers, addresses and positions in batches |
 
-The headers `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` tell you where you stand. Beyond the limit, the answer is `429`, with the number of seconds to wait in `Retry-After`. Both SDKs wait and try again twice.
+The headers `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` tell you where you stand. Beyond the limit, the answer is `429`, with the number of seconds to wait in `Retry-After`. The SDKs wait and try again twice.
 
 ## Read an error
 

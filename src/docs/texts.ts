@@ -21,7 +21,7 @@ const en = {
   },
   home: {
     title: 'Build with OpenAfricaMaps',
-    lead: 'Four families of APIs, two SDKs, one address: the one of your server. Find a place, draw a route, organize a round, know the territory.',
+    lead: 'Four families of APIs, six SDKs, one address: the one of your server. Find a place, draw a route, organize a round, know the territory.',
     start: 'Start here',
     agents: 'Build with your agent',
     agentsText: 'Pick yours: the prompt is copied, ready to paste. It tells the agent where the documentation is, what is easy to get wrong, and which file to keep the rules in.',
@@ -40,6 +40,7 @@ const en = {
   agents: {
     button: 'Use with an agent', copyPage: 'Copy page as Markdown', viewPage: 'View as Markdown', copyFor: 'Copy the prompt for {name}',
     copied: 'Prompt for {name} copied. Paste it into your agent.', copiedPage: 'Page copied.', failed: 'The copy did not work. Try again.', prompts: 'Copy a prompt with this page',
+    pick: 'Copy the prompt for', other: 'Another agent', copiedOther: 'Prompt copied. Paste it into your agent.',
   },
   copy: 'Copy', copied: 'Copied',
   footer: {
@@ -70,7 +71,7 @@ const fr: DocsTexts = {
   },
   home: {
     title: 'Construire avec OpenAfricaMaps',
-    lead: 'Quatre familles d’API, deux SDK, une seule adresse : celle de votre serveur. Trouver un lieu, tracer un trajet, organiser une tournée, connaître le territoire.',
+    lead: 'Quatre familles d’API, six SDK, une seule adresse : celle de votre serveur. Trouver un lieu, tracer un trajet, organiser une tournée, connaître le territoire.',
     start: 'Pour commencer',
     agents: 'Construire avec votre agent',
     agentsText: 'Choisissez le vôtre : la consigne est copiée, prête à coller. Elle dit à l’agent où est la documentation, ce qui trompe souvent, et dans quel fichier garder les règles.',
@@ -89,6 +90,7 @@ const fr: DocsTexts = {
   agents: {
     button: 'Avec un agent', copyPage: 'Copier la page en Markdown', viewPage: 'Voir en Markdown', copyFor: 'Copier la consigne pour {name}',
     copied: 'Consigne pour {name} copiée. Collez-la dans votre agent.', copiedPage: 'Page copiée.', failed: 'La copie n’a pas marché. Réessayez.', prompts: 'Copier une consigne avec cette page',
+    pick: 'Copier la consigne pour', other: 'Un autre agent', copiedOther: 'Consigne copiée. Collez-la dans votre agent.',
   },
   copy: 'Copier', copied: 'Copié',
   footer: {

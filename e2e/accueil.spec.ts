@@ -170,6 +170,27 @@ test('accueil : la consigne pour un agent est copiée, au clavier aussi', async 
   expect(prompt).toContain('AGENTS.md');
 });
 
+test('accueil : le second bouton du haut donne la liste des agents', async ({ page }) => {
+  const errors = await openHome(page, '/');
+  const button = page.locator('.stage').getByRole('button', { name: 'Build with your agent' });
+  const status = page.locator('.stage').getByRole('status');
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  await expect(async () => {
+    await button.click();
+    await expect(page.getByRole('menuitem')).toHaveText(['Claude Code', 'Codex', 'Cursor', 'Gemini CLI', 'GitHub Copilot', 'Another agent'], { timeout: 1000 });
+  }).toPass();
+  await page.getByRole('menuitem', { name: 'Gemini CLI' }).click();
+  await expect(status).toContainText('Prompt for Gemini CLI copied');
+  expect(await copied()).toContain('GEMINI.md');
+  // The last one, with the keyboard.
+  await button.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Prompt copied');
+  expect(await copied()).toContain('the instructions file you read');
+  expect(errors).toEqual([]);
+});
+
 test('accueil : le nom en 3D s’anime, s’arrête, et reste fixe sans animations', async ({ page, browser }) => {
   const errors = await openHome(page, '/');
   const scene = page.locator('.name-scene');

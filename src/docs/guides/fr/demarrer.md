@@ -24,10 +24,10 @@ La réponse contient toujours `data` (le résultat), `meta` (les compléments), 
 
 ## Avec JavaScript
 
-Le SDK marche dans un navigateur et avec Node.js 18 ou plus. Il n’est pas encore sur npm : construisez-le dans `packages/sdk` avec `pnpm build:sdk`, puis installez le dossier.
+Le SDK marche dans un navigateur et avec Node.js 18 ou plus. Il n’est pas encore sur npm : construisez-le dans `sdks/sdk` avec `pnpm build:sdk`, puis installez le dossier.
 
 ```bash
-pnpm add ../OpenAfricaMaps/packages/sdk
+pnpm add ../OpenAfricaMaps/sdks/sdk
 ```
 
 ```ts
@@ -48,7 +48,7 @@ Le SDK n’est pas encore sur pub.dev : indiquez son dossier dans `pubspec.yaml`
 ```yaml
 dependencies:
   openafricamaps:
-    path: ../OpenAfricaMaps/packages/flutter
+    path: ../OpenAfricaMaps/sdks/flutter
 ```
 
 ```dart
@@ -86,4 +86,5 @@ if (data.features.isochrone) console.log('Les zones de temps de trajet sont disp
 
 - [Clés, erreurs et limites](/docs/cles-erreurs-limites) : à lire avant de mettre en ligne.
 - [SDK for JavaScript](/docs/javascript) ou [SDK for Flutter](/docs/flutter) : la carte, le champ de recherche, le guidage.
+- [React Native, Kotlin, Swift et Laravel](/docs/autres-sdk) : les mêmes méthodes, dans le langage de votre projet.
 - [Venir de Google Maps ou de Mapbox](/docs/migrer) : garder presque tout votre code.

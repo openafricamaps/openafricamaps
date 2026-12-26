@@ -1,6 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { AgentMenu } from '@/docs/AgentButtons';
+import type { DocsTexts } from '@/docs/texts';
 import { inLang, type Lang, LOCALES } from '@/langue';
 import { gsap, ScrollTrigger, useGSAP } from './motion';
 import type { Country, MapScene } from './scene/scene';
@@ -11,7 +13,7 @@ const TRAVEL = [1, 1.6, 1.4, 1.2];
 const STAY = 0.95;
 
 /** The top of the page: one zoom, from Africa to a street. */
-export function Stage({ lang, t, lead, tryMap }: { lang: Lang; t: HomeTexts['stage']; lead: string; tryMap: string }) {
+export function Stage({ lang, t, lead, tryMap, agents }: { lang: Lang; t: HomeTexts['stage']; lead: string; tryMap: string; agents: DocsTexts['agents'] }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const label = useRef<HTMLParagraphElement>(null);
@@ -96,7 +98,7 @@ export function Stage({ lang, t, lead, tryMap }: { lang: Lang; t: HomeTexts['sta
             <p className="lead">{lead}</p>
             <div className="actions">
               <a href={inLang(lang, '/carte')} className="button">{tryMap}</a>
-              <p className="note">{t.note}</p>
+              <AgentMenu lang={lang} t={agents} label={t.agent} note={t.note} />
             </div>
           </div>
           {t.captions.map(({ title, trips, text }) => (

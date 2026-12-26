@@ -24,10 +24,10 @@ The answer always contains `data` (the result), `meta` (the extras), `attributio
 
 ## With JavaScript
 
-The SDK works in a browser and with Node.js 18 or later. It is not on npm yet: build it in `packages/sdk` with `pnpm build:sdk`, then install the folder.
+The SDK works in a browser and with Node.js 18 or later. It is not on npm yet: build it in `sdks/sdk` with `pnpm build:sdk`, then install the folder.
 
 ```bash
-pnpm add ../OpenAfricaMaps/packages/sdk
+pnpm add ../OpenAfricaMaps/sdks/sdk
 ```
 
 ```ts
@@ -48,7 +48,7 @@ The SDK is not on pub.dev yet: give its folder in `pubspec.yaml`.
 ```yaml
 dependencies:
   openafricamaps:
-    path: ../OpenAfricaMaps/packages/flutter
+    path: ../OpenAfricaMaps/sdks/flutter
 ```
 
 ```dart
@@ -86,4 +86,5 @@ if (data.features.isochrone) console.log('Travel time areas are available.');
 
 - [Keys, errors and limits](/docs/keys-errors-limits): to read before you go live.
 - [SDK for JavaScript](/docs/javascript) or [SDK for Flutter](/docs/flutter): the map, the search field, the guidance.
+- [React Native, Kotlin, Swift and Laravel](/docs/more-sdks): the same methods, in the language of your project.
 - [Move from Google Maps or Mapbox](/docs/migrate): keep almost all of your code.

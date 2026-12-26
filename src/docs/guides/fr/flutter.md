@@ -20,7 +20,7 @@ Le SDK n’est pas encore sur pub.dev.
 ```yaml
 dependencies:
   openafricamaps:
-    path: ../OpenAfricaMaps/packages/flutter
+    path: ../OpenAfricaMaps/sdks/flutter
 ```
 
 Sur Android, la carte demande `minSdk = 24` et Java 21. Une application publiée refuse les adresses en `http://` : utilisez `https`, ou `android:usesCleartextTraffic="true"` pour un essai local.
