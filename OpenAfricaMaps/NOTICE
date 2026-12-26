@@ -27,8 +27,10 @@ Protomaps styles: @protomaps/basemaps (BSD 3-Clause License for the software
 package; CC0 1.0 Public Domain Dedication for the map style design).
 
 Map engine of the JavaScript SDK: MapLibre GL JS (BSD 3-Clause License), built
-into the npm package @openafricamaps/sdk. Its notice and those of the libraries
-it contains are in dist/THIRD_PARTY_LICENSES.txt of that package.
+into the npm package @openafricamaps/sdk and into the script of the Laravel SDK.
+Its notice and those of the libraries it contains are in
+dist/THIRD_PARTY_LICENSES.txt of the first and
+resources/dist/THIRD_PARTY_LICENSES.txt of the second.
 
 Administrative boundaries
 -------------------------

@@ -45,7 +45,7 @@ Rien d'autre à installer : ni feuille de style, ni moteur de carte. `OamMap` ex
 
 - Le conteneur doit avoir une hauteur.
 - La clé se lit dans la page : utilisez une clé publique. Elle ne part que vers votre serveur OpenAfricaMaps.
-- Les crédits OpenStreetMap sont affichés, car la licence des données l'exige.
+- Les crédits sont affichés, car la licence des données l'exige : « © OpenStreetMap » pendant cinq secondes ou jusqu'au premier geste, puis seulement l'icône OpenAfricaMaps. Elle ouvre la page `/legal` de votre serveur. C'est pareil dans les six SDK ; sur une carte sans réseau, le premier appui montre la licence dans l'application.
 - Avec Next.js, l'import marche côté serveur ; créez la carte dans `useEffect` et appelez `destroy()` en sortant.
 - Le clavier déplace la carte et zoome, mais n'atteint pas les marqueurs : si besoin, donnez aussi les lieux dans une liste.
 
@@ -161,9 +161,11 @@ OamMap(
 
 ## Laravel
 
-`sdks/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche une carte avec des repères, un trajet et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
+`sdks/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche l'`OamMap` du SDK JavaScript, avec des repères, des lignes, des zones, une position et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
 
 - La clé du serveur et la clé publique sont deux réglages séparés : seule la clé publique arrive dans la page.
+- Votre application sert elle-même le script de la carte : ni CDN, ni paquet npm à installer.
+- En JavaScript, `element.oamMap` donne la carte, et l'événement `oam-map:created` dit quand elle est prête à recevoir vos réglages.
 - La navigation GPS n'y est pas : elle se fait sur le téléphone.
 
 ## Venir de Google Maps ou de Mapbox

@@ -50,6 +50,11 @@ jobs:
           pnpm build:ops
           pnpm build:sdk
 
+      - name: Verify the map script kept in the Laravel SDK
+        run: |
+          pnpm build:laravel
+          git diff --exit-code --stat -- sdks/laravel/resources/dist || { echo '::error::Run pnpm build:sdk && pnpm build:laravel, then commit sdks/laravel/resources/dist.'; exit 1; }
+
       - name: Verify SDK CJS & ESM entrypoints
         run: |
           node -e "const sdk = require('./sdks/sdk/dist/cjs/index.js'); if (typeof sdk.OamClient !== 'function') process.exit(1);"
