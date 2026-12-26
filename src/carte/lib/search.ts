@@ -2,9 +2,10 @@ import type { GeocodeResultItem, PlaceItem } from '@openafricamaps/sdk';
 import { isPlusCode, parseCoordinates, type LatLng } from './geo';
 import { categoryLabel, kindLabel, resultType } from './labels';
 import { nearestFirst } from './nearest';
-import { addressScope, oam, settings } from './oam';
+import { addressScope, oam, dataLang } from './oam';
 import { openedPack } from './offline';
 import type { OfflineEntry } from './offline-search';
+import { tr } from './i18n';
 
 /** One line of a result list, whatever its source. */
 export interface Found {
@@ -50,7 +51,7 @@ export function fromPlace(place: PlaceItem): Found {
 
 export function fromOffline(entry: OfflineEntry): Found {
   const what =
-    entry.kind === 'place' ? categoryLabel(entry.category) : entry.kind === 'street' ? 'Rue' : kindLabel(entry.category);
+    entry.kind === 'place' ? categoryLabel(entry.category) : entry.kind === 'street' ? tr('Street', 'Rue') : kindLabel(entry.category);
   return {
     key: `offline:${entry.id}`,
     title: entry.name,
@@ -64,21 +65,19 @@ export function fromOffline(entry: OfflineEntry): Found {
 export async function suggest(text: string, near: LatLng): Promise<Found[]> {
   const query = text.trim();
   const point = parseCoordinates(query);
-  if (point) return [{ key: 'point', title: query, subtitle: 'Position exacte', point }];
+  if (point) return [{ key: 'point', title: query, subtitle: tr('Exact position', 'Position exacte'), point }];
 
   const offline = openedPack.get();
   if (offline) return offline.search?.search(query, near).map(fromOffline) ?? [];
 
-  const { lang } = settings.get();
-  const params = { q: query, at: near, lang, ...addressScope(), limit: LOOKUP_LIMIT };
+  const params = { q: query, at: near, lang: dataLang(), ...addressScope(), limit: LOOKUP_LIMIT };
   const { data } = isPlusCode(query) ? await oam().geocode(params) : await oam().autocomplete(params);
   return nearestFirst(data.flatMap(fromAddress), near).slice(0, 8);
 }
 
 /** One position for each text, or null. */
 export async function locateTexts(texts: string[], near: LatLng): Promise<Array<Found | null>> {
-  const { lang } = settings.get();
-  const { data } = await oam().geocodeBatch(texts.map((q) => ({ q, at: near, lang, ...addressScope(), limit: LOOKUP_LIMIT })));
+  const { data } = await oam().geocodeBatch(texts.map((q) => ({ q, at: near, lang: dataLang(), ...addressScope(), limit: LOOKUP_LIMIT })));
   const found = texts.map((): Found | null => null);
   for (const item of data) {
     if (item.ok) found[item.index] = nearestFirst(item.results.flatMap(fromAddress), near)[0] ?? null;

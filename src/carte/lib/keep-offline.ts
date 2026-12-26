@@ -1,3 +1,5 @@
+import { PAGE } from './i18n';
+
 let kept: Promise<void> = Promise.resolve();
 
 /**
@@ -17,7 +19,7 @@ export function keepOffline(screens: Array<() => Promise<unknown>>): void {
 export const applicationKept = (): Promise<void> => Promise.race([kept, new Promise<void>((resolve) => setTimeout(resolve, 10_000))]);
 
 async function save(screens: Array<() => Promise<unknown>>): Promise<void> {
-  await navigator.serviceWorker.register('/sw.js', { scope: '/carte' });
+  await navigator.serviceWorker.register('/sw.js', { scope: PAGE });
   const { active } = await navigator.serviceWorker.ready;
   await Promise.all(screens.map((load) => load()));
   await import('./offline-search');
@@ -31,6 +33,6 @@ async function save(screens: Array<() => Promise<unknown>>): Promise<void> {
   const { port1, port2 } = new MessageChannel();
   await new Promise((resolve) => {
     port1.onmessage = resolve;
-    active?.postMessage([...new Set(['/carte', ...files])], [port2]);
+    active?.postMessage([...new Set([PAGE, ...files])], [port2]);
   });
 }

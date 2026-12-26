@@ -32,13 +32,13 @@ export function Header({ lang, t }: { lang: Lang; t: HomeTexts['header'] }) {
       <nav aria-label={t.menu}>{links.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}</nav>
       <div className="bar-end">
         <LanguageMenu lang={lang} label={t.language} />
-        <a href="/carte" className="button button-small">{t.try}</a>
+        <a href={inLang(lang, '/carte')} className="button button-small">{t.try}</a>
         <Menu>
           <MenuTrigger className="bar-menu" aria-label={t.open}><MenuIcon aria-hidden /></MenuTrigger>
           <MenuContent align="end" className="min-w-52">
             {links.map(({ href, label }) => <MenuItem key={href} value={href} className="h-11 text-[15px]" render={<a href={href} />}>{label}</MenuItem>)}
             <MenuSeparator />
-            <MenuItem value="map" className="h-11 text-[15px]" render={<a href="/carte" />}>{t.try}</MenuItem>
+            <MenuItem value="map" className="h-11 text-[15px]" render={<a href={inLang(lang, '/carte')} />}>{t.try}</MenuItem>
           </MenuContent>
         </Menu>
       </div>

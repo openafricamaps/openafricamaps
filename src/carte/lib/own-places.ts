@@ -7,8 +7,9 @@ type Column = Exclude<keyof CustomPlaceInput, 'tags'> | 'group' | 'color' | 'ico
 const COLUMNS: Record<string, Column> = {
   id: 'externalId', identifiant: 'externalId', nom: 'name', name: 'name', lat: 'latitude', latitude: 'latitude',
   lng: 'longitude', lon: 'longitude', longitude: 'longitude', categorie: 'categorySlug', category: 'categorySlug',
-  adresse: 'address', address: 'address', telephone: 'phone', phone: 'phone', site: 'website', website: 'website', horaires: 'openingHours',
-  groupe: 'group', couleur: 'color', icone: 'icon',
+  adresse: 'address', address: 'address', telephone: 'phone', phone: 'phone', site: 'website', website: 'website', horaires: 'openingHours', hours: 'openingHours',
+  'opening hours': 'openingHours',
+  groupe: 'group', group: 'group', couleur: 'color', icone: 'icon', color: 'color', colour: 'color', icon: 'icon',
 };
 
 /** Places of a CSV whose first line names the columns. */

@@ -1,5 +1,7 @@
 // Keeps the map application available without a connection (see keep-offline.ts).
-const CACHE = 'carte';
+// One worker for each language: `/carte` in English, `/fr/carte` in French.
+const PAGE = new URL(self.registration.scope).pathname;
+const CACHE = PAGE === '/carte' ? 'carte' : 'carte-fr';
 // A server may answer "Vary: Origin", which would hide the saved scripts.
 const FOUND = { ignoreVary: true };
 
@@ -14,7 +16,7 @@ self.addEventListener('message', (event) => event.waitUntil(
 async function save(files) {
   const cache = await caches.open(CACHE);
   await Promise.all(files.map(async (file) => {
-    if (file !== '/carte' && (await cache.match(file, FOUND))) return;
+    if (file !== PAGE && (await cache.match(file, FOUND))) return;
     const response = await fetch(file);
     if (response.ok) await cache.put(file, response);
   }));
@@ -27,12 +29,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/oam-server')) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/carte', FOUND)));
+    event.respondWith(fetch(request).catch(() => caches.match(PAGE, { ...FOUND, cacheName: CACHE })));
     return;
   }
   event.respondWith(fromCache(request));
 });
 
 async function fromCache(request) {
-  return (await caches.match(request, FOUND)) ?? fetch(request);
+  return (await caches.match(request, { ...FOUND, cacheName: CACHE })) ?? fetch(request);
 }

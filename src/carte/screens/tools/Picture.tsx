@@ -10,8 +10,9 @@ import { trip } from '../../lib/state';
 import { download, thin } from '../../lib/tables';
 import { useAsync } from '../../lib/useAsync';
 import { mapCenter, theMap } from '../../map/map';
+import { tr } from '../../lib/i18n';
 
-const SIZES = { '600x400': 'Paysage', '400x600': 'Portrait', '600x600': 'Carré', '1200x630': 'Partage' };
+const SIZES = { '600x400': tr('Landscape', 'Paysage'), '400x600': 'Portrait', '600x600': tr('Square', 'Carré'), '1200x630': tr('Sharing', 'Partage') };
 const MAX_PATH = 60;
 
 export function Picture({ back }: { back: () => void }) {
@@ -44,7 +45,7 @@ export function Picture({ back }: { back: () => void }) {
   const image = useAsync(
     async () => {
       const response = await fetch(url);
-      if (!response.ok) throw new Error("L'image n'a pas pu être créée. Réessayez dans une minute.");
+      if (!response.ok) throw new Error(tr('The image could not be created. Try again in a minute.', 'L\'image n\'a pas pu être créée. Réessayez dans une minute.'));
       const blob = await response.blob();
       return { blob, src: URL.createObjectURL(blob) };
     },
@@ -52,35 +53,35 @@ export function Picture({ back }: { back: () => void }) {
   );
 
   return (
-    <Page title="Image de carte" back={back}>
-      <p className="hint">Déplacez la carte, puis reprenez la vue.</p>
-      <Button onClick={() => setView(readView())}>Reprendre la vue de la carte</Button>
+    <Page title={tr('Map image', 'Image de carte')} back={back}>
+      <p className="hint">{tr('Move the map, then take the view again.', 'Déplacez la carte, puis reprenez la vue.')}</p>
+      <Button onClick={() => setView(readView())}>{tr('Take the view of the map again', 'Reprendre la vue de la carte')}</Button>
       <Field label="Format">
         <select value={size} onChange={(event) => setSize(event.target.value as keyof typeof SIZES)}>
           {Object.entries(SIZES).map(([id, name]) => <option key={id} value={id}>{name} ({id.replace('x', ' × ')})</option>)}
         </select>
       </Field>
-      <Tabs label="Thème" value={theme} onChange={setTheme} options={[{ id: 'light', label: 'Clair' }, { id: 'dark', label: 'Sombre' }]} />
-      <Tabs<StaticMapFormat> label="Type de fichier" value={format} onChange={setFormat} options={[{ id: 'png', label: 'PNG' }, { id: 'webp', label: 'WebP' }, { id: 'svg', label: 'SVG' }]} />
+      <Tabs label={tr('Theme', 'Thème')} value={theme} onChange={setTheme} options={[{ id: 'light', label: tr('Light', 'Clair') }, { id: 'dark', label: tr('Dark', 'Sombre') }]} />
+      <Tabs<StaticMapFormat> label={tr('Type of file', 'Type de fichier')} value={format} onChange={setFormat} options={[{ id: 'png', label: 'PNG' }, { id: 'webp', label: 'WebP' }, { id: 'svg', label: 'SVG' }]} />
       {format === 'webp' && (
-        <Field label={`Qualité : ${quality}`}><input type="range" min={40} max={100} step={5} value={quality} onChange={(event) => setQuality(Number(event.target.value))} /></Field>
+        <Field label={tr(`Quality: ${quality}`, `Qualité : ${quality}`)}><input type="range" min={40} max={100} step={5} value={quality} onChange={(event) => setQuality(Number(event.target.value))} /></Field>
       )}
       <div>
-        {format !== 'svg' && <Switch checked={sharp} onChange={setSharp}>Haute définition</Switch>}
-        <Switch checked={marker} onChange={setMarker}>Repère au centre</Switch>
-        {canDrawTrip && <Switch checked={withTrip} onChange={setWithTrip}>Dessiner mon trajet</Switch>}
+        {format !== 'svg' && <Switch checked={sharp} onChange={setSharp}>{tr('High definition', 'Haute définition')}</Switch>}
+        <Switch checked={marker} onChange={setMarker}>{tr('Marker at the center', 'Repère au centre')}</Switch>
+        {canDrawTrip && <Switch checked={withTrip} onChange={setWithTrip}>{tr('Draw my route', 'Dessiner mon trajet')}</Switch>}
       </div>
-      {marker && <Field label="Texte du repère"><input type="text" maxLength={30} value={label} onChange={(event) => setLabel(event.target.value)} /></Field>}
-      <Section title="Aperçu">
+      {marker && <Field label={tr('Text of the marker', 'Texte du repère')}><input type="text" maxLength={30} value={label} onChange={(event) => setLabel(event.target.value)} /></Field>}
+      <Section title={tr('Preview', 'Aperçu')}>
         {image.error && <Failure text={errorText(new Error(image.error))} retry={image.reload} />}
-        {image.loading && <Loading text="Création de l'image" />}
+        {image.loading && <Loading text={tr('Creating the image', 'Création de l\'image')} />}
         {image.data && (
           <>
-            <img className="preview" src={image.data.src} alt="Aperçu de l'image de carte" />
-            <p className="hint">{bytes(image.data.blob.size)}. Gardez la mention des sources si vous publiez cette image.</p>
+            <img className="preview" src={image.data.src} alt={tr('Preview of the map image', 'Aperçu de l\'image de carte')} />
+            <p className="hint">{bytes(image.data.blob.size)}{tr('. Keep the mention of the sources if you publish this image.', '. Gardez la mention des sources si vous publiez cette image.')}</p>
             <div className="row">
-              <Button look="main" onClick={() => download(`carte.${format}`, image.data!.blob)}><Download size={18} aria-hidden /> Télécharger</Button>
-              <Button onClick={() => void copy(url, 'Adresse copiée')}><Copy size={18} aria-hidden /> Adresse</Button>
+              <Button look="main" onClick={() => download(`${tr('map', 'carte')}.${format}`, image.data!.blob)}><Download size={18} aria-hidden /> {tr('Download', 'Télécharger')}</Button>
+              <Button onClick={() => void copy(url, tr('Address copied', 'Adresse copiée'))}><Copy size={18} aria-hidden /> {tr('Address', 'Adresse')}</Button>
             </div>
           </>
         )}

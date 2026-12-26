@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { type Lang, LOCALES } from '@/langue';
+import { inLang, type Lang, LOCALES } from '@/langue';
 import { gsap, ScrollTrigger, useGSAP } from './motion';
 import type { Country, MapScene } from './scene/scene';
 import type { HomeTexts } from './texts';
@@ -95,7 +95,7 @@ export function Stage({ lang, t, lead, tryMap }: { lang: Lang; t: HomeTexts['sta
             </h1>
             <p className="lead">{lead}</p>
             <div className="actions">
-              <a href="/carte" className="button">{tryMap}</a>
+              <a href={inLang(lang, '/carte')} className="button">{tryMap}</a>
               <p className="note">{t.note}</p>
             </div>
           </div>

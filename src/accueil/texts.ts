@@ -128,7 +128,7 @@ const EN = () => {
       ],
       waiting: [
         `The ${FACTS.countries - 1} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'The downloaded map on a real phone: built, not tried yet', 'The map application in English: it is in French for now', 'The SDKs on npm and pub.dev: they are installed from the project folder',
+        'The downloaded map on a real phone: built, not tried yet', 'The SDKs on npm and pub.dev: they are installed from the project folder',
         'Official neighborhood boundaries: many are estimated', 'The code in public access: it will be open under the Apache 2.0 license', 'The first users: your feedback counts double',
       ],
     },
@@ -263,7 +263,7 @@ const FR = (): HomeTexts => {
       ],
       waiting: [
         `Les ${FACTS.countries - 1} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'La carte téléchargée sur un vrai téléphone : construite, pas encore essayée', 'L’application de la carte en anglais : elle est en français pour l’instant', 'Les SDK sur npm et pub.dev : on les installe depuis le dossier du projet',
+        'La carte téléchargée sur un vrai téléphone : construite, pas encore essayée', 'Les SDK sur npm et pub.dev : on les installe depuis le dossier du projet',
         'Des limites de quartiers officielles : beaucoup sont estimées', 'Le code en accès public : il sera ouvert sous licence Apache 2.0', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
@@ -278,7 +278,7 @@ const FR = (): HomeTexts => {
     footer: {
       columns: [
         { title: 'La page', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis']] },
-        { title: 'La carte', links: [['/carte#/explorer', 'Chercher'], ['/carte#/trajet', 'Trajet'], ['/carte#/tournee', 'Tournée'], ['/carte#/zones', 'Zones'], ['/carte#/hors-ligne', 'Hors ligne']] },
+        { title: 'La carte', links: [['/fr/carte#/explorer', 'Chercher'], ['/fr/carte#/trajet', 'Trajet'], ['/fr/carte#/tournee', 'Tournée'], ['/fr/carte#/zones', 'Zones'], ['/fr/carte#/hors-ligne', 'Hors ligne']] },
         { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/migrer', 'Venir de Google Maps']] },
         { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
       ],

@@ -3,27 +3,11 @@
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { ScrollTrigger, useGSAP } from './motion';
-import find from './ecrans/chercher.jpg';
-import go from './ecrans/aller.jpg';
-import deliver from './ecrans/livrer.jpg';
-import reach from './ecrans/mesurer.jpg';
-import offline from './ecrans/hors-ligne.jpg';
-import findSmall from './ecrans/chercher-telephone.jpg';
-import goSmall from './ecrans/aller-telephone.jpg';
-import deliverSmall from './ecrans/livrer-telephone.jpg';
-import reachSmall from './ecrans/mesurer-telephone.jpg';
-import offlineSmall from './ecrans/hors-ligne-telephone.jpg';
+import { inLang, type Lang } from '@/langue';
+import { PICTURES } from './ecrans';
 import type { HomeTexts } from './texts';
 
-const SCREENS = [
-  { image: find, small: findSmall, href: '/carte#/explorer' },
-  { image: go, small: goSmall, href: '/carte#/trajet' },
-  { image: deliver, small: deliverSmall, href: '/carte#/tournee' },
-  { image: reach, small: reachSmall, href: '/carte#/zones' },
-  { image: offline, small: offlineSmall, href: '/carte#/hors-ligne' },
-];
-
-export function Screens({ t }: { t: HomeTexts['screens'] }) {
+export function Screens({ lang, t }: { lang: Lang; t: HomeTexts['screens'] }) {
   const list = useRef<HTMLOListElement>(null);
   const [shown, setShown] = useState(0);
   useGSAP(() => {
@@ -36,17 +20,17 @@ export function Screens({ t }: { t: HomeTexts['screens'] }) {
       <div className="section-head"><h2>{t.title}</h2></div>
       <div className="screens">
         <ol ref={list}>
-          {SCREENS.map(({ small, href }, i) => (
-            <li key={href} className={i === shown ? 'is-shown' : ''}>
+          {PICTURES[lang].map(({ small, screen }, i) => (
+            <li key={screen} className={i === shown ? 'is-shown' : ''}>
               <Image src={small} alt={t.list[i].alt} sizes="80vw" className="screen-inline" />
               <h3>{t.list[i].title}</h3>
               <p>{t.list[i].text}</p>
-              <a href={href}>{t.try}</a>
+              <a href={`${inLang(lang, '/carte')}#/${screen}`}>{t.try}</a>
             </li>
           ))}
         </ol>
         <div className="screen-frame" aria-hidden>
-          {SCREENS.map(({ image, href }, i) => <Image key={href} src={image} alt="" sizes="60vw" className={i === shown ? 'is-shown' : ''} />)}
+          {PICTURES[lang].map(({ image, screen }, i) => <Image key={screen} src={image} alt="" sizes="60vw" className={i === shown ? 'is-shown' : ''} />)}
         </div>
       </div>
     </section>

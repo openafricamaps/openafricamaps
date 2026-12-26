@@ -9,6 +9,7 @@ import { useDebounced } from '../lib/useAsync';
 import { mapCenter } from '../map/map';
 import { FoundIcon } from './FoundRow';
 import { IconButton, toast } from './ui';
+import { tr } from '../lib/i18n';
 
 const MIN_LETTERS = 2;
 
@@ -69,7 +70,7 @@ export function SearchField({ label, placeholder, value, onPick, onSubmit, onCle
     try {
       const [first] = items.length ? items : await suggest(typed, mapCenter());
       if (first) pick(first);
-      else toast('Aucun résultat. Essayez un quartier ou un lieu connu.');
+      else toast(tr('No result. Try a neighborhood or a well-known place.', 'Aucun résultat. Essayez un quartier ou un lieu connu.'));
     } catch (error) {
       toast(errorText(error));
     }
@@ -88,7 +89,7 @@ export function SearchField({ label, placeholder, value, onPick, onSubmit, onCle
   const choosePosition = async () => {
     try {
       const point = await locate();
-      pick({ key: 'me', title: 'Ma position', subtitle: '', point });
+      pick({ key: 'me', title: tr('My position', 'Ma position'), subtitle: '', point });
     } catch (error) {
       toast(errorText(error));
     }
@@ -105,17 +106,17 @@ export function SearchField({ label, placeholder, value, onPick, onSubmit, onCle
         onFocus={(event) => event.target.select()} onKeyDown={onKeyDown}
       />
       {text && (
-        <IconButton label="Effacer" onClick={() => { setText(''); setOpen(false); onClear?.(); }}>
+        <IconButton label={tr('Clear', 'Effacer')} onClick={() => { setText(''); setOpen(false); onClear?.(); }}>
           <X size={18} />
         </IconButton>
       )}
       {withPosition && !text && (
-        <IconButton label="Utiliser ma position" onClick={() => void choosePosition()}>
+        <IconButton label={tr('Use my position', 'Utiliser ma position')} onClick={() => void choosePosition()}>
           <LocateFixed size={18} />
         </IconButton>
       )}
       {ready && (
-        <ul className="suggestions" id={list} role="listbox" aria-label={`Propositions pour ${label}`}>
+        <ul className="suggestions" id={list} role="listbox" aria-label={tr(`Suggestions for ${label}`, `Propositions pour ${label}`)}>
           {items.map((found, index) => (
             <li
               key={`${found.key}-${index}`} id={`${list}-${index}`} role="option" aria-selected={index === active}
@@ -130,7 +131,7 @@ export function SearchField({ label, placeholder, value, onPick, onSubmit, onCle
             </li>
           ))}
           {items.length === 0 && (
-            <li className="none">{result.error ?? 'Aucun résultat. Essayez un quartier ou un lieu connu.'}</li>
+            <li className="none">{result.error ?? tr('No result. Try a neighborhood or a well-known place.', 'Aucun résultat. Essayez un quartier ou un lieu connu.')}</li>
           )}
         </ul>
       )}

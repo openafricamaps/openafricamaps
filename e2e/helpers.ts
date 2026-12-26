@@ -1,8 +1,8 @@
 import { appendFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
-/** Opens a screen and fails on any error the page reports. */
-export async function open(page: Page, path: string): Promise<string[]> {
+/** Opens a screen, in French unless told otherwise, and fails on any error the page reports. */
+export async function open(page: Page, path: string, app = '/fr/carte'): Promise<string[]> {
   const errors: string[] = [];
   if (process.env.E2E_CALLS) {
     page.on('request', (request) => appendFileSync(process.env.E2E_CALLS!, `${request.method()} ${request.url()}\n`));
@@ -11,7 +11,7 @@ export async function open(page: Page, path: string): Promise<string[]> {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(`/carte#${path}`);
+  await page.goto(`${app}#${path}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   return errors;
 }

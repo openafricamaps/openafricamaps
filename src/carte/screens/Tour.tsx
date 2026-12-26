@@ -7,7 +7,7 @@ import { SearchField } from '../components/SearchField';
 import { Button, Failure, FallbackNotice, IconButton, Loading, ModePicker, Notice, Page, Section, Switch, toast } from '../components/ui';
 import { boundsOf, boundsOfPoints, feature } from '../lib/geo';
 import { distance, duration, plural } from '../lib/format';
-import { errorText, oam } from '../lib/oam';
+import { errorText, dataLang, oam } from '../lib/oam';
 import { locateTexts } from '../lib/search';
 import { go } from '../lib/route';
 import { has, service } from '../lib/service';
@@ -15,6 +15,7 @@ import { addToTour, MAX_STOPS, MAX_TOUR, newStop, tour, travelMode, trip } from 
 import { download, parseTable, pointsOf, toCsv, type NamedPoint } from '../lib/tables';
 import { useAsync } from '../lib/useAsync';
 import { mapCenter, showBounds, useMapClick, useOverlay, usePins } from '../map/map';
+import { tr } from '../lib/i18n';
 
 /** 17 × 17 stays under the 300 cells the service accepts at once. */
 const MAX_MATRIX = 17;
@@ -55,8 +56,8 @@ export function Tour() {
   useOverlay('tour', useMemo(() => (result ? [feature(result.route.geometry, { width: 5 })] : []), [result]));
   usePins(ordered.map((point, index) => ({ id: String(index), point: point.location, text: String(index + 1), title: point.name, tone: 'ink' as const })));
   useMapClick((location) => {
-    if (!addToTour({ name: `Arrêt ${points.length + 1}`, location })) return toast('La tournée est pleine (50 arrêts).');
-    oam().reverse(location).then(
+    if (!addToTour({ name: tr(`Stop ${points.length + 1}`, `Arrêt ${points.length + 1}`), location })) return toast(tr('The round is full (50 stops).', 'La tournée est pleine (50 arrêts).'));
+    oam().reverse(location, { lang: dataLang() }).then(
       ({ data }) => tour.set((all) => all.map((point) => (point.location === location ? { ...point, name: data.humanAddress } : point))),
       () => undefined,
     );
@@ -75,7 +76,7 @@ export function Tour() {
     const room = MAX_TOUR - points.length;
     tour.set([...points, ...found.slice(0, room)]);
     showBounds(boundsOfPoints(found.map((point) => point.location)));
-    toast(found.length ? `${plural(Math.min(found.length, room), 'arrêt ajouté', 'arrêts ajoutés')}` : 'Aucune position ni adresse reconnue dans ce fichier.');
+    toast(found.length ? `${plural(Math.min(found.length, room), tr('stop added', 'arrêt ajouté'), tr('stops added', 'arrêts ajoutés'))}` : tr('No position or address recognized in this file.', 'Aucune position ni adresse reconnue dans ce fichier.'));
   };
   const toTrip = () => {
     const stops = roundtrip ? [...ordered, ordered[0]] : ordered;
@@ -85,60 +86,60 @@ export function Tour() {
   const remove = (point: NamedPoint) => tour.set(points.filter((item) => item !== point));
 
   return (
-    <Page title="Tournée">
-      <p className="hint">Ajoutez vos arrêts dans n'importe quel ordre : le service trouve le plus court.</p>
+    <Page title={tr('Round', 'Tournée')}>
+      <p className="hint">{tr('Add your stops in any order: the service finds the shortest one.', 'Ajoutez vos arrêts dans n\'importe quel ordre : le service trouve le plus court.')}</p>
       <ModePicker value={mode} onChange={(next) => travelMode.set({ mode: next })} />
-      <SearchField label="Ajouter un arrêt" placeholder="Ajouter un arrêt" value="" key={points.length} onPick={(found) => addToTour({ name: found.title, location: found.point })} />
+      <SearchField label={tr('Add a stop', 'Ajouter un arrêt')} placeholder={tr('Add a stop', 'Ajouter un arrêt')} value="" key={points.length} onPick={(found) => addToTour({ name: found.title, location: found.point })} />
       <div className="row">
-        <FileButton label="Importer un fichier" accept=".csv,.txt,text/csv" onText={(text) => void importFile(text)} />
+        <FileButton label={tr('Import a file', 'Importer un fichier')} accept=".csv,.txt,text/csv" onText={(text) => void importFile(text)} />
         <PrefillButton onClick={() => void importFile(EXAMPLE.tour)} />
-        {points.length > 0 && <Button look="plain" onClick={() => tour.set([])}>Tout retirer</Button>}
+        {points.length > 0 && <Button look="plain" onClick={() => tour.set([])}>{tr('Remove all', 'Tout retirer')}</Button>}
       </div>
       <div>
-        <Switch checked={roundtrip} onChange={setRoundtrip}>Revenir au départ</Switch>
+        <Switch checked={roundtrip} onChange={setRoundtrip}>{tr('Come back to the start', 'Revenir au départ')}</Switch>
         {roundtrip ? (
-          <Switch checked={keepFirst} onChange={setKeepFirst}>Commencer par le premier arrêt</Switch>
+          <Switch checked={keepFirst} onChange={setKeepFirst}>{tr('Begin with the first stop', 'Commencer par le premier arrêt')}</Switch>
         ) : (
-          <Switch checked={keepLast} onChange={setKeepLast}>Finir par le dernier arrêt</Switch>
+          <Switch checked={keepLast} onChange={setKeepLast}>{tr('End with the last stop', 'Finir par le dernier arrêt')}</Switch>
         )}
       </div>
       <Button look="main" disabled={points.length < 3} busy={answer.loading} onClick={() => (asked === key ? answer.reload() : setAsked(key))}>
-        Trouver le meilleur ordre
+        {tr('Find the best order', 'Trouver le meilleur ordre')}
       </Button>
-      {points.length < 3 && <p className="hint">Il faut au moins trois arrêts.</p>}
+      {points.length < 3 && <p className="hint">{tr('At least three stops are needed.', 'Il faut au moins trois arrêts.')}</p>}
       {answer.error && <Failure text={answer.error} retry={answer.reload} />}
       {result && (
         <>
           <FallbackNotice fallback={result.fallback} />
           <div className="row">
             <span className="big">{duration(result.route.durationSeconds)}</span>
-            <span className="hint">{distance(result.route.distanceMeters)}, {plural(points.length, 'arrêt')}</span>
+            <span className="hint">{distance(result.route.distanceMeters)}, {plural(points.length, tr('stop', 'arrêt'))}</span>
           </div>
           <div className="row">
-            <Button disabled={ordered.length + (roundtrip ? 1 : 0) > MAX_STOPS} onClick={toTrip}><RouteIcon size={18} aria-hidden /> Ouvrir en trajet</Button>
-            <Button onClick={() => download('tournee.csv', toCsv([['Ordre', 'Nom', 'Latitude', 'Longitude'], ...ordered.map((point, i) => [i + 1, point.name, point.location.latitude, point.location.longitude])]))}>
+            <Button disabled={ordered.length + (roundtrip ? 1 : 0) > MAX_STOPS} onClick={toTrip}><RouteIcon size={18} aria-hidden /> {tr('Open as a route', 'Ouvrir en trajet')}</Button>
+            <Button onClick={() => download(tr('round.csv', 'tournee.csv'), toCsv([[tr('Order', 'Ordre'), tr('Name', 'Nom'), 'Latitude', 'Longitude'], ...ordered.map((point, i) => [i + 1, point.name, point.location.latitude, point.location.longitude])]))}>
               <Download size={18} aria-hidden /> CSV
             </Button>
           </div>
-          {ordered.length + (roundtrip ? 1 : 0) > MAX_STOPS && <p className="hint">Un trajet guidé accepte 25 arrêts au plus.</p>}
+          {ordered.length + (roundtrip ? 1 : 0) > MAX_STOPS && <p className="hint">{tr('A guided route takes 25 stops at most.', 'Un trajet guidé accepte 25 arrêts au plus.')}</p>}
         </>
       )}
       {points.length > 0 && (
-        <Section title={result ? 'Ordre conseillé' : plural(points.length, 'arrêt')}>
+        <Section title={result ? tr('Suggested order', 'Ordre conseillé') : plural(points.length, tr('stop', 'arrêt'))}>
           <ol className="stack">
             {ordered.map((point, index) => (
               <li key={`${point.name}-${index}`} className="stop">
                 <span className="number" aria-hidden>{index + 1}</span>
                 <span>{point.name}</span>
-                <IconButton label={`Retirer ${point.name}`} onClick={() => remove(point)}><X size={18} /></IconButton>
+                <IconButton label={tr(`Remove ${point.name}`, `Retirer ${point.name}`)} onClick={() => remove(point)}><X size={18} /></IconButton>
               </li>
             ))}
           </ol>
         </Section>
       )}
       {points.length >= 2 && withMatrix && (
-        <Section title="Distances entre les arrêts" actions={<Button look="plain" onClick={() => setShowMatrix(!showMatrix)}>{showMatrix ? 'Masquer' : 'Afficher'}</Button>}>
-          {showMatrix && (points.length > MAX_MATRIX ? <Notice>Le tableau est limité à {MAX_MATRIX} arrêts.</Notice> : <MatrixTable points={points} />)}
+        <Section title={tr('Distances between the stops', 'Distances entre les arrêts')} actions={<Button look="plain" onClick={() => setShowMatrix(!showMatrix)}>{showMatrix ? tr('Hide', 'Masquer') : tr('Show', 'Afficher')}</Button>}>
+          {showMatrix && (points.length > MAX_MATRIX ? <Notice>{tr('The table is limited to', 'Le tableau est limité à')} {MAX_MATRIX} {tr('stops.', 'arrêts.')}</Notice> : <MatrixTable points={points} />)}
         </Section>
       )}
     </Page>
@@ -156,16 +157,16 @@ function MatrixTable({ points }: { points: NamedPoint[] }) {
   const { durations, distances } = matrix.data;
   return (
     <>
-      <div className="table" tabIndex={0} role="region" aria-label="Distances entre les arrêts">
+      <div className="table" tabIndex={0} role="region" aria-label={tr('Distances between the stops', 'Distances entre les arrêts')}>
         <table>
-          <thead><tr><th>De / vers</th>{points.map((point, i) => <th key={i} title={point.name}>{i + 1}</th>)}</tr></thead>
+          <thead><tr><th>{tr('From / to', 'De / vers')}</th>{points.map((point, i) => <th key={i} title={point.name}>{i + 1}</th>)}</tr></thead>
           <tbody>
             {points.map((point, i) => (
               <tr key={i}>
                 <th title={point.name}>{i + 1}</th>
                 {points.map((_, j) => (
                   <td key={j} className="num">
-                    {i === j ? '' : durations[i][j] === null ? 'Aucune route' : <>{duration(durations[i][j]!)}<br /><span className="hint">{distance(distances[i][j] ?? 0)}</span></>}
+                    {i === j ? '' : durations[i][j] === null ? tr('No road', 'Aucune route') : <>{duration(durations[i][j]!)}<br /><span className="hint">{distance(distances[i][j] ?? 0)}</span></>}
                   </td>
                 ))}
               </tr>
@@ -175,7 +176,7 @@ function MatrixTable({ points }: { points: NamedPoint[] }) {
       </div>
       <Button
         onClick={() => download('distances.csv', toCsv([
-          ['De', 'Vers', 'Secondes', 'Mètres'],
+          [tr('From', 'De'), tr('To', 'Vers'), tr('Seconds', 'Secondes'), tr('Meters', 'Mètres')],
           ...points.flatMap((from, i) => points.map((to, j) => [from.name, to.name, durations[i][j], distances[i][j]])),
         ]))}
       >

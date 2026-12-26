@@ -28,9 +28,9 @@ test('téléphone : cinq entrées, le reste dans Plus', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Mali' })).toBeVisible();
 });
 
-test('téléphone : chaque écran tient dans la largeur', async ({ page }) => {
+for (const app of ['/fr/carte', '/carte']) test(`téléphone : chaque écran tient dans la largeur, ${app}`, async ({ page }) => {
   for (const path of ['/explorer', '/trajet', '/tournee', '/zones', '/territoire', '/plus', '/outils', '/outils/adresses', '/outils/trace', '/outils/image', '/outils/developpeurs', '/outils/etat', '/hors-ligne', '/admin', '/reglages']) {
-    await page.goto(`/carte#${path}`);
+    await page.goto(`${app}#${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await shot(page, `tel${path.replaceAll('/', '-')}`);
     const overflow = await page.evaluate(() => {

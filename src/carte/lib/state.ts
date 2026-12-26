@@ -3,6 +3,7 @@ import type { LatLng } from './geo';
 import { FAVORITE_MARK, type Mark } from './marks';
 import { createStore } from './store';
 import type { NamedPoint } from './tables';
+import { LANG, tr } from './i18n';
 
 export interface Stop {
   id: string;
@@ -23,7 +24,7 @@ if (favorites.get().some((item) => !item.color)) favorites.set((list) => list.ma
 
 export const sameSpot = (a: NamedPoint, b: NamedPoint) =>
   a.location.latitude === b.location.latitude && a.location.longitude === b.location.longitude;
-export const groupsOf = (marks: Mark[]) => [...new Set(marks.map((mark) => mark.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+export const groupsOf = (marks: Mark[]) => [...new Set(marks.map((mark) => mark.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, LANG));
 
 /** Groups taken off the map, by `markKey`. */
 export const hiddenMarks = createStore<string[]>([], 'oam.hidden');
@@ -49,7 +50,7 @@ export function addToTour(point: NamedPoint): boolean {
 export function locate(): Promise<LatLng> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error("Cet appareil ne donne pas sa position."));
+      reject(new Error(tr('This device does not give its position.', 'Cet appareil ne donne pas sa position.')));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -62,8 +63,8 @@ export function locate(): Promise<LatLng> {
         reject(
           new Error(
             error.code === error.PERMISSION_DENIED
-              ? "L'accès à la position est refusé. Autorisez-le dans le navigateur, ou touchez la carte."
-              : "Position introuvable pour l'instant. Touchez la carte pour choisir un point.",
+              ? tr('Access to your position is refused. Allow it in the browser, or tap the map.', 'L\'accès à la position est refusé. Autorisez-le dans le navigateur, ou touchez la carte.')
+              : tr('Your position cannot be found for now. Tap the map to choose a point.', 'Position introuvable pour l\'instant. Touchez la carte pour choisir un point.'),
           ),
         ),
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 15_000 },

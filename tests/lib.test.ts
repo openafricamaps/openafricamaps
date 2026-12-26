@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { along, boundsOf, circle, isPlusCode, lineLength, meters, parseCoordinates, shift } from '../src/carte/lib/geo';
 import { EXAMPLE } from '../src/carte/lib/examples';
 import { bytes, countryName, distance, duration, openingHours } from '../src/carte/lib/format';
@@ -8,6 +8,9 @@ import { markOf, tagsOf } from '../src/carte/lib/marks';
 import { placesOf } from '../src/carte/lib/own-places';
 import { segmentsOf } from '../src/carte/lib/speeds';
 import { parseTable, pointsOf, thin, toCsv } from '../src/carte/lib/tables';
+
+// The formats below are those of the French application; `langues.test.ts` covers the English one.
+vi.hoisted(() => { Object.assign(globalThis, { location: { pathname: '/fr/carte' } }); });
 
 const BAMAKO = { latitude: 12.6392, longitude: -8.0028 };
 

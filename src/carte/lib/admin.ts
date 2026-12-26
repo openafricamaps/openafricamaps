@@ -1,6 +1,7 @@
 import type { Tone } from './labels';
 import { errorText } from './oam';
 import { server, ServerError } from './server';
+import { tr } from './i18n';
 
 export interface UsageDay { date: string; requests: number; units: number; errors: number }
 export interface Usage { days: UsageDay[]; byDomain: Record<string, number>; totals: Omit<UsageDay, 'date'> }
@@ -60,8 +61,8 @@ export interface ServiceSettings {
 /** The service explains its refusals in English. */
 export function settingsError(error: unknown): string {
   if (error instanceof ServerError) {
-    if (error.status === 503) return "La base de données du service n'est pas à jour : lancez « pnpm db:migrate » dans le dossier d'OpenAfricaMaps, puis réessayez.";
-    if (error.status === 400) return `Valeur refusée, rien n'a changé. Réponse du service : ${error.message}`;
+    if (error.status === 503) return tr('The database of the service is out of date: run “pnpm db:migrate” in the OpenAfricaMaps folder, then try again.', 'La base de données du service n\'est pas à jour : lancez « pnpm db:migrate » dans le dossier d\'OpenAfricaMaps, puis réessayez.');
+    if (error.status === 400) return tr(`Value refused, nothing has changed. Answer of the service: ${error.message}`, `Valeur refusée, rien n'a changé. Réponse du service : ${error.message}`);
   }
   return errorText(error);
 }
@@ -118,10 +119,10 @@ export const admin = {
 
 /** The service writes its steps in English. */
 export const STEP_NAME: Record<string, string> = {
-  boundaries: 'Limites administratives', download: 'Téléchargement des données OpenStreetMap', staging: 'Préparation des données',
-  localities: 'Villes, villages et quartiers', streets: 'Rues', places: 'Lieux', stats: 'Comptage', merge: 'Réunion des pays',
-  extract: 'Lecture des routes', partition: 'Découpage du réseau', customize: 'Calcul des durées', switch: 'Mise en service',
-  source: 'Source de la carte', generate: 'Fabrication de la carte', prepare: 'Copie du réseau en service',
+  boundaries: tr('Administrative boundaries', 'Limites administratives'), download: tr('Download of the OpenStreetMap data', 'Téléchargement des données OpenStreetMap'), staging: tr('Preparation of the data', 'Préparation des données'),
+  localities: tr('Cities, villages and neighborhoods', 'Villes, villages et quartiers'), streets: tr('Streets', 'Rues'), places: tr('Places', 'Lieux'), stats: tr('Counting', 'Comptage'), merge: tr('Merging the countries', 'Réunion des pays'),
+  extract: tr('Reading the roads', 'Lecture des routes'), partition: tr('Splitting the network', 'Découpage du réseau'), customize: tr('Computing the travel times', 'Calcul des durées'), switch: tr('Going live', 'Mise en service'),
+  source: tr('Source of the map', 'Source de la carte'), generate: tr('Building the map', 'Fabrication de la carte'), prepare: tr('Copy of the live network', 'Copie du réseau en service'),
 };
 export const STEP_TONE: Record<string, Tone> = { done: 'good', running: 'active', failed: 'bad', skipped: 'neutral', pending: 'neutral' };
-export const STEP_LABEL: Record<string, string> = { done: 'Fait', running: 'En cours', failed: 'Échec', skipped: 'Passé', pending: 'À venir' };
+export const STEP_LABEL: Record<string, string> = { done: tr('Done', 'Fait'), running: tr('Running', 'En cours'), failed: tr('Failed', 'Échec'), skipped: tr('Skipped', 'Passé'), pending: tr('To come', 'À venir') };

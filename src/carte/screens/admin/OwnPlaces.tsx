@@ -19,6 +19,7 @@ import { groupsOf } from '../../lib/state';
 import { useAsync, useDebounced } from '../../lib/useAsync';
 import { markImageId } from '../../map/mark-images';
 import { mapCenter, showPoint, useMapClick, useOverlay } from '../../map/map';
+import { tr } from '../../lib/i18n';
 
 const PER_REQUEST = 500;
 type Draft = Partial<CustomPlace> & LatLng;
@@ -53,14 +54,14 @@ export function OwnPlaces() {
 
   const importFile = async (content: string) => {
     const { places: found, skipped } = placesOf(parseTable(content));
-    if (!country) return toast('Installez d\'abord un pays.');
-    if (found.length === 0) return toast('Aucun lieu reconnu. Il faut les colonnes nom, latitude et longitude.');
+    if (!country) return toast(tr('Install a country first.', 'Installez d\'abord un pays.'));
+    if (found.length === 0) return toast(tr('No place recognized. The name, latitude and longitude columns are needed.', 'Aucun lieu reconnu. Il faut les colonnes nom, latitude et longitude.'));
     try {
       let outside = 0;
       for (let from = 0; from < found.length; from += PER_REQUEST) {
         outside += (await admin.savePlaces(country, found.slice(from, from + PER_REQUEST))).outside;
       }
-      toast(`${plural(found.length - outside, 'lieu enregistré', 'lieux enregistrés')}${skipped + outside ? `, ${plural(skipped + outside, 'ligne ignorée', 'lignes ignorées')}` : ''}`);
+      toast(`${plural(found.length - outside, tr('place saved', 'lieu enregistré'), tr('places saved', 'lieux enregistrés'))}${skipped + outside ? `, ${plural(skipped + outside, tr('line skipped', 'ligne ignorée'), tr('lines skipped', 'lignes ignorées'))}` : ''}`);
       reload();
       setListing(false);
     } catch (error) {
@@ -79,26 +80,26 @@ export function OwnPlaces() {
   };
 
   return (
-    <Section title="Mes lieux" actions={<Button look="main" onClick={() => setDraft(mapCenter())}><Plus size={18} aria-hidden /> Ajouter</Button>}>
-      <p className="hint">Vos boutiques, dépôts ou points relais. Touchez la carte pour en placer un. Tous les visiteurs les voient sur la carte, et ils restent quand les données du pays sont mises à jour.</p>
-      <Button onClick={() => setListing(true)}>Ajouter une liste ou un fichier</Button>
+    <Section title={tr('My places', 'Mes lieux')} actions={<Button look="main" onClick={() => setDraft(mapCenter())}><Plus size={18} aria-hidden /> {tr('Add', 'Ajouter')}</Button>}>
+      <p className="hint">{tr('Your shops, depots or pickup points. Tap the map to put one. Every visitor sees them on the map, and they stay when the data of the country is updated.', 'Vos boutiques, dépôts ou points relais. Touchez la carte pour en placer un. Tous les visiteurs les voient sur la carte, et ils restent quand les données du pays sont mises à jour.')}</p>
+      <Button onClick={() => setListing(true)}>{tr('Add a list or a file', 'Ajouter une liste ou un fichier')}</Button>
       {(countries.data?.length ?? 0) > 1 && (
-        <Field label="Pays des lieux ajoutés">
+        <Field label={tr('Country of the added places', 'Pays des lieux ajoutés')}>
           <select value={country} onChange={(event) => setChosen(event.target.value)}>
             {countries.data?.map((item) => <option key={item.code} value={item.code}>{countryName(item.code)}</option>)}
           </select>
         </Field>
       )}
       <div className="columns">
-        <input type="text" aria-label="Filtrer par nom" placeholder="Filtrer par nom" value={text} onChange={(event) => setText(event.target.value)} />
-        <select aria-label="Catégorie" value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">Toutes les catégories</option>
+        <input type="text" aria-label={tr('Filter by name', 'Filtrer par nom')} placeholder={tr('Filter by name', 'Filtrer par nom')} value={text} onChange={(event) => setText(event.target.value)} />
+        <select aria-label={tr('Category', 'Catégorie')} value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="">{tr('All categories', 'Toutes les catégories')}</option>
           {categories.data?.map((item) => <option key={item.slug} value={item.slug}>{categoryLabel(item.slug, item.name)}</option>)}
         </select>
       </div>
       {places.error && <Failure text={places.error} retry={places.reload} />}
       {!places.data && places.loading && <Loading />}
-      {places.data?.length === 0 && <Notice>Aucun lieu à vous pour l'instant.</Notice>}
+      {places.data?.length === 0 && <Notice>{tr('None of your own places yet.', 'Aucun lieu à vous pour l\'instant.')}</Notice>}
       <ul className="stack">
         {places.data?.map((place) => (
           <li key={place.externalId} className="row">
@@ -106,13 +107,13 @@ export function OwnPlaces() {
               <FoundIcon mark={look(place)} />
               <span className="grow"><span className="title">{place.name}</span><span className="subtitle">{[look(place).group, categoryLabel(place.categorySlug)].filter(Boolean).join(' · ')}</span></span>
             </button>
-            <IconButton label={`Supprimer ${place.name}`} onClick={() => setRemoving(place)}><Trash2 size={18} /></IconButton>
+            <IconButton label={tr(`Delete ${place.name}`, `Supprimer ${place.name}`)} onClick={() => setRemoving(place)}><Trash2 size={18} /></IconButton>
           </li>
         ))}
       </ul>
       {draft && country && <PlaceForm key={draft.externalId ?? 'new'} draft={draft} country={country} groups={groupsOf(places.data?.map(look) ?? [])} categories={categories.data?.map((item) => item.slug) ?? []} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); reload(); }} />}
       {listing && <ListForm onClose={() => setListing(false)} onSend={importFile} />}
-      {removing && <Confirm title={`Supprimer « ${removing.name} » ?`} text="Le lieu disparaît de la recherche. Pour le remettre, il faudra le saisir de nouveau." action="Supprimer" danger onConfirm={() => void remove()} onClose={() => setRemoving(null)} />}
+      {removing && <Confirm title={tr(`Delete “${removing.name}”?`, `Supprimer « ${removing.name} » ?`)} text={tr('The place disappears from the search. To put it back, you will have to type it again.', 'Le lieu disparaît de la recherche. Pour le remettre, il faudra le saisir de nouveau.')} action={tr('Delete', 'Supprimer')} danger onConfirm={() => void remove()} onClose={() => setRemoving(null)} />}
     </Section>
   );
 }
@@ -127,19 +128,19 @@ function ListForm({ onClose, onSend }: { onClose: () => void; onSend: (text: str
     setBusy(false);
   };
   return (
-    <Dialog title="Ajouter une liste de lieux" onClose={onClose}>
+    <Dialog title={tr('Add a list of places', 'Ajouter une liste de lieux')} onClose={onClose}>
       <div className="stack">
         <div className="row">
-          <FileButton label="Ouvrir un CSV" accept=".csv,.txt,text/csv" onText={setText} />
+          <FileButton label={tr('Open a CSV', 'Ouvrir un CSV')} accept=".csv,.txt,text/csv" onText={setText} />
           <PrefillButton onClick={() => setText(EXAMPLE.places)} />
         </div>
-        <Field label="Un lieu par ligne" hint="La première ligne nomme les colonnes. Seuls le nom, la latitude et la longitude sont obligatoires.">
+        <Field label={tr('One place per line', 'Un lieu par ligne')} hint={tr('The first line names the columns. Only the name, the latitude and the longitude are required.', 'La première ligne nomme les colonnes. Seuls le nom, la latitude et la longitude sont obligatoires.')}>
           <textarea value={text} spellCheck={false} placeholder="nom;latitude;longitude;categorie;adresse;telephone;horaires;id;groupe;couleur;icone" onChange={(event) => setText(event.target.value)} />
         </Field>
-        {skipped > 0 && <Notice tone="warn">{plural(skipped, 'ligne ignorée', 'lignes ignorées')} : il manque le nom ou la position.</Notice>}
+        {skipped > 0 && <Notice tone="warn">{plural(skipped, tr('line skipped', 'ligne ignorée'), tr('lines skipped', 'lignes ignorées'))}{tr(': the name or the position is missing.', ' : il manque le nom ou la position.')}</Notice>}
         <div className="row end">
-          <Button onClick={onClose}>Fermer</Button>
-          <Button look="main" busy={busy} disabled={places.length === 0} onClick={() => void send()}>Enregistrer {places.length > 0 && plural(places.length, 'lieu', 'lieux')}</Button>
+          <Button onClick={onClose}>{tr('Close', 'Fermer')}</Button>
+          <Button look="main" busy={busy} disabled={places.length === 0} onClick={() => void send()}>{tr('Save', 'Enregistrer')} {places.length > 0 && plural(places.length, tr('place', 'lieu'), tr('places', 'lieux'))}</Button>
         </div>
       </div>
     </Dialog>
@@ -164,8 +165,8 @@ function PlaceForm({ draft, country, groups, categories, onClose, onSaved }: { d
     const place: CustomPlaceInput = { externalId: draft.externalId ?? crypto.randomUUID(), latitude: Number(latitude), longitude: Number(longitude), ...texts, tags: tagsOf(shown, draft.tags ?? {}) };
     try {
       const { outside } = await admin.savePlaces(country, [place]);
-      if (outside) throw new Error("Ce point est en dehors du pays installé. Le lieu n'a pas été enregistré.");
-      toast('Lieu enregistré');
+      if (outside) throw new Error(tr('This point is outside the installed country. The place was not saved.', 'Ce point est en dehors du pays installé. Le lieu n\'a pas été enregistré.'));
+      toast(tr('Place saved', 'Lieu enregistré'));
       onSaved();
     } catch (failure) {
       setError(errorText(failure));
@@ -173,23 +174,23 @@ function PlaceForm({ draft, country, groups, categories, onClose, onSaved }: { d
     }
   };
   return (
-    <Dialog title={draft.externalId ? 'Modifier le lieu' : 'Nouveau lieu'} onClose={onClose}>
+    <Dialog title={draft.externalId ? tr('Edit the place', 'Modifier le lieu') : tr('New place', 'Nouveau lieu')} onClose={onClose}>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <Field label="Nom"><input type="text" required maxLength={200} {...bind('name')} /></Field>
-        <Field label="Catégorie"><select {...bind('categorySlug')}>{categories.map((slug) => <option key={slug} value={slug}>{categoryLabel(slug)}</option>)}</select></Field>
+        <Field label={tr('Name', 'Nom')}><input type="text" required maxLength={200} {...bind('name')} /></Field>
+        <Field label={tr('Category', 'Catégorie')}><select {...bind('categorySlug')}>{categories.map((slug) => <option key={slug} value={slug}>{categoryLabel(slug)}</option>)}</select></Field>
         <MarkFields value={shown} onChange={setMark} groups={groups} usualIcon={form.categorySlug} />
-        <Field label="Adresse"><input type="text" maxLength={300} {...bind('address')} /></Field>
+        <Field label={tr('Address', 'Adresse')}><input type="text" maxLength={300} {...bind('address')} /></Field>
         <div className="columns">
-          <Field label="Téléphone"><input type="tel" maxLength={64} {...bind('phone')} /></Field>
-          <Field label="Site"><input type="text" maxLength={300} {...bind('website')} /></Field>
+          <Field label={tr('Phone', 'Téléphone')}><input type="tel" maxLength={64} {...bind('phone')} /></Field>
+          <Field label={tr('Website', 'Site')}><input type="text" maxLength={300} {...bind('website')} /></Field>
         </div>
-        <Field label="Horaires" hint="Format OpenStreetMap, par exemple Mo-Sa 08:00-20:00"><input type="text" maxLength={200} {...bind('openingHours')} /></Field>
+        <Field label={tr('Opening hours', 'Horaires')} hint={tr('OpenStreetMap format, for example Mo-Sa 08:00-20:00', 'Format OpenStreetMap, par exemple Mo-Sa 08:00-20:00')}><input type="text" maxLength={200} {...bind('openingHours')} /></Field>
         <div className="columns">
           <Field label="Latitude"><input type="number" step="any" min={-90} max={90} required {...bind('latitude')} /></Field>
           <Field label="Longitude"><input type="number" step="any" min={-180} max={180} required {...bind('longitude')} /></Field>
         </div>
         {error && <Failure text={error} />}
-        <div className="row end"><Button onClick={onClose}>Fermer</Button><Button look="main" type="submit" busy={busy}>Enregistrer</Button></div>
+        <div className="row end"><Button onClick={onClose}>{tr('Close', 'Fermer')}</Button><Button look="main" type="submit" busy={busy}>{tr('Save', 'Enregistrer')}</Button></div>
       </form>
     </Dialog>
   );

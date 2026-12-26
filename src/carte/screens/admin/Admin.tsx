@@ -12,12 +12,13 @@ import { OwnPlaces } from './OwnPlaces';
 import { ServiceSettings } from './ServiceSettings';
 import { Summary } from './Summary';
 import { Traffic } from './Traffic';
+import { tr } from '../../lib/i18n';
 
 const TABS: Array<{ id: string; label: string; screen: ComponentType }> = [
-  { id: 'resume', label: 'Résumé', screen: Summary }, { id: 'pays', label: 'Pays', screen: Countries },
-  { id: 'travaux', label: 'Travaux', screen: Jobs }, { id: 'lieux', label: 'Mes lieux', screen: OwnPlaces },
-  { id: 'cles', label: 'Clés', screen: Keys }, { id: 'vitesses', label: 'Vitesses', screen: Traffic },
-  { id: 'fonctions', label: 'Fonctions', screen: Functions }, { id: 'reglages', label: 'Réglages', screen: ServiceSettings },
+  { id: 'resume', label: tr('Summary', 'Résumé'), screen: Summary }, { id: 'pays', label: tr('Countries', 'Pays'), screen: Countries },
+  { id: 'travaux', label: tr('Jobs', 'Travaux'), screen: Jobs }, { id: 'lieux', label: tr('My places', 'Mes lieux'), screen: OwnPlaces },
+  { id: 'cles', label: tr('Keys', 'Clés'), screen: Keys }, { id: 'vitesses', label: tr('Speeds', 'Vitesses'), screen: Traffic },
+  { id: 'fonctions', label: tr('Features', 'Fonctions'), screen: Functions }, { id: 'reglages', label: tr('Settings', 'Réglages'), screen: ServiceSettings },
 ];
 
 export function Admin() {
@@ -27,8 +28,8 @@ export function Admin() {
   const tab = TABS.find((item) => item.id === parts[1]) ?? TABS[0];
   const Screen = tab.screen;
   return (
-    <Page title="Administration" actions={<IconButton label="Quitter l'administration" onClick={() => setAdminCode('')}><LogOut size={20} /></IconButton>}>
-      <Tabs label="Partie de l'administration" value={tab.id} options={TABS} onChange={(id) => go(`/admin/${id}`)} />
+    <Page title="Administration" actions={<IconButton label={tr('Leave the administration', 'Quitter l\'administration')} onClick={() => setAdminCode('')}><LogOut size={20} /></IconButton>}>
+      <Tabs label={tr('Part of the administration', 'Partie de l\'administration')} value={tab.id} options={TABS} onChange={(id) => go(`/admin/${id}`)} />
       <Screen key={tab.id} />
     </Page>
   );
@@ -50,13 +51,13 @@ function SignIn() {
   };
   return (
     <Page title="Administration">
-      <p>Cette partie change les données du service. Elle demande le code <code>OAM_ADMIN_TOKEN</code>, écrit dans le fichier <code>.env</code> d'OpenAfricaMaps.</p>
+      <p>{tr('This part changes the data of the service. It asks for the', 'Cette partie change les données du service. Elle demande le code')} <code>OAM_ADMIN_TOKEN</code>{tr(' code, written in the', ', écrit dans le fichier')} <code>.env</code> {tr('file of OpenAfricaMaps.', 'd\'OpenAfricaMaps.')}</p>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); void enter(); }}>
-        <Field label="Code d'administration" hint="Il est oublié dès que vous fermez l'onglet.">
+        <Field label={tr('Administration code', 'Code d\'administration')} hint={tr('It is forgotten as soon as you close the tab.', 'Il est oublié dès que vous fermez l\'onglet.')}>
           <input type="password" autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
         </Field>
         {error && <Failure text={error} />}
-        <Button look="main" type="submit" busy={busy} disabled={!typed.trim()}>Entrer</Button>
+        <Button look="main" type="submit" busy={busy} disabled={!typed.trim()}>{tr('Enter', 'Entrer')}</Button>
       </form>
     </Page>
   );
@@ -65,8 +66,8 @@ function SignIn() {
 async function check(code: string): Promise<void> {
   const response = await fetch('/oam-server/v1/admin/geo/jobs/active', { headers: { Authorization: `Bearer ${code}` } }).catch(() => null);
   if (!response || response.status >= 500) {
-    throw new Error("Le service ne répond pas, ou son administration est désactivée : vérifiez qu'il est démarré et que OAM_ADMIN_TOKEN est rempli.");
+    throw new Error(tr('The service does not answer, or its administration is disabled: check that it is started and that OAM_ADMIN_TOKEN is filled in.', 'Le service ne répond pas, ou son administration est désactivée : vérifiez qu\'il est démarré et que OAM_ADMIN_TOKEN est rempli.'));
   }
-  if (!response.ok) throw new Error("Ce code d'administration n'est pas le bon.");
+  if (!response.ok) throw new Error(tr('This administration code is not the right one.', 'Ce code d\'administration n\'est pas le bon.'));
   setAdminCode(code);
 }

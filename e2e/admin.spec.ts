@@ -95,7 +95,7 @@ test('pays : ajouter, activer, planifier, importer puis annuler', async ({ page 
   await expect(visible).toBeChecked();
   await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
   for (const name of ['Limites seulement', 'Importer']) {
-    await page.goto('/carte#/admin/travaux');
+    await page.goto('/fr/carte#/admin/travaux');
     await page.getByRole('button', { name: 'Pays', exact: true }).click();
     await page.getByLabel('Chercher un pays').fill('Gambie');
     await row.click();

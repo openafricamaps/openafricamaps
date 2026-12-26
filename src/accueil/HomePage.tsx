@@ -55,7 +55,7 @@ export function HomePage({ lang }: { lang: Lang }) {
         <Stage lang={lang} t={t.stage} lead={t.description} tryMap={t.header.try} />
         <Power lang={lang} t={t.power} />
         <Families lang={lang} t={t.families} />
-        <Screens t={t.screens} />
+        <Screens lang={lang} t={t.screens} />
         <Jobs t={t.jobs} />
         <Here t={t.here} />
         <Languages lang={lang} t={t.languages} />
@@ -63,7 +63,7 @@ export function HomePage({ lang }: { lang: Lang }) {
         <Install lang={lang} t={t.install} />
         <State t={t.state} />
         <Feedback t={t.feedback} jobs={t.jobs.list} countries={nextCountries(lang)} />
-        <Closing t={t.closing} tryMap={t.header.try} />
+        <Closing lang={lang} t={t.closing} tryMap={t.header.try} />
       </main>
       <Footer lang={lang} t={t.footer} />
     </>

@@ -10,6 +10,7 @@ import { oam } from '../lib/oam';
 import { go } from '../lib/route';
 import { useAsync, useDebounced } from '../lib/useAsync';
 import { showBounds, showPoint, useOverlay } from '../map/map';
+import { tr } from '../lib/i18n';
 
 /** Goes down from a country to its regions, then to towns and neighbourhoods. */
 export function Territory() {
@@ -24,10 +25,10 @@ export function Territory() {
   if (current && area) return <AreaPage key={area.id} country={current} area={area} back={setArea} open={setArea} openLocality={setLocality} />;
   if (current) return <CountryPage country={current} back={only ? undefined : () => setCountry(null)} open={setArea} />;
   return (
-    <Page title="Territoire">
+    <Page title={tr('Territory', 'Territoire')}>
       {countries.error && <Failure text={countries.error} retry={countries.reload} />}
       {countries.loading && <Loading />}
-      {countries.data?.length === 0 && <Notice>Aucun pays installé. Ajoutez-en un dans « Administration ».</Notice>}
+      {countries.data?.length === 0 && <Notice>{tr('No country installed. Add one in “Administration”.', 'Aucun pays installé. Ajoutez-en un dans « Administration ».')}</Notice>}
       <ul className="list">
         {countries.data?.map((item) => <FoundRow key={item.code} title={countryName(item.code)} subtitle={item.code} onClick={() => setCountry(item)} />)}
       </ul>
@@ -35,7 +36,7 @@ export function Territory() {
   );
 }
 
-const LEVELS: Record<number, string> = { 1: 'Région', 2: 'Cercle', 3: 'Commune', 4: 'Quartier' };
+const LEVELS: Record<number, string> = { 1: tr('Region', 'Région'), 2: 'Cercle', 3: 'Commune', 4: tr('Neighborhood', 'Quartier') };
 
 function CountryPage({ country: { code }, back, open }: { country: Country; back?: () => void; open: (area: Area) => void }) {
   const country = useAsync(() => oam().country(code).then((answer) => answer.data), [code]);
@@ -45,22 +46,22 @@ function CountryPage({ country: { code }, back, open }: { country: Country; back
   const areas = useAsync(() => oam().areas(code, { ...(q ? { q } : { level: 1 }), limit: 100 }).then((answer) => answer.data), [code, q]);
   const data = country.data;
   return (
-    <Page title={data?.name ?? 'Territoire'} back={back}>
+    <Page title={data?.name ?? tr('Territory', 'Territoire')} back={back}>
       {country.error && <Failure text={country.error} retry={country.reload} />}
       {data && (
         <dl className="facts">
-          <dt>Données du</dt><dd>{data.osmDataTimestamp ? date(data.osmDataTimestamp) : 'Date inconnue'}</dd>
-          <dt>Fuseau horaire</dt><dd>{data.timezone ?? 'Inconnu'}</dd>
+          <dt>{tr('Data from', 'Données du')}</dt><dd>{data.osmDataTimestamp ? date(data.osmDataTimestamp) : tr('Unknown date', 'Date inconnue')}</dd>
+          <dt>{tr('Time zone', 'Fuseau horaire')}</dt><dd>{data.timezone ?? tr('Unknown', 'Inconnu')}</dd>
         </dl>
       )}
-      {data?.map.center && <Button onClick={() => showPoint(data.map.center!, data.map.defaultZoom ?? 5)}>Voir sur la carte</Button>}
-      <Section title="Régions">
-        <input type="text" aria-label="Région, cercle ou commune" placeholder="Région, cercle ou commune" value={text} onChange={(event) => setText(event.target.value)} />
+      {data?.map.center && <Button onClick={() => showPoint(data.map.center!, data.map.defaultZoom ?? 5)}>{tr('See on the map', 'Voir sur la carte')}</Button>}
+      <Section title={tr('Regions', 'Régions')}>
+        <input type="text" aria-label={tr('Region, cercle or commune', 'Région, cercle ou commune')} placeholder={tr('Region, cercle or commune', 'Région, cercle ou commune')} value={text} onChange={(event) => setText(event.target.value)} />
         {areas.error && <Failure text={areas.error} retry={areas.reload} />}
         {areas.loading && <Loading />}
-        {areas.data?.length === 0 && !areas.loading && <Notice>Aucun territoire ne porte ce nom.</Notice>}
+        {areas.data?.length === 0 && !areas.loading && <Notice>{tr('No territory has this name.', 'Aucun territoire ne porte ce nom.')}</Notice>}
         <ul className="list">
-          {areas.data?.map((area) => <FoundRow key={area.id} title={area.name} subtitle={area.localType ?? LEVELS[area.level] ?? 'Territoire'} onClick={() => open(area)} />)}
+          {areas.data?.map((area) => <FoundRow key={area.id} title={area.name} subtitle={area.localType ?? LEVELS[area.level] ?? tr('Territory', 'Territoire')} onClick={() => open(area)} />)}
         </ul>
       </Section>
     </Page>
@@ -112,22 +113,22 @@ function AreaPage({ country, area, back, open, openLocality }: {
           </div>
         </Section>
       )}
-      <Section title="Villes et quartiers">
-        <input type="text" aria-label="Filtrer par nom" placeholder="Filtrer par nom" value={text} onChange={(event) => setText(event.target.value)} />
+      <Section title={tr('Cities and neighborhoods', 'Villes et quartiers')}>
+        <input type="text" aria-label={tr('Filter by name', 'Filtrer par nom')} placeholder={tr('Filter by name', 'Filtrer par nom')} value={text} onChange={(event) => setText(event.target.value)} />
         <div className="chips">
           {Object.entries(KINDS).map(([id, label]) => <Chip key={id} on={kind === id} onClick={() => setKind(kind === id ? null : id)}>{label}</Chip>)}
         </div>
-        <Switch checked={borders} onChange={setBorders}>Dessiner les limites</Switch>
-        {borders && <p className="hint">Les limites marquées « estimées » ne sont pas officielles. Les localités sans limite sont masquées.</p>}
+        <Switch checked={borders} onChange={setBorders}>{tr('Draw the boundaries', 'Dessiner les limites')}</Switch>
+        {borders && <p className="hint">{tr('Boundaries marked “estimated” are not official. Localities without a boundary are hidden.', 'Les limites marquées « estimées » ne sont pas officielles. Les localités sans limite sont masquées.')}</p>}
         {localities.error && <Failure text={localities.error} retry={localities.reload} />}
         {localities.loading && <Loading />}
-        {localities.data?.length === 0 && !localities.loading && <Notice>Aucune localité ne correspond.</Notice>}
+        {localities.data?.length === 0 && !localities.loading && <Notice>{tr('No matching locality.', 'Aucune localité ne correspond.')}</Notice>}
         <ul className="list">
           {localities.data?.map((item) => (
-            <FoundRow key={item.id} title={item.name} subtitle={kindLabel(item.kind)} onClick={() => openLocality(item)} aside={item.boundaryIsApproximate && <Badge>Estimée</Badge>} />
+            <FoundRow key={item.id} title={item.name} subtitle={kindLabel(item.kind)} onClick={() => openLocality(item)} aside={item.boundaryIsApproximate && <Badge>{tr('Estimated', 'Estimée')}</Badge>} />
           ))}
         </ul>
-        {localities.data?.length === 100 && <p className="hint">Seules les 100 premières sont affichées. Filtrez par nom pour trouver les autres.</p>}
+        {localities.data?.length === 100 && <p className="hint">{tr('Only the first 100 are shown. Filter by name to find the others.', 'Seules les 100 premières sont affichées. Filtrez par nom pour trouver les autres.')}</p>}
       </Section>
       <PlacesIn within={{ area: area.id }} />
     </Page>
@@ -148,9 +149,9 @@ function LocalityPage({ locality, back }: { locality: Locality; back: () => void
   }, [locality]);
   return (
     <Page title={locality.name} back={back}>
-      <p className="hint">{kindLabel(locality.kind)}{locality.boundaryIsApproximate && ', limite estimée'}</p>
+      <p className="hint">{kindLabel(locality.kind)}{locality.boundaryIsApproximate && tr(', estimated boundary', ', limite estimée')}</p>
       {locality.location && (
-        <Button onClick={() => go(`/explorer/point/${locality.location!.latitude},${locality.location!.longitude}`)}>Adresse et trajet</Button>
+        <Button onClick={() => go(`/explorer/point/${locality.location!.latitude},${locality.location!.longitude}`)}>{tr('Address and route', 'Adresse et trajet')}</Button>
       )}
       <PlacesIn within={{ locality: locality.id }} />
     </Page>

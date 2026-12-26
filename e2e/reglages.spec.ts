@@ -27,13 +27,13 @@ test('éteindre une fonction la retire du site, puis la rallumer', async ({ page
   await expect(page.getByRole('switch', { name: /^Tournées/ })).toBeDisabled();
   await shot(page, 'admin-fonctions');
 
-  await page.goto('/carte#/trajet');
+  await page.goto('/fr/carte#/trajet');
   await expect(page.getByText('Cette fonction est éteinte sur ce service.')).toBeVisible();
-  await page.goto('/carte#/zones');
+  await page.goto('/fr/carte#/zones');
   await expect(page.getByRole('button', { name: 'Cercle' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Temps de trajet' })).toHaveCount(0);
 
-  await page.goto('/carte#/admin/fonctions');
+  await page.goto('/fr/carte#/admin/fonctions');
   await page.getByRole('switch', { name: /^Trajets/ }).check();
   await page.getByRole('switch', { name: /^Hors ligne/ }).check();
   await expect(menu(page).getByRole('link', { name: 'Trajet', exact: true })).toBeVisible();
@@ -62,11 +62,11 @@ test('changer le fournisseur, la fréquence et les moyens de transport, puis rev
   await expect(page.getByLabel('Entre', { exact: true })).toHaveValue('01:30');
 
   // Only the car is left: there is nothing to choose.
-  await page.goto('/carte#/trajet');
+  await page.goto('/fr/carte#/trajet');
   await expect(page.getByRole('heading', { name: 'Trajet' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Moyen de transport' })).toHaveCount(0);
 
-  await page.goto('/carte#/admin/reglages');
+  await page.goto('/fr/carte#/admin/reglages');
   await page.getByRole('switch', { name: 'Moto', exact: true }).check();
   for (const back of await page.getByRole('button', { name: /Revenir à la valeur de départ/ }).all()) await back.click({ trial: true });
   await page.getByRole('button', { name: /départ : Protomaps/ }).click();
@@ -74,7 +74,7 @@ test('changer le fournisseur, la fréquence et les moyens de transport, puis rev
   await page.getByRole('button', { name: /départ : 02:00-05:00/ }).click();
   await page.getByRole('button', { name: 'Enregistrer 4 changements' }).click();
   await expect(page.getByLabel('Fournisseur')).toHaveValue('protomaps');
-  await page.goto('/carte#/trajet');
+  await page.goto('/fr/carte#/trajet');
   await expect(page.getByRole('group', { name: 'Moyen de transport' }).getByRole('button')).toHaveText(['Moto', 'Voiture']);
   expect(errors).toEqual([]);
 });

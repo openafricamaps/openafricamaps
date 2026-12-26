@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+
 /** Two boxes kept by the browser: downloaded maps, and the files to draw them. */
 type Box = 'packs' | 'assets';
 
@@ -13,7 +15,7 @@ function open(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => {
       opening = null;
-      reject(request.error ?? new Error('Stockage indisponible.'));
+      reject(request.error ?? new Error(tr('Storage is not available.', 'Stockage indisponible.')));
     };
   });
   return opening;
@@ -26,7 +28,7 @@ async function run<T>(box: Box, mode: IDBTransactionMode, act: (store: IDBObject
     const request = act(transaction.objectStore(box));
     transaction.oncomplete = () => resolve(request.result);
     transaction.onabort = transaction.onerror = () =>
-      reject(transaction.error ?? new Error("Le navigateur n'a plus assez de place."));
+      reject(transaction.error ?? new Error(tr('The browser has no space left.', 'Le navigateur n\'a plus assez de place.')));
   });
 }
 

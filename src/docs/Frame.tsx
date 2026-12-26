@@ -7,7 +7,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Logo } from '@/accueil/Logo';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/keyframery/collapsible';
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from '@/components/keyframery/sidebar';
-import type { Lang } from '@/langue';
+import { inLang, type Lang } from '@/langue';
 import { LanguageMenu } from '@/LanguageMenu';
 import { docsHref } from './addresses';
 import type { IconName, MenuGroup } from './pages';
@@ -48,7 +48,7 @@ export function Frame({ lang, menu, t, home, children }: { lang: Lang; menu: Men
         <SearchDialog lang={lang} t={t.search} />
         <LanguageMenu lang={lang} label={t.language} />
         <ThemeMenu t={t.theme} />
-        <a href="/carte" className="button">{t.tryMap}</a>
+        <a href={inLang(lang, '/carte')} className="button">{t.tryMap}</a>
       </header>
       <p className="banner"><Compass size={15} aria-hidden /><span>{t.banner} <Link href={`${docsHref(lang)}#agents`}>{t.bannerLink}</Link></span></p>
       <div className="frame">

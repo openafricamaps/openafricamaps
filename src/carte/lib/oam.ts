@@ -1,11 +1,13 @@
 import { OamApiError, OamClient, type OamMapTheme } from '@openafricamaps/sdk';
 import { createStore } from './store';
+import { LANG, tr } from './i18n';
 
 export type DataLanguage = 'fr' | 'en' | 'pt' | 'ar' | 'sw';
 
 export interface Settings {
   apiKey: string;
-  lang: DataLanguage;
+  /** Names on the map, addresses and voice; `auto` follows the application. */
+  dataLang: 'auto' | DataLanguage;
   theme: 'auto' | 'light' | 'dark';
   /** `auto` follows the theme of the application. */
   mapStyle: 'auto' | OamMapTheme;
@@ -15,9 +17,13 @@ export interface Settings {
 }
 
 export const settings = createStore<Settings>(
-  { apiKey: '', lang: 'fr', theme: 'auto', mapStyle: 'auto', country: '', voice: true },
+  { apiKey: '', dataLang: 'auto', theme: 'auto', mapStyle: 'auto', country: '', voice: true },
   'oam.settings',
 );
+
+const spoken = ({ dataLang }: Settings): DataLanguage => (dataLang === 'auto' ? LANG : dataLang);
+export const dataLang = () => spoken(settings.get());
+export const useDataLang = () => spoken(settings.use());
 
 export const SERVICE_URL = process.env.NEXT_PUBLIC_OAM_URL!;
 
@@ -51,34 +57,34 @@ export function countryFilter(): string | undefined {
 export const addressScope = () => (settings.get().country === EVERY_COUNTRY ? { worldwide: true } : { country: countryFilter() });
 
 const CODES: Record<string, string> = {
-  NO_ROUTE_FOUND: 'Aucune route ne relie ces points.',
-  LOCATION_NOT_COVERED: "Cet endroit n'est pas dans les pays installés sur le service.",
-  ROUTING_ENGINE_UNAVAILABLE: 'Le moteur de trajets est arrêté. La recherche et la carte fonctionnent toujours.',
-  FEATURE_DISABLED: 'Cette fonction est éteinte sur ce service.',
-  TILES_NOT_READY: "Le fond de carte n'est pas encore fabriqué sur ce service.",
+  NO_ROUTE_FOUND: tr('No road links these points.', 'Aucune route ne relie ces points.'),
+  LOCATION_NOT_COVERED: tr('This place is not in the countries installed on the service.', 'Cet endroit n\'est pas dans les pays installés sur le service.'),
+  ROUTING_ENGINE_UNAVAILABLE: tr('The routing engine is stopped. The search and the map still work.', 'Le moteur de trajets est arrêté. La recherche et la carte fonctionnent toujours.'),
+  FEATURE_DISABLED: tr('This feature is turned off on this service.', 'Cette fonction est éteinte sur ce service.'),
+  TILES_NOT_READY: tr('The base map has not been built on this service yet.', 'Le fond de carte n\'est pas encore fabriqué sur ce service.'),
 };
 
 /** What went wrong, in words the person can act on. */
 export function errorText(error: unknown): string {
   if (error instanceof OamApiError) {
     if (error.code === 'FEATURE_DISABLED') return CODES.FEATURE_DISABLED;
-    if (error.status === 429) return 'Trop de demandes à la suite. Attendez une minute, puis réessayez.';
+    if (error.status === 429) return tr('Too many requests in a row. Wait a minute, then try again.', 'Trop de demandes à la suite. Attendez une minute, puis réessayez.');
     if (error.status === 401 || error.status === 403) {
-      return "Le service demande une clé d'accès valable. Ajoutez-la dans les réglages.";
+      return tr('The service asks for a valid access key. Add it in the settings.', 'Le service demande une clé d\'accès valable. Ajoutez-la dans les réglages.');
     }
     const known = CODES[error.code];
     if (known) return known;
-    if (error.status === 503) return "Le service n'est pas disponible pour le moment. Réessayez dans un instant.";
-    if (error.status === 404) return 'Rien trouvé à cet endroit.';
+    if (error.status === 503) return tr('The service is not available right now. Try again in a moment.', 'Le service n\'est pas disponible pour le moment. Réessayez dans un instant.');
+    if (error.status === 404) return tr('Nothing found at this place.', 'Rien trouvé à cet endroit.');
     return error.message;
   }
   if (error instanceof DOMException && error.name === 'TimeoutError') {
-    return 'Le service met trop de temps à répondre. Réessayez.';
+    return tr('The service takes too long to answer. Try again.', 'Le service met trop de temps à répondre. Réessayez.');
   }
   if (error instanceof TypeError) {
     return navigator.onLine
-      ? `Le service ne répond pas à l'adresse ${SERVICE_URL}. Vérifiez qu'il est démarré.`
-      : 'Vous êtes hors connexion. Ouvrez une carte téléchargée dans « Hors ligne ».';
+      ? tr(`The service does not answer at ${SERVICE_URL}. Check that it is started.`, `Le service ne répond pas à l'adresse ${SERVICE_URL}. Vérifiez qu'il est démarré.`)
+      : tr('You are offline. Open a downloaded map in “Offline”.', 'Vous êtes hors connexion. Ouvrez une carte téléchargée dans « Hors ligne ».');
   }
-  return error instanceof Error ? error.message : 'Une erreur est survenue.';
+  return error instanceof Error ? error.message : tr('Something went wrong.', 'Une erreur est survenue.');
 }

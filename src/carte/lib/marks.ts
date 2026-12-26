@@ -2,6 +2,7 @@ import {
   BriefcaseBusiness, Factory, Flag, Heart, House, MapPin, Motorbike, Package, School, Star, Store, Tractor, Truck, Users, Utensils,
   Warehouse, Wrench, type LucideIcon,
 } from 'lucide-react';
+import { LANG, tr } from './i18n';
 import { categoryIcon } from './labels';
 import { plain } from './nearest';
 
@@ -14,36 +15,39 @@ export interface Mark {
   group: string;
 }
 
+/** The name on screen, and the words a CSV may use for it, in both languages. */
+const named = (en: string, fr: string) => ({ label: tr(en, fr), words: [en, fr] });
+
 /** Each one carries a white icon with a contrast of at least 4.5. */
 export const MARK_COLORS = {
-  terre: { label: 'Terre', value: '#B8451F' },
-  or: { label: 'Or', value: '#8F6200' },
-  vert: { label: 'Vert', value: '#1D6B43' },
-  bleu: { label: 'Bleu', value: '#1F5FA8' },
-  violet: { label: 'Violet', value: '#7446AE' },
-  rose: { label: 'Rose', value: '#B02A63' },
-  encre: { label: 'Encre', value: '#3A2F2B' },
+  terre: { ...named('Terracotta', 'Terre'), value: '#B8451F' },
+  or: { ...named('Gold', 'Or'), value: '#8F6200' },
+  vert: { ...named('Green', 'Vert'), value: '#1D6B43' },
+  bleu: { ...named('Blue', 'Bleu'), value: '#1F5FA8' },
+  violet: { ...named('Purple', 'Violet'), value: '#7446AE' },
+  rose: { ...named('Pink', 'Rose'), value: '#B02A63' },
+  encre: { ...named('Ink', 'Encre'), value: '#3A2F2B' },
 } as const;
 export type MarkColor = keyof typeof MARK_COLORS;
 
-export const MARK_ICONS: Record<string, { label: string; icon: LucideIcon }> = {
-  etoile: { label: 'Étoile', icon: Star },
-  maison: { label: 'Maison', icon: House },
-  travail: { label: 'Travail', icon: BriefcaseBusiness },
-  depot: { label: 'Dépôt', icon: Warehouse },
-  colis: { label: 'Colis', icon: Package },
-  boutique: { label: 'Boutique', icon: Store },
-  client: { label: 'Client', icon: Users },
-  camion: { label: 'Camion', icon: Truck },
-  moto: { label: 'Moto', icon: Motorbike },
-  atelier: { label: 'Atelier', icon: Wrench },
-  usine: { label: 'Usine', icon: Factory },
-  champ: { label: 'Champ', icon: Tractor },
-  ecole: { label: 'École', icon: School },
-  repas: { label: 'Repas', icon: Utensils },
-  coeur: { label: 'Cœur', icon: Heart },
-  drapeau: { label: 'Drapeau', icon: Flag },
-  point: { label: 'Point', icon: MapPin },
+export const MARK_ICONS: Record<string, { label: string; words: string[]; icon: LucideIcon }> = {
+  etoile: { ...named('Star', 'Étoile'), icon: Star },
+  maison: { ...named('House', 'Maison'), icon: House },
+  travail: { ...named('Work', 'Travail'), icon: BriefcaseBusiness },
+  depot: { ...named('Depot', 'Dépôt'), icon: Warehouse },
+  colis: { ...named('Parcel', 'Colis'), icon: Package },
+  boutique: { ...named('Shop', 'Boutique'), icon: Store },
+  client: { ...named('Client', 'Client'), icon: Users },
+  camion: { ...named('Truck', 'Camion'), icon: Truck },
+  moto: { ...named('Motorcycle', 'Moto'), icon: Motorbike },
+  atelier: { ...named('Workshop', 'Atelier'), icon: Wrench },
+  usine: { ...named('Factory', 'Usine'), icon: Factory },
+  champ: { ...named('Field', 'Champ'), icon: Tractor },
+  ecole: { ...named('School', 'École'), icon: School },
+  repas: { ...named('Meal', 'Repas'), icon: Utensils },
+  coeur: { ...named('Heart', 'Cœur'), icon: Heart },
+  drapeau: { ...named('Flag', 'Drapeau'), icon: Flag },
+  point: { ...named('Point', 'Point'), icon: MapPin },
 };
 
 export const markIcon = (icon: string): LucideIcon => MARK_ICONS[icon]?.icon ?? categoryIcon(icon);
@@ -74,9 +78,10 @@ export function tagsOf(mark: Mark, others: Record<string, string> = {}): Record<
   };
 }
 
-/** The look written in a CSV, in the words shown on screen; what is not recognised is left out. */
+/** The look written in a CSV, in the words of either language; what is not recognised is left out. */
 export function tagsFromWords({ color, icon, group }: { color?: string; icon?: string; group?: string }): Record<string, string> {
-  const find = (list: Record<string, { label: string }>, word = '') => Object.keys(list).find((id) => plain(list[id].label) === plain(word));
+  const find = (list: Record<string, { words: string[] }>, word = '') =>
+    Object.keys(list).find((id) => list[id].words.some((name) => plain(name) === plain(word)));
   const [foundColor, foundIcon] = [find(MARK_COLORS, color), find(MARK_ICONS, icon)];
   return {
     ...(foundColor ? { [TAG.color]: foundColor } : {}),
@@ -91,5 +96,5 @@ export function byGroup<T>(items: T[], groupOf: (item: T) => string): Array<{ gr
   for (const item of items) groups.set(groupOf(item), [...(groups.get(groupOf(item)) ?? []), item]);
   return [...groups]
     .map(([group, members]) => ({ group, items: members }))
-    .sort((a, b) => Number(!a.group) - Number(!b.group) || a.group.localeCompare(b.group, 'fr'));
+    .sort((a, b) => Number(!a.group) - Number(!b.group) || a.group.localeCompare(b.group, LANG));
 }

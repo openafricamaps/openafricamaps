@@ -10,6 +10,7 @@ import { has, service } from '../lib/service';
 import { travelMode } from '../lib/state';
 import { useAsync } from '../lib/useAsync';
 import { mapCenter, showBounds, useMapClick, useOverlay, usePins } from '../map/map';
+import { tr } from '../lib/i18n';
 
 type Shape = 'time' | 'circle' | 'drawing';
 const MINUTES = [5, 10, 15, 20, 30, 45, 60];
@@ -43,7 +44,7 @@ export function Zones() {
 
   useMapClick((point) => {
     if (shape === 'drawing') setCorners((all) => [...all, point]);
-    else setCenter({ name: 'Point sur la carte', point });
+    else setCenter({ name: tr('Point on the map', 'Point sur la carte'), point });
   });
   useOverlay(
     'zones',
@@ -61,7 +62,7 @@ export function Zones() {
     }, [shape, contours, selected, corners, zone]),
     shape === 'time' ? (id) => setCounted(Number(id)) : undefined,
   );
-  usePins(center && shape !== 'drawing' ? [{ id: 'center', point: center.point, title: center.name, tone: 'ink' }] : [], (_, point) => setCenter({ name: 'Point sur la carte', point }));
+  usePins(center && shape !== 'drawing' ? [{ id: 'center', point: center.point, title: center.name, tone: 'ink' }] : [], (_, point) => setCenter({ name: tr('Point on the map', 'Point sur la carte'), point }));
 
   useEffect(() => {
     if (reach.data) showBounds(boundsOf(reach.data.features.map((item) => item.geometry)));
@@ -76,16 +77,16 @@ export function Zones() {
   return (
     <Page title="Zones">
       <Tabs<Shape>
-        label="Forme de la zone" value={shape} onChange={setShape}
-        options={[...(byTime ? [{ id: 'time' as const, label: 'Temps de trajet' }] : []), { id: 'circle', label: 'Cercle' }, { id: 'drawing', label: 'Dessin' }]}
+        label={tr('Shape of the zone', 'Forme de la zone')} value={shape} onChange={setShape}
+        options={[...(byTime ? [{ id: 'time' as const, label: tr('Travel time', 'Temps de trajet') }] : []), { id: 'circle', label: tr('Circle', 'Cercle') }, { id: 'drawing', label: tr('Drawing', 'Dessin') }]}
       />
       {shape !== 'drawing' && (
         <>
-          <SearchField label="Centre de la zone" placeholder="Centre de la zone" value={center?.name ?? ''} withPosition onPick={(found) => setCenter({ name: found.title, point: found.point })} onClear={() => setCenter(null)} />
+          <SearchField label={tr('Center of the zone', 'Centre de la zone')} placeholder={tr('Center of the zone', 'Centre de la zone')} value={center?.name ?? ''} withPosition onPick={(found) => setCenter({ name: found.title, point: found.point })} onClear={() => setCenter(null)} />
           {!center && (
             <div className="stack">
-              <p className="hint">Cherchez un lieu ou touchez la carte.</p>
-              <Button onClick={() => setCenter({ name: 'Centre de la carte', point: mapCenter() })}>Prendre le centre de la carte</Button>
+              <p className="hint">{tr('Look for a place or tap the map.', 'Cherchez un lieu ou touchez la carte.')}</p>
+              <Button onClick={() => setCenter({ name: tr('Center of the map', 'Centre de la carte'), point: mapCenter() })}>{tr('Take the center of the map', 'Prendre le centre de la carte')}</Button>
             </div>
           )}
         </>
@@ -94,7 +95,7 @@ export function Zones() {
         <>
           <ModePicker value={mode} onChange={(next) => travelMode.set({ mode: next })} />
           <div className="field">
-            <span className="field-label" id="minutes">Durées en minutes (5 au plus)</span>
+            <span className="field-label" id="minutes">{tr('Times in minutes (5 at most)', 'Durées en minutes (5 au plus)')}</span>
             <div className="chips" role="group" aria-labelledby="minutes">
               {MINUTES.map((value) => (
                 <Chip key={value} on={minutes.includes(value)} disabled={!minutes.includes(value) && minutes.length >= MAX_CONTOURS} onClick={() => toggle(value)}>{value}</Chip>
@@ -102,28 +103,28 @@ export function Zones() {
             </div>
           </div>
           {reach.error && <Failure text={reach.error} retry={reach.reload} />}
-          {reach.loading && <Loading text="Calcul de la zone" />}
+          {reach.loading && <Loading text={tr('Computing the zone', 'Calcul de la zone')} />}
           <FallbackNotice fallback={reach.data?.fallback} />
-          {contours.some((item) => !item.properties.reachable) && <Notice>Certaines durées sont trop courtes pour atteindre une route.</Notice>}
+          {contours.some((item) => !item.properties.reachable) && <Notice>{tr('Some times are too short to reach a road.', 'Certaines durées sont trop courtes pour atteindre une route.')}</Notice>}
           {selected && contours.length > 1 && (
             <Tabs
-              label="Zone à compter" value={String(selected.properties.minutes)} onChange={(value) => setCounted(Number(value))}
+              label={tr('Zone to count', 'Zone à compter')} value={String(selected.properties.minutes)} onChange={(value) => setCounted(Number(value))}
               options={contours.map((item) => ({ id: String(item.properties.minutes), label: `${item.properties.minutes} min` }))}
             />
           )}
         </>
       )}
       {shape === 'circle' && (
-        <Field label={`Rayon : ${distance(radius)}`}>
+        <Field label={tr(`Radius: ${distance(radius)}`, `Rayon : ${distance(radius)}`)}>
           <input type="range" min={250} max={10_000} step={250} value={radius} onChange={(event) => setRadius(Number(event.target.value))} />
         </Field>
       )}
       {shape === 'drawing' && (
         <div className="stack">
-          <p className="hint">Touchez la carte pour poser chaque coin de la zone.</p>
+          <p className="hint">{tr('Tap the map to put each corner of the zone.', 'Touchez la carte pour poser chaque coin de la zone.')}</p>
           <div className="row">
-            <Button disabled={corners.length === 0} onClick={() => setCorners((all) => all.slice(0, -1))}>Enlever le dernier</Button>
-            <Button look="plain" disabled={corners.length === 0} onClick={() => setCorners([])}>Effacer</Button>
+            <Button disabled={corners.length === 0} onClick={() => setCorners((all) => all.slice(0, -1))}>{tr('Remove the last one', 'Enlever le dernier')}</Button>
+            <Button look="plain" disabled={corners.length === 0} onClick={() => setCorners([])}>{tr('Clear', 'Effacer')}</Button>
           </div>
         </div>
       )}
@@ -147,12 +148,12 @@ function Census({ zone, around }: { zone: Position[][]; around: { center: LatLng
     [key],
   );
   if (count.error) return <Failure text={count.error} retry={count.reload} />;
-  if (!count.data) return <Loading text="Comptage des lieux" />;
+  if (!count.data) return <Loading text={tr('Counting the places', 'Comptage des lieux')} />;
   const { total, categories } = count.data;
   const most = Math.max(1, ...categories.map((item) => item.count));
   return (
-    <Section title={`${plural(total, 'lieu', 'lieux')} dans la zone`}>
-      {total === 0 && <Notice>Aucun lieu connu dans cette zone.</Notice>}
+    <Section title={tr(`${plural(total, 'place')} in the zone`, `${plural(total, 'lieu', 'lieux')} dans la zone`)}>
+      {total === 0 && <Notice>{tr('No known place in this zone.', 'Aucun lieu connu dans cette zone.')}</Notice>}
       <ul className="bars">
         {categories.map((item) => (
           <li key={item.slug ?? 'none'}>

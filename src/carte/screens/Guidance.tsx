@@ -7,10 +7,11 @@ import { Button, Chip, Failure, IconButton, Loading, Notice, Page } from '../com
 import { along, feature, lineLength, shift, toLngLat, type LatLng } from '../lib/geo';
 import { distance, duration, time } from '../lib/format';
 import { maneuverText } from '../lib/labels';
-import { errorText, oam, settings, type DataLanguage } from '../lib/oam';
+import { errorText, oam, settings, useDataLang, type DataLanguage } from '../lib/oam';
 import { go } from '../lib/route';
 import { locate, travelMode, trip, tripOptions, type Stop } from '../lib/state';
 import { theMap, useOverlay, usePins } from '../map/map';
+import { tr } from '../lib/i18n';
 
 type Source = 'gps' | 'simulation';
 const TICK_MS = 400;
@@ -23,17 +24,17 @@ export function Guidance() {
   if (stops.length < 2) {
     return (
       <Page title="Navigation" back={back}>
-        <Notice>Choisissez d'abord un départ et une arrivée.</Notice>
-        <Button look="main" onClick={back}>Préparer un trajet</Button>
+        <Notice>{tr('First choose a start and a destination.', 'Choisissez d\'abord un départ et une arrivée.')}</Notice>
+        <Button look="main" onClick={back}>{tr('Prepare a route', 'Préparer un trajet')}</Button>
       </Page>
     );
   }
   if (!source) {
     return (
-      <Page title={`Vers ${stops[stops.length - 1].name}`} back={back}>
-        <Button look="main" onClick={() => setSource('gps')}><LocateFixed size={18} aria-hidden /> Partir de ma position</Button>
-        <Button onClick={() => setSource('simulation')}>Simuler le trajet</Button>
-        <p className="hint">La simulation fait avancer un véhicule sur la route, pour essayer la navigation sans bouger.</p>
+      <Page title={tr(`To ${stops[stops.length - 1].name}`, `Vers ${stops[stops.length - 1].name}`)} back={back}>
+        <Button look="main" onClick={() => setSource('gps')}><LocateFixed size={18} aria-hidden /> {tr('Leave from my position', 'Partir de ma position')}</Button>
+        <Button onClick={() => setSource('simulation')}>{tr('Simulate the route', 'Simuler le trajet')}</Button>
+        <p className="hint">{tr('The simulation moves a vehicle along the road, to try the navigation without moving.', 'La simulation fait avancer un véhicule sur la route, pour essayer la navigation sans bouger.')}</p>
       </Page>
     );
   }
@@ -43,7 +44,8 @@ export function Guidance() {
 function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd: () => void }) {
   const { mode } = travelMode.use();
   const { avoid } = tripOptions.use();
-  const { voice, lang } = settings.use();
+  const { voice } = settings.use();
+  const lang = useDataLang();
   const [state, setState] = useState<NavigationState | null>(null);
   const [routes, setRoutes] = useState<Route[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -81,15 +83,15 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
 
     current.on('progress', (next) => setState(next));
     current.on('announcement', ({ text }) => text && speaks.current && speak(text, lang));
-    current.on('rerouting', () => setMessage('Nouveau calcul du trajet'));
+    current.on('rerouting', () => setMessage(tr('Computing the route again', 'Nouveau calcul du trajet')));
     current.on('rerouted', ({ route, state: next }) => {
-      announce('Vous avez quitté le trajet : un nouveau a été calculé.');
+      announce(tr('You left the route: a new one has been computed.', 'Vous avez quitté le trajet : un nouveau a été calculé.'));
       setRoutes([...current.routes]);
       setState(next);
       car?.take(route);
     });
     current.on('waypoint', ({ index }) => {
-      announce(`Étape atteinte : ${stops[index + 1]?.name ?? ''}`);
+      announce(tr(`Stop reached: ${stops[index + 1]?.name ?? ''}`, `Étape atteinte : ${stops[index + 1]?.name ?? ''}`));
       setRoutes([...current.routes]);
       if (current.route) car?.take(current.route);
     });
@@ -98,7 +100,7 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
       if (timer) clearInterval(timer);
     });
     current.on('error', (error) => {
-      if (error.code === 'REROUTE_FAILED') setMessage('Pas de réseau : le trajet prévu est gardé.');
+      if (error.code === 'REROUTE_FAILED') setMessage(tr('No network: the planned route is kept.', 'Pas de réseau : le trajet prévu est gardé.'));
     });
 
     const feed = (point: LatLng, heading: number | null, metersPerSecond: number | null) => {
@@ -125,7 +127,7 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
         } else {
           watch = navigator.geolocation.watchPosition(
             ({ coords }) => feed({ latitude: coords.latitude, longitude: coords.longitude }, coords.heading, coords.speed),
-            () => setMessage('Signal GPS perdu. La navigation reprendra dès son retour.'),
+            () => setMessage(tr('GPS signal lost. The navigation will resume as soon as it is back.', 'Signal GPS perdu. La navigation reprendra dès son retour.')),
             { enableHighAccuracy: true, maximumAge: 1000 },
           );
         }
@@ -166,12 +168,12 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
   usePins(stops.slice(1).map((stop, index) => ({ id: stop.id, point: stop.point!, text: String(index + 2), title: stop.name, tone: 'ink' as const })));
 
   if (failure) return <Page title="Navigation" back={onEnd}><Failure text={failure} /></Page>;
-  if (!state) return <Page title="Navigation" back={onEnd}><Loading text={source === 'gps' ? 'Recherche de votre position' : 'Calcul du trajet'} /></Page>;
+  if (!state) return <Page title="Navigation" back={onEnd}><Loading text={source === 'gps' ? tr('Looking for your position', 'Recherche de votre position') : tr('Computing the route', 'Calcul du trajet')} /></Page>;
   if (state.status === 'arrived') {
     return (
-      <Page title="Vous êtes arrivé">
+      <Page title={tr('You have arrived', 'Vous êtes arrivé')}>
         <p>{stops[stops.length - 1].name}</p>
-        <Button look="main" onClick={onEnd}>Terminer</Button>
+        <Button look="main" onClick={onEnd}>{tr('Finish', 'Terminer')}</Button>
       </Page>
     );
   }
@@ -184,33 +186,33 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
         {turn && <ManeuverIcon maneuver={turn} size={44} />}
         <div className="grow">
           <div className="big">{distance(state.distanceToNextManeuverMeters ?? 0)}</div>
-          <div>{turn ? maneuverText(turn) : 'Suivez la route'}</div>
+          <div>{turn ? maneuverText(turn) : tr('Follow the road', 'Suivez la route')}</div>
           {turn?.secondary && (
-            <div className="row" style={{ opacity: 0.8 }}>puis <ManeuverIcon maneuver={turn.secondary} size={18} /></div>
+            <div className="row" style={{ opacity: 0.8 }}>{tr('then', 'puis')} <ManeuverIcon maneuver={turn.secondary} size={18} /></div>
           )}
         </div>
       </div>
       {lanes && (
-        <div className="lanes" aria-label="Voies">
+        <div className="lanes" aria-label={tr('Lanes', 'Voies')}>
           {lanes.map((lane, index) => <span key={index} className={lane.valid ? 'good' : ''}>{lane.indications.map((name) => LANES[name] ?? '↑').join('')}</span>)}
         </div>
       )}
       {message && <Notice tone="warn">{message}</Notice>}
-      {state.isOffRoute && !message && <Notice tone="warn">Vous avez quitté le trajet.</Notice>}
+      {state.isOffRoute && !message && <Notice tone="warn">{tr('You have left the route.', 'Vous avez quitté le trajet.')}</Notice>}
       <div className="row" aria-live="off">
         <span className="big">{duration(state.remainingDurationSeconds)}</span>
         <span className="hint">
           {distance(state.remainingDistanceMeters)}
-          {source === 'gps' && state.etaMs && ` · arrivée ${time(state.etaMs)}`}
+          {source === 'gps' && state.etaMs && tr(` · arrival ${time(state.etaMs)}`, ` · arrivée ${time(state.etaMs)}`)}
         </span>
       </div>
       <div className="row">
-        <Button look="danger" onClick={onEnd}><X size={18} aria-hidden /> Arrêter</Button>
-        <IconButton label={voice ? 'Couper la voix' : 'Activer la voix'} onClick={() => settings.set((s) => ({ ...s, voice: !voice }))}>
+        <Button look="danger" onClick={onEnd}><X size={18} aria-hidden /> {tr('Stop', 'Arrêter')}</Button>
+        <IconButton label={voice ? tr('Turn the voice off', 'Couper la voix') : tr('Turn the voice on', 'Activer la voix')} onClick={() => settings.set((s) => ({ ...s, voice: !voice }))}>
           {voice ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </IconButton>
         {!following && (
-          <Button onClick={() => { follow.current = true; setFollowing(true); }}><LocateFixed size={18} aria-hidden /> Recentrer</Button>
+          <Button onClick={() => { follow.current = true; setFollowing(true); }}><LocateFixed size={18} aria-hidden /> {tr('Recenter', 'Recentrer')}</Button>
         )}
         {state.nextStop && !state.nextStop.isDestination && (
           <Button onClick={() => {
@@ -220,7 +222,7 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
             setRoutes([...next.routes]);
             if (next.route) simulator.current?.take(next.route);
           }}>
-            <SkipForward size={18} aria-hidden /> Sauter l'étape
+            <SkipForward size={18} aria-hidden /> {tr('Skip the stop', 'Sauter l\'étape')}
           </Button>
         )}
       </div>
@@ -230,7 +232,7 @@ function Drive({ source, stops, onEnd }: { source: Source; stops: Stop[]; onEnd:
           {[1, 4, 10].map((factor) => (
             <Chip key={factor} on={speed === factor} onClick={() => { setSpeed(factor); if (simulator.current) simulator.current.factor = factor; }}>×{factor}</Chip>
           ))}
-          <Chip on={false} onClick={() => simulator.current?.leaveRoad()}><Split size={16} aria-hidden /> Se tromper de route</Chip>
+          <Chip on={false} onClick={() => simulator.current?.leaveRoad()}><Split size={16} aria-hidden /> {tr('Take a wrong road', 'Se tromper de route')}</Chip>
         </div>
       )}
     </div>

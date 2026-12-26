@@ -6,6 +6,7 @@ import { type Tone } from '../lib/labels';
 import type { ModeFallback } from '@openafricamaps/sdk';
 import { modeLabel } from '../lib/labels';
 import { modesOf, service } from '../lib/service';
+import { tr } from '../lib/i18n';
 
 export { create as toast };
 
@@ -29,7 +30,7 @@ export function Page({ title, back, actions, children }: { title: string; back?:
     <div className="page">
       <header className="page-head">
         {back && (
-          <IconButton label="Retour" onClick={back}>
+          <IconButton label={tr('Back', 'Retour')} onClick={back}>
             <ArrowLeft size={20} />
           </IconButton>
         )}
@@ -71,14 +72,14 @@ export function Failure({ text, retry }: { text: string; retry?: () => void }) {
       {text}
       {retry && (
         <button type="button" className="link" onClick={retry}>
-          Réessayer
+          {tr('Try again', 'Réessayer')}
         </button>
       )}
     </Notice>
   );
 }
 
-export const Loading = ({ text = 'Chargement' }: { text?: string }) => (
+export const Loading = ({ text = tr('Loading', 'Chargement') }: { text?: string }) => (
   <p className="loading" role="status">
     <LoaderCircle className="spin" size={18} aria-hidden /> {text}
   </p>
@@ -114,7 +115,7 @@ export function ModePicker({ value, onChange }: { value: TransportMode; onChange
   const modes = modesOf(service.use());
   if (modes.length < 2) return null;
   return (
-    <div className="modes" style={{ gridTemplateColumns: `repeat(${modes.length}, 1fr)` }} role="group" aria-label="Moyen de transport">
+    <div className="modes" style={{ gridTemplateColumns: `repeat(${modes.length}, 1fr)` }} role="group" aria-label={tr('Means of transport', 'Moyen de transport')}>
       {modes.map(({ id, label, icon: Icon }) => (
         <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}>
           <Icon size={20} aria-hidden />
@@ -129,8 +130,10 @@ export function FallbackNotice({ fallback }: { fallback?: ModeFallback }) {
   if (!fallback) return null;
   return (
     <Notice tone="warn">
-      Ce service n'a pas de moteur « {modeLabel(fallback.requested).toLowerCase()} ». Le calcul est fait pour «{' '}
-      {modeLabel(fallback.used).toLowerCase()} » : vérifiez que la route convient.
+      {tr(
+        `This service has no engine for “${modeLabel(fallback.requested).toLowerCase()}”. The result is for “${modeLabel(fallback.used).toLowerCase()}”: check that the road suits you.`,
+        `Ce service n'a pas de moteur « ${modeLabel(fallback.requested).toLowerCase()} ». Le calcul est fait pour « ${modeLabel(fallback.used).toLowerCase()} » : vérifiez que la route convient.`,
+      )}
     </Notice>
   );
 }
@@ -165,7 +168,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     <dialog ref={dialog} className="dialog" aria-label={title} onCancel={(event) => { event.preventDefault(); onClose(); }}>
       <header className="page-head">
         <h2>{title}</h2>
-        <IconButton label="Fermer" onClick={onClose}>
+        <IconButton label={tr('Close', 'Fermer')} onClick={onClose}>
           <X size={20} />
         </IconButton>
       </header>
@@ -183,7 +186,7 @@ export function Confirm({ title, text, action, danger, onConfirm, onClose, busy 
       <div className="stack">
         <div>{text}</div>
         <div className="row end">
-          <Button onClick={onClose}>Annuler</Button>
+          <Button onClick={onClose}>{tr('Cancel', 'Annuler')}</Button>
           <Button look={danger ? 'danger' : 'main'} onClick={onConfirm} busy={busy}>
             {action}
           </Button>

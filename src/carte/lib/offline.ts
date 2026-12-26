@@ -3,9 +3,10 @@ import type { OfflinePack } from '@openafricamaps/sdk';
 import { addProtocol, type StyleSpecification } from 'maplibre-gl';
 import { FileSource, PMTiles, Protocol } from 'pmtiles';
 import { erase, read, readAll, write } from './database';
-import { oam, SERVICE_URL, settings } from './oam';
+import { oam, SERVICE_URL, dataLang } from './oam';
 import type { OfflineSearch } from './offline-search';
 import { createStore } from './store';
+import { tr } from './i18n';
 
 export interface SavedPack {
   meta: OfflinePack;
@@ -106,7 +107,7 @@ const archiveName = ({ meta, savedAt }: Pick<SavedPack, 'meta' | 'savedAt'>) =>
 
 async function fetchFile(url: string, size: number, sha256: string, onChunk: (size: number) => void): Promise<Blob> {
   const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error('Le téléchargement a échoué. Réessayez.');
+  if (!response.ok || !response.body) throw new Error(tr('The download failed. Try again.', 'Le téléchargement a échoué. Réessayez.'));
   const chunks: BlobPart[] = [];
   const reader = response.body.getReader();
   for (let part = await reader.read(); !part.done; part = await reader.read()) {
@@ -115,7 +116,7 @@ async function fetchFile(url: string, size: number, sha256: string, onChunk: (si
   }
   const blob = new Blob(chunks);
   if (blob.size !== size || !(await matches(blob, sha256))) {
-    throw new Error('Le fichier reçu est incomplet ou abîmé. Relancez le téléchargement.');
+    throw new Error(tr('The file received is incomplete or damaged. Start the download again.', 'Le fichier reçu est incomplet ou abîmé. Relancez le téléchargement.'));
   }
   return blob;
 }
@@ -128,7 +129,7 @@ async function matches(blob: Blob, sha256: string): Promise<boolean> {
 }
 
 async function saveStyle(theme: 'light' | 'dark'): Promise<StyleSpecification> {
-  const url = oam().styleUrl(theme, { lang: settings.get().lang });
+  const url = oam().styleUrl(theme, { lang: dataLang() });
   const style = (await (await fetchOk(url)).json()) as StyleSpecification;
   const glyphs = style.glyphs ?? '';
   const files = FONTS.flatMap((font) =>
@@ -148,6 +149,6 @@ async function saveStyle(theme: 'light' | 'dark'): Promise<StyleSpecification> {
 
 async function fetchOk(url: string): Promise<Response> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Le style de carte n'a pas pu être téléchargé depuis ${SERVICE_URL}.`);
+  if (!response.ok) throw new Error(tr(`The map style could not be downloaded from ${SERVICE_URL}.`, `Le style de carte n'a pas pu être téléchargé depuis ${SERVICE_URL}.`));
   return response;
 }

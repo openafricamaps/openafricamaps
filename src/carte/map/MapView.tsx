@@ -5,16 +5,17 @@ import type { IControl } from 'maplibre-gl';
 import { Compass, Layers, LocateFixed, Minus, Plus } from 'lucide-react';
 import { IconButton, toast } from '../components/ui';
 import { circle, feature, toLngLat } from '../lib/geo';
-import { errorText, oam, settings } from '../lib/oam';
+import { errorText, oam, settings, useDataLang } from '../lib/oam';
 import { offlineStyle, openedPack } from '../lib/offline';
 import { locate, position } from '../lib/state';
 import { useDark } from '../lib/theme';
 import { MarkToggles } from './MarkToggles';
 import { createMap, setMapStyle, showBounds, showPoint, theMap, useOverlay } from './map';
+import { tr } from '../lib/i18n';
 
 const STYLES: Array<{ id: 'auto' | OamMapTheme; label: string }> = [
-  { id: 'auto', label: 'Automatique' }, { id: 'light', label: 'Clair' }, { id: 'dark', label: 'Sombre' },
-  { id: 'white', label: 'Blanc' }, { id: 'grayscale', label: 'Gris' }, { id: 'black', label: 'Noir' },
+  { id: 'auto', label: tr('Automatic', 'Automatique') }, { id: 'light', label: tr('Light', 'Clair') }, { id: 'dark', label: tr('Dark', 'Sombre') },
+  { id: 'white', label: tr('White', 'Blanc') }, { id: 'grayscale', label: tr('Gray', 'Gris') }, { id: 'black', label: tr('Black', 'Noir') },
 ];
 
 export function MapView({ onReady }: { onReady: () => void }) {
@@ -22,7 +23,8 @@ export function MapView({ onReady }: { onReady: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const [turned, setTurned] = useState(false);
   const appDark = useDark();
-  const { mapStyle, lang, apiKey } = settings.use();
+  const { mapStyle, apiKey } = settings.use();
+  const lang = useDataLang();
   const offline = openedPack.use();
   const me = position.use();
 
@@ -88,20 +90,20 @@ export function MapView({ onReady }: { onReady: () => void }) {
 
   return (
     <div className="map-area">
-      <div ref={container} className="map" role="region" aria-label="Carte" />
-      {offline && <p className="map-flag">Hors ligne : {offline.pack.meta.name}</p>}
+      <div ref={container} className="map" role="region" aria-label={tr('Map', 'Carte')} />
+      {offline && <p className="map-flag">{tr('Offline:', 'Hors ligne :')} {offline.pack.meta.name}</p>}
       <div className="map-tools">
-        <IconButton label="Ma position" onClick={() => void findMe()}><LocateFixed size={20} /></IconButton>
-        <IconButton label="Zoomer" onClick={() => theMap()?.zoomIn()}><Plus size={20} /></IconButton>
-        <IconButton label="Dézoomer" onClick={() => theMap()?.zoomOut()}><Minus size={20} /></IconButton>
+        <IconButton label={tr('My position', 'Ma position')} onClick={() => void findMe()}><LocateFixed size={20} /></IconButton>
+        <IconButton label={tr('Zoom in', 'Zoomer')} onClick={() => theMap()?.zoomIn()}><Plus size={20} /></IconButton>
+        <IconButton label={tr('Zoom out', 'Dézoomer')} onClick={() => theMap()?.zoomOut()}><Minus size={20} /></IconButton>
         {turned && (
-          <IconButton label="Remettre le nord en haut" onClick={() => theMap()?.resetNorthPitch()}><Compass size={20} /></IconButton>
+          <IconButton label={tr('Put north back at the top', 'Remettre le nord en haut')} onClick={() => theMap()?.resetNorthPitch()}><Compass size={20} /></IconButton>
         )}
-        <IconButton label="Fond et repères" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Layers size={20} /></IconButton>
+        <IconButton label={tr('Map style and markers', 'Fond et repères')} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Layers size={20} /></IconButton>
         {choosing && (
           <div className="style-menu">
             <MarkToggles />
-            <div className="styles" role="group" aria-label="Style de la carte">
+            <div className="styles" role="group" aria-label={tr('Map style', 'Style de la carte')}>
             {STYLES.map(({ id, label }) => (
               <button
                 key={id} type="button" aria-pressed={id === mapStyle}

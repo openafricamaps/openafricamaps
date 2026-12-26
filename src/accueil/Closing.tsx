@@ -1,12 +1,13 @@
 'use client';
 
+import { inLang, type Lang } from '@/langue';
 import { useRef } from 'react';
 import { POINT } from './Logo';
 import { gsap, MOVES, useGSAP } from './motion';
 import type { HomeTexts } from './texts';
 
 /** The logo again, drawn as a neighbourhood closing around the point. */
-export function Closing({ t, tryMap }: { t: HomeTexts['closing']; tryMap: string }) {
+export function Closing({ lang, t, tryMap }: { lang: Lang; t: HomeTexts['closing']; tryMap: string }) {
   const root = useRef<HTMLElement>(null);
   useGSAP(
     () => {
@@ -28,7 +29,7 @@ export function Closing({ t, tryMap }: { t: HomeTexts['closing']; tryMap: string
       <div className="closing-text">
         <h2>{t.title}</h2>
         <p>{t.text}</p>
-        <a href="/carte" className="button">{tryMap}</a>
+        <a href={inLang(lang, '/carte')} className="button">{tryMap}</a>
       </div>
     </section>
   );

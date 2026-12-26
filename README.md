@@ -4,9 +4,9 @@ Le site d'OpenAfricaMaps, en Next.js :
 
 - `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako, et le nom en relief en bas de page ;
 - `/docs` : la documentation des développeurs ;
-- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration), en français seulement.
+- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration).
 
-La présentation et la documentation sont en anglais par défaut, et en français sous `/fr` et `/fr/docs`. Le bouton de langue garde la même page.
+Tout est en anglais par défaut, et en français sous `/fr`, `/fr/docs` et `/fr/carte`. Changer de langue garde la même page ; dans la carte, le choix est dans les réglages.
 
 ## Démarrer
 
@@ -40,7 +40,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | --- | --- |
 | `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/fr` |
 | `src/app/(docs)`, `(docs-fr)` | La documentation, dans chaque langue |
-| `src/app/(carte)` | La page `/carte` |
+| `src/app/(carte)`, `src/app/(carte-fr)` | Les pages `/carte` et `/fr/carte` |
 | `src/app/oam-server` | Le relais vers l'administration du service |
 | `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
 | `src/accueil` | Les sections de la présentation et leurs animations |
@@ -49,7 +49,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | `src/components/keyframery` | Composants animés Keyframery, copiés tels quels : ne pas les modifier |
 | `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |
 | `src/accueil/scene` | Les scènes 3D (three.js) : `scene.ts` en haut, `name.ts` en bas |
-| `src/carte` | L'application de cartes |
+| `src/carte` | L'application de cartes ; chaque texte s'écrit `tr('anglais', 'français')` (`src/carte/lib/i18n.ts`) |
 | `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
 | `src/avis.ts`, `src/app/avis` | Recevoir et garder les avis des visiteurs |
 | `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`, `nom.py` pour les lettres du nom), les réponses de la page (`puissance.mjs`) et de la documentation (`docs.mjs`) et les captures d'écran (`ecrans.mjs`) |

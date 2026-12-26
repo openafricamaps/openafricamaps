@@ -14,6 +14,7 @@ import { useDark, useThemeOnPage } from './lib/theme';
 import { MapView } from './map/MapView';
 import { Marks } from './map/Marks';
 import { Explorer } from './screens/Explorer';
+import { tr } from './lib/i18n';
 
 const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await load())[name] }));
@@ -51,15 +52,15 @@ interface Entry {
 }
 
 export const ENTRIES: Entry[] = [
-  { id: 'explorer', label: 'Explorer', icon: MapPinned, screen: Explorer, phone: true },
-  { id: 'trajet', label: 'Trajet', icon: Route, screen: Trip, phone: true },
-  { id: 'tournee', label: 'Tournée', icon: Waypoints, screen: Tour, phone: true },
+  { id: 'explorer', label: tr('Explore', 'Explorer'), icon: MapPinned, screen: Explorer, phone: true },
+  { id: 'trajet', label: tr('Route', 'Trajet'), icon: Route, screen: Trip, phone: true },
+  { id: 'tournee', label: tr('Round', 'Tournée'), icon: Waypoints, screen: Tour, phone: true },
   { id: 'zones', label: 'Zones', icon: Hexagon, screen: Zones, phone: true },
-  { id: 'territoire', label: 'Territoire', icon: LibraryBig, screen: Territory },
-  { id: 'outils', label: 'Outils', icon: Wrench, screen: Tools },
-  { id: 'hors-ligne', label: 'Hors ligne', icon: CloudDownload, screen: Offline },
+  { id: 'territoire', label: tr('Territory', 'Territoire'), icon: LibraryBig, screen: Territory },
+  { id: 'outils', label: tr('Tools', 'Outils'), icon: Wrench, screen: Tools },
+  { id: 'hors-ligne', label: tr('Offline', 'Hors ligne'), icon: CloudDownload, screen: Offline },
   { id: 'admin', label: 'Administration', icon: ShieldCheck, screen: Admin },
-  { id: 'reglages', label: 'Réglages', icon: Settings2, screen: Preferences },
+  { id: 'reglages', label: tr('Settings', 'Réglages'), icon: Settings2, screen: Preferences },
 ];
 
 export function App() {
@@ -92,9 +93,9 @@ export function App() {
   return (
     <div className={`app sheet-${guiding ? 'guidance' : sheet}`}>
       <a className="skip" href="#panel" onClick={(event) => { event.preventDefault(); document.getElementById('panel')?.focus(); }}>
-        Aller au contenu
+        {tr('Skip to content', 'Aller au contenu')}
       </a>
-      <nav className="rail" aria-label="Navigation principale">
+      <nav className="rail" aria-label={tr('Main menu', 'Navigation principale')}>
         <img src="/symbole.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-light" />
         <img src="/symbole-sombre.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-dark" />
         {ENTRIES.filter((item) => isOn(item.id)).map(({ id: target, label, icon: Icon, phone }) => (
@@ -105,16 +106,16 @@ export function App() {
         ))}
         <a href="#/plus" aria-current={onPhoneBar ? undefined : 'page'} className="phone-only">
           <Ellipsis size={22} aria-hidden />
-          <span>Plus</span>
+          <span>{tr('More', 'Plus')}</span>
         </a>
       </nav>
       <main className="panel" id="panel" tabIndex={-1}>
         {!guiding && (
           <div className="sheet-handle phone-only">
-            <IconButton label="Réduire le panneau" disabled={sheet === 'low'} onClick={() => setSheet(sheet === 'full' ? 'half' : 'low')}>
+            <IconButton label={tr('Shrink the panel', 'Réduire le panneau')} disabled={sheet === 'low'} onClick={() => setSheet(sheet === 'full' ? 'half' : 'low')}>
               <ChevronDown size={20} />
             </IconButton>
-            <IconButton label="Agrandir le panneau" disabled={sheet === 'full'} onClick={() => setSheet(sheet === 'low' ? 'half' : 'full')}>
+            <IconButton label={tr('Enlarge the panel', 'Agrandir le panneau')} disabled={sheet === 'full'} onClick={() => setSheet(sheet === 'low' ? 'half' : 'full')}>
               <ChevronUp size={20} />
             </IconButton>
           </div>
@@ -122,7 +123,7 @@ export function App() {
         {mapReady && (
           <ScreenGuard key={id}>
             <Suspense fallback={<Loading />}>
-              {isOn(id) ? <Screen /> : <Page title={entry?.label ?? 'Navigation'}><Notice>Cette fonction est éteinte sur ce service.</Notice></Page>}
+              {isOn(id) ? <Screen /> : <Page title={entry?.label ?? 'Navigation'}><Notice>{tr('This feature is turned off on this service.', 'Cette fonction est éteinte sur ce service.')}</Notice></Page>}
             </Suspense>
           </ScreenGuard>
         )}

@@ -6,10 +6,12 @@ import { EXAMPLE } from '../../lib/examples';
 import { Button, Failure, Field, Notice, Page, Section, Tabs } from '../../components/ui';
 import { boundsOfPoints, feature, toLngLat, type LatLng } from '../../lib/geo';
 import { plural } from '../../lib/format';
+import { spokenAddress } from '../../lib/labels';
 import { errorText, oam } from '../../lib/oam';
 import { locateTexts } from '../../lib/search';
 import { download, parseTable, pointsOf, toCsv } from '../../lib/tables';
 import { mapCenter, showBounds, showPoint, useOverlay } from '../../map/map';
+import { tr } from '../../lib/i18n';
 
 type Way = 'forward' | 'reverse';
 interface Row { asked: string; answer: string; point: LatLng | null; error?: string }
@@ -58,35 +60,35 @@ export function Batch({ back }: { back: () => void }) {
   const missing = rows.filter((row) => row.error).length;
 
   return (
-    <Page title="Adresses en lot" back={back}>
+    <Page title={tr('Addresses in bulk', 'Adresses en lot')} back={back}>
       <Tabs<Way>
-        label="Sens" value={way} onChange={(next) => { setWay(next); setText(''); setRows([]); }}
-        options={[{ id: 'forward', label: 'Adresse → position' }, { id: 'reverse', label: 'Position → adresse' }]}
+        label={tr('Direction', 'Sens')} value={way} onChange={(next) => { setWay(next); setText(''); setRows([]); }}
+        options={[{ id: 'forward', label: tr('Address → position', 'Adresse → position') }, { id: 'reverse', label: tr('Position → address', 'Position → adresse') }]}
       />
-      <Field label={way === 'forward' ? 'Une adresse ou un lieu par ligne' : 'Une position par ligne : latitude, longitude'}>
+      <Field label={way === 'forward' ? tr('One address or place per line', 'Une adresse ou un lieu par ligne') : tr('One position per line: latitude, longitude', 'Une position par ligne : latitude, longitude')}>
         <textarea
           value={text} onChange={(event) => setText(event.target.value)} spellCheck={false}
           placeholder={way === 'forward' ? 'Marché de Médine\nHamdallaye ACI 2000\nKoulikoro' : '12.6392, -8.0028\n12.6500, -7.9900'}
         />
       </Field>
       <div className="row">
-        <FileButton label="Ouvrir un CSV" accept=".csv,.txt,text/csv" onText={setText} />
+        <FileButton label={tr('Open a CSV', 'Ouvrir un CSV')} accept=".csv,.txt,text/csv" onText={setText} />
         <PrefillButton onClick={() => setText(way === 'forward' ? EXAMPLE.addresses : EXAMPLE.positions)} />
         <Button look="main" busy={progress !== null} disabled={total === 0 || total > MAX_ROWS} onClick={() => void run()}>
-          Chercher {total > 0 && plural(total, 'ligne')}
+          {tr('Search', 'Chercher')} {total > 0 && plural(total, tr('line', 'ligne'))}
         </Button>
       </div>
-      {total > MAX_ROWS && <Notice tone="warn">La liste est limitée à {MAX_ROWS} lignes. Coupez le fichier en plusieurs parties.</Notice>}
-      {progress !== null && <div className="progress" role="progressbar" aria-label="Avancement" aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>}
+      {total > MAX_ROWS && <Notice tone="warn">{tr('The list is limited to', 'La liste est limitée à')} {MAX_ROWS} {tr('lines. Split the file into several parts.', 'lignes. Coupez le fichier en plusieurs parties.')}</Notice>}
+      {progress !== null && <div className="progress" role="progressbar" aria-label={tr('Progress', 'Avancement')} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>}
       {error && <Failure text={error} />}
       {rows.length > 0 && (
         <Section
-          title={missing ? `${rows.length - missing} sur ${rows.length} trouvées` : `${plural(rows.length, 'ligne trouvée', 'lignes trouvées')}`}
-          actions={<Button onClick={() => download('adresses.csv', toCsv([['Demande', 'Résultat', 'Latitude', 'Longitude'], ...rows.map((row) => [row.asked, row.answer || row.error, row.point?.latitude, row.point?.longitude])]))}><Download size={18} aria-hidden /> CSV</Button>}
+          title={missing ? tr(`${rows.length - missing} of ${rows.length} found`, `${rows.length - missing} sur ${rows.length} trouvées`) : `${plural(rows.length, tr('line found', 'ligne trouvée'), tr('lines found', 'lignes trouvées'))}`}
+          actions={<Button onClick={() => download(tr('addresses.csv', 'adresses.csv'), toCsv([[tr('Request', 'Demande'), tr('Result', 'Résultat'), 'Latitude', 'Longitude'], ...rows.map((row) => [row.asked, row.answer || row.error, row.point?.latitude, row.point?.longitude])]))}><Download size={18} aria-hidden /> CSV</Button>}
         >
-          <div className="table" tabIndex={0} role="region" aria-label="Résultats">
+          <div className="table" tabIndex={0} role="region" aria-label={tr('Results', 'Résultats')}>
             <table>
-              <thead><tr><th>Demande</th><th>Résultat</th></tr></thead>
+              <thead><tr><th>{tr('Request', 'Demande')}</th><th>{tr('Result', 'Résultat')}</th></tr></thead>
               <tbody>
                 {rows.map((row, i) => (
                   <tr key={i}>
@@ -109,7 +111,7 @@ async function forward(table: string[][]): Promise<Row[]> {
   return found.map((item, i) =>
     item
       ? { asked: asked[i], answer: [item.title, item.subtitle].filter(Boolean).join(', '), point: item.point }
-      : { asked: asked[i], answer: '', point: null, error: 'Introuvable' },
+      : { asked: asked[i], answer: '', point: null, error: tr('Not found', 'Introuvable') },
   );
 }
 
@@ -119,7 +121,7 @@ async function reverse(points: LatLng[]): Promise<Row[]> {
     const point = points[item.index];
     const asked = `${point.latitude}, ${point.longitude}`;
     return item.ok
-      ? { asked, answer: item.result.humanAddress, point }
-      : { asked, answer: '', point: null, error: 'Hors des pays installés' };
+      ? { asked, answer: spokenAddress(item.result), point }
+      : { asked, answer: '', point: null, error: tr('Outside the installed countries', 'Hors des pays installés') };
   });
 }

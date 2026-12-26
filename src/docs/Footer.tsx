@@ -11,7 +11,7 @@ export function Footer({ lang }: { lang: Lang }) {
       <ul>
         <li><a href={inLang(lang, '/')}><Logo size={17} />OpenAfricaMaps</a></li>
         {GUIDES.slice(0, 4).map(({ slug, name }) => <li key={slug.en}><Link href={docsHref(lang, slug[lang])}>{name[lang]}</Link></li>)}
-        <li><a href="/carte">{tryMap}</a></li>
+        <li><a href={inLang(lang, '/carte')}>{tryMap}</a></li>
         <li><a href={`${lang === 'en' ? '' : '/fr'}/llms.txt`}>llms.txt</a></li>
       </ul>
       <p>{footer.legal}</p>
