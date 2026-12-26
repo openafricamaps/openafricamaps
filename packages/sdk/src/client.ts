@@ -1,4 +1,5 @@
 import { OamApiError } from './errors';
+import { originOf, queryString, startDeadline } from './portable';
 import type {
   AddressValidationResult,
   Area,
@@ -660,7 +661,7 @@ export class OamClient {
 
   /** Self-hosted legal & data attribution page (`/legal`). */
   legalUrl(): string {
-    return `${new URL(this.baseUrl).origin}/legal`;
+    return `${originOf(this.baseUrl)}/legal`;
   }
 
   offlinePacks() {
@@ -715,13 +716,7 @@ export class OamClient {
     path: string,
     query?: Record<string, string | number | boolean | undefined>,
   ): string {
-    const url = new URL(`${this.baseUrl}${path}`);
-    if (query) {
-      for (const [k, v] of Object.entries(query)) {
-        if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
-      }
-    }
-    return url.toString();
+    return `${this.baseUrl}${path}${queryString(query ?? {})}`;
   }
 
   private async request<T>(
@@ -734,15 +729,26 @@ export class OamClient {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      const response = await this.fetchImpl(url, {
-        method,
-        headers,
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-
-      if (response.ok) {
-        return (await response.json()) as T;
+      const deadline = startDeadline(this.timeoutMs);
+      let response: Response;
+      let refusal: ApiErrorPayload | null = null;
+      try {
+        response = await this.fetchImpl(url, {
+          method,
+          headers,
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+          signal: deadline.signal,
+        });
+        if (response.ok) return (await response.json()) as T;
+        try {
+          refusal = (await response.json()) as ApiErrorPayload | null;
+        } catch {
+          // Non-JSON error body
+        }
+      } catch (error) {
+        throw deadline.explain(error);
+      } finally {
+        deadline.clear();
       }
 
       if (
@@ -761,30 +767,14 @@ export class OamClient {
         continue;
       }
 
-      let code = `HTTP_${response.status}`;
-      let message = `Request failed with HTTP ${response.status}`;
-      let field: string | undefined;
-      let requestId: string | undefined;
-      let docs: string | undefined;
-      try {
-        const errPayload = (await response.json()) as ApiErrorPayload;
-        if (errPayload?.error) {
-          code = errPayload.error.code ?? code;
-          message = errPayload.error.message ?? message;
-          field = errPayload.error.field;
-          requestId = errPayload.error.requestId;
-          docs = errPayload.error.docs;
-        }
-      } catch {
-        // Non-JSON error body
-      }
+      const error = refusal?.error;
       throw new OamApiError(
-        code,
-        message,
+        error?.code ?? `HTTP_${response.status}`,
+        error?.message ?? `Request failed with HTTP ${response.status}`,
         response.status,
-        field,
-        requestId,
-        docs,
+        error?.field,
+        error?.requestId,
+        error?.docs,
       );
     }
 

@@ -1,0 +1,62 @@
+name: React Native SDK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'packages/react-native/**'
+      - 'packages/sdk/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/sdk-react-native.yml'
+  pull_request:
+    paths:
+      - 'packages/react-native/**'
+      - 'packages/sdk/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/sdk-react-native.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Check, test & bundle
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/react-native
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.17.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the JavaScript SDK, whose types are used
+        run: pnpm --dir ../sdk build
+
+      - name: Types
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Bundle the example with Metro and Hermes
+        run: pnpm bundle:example
+
+      - name: Content of the package
+        run: npm pack --dry-run
