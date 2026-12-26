@@ -23,7 +23,7 @@ export function setupSwagger(app: INestApplication): boolean {
         'routing (car, moto, tricycle, truck) and vector maps.\n\n' +
         'Map data © OpenStreetMap contributors, available under the ODbL.',
     )
-    .setVersion(process.env.npm_package_version ?? '1.0.0-rc.1')
+    .setVersion(process.env.npm_package_version ?? '1.0.0')
     .setLicense('Apache-2.0', 'https://www.apache.org/licenses/LICENSE-2.0')
     .addApiKey(
       {

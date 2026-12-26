@@ -3,7 +3,7 @@
 All notable changes to OpenAfricaMaps are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - unreleased
 
 ### Added
 - **OpenAfricaMaps SDK for Flutter**: offline map and search, a search field, a list of places, Google Maps and Mapbox adapters, and every new service.
@@ -50,6 +50,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
 
 ### Fixed
+- `./scripts/install.sh` runs as written in the guide: Git had not kept it executable, so a fresh copy answered "Permission denied".
 - SDK: `createMapLibreOptions()` type-checks with recent versions of MapLibre, whose `attributionControl` refuses `true`.
 - Bus stops were filed as the place they are named after: the stop "Pharmacie Da" came back as a pharmacy, and 914 stops in Mali were counted as pharmacies, fuel stations, banks or schools. The name of a stop (`highway=bus_stop`, `public_transport=*`) no longer gives it a category; a real tag such as `amenity=pharmacy` still does. Stops stay in the data as landmarks, with `category: null` (`slug: null` in `POST /v1/places/aggregate`), and an Overture place is no longer dropped because a stop bears its name. Import each country again (`oam import <code>`), then rebuild the offline packs.
 - `/v1/geocode`, its autocomplete and its batch ignored `at` for towns, villages, neighbourhoods and areas: from Bamako, "Hamdallaye" answered a village 485 km away. Among equally good names the nearest now comes first, and a town comes before the region of the same name. Places with more than 60 namesakes could miss the nearest one too. Answers without `at` are unchanged.
