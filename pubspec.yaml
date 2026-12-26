@@ -17,7 +17,7 @@ dependencies:
   openafricamaps:
     git:
       url: https://github.com/openafricamaps/openafricamaps.git
-      path: packages/flutter
+      path: sdks/flutter
       ref: main
   geolocator: ^14.0.2 # position du téléphone
   path_provider: ^2.1.5 # dossier des cartes téléchargées
