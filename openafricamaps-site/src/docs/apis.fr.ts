@@ -295,8 +295,6 @@ export const SAME = new Set(['`styles`', 'position', '`offline`', '`routing`', '
 
 /** Inside the examples: comments, sentences and the language asked for. */
 export const IN_CODE: Array<[english: string, french: string]> = [
-  ['MapLibre wants longitude first', 'MapLibre veut la longitude d’abord'],
-  ['the sources, always show them', 'les sources, à toujours montrer'],
   ['contains {z}, {x} and {y}', 'contient {z}, {x} et {y}'],
   ['// the fastest', '// le plus rapide'],
   ['The ready-made field does all this for you.', 'Le champ prêt à poser fait tout cela pour vous.'],

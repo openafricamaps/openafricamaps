@@ -91,4 +91,20 @@ $pharmacies = Oam::places(category: 'pharmacie', near: [12.6392, -8.0028], radiu
 
 The address and the keys are in `.env`: `OAM_URL`, `OAM_API_KEY` for your server and `OAM_PUBLIC_KEY` for your pages. Only the public key reaches the browser.
 
+To display these places on a page:
+
+```blade
+<x-oam-map id="pharmacies" :markers="$pharmacies" height="60vh" lang="en" />
+```
+
+```html
+<script>
+  document.addEventListener('oam-map:created', ({ target, detail: { map } }) => {
+    if (target.id === 'pharmacies') map.on('markerclick', (marker) => console.log(marker.id));
+  });
+</script>
+```
+
+The map is the `OamMap` of the [SDK for JavaScript](/docs/javascript#display-the-map), with its methods and its events. It also takes `line`, `lines`, `zones`, `position`, `center`, `zoom` and `theme`. Your application serves its script itself: there is nothing to install, and no outside site is called.
+
 Each folder has a README with the map, the guidance and every option.

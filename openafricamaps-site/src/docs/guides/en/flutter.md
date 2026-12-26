@@ -56,6 +56,8 @@ OamMap(
 
 To change what it shows, rebuild the widget. To move it, use the controller: `moveTo`, `fit`. The map does not read the GPS: give it the `position` your app obtained, with `geolocator` for example.
 
+The sources must stay visible: “© OpenStreetMap” for five seconds or until the first gesture, then the icon alone. If your buttons hide them, set `showCredits: false` and place `OamCredits` yourself.
+
 ## Add a search field
 
 ```dart

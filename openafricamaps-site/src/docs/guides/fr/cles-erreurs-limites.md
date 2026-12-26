@@ -109,7 +109,7 @@ do {
 
 ## Citer les sources
 
-Les données viennent d’OpenStreetMap et d’autres sources libres. Leurs licences demandent de les citer. Affichez « © les contributeurs d’OpenStreetMap » sur la carte ; `OamMap` le fait seul en Flutter, et `createOamAttributionControl` le fait en JavaScript. Le reste est dans `attribution`, dans chaque réponse.
+Les données viennent d’OpenStreetMap et d’autres sources libres. Leurs licences demandent de les citer. `OamMap` le fait seul dans tous les SDK : « © OpenStreetMap » pendant cinq secondes ou jusqu’au premier geste, puis une icône qui ouvre la page des mentions de votre serveur. Avec votre propre MapLibre, `createOamAttributionControl` fait pareil. Sur une image de carte, le crédit est déjà écrit. Le reste est dans `attribution`, dans chaque réponse.
 
 ## Ce qui ne changera pas
 

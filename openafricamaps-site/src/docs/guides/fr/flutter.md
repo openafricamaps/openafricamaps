@@ -56,7 +56,7 @@ OamMap(
 
 Pour changer ce qu’elle montre, reconstruisez le widget. Pour la déplacer, utilisez le contrôleur : `moveTo`, `fit`. La carte ne lit pas le GPS : donnez-lui la `position` obtenue par votre application, avec `geolocator` par exemple.
 
-Les sources doivent rester visibles. Si vos boutons les cachent, mettez `showCredits: false` et placez `OamCredits` vous-même.
+Les sources doivent rester visibles : « © OpenStreetMap » pendant cinq secondes ou jusqu’au premier geste, puis l’icône seule. Si vos boutons les cachent, mettez `showCredits: false` et placez `OamCredits` vous-même.
 
 ## Poser un champ de recherche
 

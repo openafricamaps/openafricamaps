@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createMapLibreOptions, createOamAttributionControl, type OamMapTheme } from '@openafricamaps/sdk';
 import type { IControl } from 'maplibre-gl';
@@ -11,7 +11,7 @@ import { locate, position } from '../lib/state';
 import { useDark } from '../lib/theme';
 import { MarkToggles } from './MarkToggles';
 import { createMap, setMapStyle, showBounds, showPoint, theMap, useOverlay } from './map';
-import { tr } from '../lib/i18n';
+import { LANG, tr } from '../lib/i18n';
 
 const STYLES: Array<{ id: 'auto' | OamMapTheme; label: string }> = [
   { id: 'auto', label: tr('Automatic', 'Automatique') }, { id: 'light', label: tr('Light', 'Clair') }, { id: 'dark', label: tr('Dark', 'Sombre') },
@@ -39,7 +39,7 @@ export function MapView({ onReady }: { onReady: () => void }) {
      
     [offline, dark, chosen, lang, apiKey],
   );
-  const attribution = useRef(createOamAttributionControl(oam(), { theme: chosen }));
+  const attribution = useRef(createOamAttributionControl(oam(), { theme: chosen, lang: LANG }));
 
   useEffect(() => {
     if (!container.current) return;
@@ -88,9 +88,16 @@ export function MapView({ onReady }: { onReady: () => void }) {
     }
   };
 
+  // The legal page is on the server: without a network, the licence is said here.
+  const sayLicence = (event: MouseEvent) => {
+    if (navigator.onLine || !(event.target as Element).closest('.oam-attribution-ctrl')) return;
+    event.preventDefault();
+    toast(tr('© OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright). Borders: OCHA COD-AB.', '© les contributeurs d’OpenStreetMap, ODbL 1.0 (openstreetmap.org/copyright). Limites : OCHA COD-AB.'));
+  };
+
   return (
     <div className="map-area">
-      <div ref={container} className="map" role="region" aria-label={tr('Map', 'Carte')} />
+      <div ref={container} className="map" role="region" aria-label={tr('Map', 'Carte')} onClickCapture={sayLicence} />
       {offline && <p className="map-flag">{tr('Offline:', 'Hors ligne :')} {offline.pack.meta.name}</p>}
       <div className="map-tools">
         <IconButton label={tr('My position', 'Ma position')} onClick={() => void findMe()}><LocateFixed size={20} /></IconButton>

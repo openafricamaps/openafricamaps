@@ -33,7 +33,53 @@ Each method has its example in the page of its API.
 
 ## Display the map
 
-The map is drawn with MapLibre, installed alongside (`pnpm add maplibre-gl`).
+Nothing else to install: the map engine and its styles are in the SDK. The box needs a height.
+
+```ts
+import { OamMap } from '@openafricamaps/sdk/map';
+
+// <div id="map" style="height: 400px"></div>
+const map = new OamMap('#map', {
+  client: oam,
+  center: [12.6392, -8.0028], // latitude first
+  zoom: 13,
+  theme: 'light',
+  lang: 'en',
+});
+
+map.setMarkers([{ id: 'shop', point: [12.65, -8.0], label: 'Shop' }]);
+map.on('markerclick', (marker) => console.log(marker.id));
+```
+
+| To | Use |
+| :--- | :--- |
+| Draw | `setMarkers`, `setLines`, `setZones`, `setPosition`: each call replaces what it drew before |
+| Move the view | `moveTo`, `fit`, `zoomBy`, `visibleBounds` |
+| Change the look | `setTheme`, `setLang`: what you drew stays |
+| React, with `map.on(…)` | `ready`, `click`, `longpress`, `markerclick`, `usermove`, `error` |
+| Close | `destroy()` |
+
+- The key can be read in the page: use a public key. It only goes to your server.
+- With Next.js, create the map in `useEffect` and call `destroy()` when leaving.
+- The keyboard moves the map but does not reach the markers: show the places in a list too.
+
+## Draw a route
+
+```ts
+const { data } = await oam.directions({ from: [12.6392, -8.0028], to: [12.65, -7.98], mode: 'motorcycle' });
+const route = data.routes[0].geometry;
+
+map.setLines([{ id: 'route', points: route }]);
+await map.fit(route);
+```
+
+## Credits on the map
+
+The map shows “© OpenStreetMap” for five seconds or until the first gesture. Then only the OpenAfricaMaps icon stays: it opens the legal page of your server. The licenses of the data require it: do not remove it.
+
+## Use your own MapLibre
+
+If your page already has a MapLibre map, keep it. The SDK gives its options and the credits.
 
 ```ts
 import * as maplibregl from 'maplibre-gl';
@@ -46,21 +92,8 @@ const map = new maplibregl.Map({
   zoom: 12,
   ...createMapLibreOptions(oam, { style: 'light', lang: 'en' }),
 });
-map.addControl(createOamAttributionControl(oam));
+map.addControl(createOamAttributionControl(oam, { lang: 'en' }));
 ```
-
-The last line shows the sources of the data. Their licenses require it: do not remove it.
-
-## Draw a route
-
-```ts
-const { data } = await oam.directions({ from: [12.6392, -8.0028], to: [12.65, -7.98], mode: 'motorcycle' });
-
-map.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: data.routes[0].geometry } });
-map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#C4502A', 'line-width': 5 } });
-```
-
-Do it after the `load` event of the map.
 
 ## Add an address field
 
@@ -73,7 +106,7 @@ const input = document.querySelector<HTMLInputElement>('#address')!;
 const remove = createAddressAutocomplete(input, oam, {
   at: [12.6392, -8.0028],
   limit: 5,
-  onSelect: (found) => map.flyTo({ center: [found.longitude, found.latitude], zoom: 16 }),
+  onSelect: (found) => map.moveTo([found.latitude, found.longitude], { zoom: 16 }),
 });
 
 const { data } = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028] });

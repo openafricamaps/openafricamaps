@@ -21,8 +21,8 @@ importers:
         specifier: ^2.1.2
         version: 2.1.2(gsap@3.15.1)(react@19.3.1)
       '@openafricamaps/sdk':
-        specifier: file:vendor/openafricamaps-sdk-1.0.0-rc.1.tgz
-        version: file:vendor/openafricamaps-sdk-1.0.0-rc.1.tgz
+        specifier: file:vendor/openafricamaps-sdk-1.0.0.tgz
+        version: file:vendor/openafricamaps-sdk-1.0.0.tgz
       '@sqlite.org/sqlite-wasm':
         specifier: 3.55.0-build1
         version: 3.55.0-build1
@@ -622,9 +622,9 @@ packages:
     resolution: {integrity: sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==}
     engines: {node: '>=12.4.0'}
 
-  '@openafricamaps/sdk@file:vendor/openafricamaps-sdk-1.0.0-rc.1.tgz':
-    resolution: {integrity: sha512-UpKpOosQ0vrh0QU3cRQcmg1Rz3FTMhW3loZfS2+LVwMptPzi2cW95TENUf/rFNtze5VJHxNM84QgPyl0g4sugA==, tarball: file:vendor/openafricamaps-sdk-1.0.0-rc.1.tgz}
-    version: 1.0.0-rc.1
+  '@openafricamaps/sdk@file:vendor/openafricamaps-sdk-1.0.0.tgz':
+    resolution: {integrity: sha512-mBJxYSgg8KkUOBOWGsqGphlE0yDTMERqf+ZClBKCIbLnXFVm8juXxIxw9uwQ75JleXTN6bJvHcWSB4YRANSdnQ==, tarball: file:vendor/openafricamaps-sdk-1.0.0.tgz}
+    version: 1.0.0
     engines: {node: '>=18'}
 
   '@oxc-project/types@0.164.0':
@@ -3002,7 +3002,7 @@ snapshots:
 
   '@nolyfill/is-core-module@1.0.39': {}
 
-  '@openafricamaps/sdk@file:vendor/openafricamaps-sdk-1.0.0-rc.1.tgz': {}
+  '@openafricamaps/sdk@file:vendor/openafricamaps-sdk-1.0.0.tgz': {}
 
   '@oxc-project/types@0.164.0': {}
 

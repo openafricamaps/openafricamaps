@@ -36,7 +36,7 @@ OpenAfricaMaps is a map platform for Africa that runs on our own server: maps, r
    - The SDKs are not in a public registry yet: install them from the OpenAfricaMaps folder, in sdks/ (sdk for JavaScript, react-native, flutter, kotlin, swift, laravel).
    - A public key cannot compute routes, unless it was given the \`routing\` right. Keep secret keys on the server.
    - Every answer is { data, meta, attribution, requestId }. Test error.code, not the message.
-   - Always show the OpenStreetMap credit on the map.
+   - Display maps with OamMap, which exists in every SDK, and keep its OpenStreetMap credit.
 4. Keep these rules for the next sessions: write them in ${file}, in a short "OpenAfricaMaps" section, without erasing what is already there.
 5. Check your work: send one real request to the service, show me the answer, then run the project.`;
 
@@ -51,6 +51,6 @@ OpenAfricaMaps est une plateforme de cartes de l’Afrique qui tourne sur notre 
    - Les SDK ne sont pas encore dans un registre public : installe-les depuis le dossier OpenAfricaMaps, dans sdks/ (sdk pour JavaScript, react-native, flutter, kotlin, swift, laravel).
    - Une clé publique ne calcule pas de trajets, sauf si elle a reçu le droit \`routing\`. Garde les clés secrètes sur le serveur.
    - Chaque réponse est { data, meta, attribution, requestId }. Teste error.code, pas le message.
-   - Montre toujours les sources OpenStreetMap sur la carte.
+   - Affiche les cartes avec OamMap, qui existe dans tous les SDK, et garde ses crédits OpenStreetMap.
 4. Garde ces règles pour les prochaines sessions : écris-les dans ${file}, dans une courte section « OpenAfricaMaps », sans effacer ce qui s’y trouve.
 5. Vérifie ton travail : envoie une vraie demande au service, montre-moi la réponse, puis lance le projet.`;

@@ -60,7 +60,7 @@ export const FAMILIES: Family[] = [
               { name: 'lang', type: 'text', text: 'Preferred language for names. Without it, the local name is written.' },
             ],
             example: { path: { id: 'light' }, query: { lang: 'en' } }, file: 'A MapLibre style, in JSON.',
-            js: "import * as maplibregl from 'maplibre-gl';\nimport { createMapLibreOptions, createOamAttributionControl } from '@openafricamaps/sdk';\n\nconst map = new maplibregl.Map({\n  container: 'map',\n  center: [-8.0028, 12.6392], // MapLibre wants longitude first\n  zoom: 12,\n  ...createMapLibreOptions(oam, { style: 'light', lang: 'en' }),\n});\nmap.addControl(createOamAttributionControl(oam)); // the sources, always show them",
+            js: "import { OamMap } from '@openafricamaps/sdk/map';\n\nconst map = new OamMap('#map', {\n  client: oam,\n  center: [12.6392, -8.0028],\n  theme: 'light',\n  lang: 'en',\n});",
             dart: "OamMap(\n  client: oam,\n  center: const GeoPoint(12.6392, -8.0028),\n  theme: OamMapTheme.light,\n  lang: 'en',\n)",
           },
           {

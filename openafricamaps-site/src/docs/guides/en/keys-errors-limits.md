@@ -109,7 +109,7 @@ do {
 
 ## Credit the sources
 
-The data comes from OpenStreetMap and other open sources. Their licenses ask you to credit them. Show “© OpenStreetMap contributors” on the map; `OamMap` does it on its own in Flutter, and `createOamAttributionControl` does it in JavaScript. The rest is in `attribution`, in every answer.
+The data comes from OpenStreetMap and other open sources. Their licenses ask you to credit them. `OamMap` does it on its own in every SDK: “© OpenStreetMap” for five seconds or until the first gesture, then an icon that opens the legal page of your server. With your own MapLibre, `createOamAttributionControl` does the same. On a static image, the credit is already written. The rest is in `attribution`, in every answer.
 
 ## What will not change
 

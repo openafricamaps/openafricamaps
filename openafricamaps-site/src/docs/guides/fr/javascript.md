@@ -33,7 +33,53 @@ Chaque méthode a son exemple dans la page de son API.
 
 ## Afficher la carte
 
-La carte se dessine avec MapLibre, à installer à côté (`pnpm add maplibre-gl`).
+Rien d’autre à installer : le moteur de la carte et ses styles sont dans le SDK. Le cadre doit avoir une hauteur.
+
+```ts
+import { OamMap } from '@openafricamaps/sdk/map';
+
+// <div id="map" style="height: 400px"></div>
+const map = new OamMap('#map', {
+  client: oam,
+  center: [12.6392, -8.0028], // latitude d’abord
+  zoom: 13,
+  theme: 'light',
+  lang: 'fr',
+});
+
+map.setMarkers([{ id: 'boutique', point: [12.65, -8.0], label: 'Boutique' }]);
+map.on('markerclick', (marker) => console.log(marker.id));
+```
+
+| Pour | Utilisez |
+| :--- | :--- |
+| Dessiner | `setMarkers`, `setLines`, `setZones`, `setPosition` : chaque appel remplace ce qu’il avait dessiné |
+| Déplacer la vue | `moveTo`, `fit`, `zoomBy`, `visibleBounds` |
+| Changer l’apparence | `setTheme`, `setLang` : vos dessins restent |
+| Réagir, avec `map.on(…)` | `ready`, `click`, `longpress`, `markerclick`, `usermove`, `error` |
+| Fermer | `destroy()` |
+
+- La clé se lit dans la page : utilisez une clé publique. Elle ne part que vers votre serveur.
+- Avec Next.js, créez la carte dans `useEffect` et appelez `destroy()` en sortant.
+- Le clavier déplace la carte mais n’atteint pas les repères : montrez aussi les lieux dans une liste.
+
+## Dessiner un trajet
+
+```ts
+const { data } = await oam.directions({ from: [12.6392, -8.0028], to: [12.65, -7.98], mode: 'motorcycle' });
+const route = data.routes[0].geometry;
+
+map.setLines([{ id: 'trajet', points: route }]);
+await map.fit(route);
+```
+
+## Les crédits sur la carte
+
+La carte affiche « © OpenStreetMap » pendant cinq secondes ou jusqu’au premier geste. Ensuite, seule l’icône OpenAfricaMaps reste : elle ouvre la page des mentions de votre serveur. Les licences des données l’exigent : ne la retirez pas.
+
+## Utiliser votre propre MapLibre
+
+Si votre page a déjà une carte MapLibre, gardez-la. Le SDK donne ses options et les crédits.
 
 ```ts
 import * as maplibregl from 'maplibre-gl';
@@ -49,19 +95,6 @@ const map = new maplibregl.Map({
 map.addControl(createOamAttributionControl(oam));
 ```
 
-La dernière ligne montre les sources des données. Leurs licences l’exigent : ne la retirez pas.
-
-## Dessiner un trajet
-
-```ts
-const { data } = await oam.directions({ from: [12.6392, -8.0028], to: [12.65, -7.98], mode: 'motorcycle' });
-
-map.addSource('trajet', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: data.routes[0].geometry } });
-map.addLayer({ id: 'trajet', type: 'line', source: 'trajet', paint: { 'line-color': '#C4502A', 'line-width': 5 } });
-```
-
-Faites-le après l’événement `load` de la carte.
-
 ## Poser un champ d’adresse
 
 Sans React ni autre bibliothèque. La fonction rend de quoi le retirer.
@@ -73,7 +106,7 @@ const input = document.querySelector<HTMLInputElement>('#adresse')!;
 const remove = createAddressAutocomplete(input, oam, {
   at: [12.6392, -8.0028],
   limit: 5,
-  onSelect: (found) => map.flyTo({ center: [found.longitude, found.latitude], zoom: 16 }),
+  onSelect: (found) => map.moveTo([found.latitude, found.longitude], { zoom: 16 }),
 });
 
 const { data } = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028] });
