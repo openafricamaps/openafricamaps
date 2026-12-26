@@ -4,12 +4,12 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 
 | | Pour | Dossier |
 | :--- | :--- | :--- |
-| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`packages/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/sdk/README.md) |
-| **OpenAfricaMaps SDK for React Native** | Android et iOS | [`packages/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/react-native/README.md) |
-| **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`packages/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/flutter/README.md) |
-| **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`packages/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/kotlin/README.md) |
-| **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`packages/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/swift/README.md) |
-| **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`packages/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/laravel/README.md) |
+| **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`sdks/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/sdk/README.md) |
+| **OpenAfricaMaps SDK for React Native** | Android et iOS | [`sdks/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/react-native/README.md) |
+| **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`sdks/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/flutter/README.md) |
+| **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`sdks/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/kotlin/README.md) |
+| **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`sdks/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/swift/README.md) |
+| **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`sdks/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/sdks/laravel/README.md) |
 
 Aucune n'est encore publiée (npm, pub.dev, Maven Central, Packagist…) : chaque README dit comment l'installer depuis son dossier. Celle de JavaScript se construit avec `pnpm build:sdk`.
 
@@ -77,11 +77,11 @@ session.updatePosition(latitude, longitude, cap, vitesse);   // cap en degrés, 
 - **Arrêts intermédiaires** : `waypoints`, et `skipWaypoint()` pour en sauter un.
 - Prononcez `announcement.text`, jamais `instruction` : sa distance se compte depuis la manœuvre précédente.
 
-Un simulateur de livreur à Bamako se trouve dans `packages/sdk/examples/navigation-simulator`. La navigation n'a pas encore été essayée sur un vrai téléphone.
+Un simulateur de livreur à Bamako se trouve dans `sdks/sdk/examples/navigation-simulator`. La navigation n'a pas encore été essayée sur un vrai téléphone.
 
 ## Flutter
 
-`packages/flutter` couvre toute l'API, avec la carte (`OamMap`), un champ de recherche (`OamSearchField`), une liste de lieux (`OamPlacesList`), la navigation GPS et les cartes sans réseau. Indiquez son dossier dans `pubspec.yaml`.
+`sdks/flutter` couvre toute l'API, avec la carte (`OamMap`), un champ de recherche (`OamSearchField`), une liste de lieux (`OamPlacesList`), la navigation GPS et les cartes sans réseau. Indiquez son dossier dans `pubspec.yaml`.
 
 ```dart
 final oam = OamClient(baseUrl: 'https://cartes.exemple.org', apiKey: '…');
@@ -101,14 +101,14 @@ OamMap(
 
 ## React Native
 
-`packages/react-native` s'appuie sur le SDK JavaScript et le réexporte. Il ajoute la carte (`OamMap`), un champ de recherche, une liste de lieux, la navigation (`useNavigation`) et les cartes sans réseau (`@openafricamaps/react-native/offline`).
+`sdks/react-native` s'appuie sur le SDK JavaScript et le réexporte. Il ajoute la carte (`OamMap`), un champ de recherche, une liste de lieux, la navigation (`useNavigation`) et les cartes sans réseau (`@openafricamaps/react-native/offline`).
 
 - Il faut React Native 0.80 ou plus, 0.84 pour le hors ligne. Avec Expo, un « development build » est nécessaire : Expo Go ne suffit pas.
 - Il n'a pas encore tourné sur un téléphone.
 
 ## Kotlin
 
-`packages/kotlin` contient deux bibliothèques : `openafricamaps` (toute l'API, la navigation et les adaptateurs, sur Android comme sur un serveur) et `openafricamaps-android` (carte, champ de recherche, liste de lieux et cartes sans réseau pour Jetpack Compose).
+`sdks/kotlin` contient deux bibliothèques : `openafricamaps` (toute l'API, la navigation et les adaptateurs, sur Android comme sur un serveur) et `openafricamaps-android` (carte, champ de recherche, liste de lieux et cartes sans réseau pour Jetpack Compose).
 
 - `./gradlew publishToMavenLocal` les installe sur votre machine.
 - La navigation est comparée au SDK TypeScript sur les mêmes parcours que Flutter.
@@ -116,14 +116,14 @@ OamMap(
 
 ## Swift
 
-`packages/swift` contient trois bibliothèques : `OpenAfricaMaps` (toute l'API, la navigation et les adaptateurs, sans dépendance), `OpenAfricaMapsOffline` (téléchargement des packs et recherche sans réseau) et `OpenAfricaMapsUI` (carte, champ de recherche, liste de lieux et crédits pour SwiftUI).
+`sdks/swift` contient trois bibliothèques : `OpenAfricaMaps` (toute l'API, la navigation et les adaptateurs, sans dépendance), `OpenAfricaMapsOffline` (téléchargement des packs et recherche sans réseau) et `OpenAfricaMapsUI` (carte, champ de recherche, liste de lieux et crédits pour SwiftUI).
 
 - Il faut iOS 15.5 et Swift 6.2 (Xcode 26) ou plus récents.
 - Les deux premières sont testées sous Linux, avec les mêmes parcours que Flutter. `OpenAfricaMapsUI` n'a pas encore été compilée, et rien n'a tourné sur un Mac ou un iPhone.
 
 ## Laravel
 
-`packages/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche une carte avec des repères, un trajet et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
+`sdks/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche une carte avec des repères, un trajet et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
 
 - La clé du serveur et la clé publique sont deux réglages séparés : seule la clé publique arrive dans la page.
 - La navigation GPS n'y est pas : elle se fait sur le téléphone.

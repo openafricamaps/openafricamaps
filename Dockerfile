@@ -9,7 +9,7 @@ ENV CI=true
 RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/sdk/package.json ./packages/sdk/package.json
+COPY sdks/sdk/package.json ./sdks/sdk/package.json
 RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
 
 COPY . .

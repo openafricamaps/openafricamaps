@@ -1,5 +1,5 @@
 packages:
-  - packages/*
+  - sdks/*
 
 allowBuilds:
   # Used by jest --watch only; ships prebuilt binaries, nothing to compile.

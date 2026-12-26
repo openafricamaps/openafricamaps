@@ -47,8 +47,8 @@ jobs:
 
       - name: Verify SDK CJS & ESM entrypoints
         run: |
-          node -e "const sdk = require('./packages/sdk/dist/cjs/index.js'); if (typeof sdk.OamClient !== 'function') process.exit(1);"
-          node --input-type=module -e "import { OamClient } from './packages/sdk/dist/esm/index.js'; if (typeof OamClient !== 'function') process.exit(1);"
+          node -e "const sdk = require('./sdks/sdk/dist/cjs/index.js'); if (typeof sdk.OamClient !== 'function') process.exit(1);"
+          node --input-type=module -e "import { OamClient } from './sdks/sdk/dist/esm/index.js'; if (typeof OamClient !== 'function') process.exit(1);"
 
   db-smoke:
     name: PostGIS Migrations & Seed Smoke

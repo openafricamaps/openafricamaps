@@ -172,7 +172,7 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
-  packages/react-native:
+  sdks/react-native:
     dependencies:
       '@openafricamaps/sdk':
         specifier: workspace:^
@@ -239,7 +239,7 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
-  packages/sdk: {}
+  sdks/sdk: {}
 
 packages:
 

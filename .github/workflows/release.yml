@@ -153,7 +153,7 @@ jobs:
           if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
             DIST_TAG="next"
           fi
-          (cd packages/sdk && npm publish --access public --provenance --tag "${DIST_TAG}")
+          (cd sdks/sdk && npm publish --access public --provenance --tag "${DIST_TAG}")
 
   github-release:
     name: Create GitHub Release

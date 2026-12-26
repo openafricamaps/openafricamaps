@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { DECORATORS } from '@nestjs/swagger';
-import { OamClient } from '../../packages/sdk/src';
+import { OamClient } from '../../sdks/sdk/src';
 import { PUBLIC_API_CONTROLLERS } from '../public-api/public-api.controllers';
 
 /** Every route of the API has an SDK method, every query parameter an option. */

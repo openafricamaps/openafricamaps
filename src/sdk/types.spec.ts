@@ -1,5 +1,5 @@
 import * as ts from 'typescript';
-import type * as Sdk from '../../packages/sdk/src';
+import type * as Sdk from '../../sdks/sdk/src';
 import type { OfflinePackMeta } from '../geo-ops/offline/offline-pack.builder';
 import type { AddressValidationService } from '../public-api/addresses/address-validation.service';
 import type { GeofencePointResult } from '../public-api/geo/geofence.query';

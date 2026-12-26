@@ -15,12 +15,12 @@ Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
 | `src/bootstrap/`, `src/app-modules/`, `src/common/` | Démarrage, assemblage, code partagé |
 | `src/prisma/`, `src/redis/` | Base et cache |
 | `src/health/`, `src/observability/` | Santé, mesures, journaux |
-| `packages/sdk/` | OpenAfricaMaps SDK for JavaScript |
-| `packages/react-native/` | OpenAfricaMaps SDK for React Native |
-| `packages/flutter/` | OpenAfricaMaps SDK for Flutter |
-| `packages/kotlin/` | OpenAfricaMaps SDK for Kotlin |
-| `packages/swift/` | OpenAfricaMaps SDK for Swift |
-| `packages/laravel/` | OpenAfricaMaps SDK for Laravel |
+| `sdks/sdk/` | OpenAfricaMaps SDK for JavaScript |
+| `sdks/react-native/` | OpenAfricaMaps SDK for React Native |
+| `sdks/flutter/` | OpenAfricaMaps SDK for Flutter |
+| `sdks/kotlin/` | OpenAfricaMaps SDK for Kotlin |
+| `sdks/swift/` | OpenAfricaMaps SDK for Swift |
+| `sdks/laravel/` | OpenAfricaMaps SDK for Laravel |
 | `prisma/` | Schéma, migrations, catégories |
 | `docker/` | Images, Caddy, règles de conduite d'OSRM |
 | `assets/maps/` | Polices et icônes de la carte |

@@ -1,7 +1,7 @@
 # Build output
 /dist
 /dist-ops
-/packages/*/dist
+/sdks/*/dist
 /build
 *.tsbuildinfo
 

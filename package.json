@@ -8,7 +8,7 @@
   "scripts": {
     "build": "nest build",
     "build:ops": "tsc -p tsconfig.ops.json",
-    "build:sdk": "pnpm --dir packages/sdk build",
+    "build:sdk": "pnpm --dir sdks/sdk build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",

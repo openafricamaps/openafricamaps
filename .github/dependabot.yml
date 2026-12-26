@@ -67,7 +67,7 @@ updates:
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: gradle
-    directory: /packages/kotlin
+    directory: /sdks/kotlin
     schedule:
       interval: weekly
       day: monday
@@ -88,7 +88,7 @@ updates:
       - dependency-name: 'androidx.lifecycle:*'
 
   - package-ecosystem: swift
-    directory: /packages/swift
+    directory: /sdks/swift
     schedule:
       interval: weekly
       day: monday
@@ -102,7 +102,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: composer
-    directory: /packages/laravel
+    directory: /sdks/laravel
     schedule:
       interval: weekly
       day: monday

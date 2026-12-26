@@ -4,17 +4,17 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'packages/kotlin/**'
+      - 'sdks/kotlin/**'
       # The method list and the recorded drives are compared with these.
-      - 'packages/sdk/src/client.ts'
-      - 'packages/flutter/test/fixtures/navigation_drives.json'
+      - 'sdks/sdk/src/client.ts'
+      - 'sdks/flutter/test/fixtures/navigation_drives.json'
       - '.github/workflows/sdk-kotlin.yml'
   pull_request:
     paths:
-      - 'packages/kotlin/**'
+      - 'sdks/kotlin/**'
       # The method list and the recorded drives are compared with these.
-      - 'packages/sdk/src/client.ts'
-      - 'packages/flutter/test/fixtures/navigation_drives.json'
+      - 'sdks/sdk/src/client.ts'
+      - 'sdks/flutter/test/fixtures/navigation_drives.json'
       - '.github/workflows/sdk-kotlin.yml'
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: packages/kotlin
+        working-directory: sdks/kotlin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 

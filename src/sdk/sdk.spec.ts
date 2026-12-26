@@ -5,7 +5,7 @@ import {
   MapboxAdapter,
   OamApiError,
   OamClient,
-} from '../../packages/sdk/src';
+} from '../../sdks/sdk/src';
 
 describe('@openafricamaps/sdk', () => {
   it('calls geocoding endpoints with Bearer auth and retries transient 503', async () => {

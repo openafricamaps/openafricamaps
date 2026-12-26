@@ -4,13 +4,13 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'packages/laravel/**'
-      - 'packages/sdk/src/**'
+      - 'sdks/laravel/**'
+      - 'sdks/sdk/src/**'
       - '.github/workflows/sdk-laravel.yml'
   pull_request:
     paths:
-      - 'packages/laravel/**'
-      - 'packages/sdk/src/**'
+      - 'sdks/laravel/**'
+      - 'sdks/sdk/src/**'
       - '.github/workflows/sdk-laravel.yml'
 
 permissions:
@@ -18,7 +18,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: packages/laravel
+    working-directory: sdks/laravel
 
 jobs:
   test:

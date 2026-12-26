@@ -6,7 +6,7 @@ import {
   type NavigationSessionOptions,
   type Route,
   type RouteManeuver,
-} from '../../packages/sdk/src';
+} from '../../sdks/sdk/src';
 
 /**
  * Traces GPS simulées dans Bamako, à horloge injectée : aucun minuteur réel,

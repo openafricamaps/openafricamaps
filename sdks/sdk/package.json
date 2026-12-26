@@ -1,0 +1,48 @@
+{
+  "name": "@openafricamaps/sdk",
+  "version": "1.0.0",
+  "description": "Official zero-dependency TypeScript SDK for OpenAfricaMaps with MapLibre integration and Google Maps / Mapbox drop-in adapters.",
+  "license": "Apache-2.0",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/cjs/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openafricamaps/openafricamaps.git",
+    "directory": "sdks/sdk"
+  },
+  "homepage": "https://github.com/openafricamaps/openafricamaps#readme",
+  "bugs": {
+    "url": "https://github.com/openafricamaps/openafricamaps/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node scripts/emit-dual.mjs"
+  },
+  "keywords": [
+    "openafricamaps",
+    "maps",
+    "africa",
+    "geocoding",
+    "routing",
+    "maplibre",
+    "osm"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,5 +1,5 @@
-import { OamClient } from '../../packages/sdk/src';
-import { originOf, queryString } from '../../packages/sdk/src/portable';
+import { OamClient } from '../../sdks/sdk/src';
+import { originOf, queryString } from '../../sdks/sdk/src/portable';
 
 /** The SDK gives the same result where `URL` and `AbortSignal` fall short. */
 
