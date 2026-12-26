@@ -65,7 +65,7 @@ refuses requests. Set `OAM_AUTH_MODE=open` only if you want a public API.
 Everything is in the **[wiki](docs/wiki/Home.md)** (in French): installation,
 data, API reference, search, routing, maps, operations, SDK and glossary.
 
-- [SDK for JavaScript](packages/sdk/README.md) and [SDK for Flutter](packages/flutter/README.md)
+- SDKs: [JavaScript](packages/sdk/README.md), [React Native](packages/react-native/README.md), [Flutter](packages/flutter/README.md), [Kotlin](packages/kotlin/README.md), [Swift](packages/swift/README.md) and [Laravel](packages/laravel/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 

@@ -65,3 +65,52 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: eclipse-temurin
         update-types: ['version-update:semver-major']
+
+  - package-ecosystem: gradle
+    directory: /packages/kotlin
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: kotlin
+    groups:
+      kotlin:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # Newer ones force apps to compile against a more recent Android. By hand:
+      # see gradle/libs.versions.toml.
+      - dependency-name: 'com.squareup.okhttp3:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'androidx.compose:*'
+      - dependency-name: 'androidx.lifecycle:*'
+
+  - package-ecosystem: swift
+    directory: /packages/swift
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: swift
+    groups:
+      swift:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: composer
+    directory: /packages/laravel
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: laravel
+    groups:
+      laravel:
+        patterns: ['*']
+        update-types: [minor, patch]

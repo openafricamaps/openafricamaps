@@ -6,6 +6,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [1.0.0] - unreleased
 
 ### Added
+- **OpenAfricaMaps SDK for React Native** (`packages/react-native`): a map, navigation and search hooks and components, and offline maps with resumable downloads, on top of the JavaScript SDK. Not tried on a phone yet.
+- **OpenAfricaMaps SDK for Kotlin** (`packages/kotlin`): the whole API, turn-by-turn navigation and Google Maps and Mapbox adapters for Android and servers, plus a map, a search field, a list of places and offline maps for Jetpack Compose (Android 6 and later). The map has not been tried on a device yet.
+- **OpenAfricaMaps SDK for Swift** (`packages/swift`): the whole API, turn-by-turn navigation, Google Maps and Mapbox adapters, offline packs, and a SwiftUI map, search field and list of places for iOS 15.5 and later. Tested on Linux only: the SwiftUI part has not been compiled yet.
+- **OpenAfricaMaps SDK for Laravel** (`packages/laravel`): the whole API with typed answers, a Blade map with the required credits, a fake for tests, and Google Maps and Mapbox adapters, for Laravel 12 and 13.
 - **OpenAfricaMaps SDK for Flutter**: offline map and search, a search field, a list of places, Google Maps and Mapbox adapters, and every new service.
 - **Address Validation API**: `GET /v1/places/address-validation` reads a written address piece by piece, landmarks included ("behind the big mosque"), corrects spellings and says whether to trust it (`CONFIRMED`, `TO_CONFIRM`, `NOT_FOUND`).
 - **Geofencing API**: `POST /v1/regions/geofence` tells which zones contain each point (administrative area, polygon or circle), and how far the nearest one is. Nothing is stored.
@@ -28,6 +32,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- The JavaScript SDK also runs where `URL` and `AbortSignal.timeout` are missing or partial, as on some versions of React Native. Its public API is unchanged.
 - The API is grouped in four families, **Maps**, **Routes**, **Places** and **Regions**, and each service has a product name (Places API, Directions API, Geocoding API…). Addresses follow: `/v1/directions` is now `/v1/routes/directions`, `/v1/geocode` is `/v1/places/geocode`, `/v1/search` is `/v1/places/search`, `/v1/countries` is `/v1/regions/countries`, `/v1/tiles` is `/v1/maps/tiles`, `/v1/offline` is `/v1/maps/offline`. **The former addresses keep working**, with a `Link` header that gives the new one. `GET /v1` lists the `families`. Both SDKs use the new addresses, so they need this version of the service.
 - Dependencies: NestJS 11.2.14, `@nestjs/throttler` 6.8, `ioredis` 6.2, `helmet` 9, `dotenv` 18, `sharp` 0.35.6, `terser` 5.51 (security fix), Jest 30.5, ESLint 10 and the GitHub actions. With this throttler, `THROTTLE_LIMIT=0` blocks every request it covers. Dependabot now groups minor updates, one request per week and per family.
 - `.env.example` holds the 12 settings you normally change instead of 52; an existing `.env` keeps working. All settings and their defaults are in `docs/wiki/Installation.md`, which a test now compares with the code. `OAM_DOMAIN` and `OAM_TLS_EMAIL` are set in `.env`.

@@ -223,10 +223,12 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 </div></section>
 
 <section class="band field" id="sdk"><div class="in">
-<h2>Deux SDK évitent d'écrire les appels soi-même</h2>
+<h2>Six SDK évitent d'écrire les appels soi-même</h2>
 <dl class="notions">
 <div><dt>SDK for JavaScript</dt><dd><p>Pour les sites et les serveurs. On écrit <code>oam.search(…)</code> au lieu de construire une adresse. Elle réessaie seule en cas de surcharge, et n'a aucune dépendance.</p></dd></div>
 <div><dt>SDK for Flutter</dt><dd><p>Pour les applications de téléphone. Il a les mêmes méthodes, plus la carte, un champ de recherche et une liste de lieux prêts à poser. Il télécharge aussi une ville pour s'en servir sans réseau.</p></dd></div>
+<div><dt>SDK for React Native, Kotlin et Swift</dt><dd><p>La même chose pour les autres façons d'écrire une application de téléphone. Leurs cartes n'ont pas encore été essayées sur un appareil.</p></dd></div>
+<div><dt>SDK for Laravel</dt><dd><p>Pour les sites écrits en PHP avec Laravel : toute l'API, et une carte à poser dans une page.</p></dd></div>
 <div><dt>La navigation GPS</dt><dd><p>L'application donne chaque position. Le SDK annonce les virages à 200 m puis 50 m, corrige l'heure d'arrivée et recalcule le trajet si l'on s'éloigne de plus de 45 m pendant 5 secondes. Sans réseau, il garde l'ancien trajet.</p></dd></div>
 <div><dt>Quitter Google Maps ou Mapbox</dt><dd><p>Deux adaptateurs gardent la forme des appels d'origine. On change de service sans tout réécrire.</p></dd></div>
 <div><dt>Dans quel ordre écrire une position ?</dt><dd><p>Latitude puis longitude, comme Google. Mapbox et MapLibre font l'inverse : c'est l'erreur la plus fréquente.</p></dd></div>
@@ -256,7 +258,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <div><h3>Ce qui est vérifié</h3><ul><li>Recherche, adresses, lieux, trajets voiture et moto, carte et hors ligne, sur les vraies données du Mali.</li><li>La carte du Mali fabriquée avec Planetiler, et les vitesses de flotte, avec Docker.</li><li>Les moteurs tricycle, camion, piéton et vélo, sur la ville de Bamako.</li><li>La protection par clé.</li><li>Les deux SDK contre le vrai service, et le téléchargement du pack de Bamako par le SDK for Flutter.</li><li>Les tests automatiques.</li></ul></div>
 <div><h3>Les petites limites connues</h3><ul><li>Sur les images de carte (aperçus à partager), les noms écrits en n'ko, tifinagh ou vaï s'affichent en carrés. La carte interactive les affiche bien.</li></ul></div>
 <div><h3>Ce qui n'a jamais été essayé</h3><ul><li>Une installation sur un serveur neuf.</li><li>Un autre pays que le Mali, en entier.</li><li>La navigation en roulant, avec un vrai téléphone.</li><li>La carte sans réseau sur un vrai téléphone.</li></ul></div>
-<div><h3>Ce que le projet ne fait pas</h3><ul><li>Trafic en temps réel et signalements sur la route.</li><li>Trajets calculés sans réseau.</li><li>SDK pour React Native.</li></ul></div>
+<div><h3>Ce que le projet ne fait pas</h3><ul><li>Trafic en temps réel et signalements sur la route.</li><li>Trajets calculés sans réseau.</li></ul></div>
 <div><h3>Ce qui reste à faire</h3><ul><li>Ouvrir le projet au public, quand vous le déciderez.</li></ul></div>
 <div><h3>Les licences</h3><ul><li>Le code est libre (Apache 2.0) : on peut l'utiliser, le modifier et le vendre.</li><li>Les données d'OpenStreetMap imposent d'afficher « © OpenStreetMap contributors ». C'est une obligation.</li><li>Les frontières, polices et icônes ont leurs propres licences, réunies sur la page <code>/legal</code>.</li></ul></div>
 </div>

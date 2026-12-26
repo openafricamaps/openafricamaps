@@ -72,7 +72,7 @@ Les noms viennent de la carte, les plus importants d'abord, 18 au plus et sans s
 | `scale` | `1`, ou `2` pour les écrans fins |
 | `quality` | 10 à 100, pour WebP ; 85 par défaut |
 | `theme` | `light`, `dark` |
-| `markers` | 50 au plus : `latitude,longitude,couleur,texte`, séparés par `;` |
+| `markers` | 50 au plus : `latitude,longitude,couleur,texte`, séparés par une barre verticale (`%7C` dans une adresse) |
 | `path` | 200 points au plus, séparés par `;` |
 
 ## Sans réseau

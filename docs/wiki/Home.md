@@ -78,5 +78,5 @@ Trois programmes partagent le même code :
 | [Itinéraires](Itineraires.md) | Modes, navigation, matrices, tournées, trafic |
 | [Cartes et hors ligne](Cartes-et-hors-ligne.md) | Fond de carte, styles, images, packs |
 | [Exploitation](Exploitation.md) | Commande `oam`, administration, surveillance, pannes |
-| [SDK](SDK.md) | Bibliothèques JavaScript et Flutter, navigation GPS, passage depuis Google ou Mapbox |
+| [SDK](SDK.md) | Bibliothèques JavaScript, React Native, Flutter, Kotlin, Swift et Laravel, navigation GPS, passage depuis Google ou Mapbox |
 | [Projet](Projet.md) | Code, tests, contribution, licences, glossaire |

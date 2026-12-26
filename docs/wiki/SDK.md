@@ -1,13 +1,17 @@
 # SDK
 
-Deux bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont les mêmes méthodes, sous les mêmes noms.
+Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont les mêmes méthodes, sous les mêmes noms.
 
 | | Pour | Dossier |
 | :--- | :--- | :--- |
 | **OpenAfricaMaps SDK for JavaScript** | Navigateur et Node.js 18 ou plus, sans aucune dépendance | [`packages/sdk`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/sdk/README.md) |
+| **OpenAfricaMaps SDK for React Native** | Android et iOS | [`packages/react-native`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/react-native/README.md) |
 | **OpenAfricaMaps SDK for Flutter** | Android, iOS, web et ordinateur | [`packages/flutter`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/flutter/README.md) |
+| **OpenAfricaMaps SDK for Kotlin** | Android 6 ou plus, et serveur Java | [`packages/kotlin`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/kotlin/README.md) |
+| **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`packages/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/swift/README.md) |
+| **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`packages/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/packages/laravel/README.md) |
 
-Elles ne sont pas encore publiées sur npm ni sur pub.dev. La première se construit avec `pnpm build:sdk`.
+Aucune n'est encore publiée (npm, pub.dev, Maven Central, Packagist…) : chaque README dit comment l'installer depuis son dossier. Celle de JavaScript se construit avec `pnpm build:sdk`.
 
 ## Premiers pas
 
@@ -95,7 +99,34 @@ OamMap(
 - L'application lit elle-même le GPS et fait parler le téléphone, par exemple avec `geolocator` et `flutter_tts`.
 - **Sans réseau**, sur Android et iOS : `package:openafricamaps/offline.dart` télécharge un pack, reprend un téléchargement coupé, vérifie l'empreinte, affiche la carte et cherche dedans. Le téléchargement et la recherche sont testés avec le vrai pack de Bamako ; l'affichage n'a pas encore été essayé sur un vrai téléphone.
 
-Il n'existe pas de SDK pour React Native.
+## React Native
+
+`packages/react-native` s'appuie sur le SDK JavaScript et le réexporte. Il ajoute la carte (`OamMap`), un champ de recherche, une liste de lieux, la navigation (`useNavigation`) et les cartes sans réseau (`@openafricamaps/react-native/offline`).
+
+- Il faut React Native 0.80 ou plus, 0.84 pour le hors ligne. Avec Expo, un « development build » est nécessaire : Expo Go ne suffit pas.
+- Il n'a pas encore tourné sur un téléphone.
+
+## Kotlin
+
+`packages/kotlin` contient deux bibliothèques : `openafricamaps` (toute l'API, la navigation et les adaptateurs, sur Android comme sur un serveur) et `openafricamaps-android` (carte, champ de recherche, liste de lieux et cartes sans réseau pour Jetpack Compose).
+
+- `./gradlew publishToMavenLocal` les installe sur votre machine.
+- La navigation est comparée au SDK TypeScript sur les mêmes parcours que Flutter.
+- La carte n'a pas encore été essayée sur un appareil.
+
+## Swift
+
+`packages/swift` contient trois bibliothèques : `OpenAfricaMaps` (toute l'API, la navigation et les adaptateurs, sans dépendance), `OpenAfricaMapsOffline` (téléchargement des packs et recherche sans réseau) et `OpenAfricaMapsUI` (carte, champ de recherche, liste de lieux et crédits pour SwiftUI).
+
+- Il faut iOS 15.5 et Swift 6.2 (Xcode 26) ou plus récents.
+- Les deux premières sont testées sous Linux, avec les mêmes parcours que Flutter. `OpenAfricaMapsUI` n'a pas encore été compilée, et rien n'a tourné sur un Mac ou un iPhone.
+
+## Laravel
+
+`packages/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche une carte avec des repères, un trajet et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
+
+- La clé du serveur et la clé publique sont deux réglages séparés : seule la clé publique arrive dans la page.
+- La navigation GPS n'y est pas : elle se fait sur le téléphone.
 
 ## Venir de Google Maps ou de Mapbox
 
@@ -138,6 +169,6 @@ await mapbox.forwardGeocode({ query: 'Badalabougou', proximity: [-8.0028, 12.639
 - **Google** : `geocode`, `reverseGeocode`, `placeAutocomplete`, `nearbySearch`, `placeDetails`, `validateAddress`, `directions`, `distanceMatrix`, `timezone`, `staticMapUrl`.
 - **Mapbox** : `forwardGeocode`, `reverseGeocode`, `getDirections`, `getMatrix`, `getOptimization`, `getIsochrone`.
 
-Les deux SDK contiennent ces adaptateurs.
+Les six SDK contiennent ces adaptateurs.
 
 **Ce que Google a et que ce projet n'a pas** : le trafic en direct, Street View, les photos et les avis des lieux, l'altitude, et le monde entier d'un seul coup.
