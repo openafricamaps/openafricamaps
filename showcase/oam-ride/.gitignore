@@ -1,0 +1,19 @@
+node_modules/
+.env
+!.env.example
+
+# Constructions
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.expo/
+expo-env.d.ts
+/mobile/android/
+/mobile/ios/
+
+# Rapports
+/e2e/results/
+/playwright-report/
+coverage/
+*.log

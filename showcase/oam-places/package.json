@@ -1,0 +1,61 @@
+{
+  "name": "oam-places",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Le guide de quartier : un annuaire de lieux construit avec le SDK JavaScript d'OpenAfricaMaps.",
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "next dev -p 4100",
+    "build": "next build",
+    "start": "next start -p 4100",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "tsx --env-file=.env --conditions=react-server scripts/seed.ts",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource-variable/ojuju": "^6.0.0",
+    "@openafricamaps/sdk": "file:vendor/openafricamaps-sdk-1.0.0.tgz",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "better-auth": "1.7.32",
+    "cn": "^0.5.2",
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
+    "maplibre-gl": "6.23.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
+  }
+}

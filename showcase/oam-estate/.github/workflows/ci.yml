@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  server:
+    name: Serveur
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: docker compose up -d --wait db
+      - run: sh ./gradlew build
+        working-directory: server
+
+  console:
+    name: Console
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: console/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: console/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: sh ./gradlew :app:testDebugUnitTest :app:lintDebug
+        working-directory: android
+      # À part : lint et l'empaquetage, lancés ensemble, se bloquent parfois l'un l'autre.
+      - run: sh ./gradlew :app:assembleDebug
+        working-directory: android
+      - run: sh ./gradlew :app:assembleRelease
+        working-directory: android
+
+  # Ce qui ne dépend pas de l'écran se teste sous Linux.
+  estatekit:
+    name: EstateKit
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Le SDK garde ses réponses dans SQLite.
+      - run: apt-get update && apt-get install -y libsqlite3-dev
+      - run: swift format lint --strict --recursive App EstateKit/Sources EstateKit/Tests
+        working-directory: ios
+      - run: swift test --force-resolved-versions
+        working-directory: ios/EstateKit
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: brew install xcodegen && xcodegen
+      - run: >
+          xcodebuild build -project OAMEstate.xcodeproj -scheme OAMEstate
+          -destination 'generic/platform=iOS' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+
+  images:
+    name: Images Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: docker build --file server/Dockerfile .
+      - run: docker build --file console/Dockerfile .
+
+  # Ces parcours demandent un serveur OpenAfricaMaps avec les données du Mali.
+  # Donnez son adresse dans la variable OAM_URL du dépôt pour les lancer.
+  journeys:
+    name: Parcours
+    if: vars.OAM_URL != ''
+    needs: [server, console, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OAM_URL: ${{ vars.OAM_URL }}
+      OAM_PUBLIC_URL: ${{ vars.OAM_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: console/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: docker compose up -d --wait db
+      - run: sh ./gradlew test installDist -Plive
+        working-directory: server
+      - run: bash scripts/live.sh android
+      - run: |
+          pnpm install --frozen-lockfile
+          cp .env.example .env
+          pnpm build
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+        working-directory: console
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: parcours
+          path: |
+            console/e2e/results
+            android/app/build/shots

@@ -1,0 +1,89 @@
+name: oam-fleet
+
+# Tout, sauf la base : docker compose --profile app up -d --build
+x-app: &app
+  profiles: [app]
+  image: oam-fleet
+  restart: unless-stopped
+  env_file: .env
+  environment: &environment
+    APP_ENV: production
+    APP_DEBUG: 'false'
+    LOG_CHANNEL: stderr
+    DB_HOST: db
+    DB_PORT: 5432
+    # Entre conteneurs. Le navigateur, lui, passe par l'adresse du site.
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: 8080
+    REVERB_HOST: reverb
+    REVERB_PORT: 8080
+    REVERB_SCHEME: http
+    LIVE_HOST: ${LIVE_HOST:-localhost}
+    LIVE_PORT: ${LIVE_PORT:-4400}
+    LIVE_SCHEME: ${LIVE_SCHEME:-http}
+    # Dans un conteneur, « localhost » n'est pas votre machine. Le navigateur, lui, y est.
+    OAM_URL: ${DOCKER_OAM_URL:-http://host.docker.internal:3005/v1}
+    OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-http://localhost:3005/v1}
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+  volumes:
+    - files:/app/storage/app
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oam_fleet
+      POSTGRES_USER: oam_fleet
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-oam_fleet}
+    ports:
+      # Sur la machine seulement : Docker ignore le pare-feu.
+      - '127.0.0.1:5544:5432'
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U oam_fleet -d oam_fleet -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    build: .
+    restart: 'no'
+    command: ['sh', '-c', 'php artisan migrate --force && php artisan fleet:keep-positions']
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    ports:
+      # Un proxy en https passe devant.
+      - '${BIND_ADDRESS:-127.0.0.1}:4400:8000'
+    healthcheck:
+      test: ['CMD', 'curl', '-fs', 'http://127.0.0.1:8000/up']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  queue:
+    <<: *app
+    command: php artisan queue:work --sleep=1 --timeout=60 --max-time=3600
+    stop_grace_period: 65s
+
+  reverb:
+    <<: *app
+    command: php artisan reverb:start
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+volumes:
+  db:
+  files:

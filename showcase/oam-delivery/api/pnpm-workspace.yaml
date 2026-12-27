@@ -1,0 +1,7 @@
+# L'API s'installe seule.
+packages: []
+allowBuilds:
+  '@swc/core': false
+  esbuild: false
+  unrs-resolver: false
+  sharp: false

@@ -1,0 +1,25 @@
+# L'application s'installe seule.
+packages: []
+# Des dossiers à plat : Metro et Gradle les lisent mieux, et les chemins
+# restent assez courts pour Windows.
+nodeLinker: hoisted
+overrides:
+  # Le SDK n'est pas encore sur npm : le paquet React Native prend le fichier.
+  '@openafricamaps/sdk': file:../vendor/openafricamaps-sdk-1.0.0.tgz
+# Le menu tiroir d'Expo Router réclame ces modules natifs, et pnpm les ajouterait
+# seul, en version trop récente pour Expo 58 : la construction Android échoue.
+# Nous n'avons pas de tiroir.
+packageExtensions:
+  react-native-drawer-layout:
+    peerDependenciesMeta:
+      react-native-gesture-handler: { optional: true }
+      react-native-reanimated: { optional: true }
+      react-native-worklets: { optional: true }
+allowBuilds:
+  '@op-engineering/op-sqlite': false
+  esbuild: false
+  unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@op-engineering/op-sqlite@19.1.1'
+  - '@tanstack/query-core@5.108.10'
+  - '@tanstack/react-query@5.108.10'

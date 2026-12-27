@@ -1,0 +1,23 @@
+# Journal des versions
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
+
+## [1.0.0] - 2026-12-26
+
+Première version.
+
+### Ajouté
+
+- **Application** pour le client et le chauffeur : recherche par nom, repère ou point sur la carte, prix avant la commande, suivi en direct, guidage vocal, revenus, historique, thèmes clair et sombre.
+- **API** : devis, courses en machine à états, appel des chauffeurs les plus proches en temps, distance recalée sur les routes, temps réel, jetons renouvelés.
+- **Console** : ville en direct, courses et trajets, dossiers, véhicules, comptes, tarifs essayés avant d'être enregistrés, statistiques, journal.
+- **Démonstration** : version web de l'application, données fictives, chauffeurs et clients simulés, toujours nommés « Simulation ».
+- Positions gardées pendant une coupure, puis renvoyées sans doublon.
+- Ville enregistrée dans le téléphone, pour la carte et la recherche sans réseau.
+- Images Docker, intégration continue, wiki.
+- Construction Android vérifiée sous Windows, malgré la limite de 260 caractères des chemins.
+
+### Limites connues
+
+- L'application a été construite pour Android, mais n'a pas tourné sur un téléphone.
+- Pas de suivi en arrière-plan, de notification, ni de réinitialisation du mot de passe.

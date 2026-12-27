@@ -1,0 +1,6 @@
+# Ce projet s'installe seul, même s'il est rangé dans un dépôt plus grand.
+packages: []
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false

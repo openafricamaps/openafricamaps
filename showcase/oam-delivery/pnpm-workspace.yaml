@@ -1,0 +1,2 @@
+# La racine ne porte que les parcours Playwright et les scripts. Chaque partie a son lock.
+packages: []

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6 et 7 n'ont pas d'icône adaptative. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="8dp" android:top="8dp" android:right="8dp" android:bottom="8dp">
+        <shape><solid android:color="@color/icon" /><corners android:radius="14dp" /></shape>
+    </item>
+    <item android:drawable="@drawable/icon_front" />
+</layer-list>

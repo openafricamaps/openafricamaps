@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OAM-Estate</string>
+    <!-- Le fond avant le premier dessin. Le reste des couleurs est dans Colors.kt. -->
+    <color name="ground">#F4F5F0</color>
+    <color name="icon">#4F5B2A</color>
+    <style name="Estate" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
+</resources>

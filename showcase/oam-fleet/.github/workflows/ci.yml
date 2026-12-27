@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Style, analyse et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_PORT: 5432
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: oam_fleet
+          POSTGRES_PASSWORD: oam_fleet
+          POSTGRES_DB: oam_fleet
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U oam_fleet" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          coverage: none
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: composer install --no-interaction --prefer-dist
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: composer check
+      - run: php artisan test --exclude-testsuite=Live
+
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: docker build .
+
+  # Demande un serveur OpenAfricaMaps avec les données du Mali.
+  # Donnez son adresse dans la variable OAM_URL du dépôt pour le lancer.
+  journeys:
+    name: OpenAfricaMaps et parcours
+    if: vars.OAM_URL != ''
+    needs: [tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          coverage: none
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: composer install --no-interaction --prefer-dist
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          cp .env.example .env
+          sed -i "s#^OAM_URL=.*#OAM_URL=${OAM_URL}#" .env
+          php artisan key:generate
+        env:
+          OAM_URL: ${{ vars.OAM_URL }}
+      - run: docker compose up -d --wait db
+      - run: php artisan migrate --force
+      - run: pnpm build
+      - run: php artisan test --testsuite=Live
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: parcours
+          path: e2e/results

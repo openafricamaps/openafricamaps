@@ -1,0 +1,35 @@
+OAM-Estate
+Copyright 2026 OpenAfricaMaps
+
+Ce produit contient les SDK d'OpenAfricaMaps (Apache-2.0), copiés sans
+modification dans sdk/ :
+
+  maven/                          SDK Kotlin et Android 1.0.0
+  swift/                          SDK Swift 1.0.0
+  openafricamaps-sdk-1.0.0.tgz    SDK JavaScript 1.0.0
+
+Données cartographiques
+  © les contributeurs d'OpenStreetMap, licence ODbL 1.0
+  https://www.openstreetmap.org/copyright
+  Limites administratives : OCHA, Common Operational Datasets, CC BY-IGO
+
+Moteur de carte
+  MapLibre Native (Android et iOS), licence BSD
+  MapLibre GL JS (console), licence BSD à trois clauses
+
+Police
+  Overpass, The Overpass Project Authors, SIL Open Font License 1.1
+  Le texte de la licence est dans design/fonts/OVERPASS-OFL.txt
+
+Icônes
+  Iconsax (applications), licence MIT : design/fonts/ICONSAX-MIT.txt
+  Lucide (console), licence ISC
+
+Composants de la console
+  Radix UI, licence MIT
+  shadcn/ui, licence MIT, adaptés dans console/src/components/ui
+
+Images
+  Les façades et les pièces de la démonstration sont dessinées par le serveur
+  (server/src/main/kotlin/.../demo/Pictures.kt) et portent « Démo : image
+  dessinée ». Aucune photo n'est fournie.

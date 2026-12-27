@@ -1,0 +1,54 @@
+name: oam-places
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oam_places
+      POSTGRES_USER: oam_places
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-oam_places}
+    ports:
+      - '127.0.0.1:5541:5432'
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U oam_places -d oam_places -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # docker compose --profile app up -d --build
+  migrate:
+    profiles: [app]
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://oam_places:${DB_PASSWORD:-oam_places}@db:5432/oam_places
+
+  app:
+    profiles: [app]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://oam_places:${DB_PASSWORD:-oam_places}@db:5432/oam_places
+      # Dans le conteneur, `localhost` n'est pas votre machine. Le navigateur,
+      # lui, garde l'adresse de `.env`.
+      OAM_URL: ${DOCKER_OAM_URL:-http://host.docker.internal:3005/v1}
+      OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-${OAM_URL}}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      # Sur la machine seulement : un proxy en https passe devant. Docker ignore le pare-feu.
+      - '${BIND_ADDRESS:-127.0.0.1}:4100:4100'
+
+volumes:
+  db:

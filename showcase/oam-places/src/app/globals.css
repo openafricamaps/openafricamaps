@@ -1,0 +1,326 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ojuju';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/* Thème : le choix de la personne (attribut posé par le serveur depuis un
+   cookie), sinon celui du système. */
+@custom-variant dark {
+  &:is([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:is(html:not([data-theme]), html:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* ── Couleurs ───────────────────────────────────────────────────────────────
+   Indigo : le bleu des cuves de teinture, du bain clair à la nuit.
+   Mil : le jaune du grain. Il marque ce qui est choisi, et rien d'autre. */
+:root {
+  color-scheme: light;
+  --background: #f4f6fa;
+  --foreground: #14203c;
+  --card: #ffffff;
+  --card-foreground: #14203c;
+  --popover: #ffffff;
+  --popover-foreground: #14203c;
+  --primary: #1d3363;
+  --primary-foreground: #ffffff;
+  --secondary: #e6ebf4;
+  --secondary-foreground: #14203c;
+  --muted: #e6ebf4;
+  --muted-foreground: #4d5c79;
+  --accent: #dfe6f2;
+  --accent-foreground: #14203c;
+  --destructive: #ab2a1c;
+  --border: #ccd5e4;
+  --input: #8292b0;
+  --ring: #2d5cb4;
+
+  --cover: #1b2f5c;
+  --cover-deep: #14244a;
+  --cover-ink: #e3eaf7;
+  --cover-line: #3a5088;
+  --millet: #f2bd3c;
+  --millet-ink: #2b2000;
+  --millet-wash: #fdf0c9;
+  --open: #17694a;
+  --closed: #94391f;
+
+  --chart-1: #2d5cb4;
+  --chart-2: #b57a00;
+  --chart-3: #128a73;
+
+  --radius: 0.5rem;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0d1528;
+  --foreground: #e6ecf7;
+  --card: #142038;
+  --card-foreground: #e6ecf7;
+  --popover: #18253f;
+  --popover-foreground: #e6ecf7;
+  --primary: #f2bd3c;
+  --primary-foreground: #231a00;
+  --secondary: #1e2c4a;
+  --secondary-foreground: #e6ecf7;
+  --muted: #1a2742;
+  --muted-foreground: #a5b3cd;
+  --accent: #24345a;
+  --accent-foreground: #f3f6fb;
+  --destructive: #ff9a86;
+  --border: #2a3a5c;
+  --input: #6d7fa5;
+  --ring: #f2bd3c;
+
+  --cover: #14244a;
+  --cover-deep: #0f1c3a;
+  --cover-ink: #dbe4f5;
+  --cover-line: #324778;
+  --millet: #f2bd3c;
+  --millet-ink: #2b2000;
+  --millet-wash: #3a3012;
+  --open: #6fcfa3;
+  --closed: #f0a084;
+
+  --chart-1: #6f9bea;
+  --chart-2: #c28a18;
+  --chart-3: #1ea688;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --background: #0d1528;
+    --foreground: #e6ecf7;
+    --card: #142038;
+    --card-foreground: #e6ecf7;
+    --popover: #18253f;
+    --popover-foreground: #e6ecf7;
+    --primary: #f2bd3c;
+    --primary-foreground: #231a00;
+    --secondary: #1e2c4a;
+    --secondary-foreground: #e6ecf7;
+    --muted: #1a2742;
+    --muted-foreground: #a5b3cd;
+    --accent: #24345a;
+    --accent-foreground: #f3f6fb;
+    --destructive: #ff9a86;
+    --border: #2a3a5c;
+    --input: #6d7fa5;
+    --ring: #f2bd3c;
+
+    --cover: #14244a;
+    --cover-deep: #0f1c3a;
+    --cover-ink: #dbe4f5;
+    --cover-line: #324778;
+    --millet: #f2bd3c;
+    --millet-ink: #2b2000;
+    --millet-wash: #3a3012;
+    --open: #6fcfa3;
+    --closed: #f0a084;
+
+    --chart-1: #6f9bea;
+    --chart-2: #c28a18;
+    --chart-3: #1ea688;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-cover: var(--cover);
+  --color-cover-deep: var(--cover-deep);
+  --color-cover-ink: var(--cover-ink);
+  --color-cover-line: var(--cover-line);
+  --color-millet: var(--millet);
+  --color-millet-ink: var(--millet-ink);
+  --color-millet-wash: var(--millet-wash);
+  --color-open: var(--open);
+  --color-closed: var(--closed);
+
+  --font-display: 'Ojuju Variable', 'Trebuchet MS', sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --default-transition-duration: calc(150ms * var(--kf-speed, 1));
+  --default-transition-timing-function: var(--ease-house);
+}
+
+/* ── Texte ──────────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+  html:has([data-full-map]) {
+    scrollbar-gutter: auto;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+  :where(div, ul, ol, section, nav) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--millet);
+    color: var(--millet-ink);
+  }
+}
+
+/* Titres : Ojuju, dessinée par Chisaokwu Joboson d'après les masques et les
+   enseignes d'Afrique de l'Ouest. Jamais sous 20 px. */
+@utility title {
+  font-family: var(--font-display);
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Chiffres et codes : largeur constante. */
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Un lien dans le texte : souligné, et le trait s'épaissit. */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-thickness 150ms;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Les points de conduite d'un sommaire, entre le nom et le nombre. */
+@utility leader {
+  flex: 1;
+  min-width: 1.5rem;
+  height: 0.7em;
+  background-image: radial-gradient(circle, currentColor 1px, transparent 1.4px);
+  background-size: 8px 8px;
+  background-position: left bottom;
+  background-repeat: repeat-x;
+  opacity: 0.45;
+}
+
+/* Crédits de la carte : au-dessus du coin arrondi de la feuille. */
+@media (width < 48rem) {
+  [data-full-map] .maplibregl-ctrl-bottom-left,
+  [data-full-map] .maplibregl-ctrl-bottom-right {
+    bottom: 0.75rem;
+  }
+}
+
+/* Paraît après 150 ms : une page rapide n'en a pas besoin. */
+.pending-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--millet);
+  transform-origin: left;
+  animation: pending 6s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms both;
+}
+@keyframes pending {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@layer utilities {
+  /* Une seule entrée, au chargement : le contenu monte de quelques pixels. */
+  .rise {
+    animation: rise 520ms var(--ease-house) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+    .pending-bar {
+      animation: none !important;
+      transform: scaleX(0.6);
+    }
+  }
+}
+
+/* ── Mouvement (Keyframery, style « subtle ») ───────────────────────────── */
+@layer base {
+  :root {
+    --kf-spring-zeta: 1;
+    --kf-spring-omega: 0;
+    --kf-pop-zeta: 1;
+    --kf-pop-omega: 0;
+    --kf-speed: 0.7;
+    --kf-flourish: 0;
+    --ease-house: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  [data-motion="subtle"] {
+    --kf-spring-zeta: 1;
+    --kf-spring-omega: 0;
+    --kf-pop-zeta: 1;
+    --kf-pop-omega: 0;
+    --kf-speed: 0.7;
+    --kf-flourish: 0;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@utility ease-house {
+    transition-timing-function: var(--ease-house);
+}
+
+@utility ease-spring {
+    transition-timing-function: var(--ease-spring);
+}
+
+@utility ease-pop {
+    transition-timing-function: var(--ease-pop);
+}

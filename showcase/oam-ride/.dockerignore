@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.next
+**/.expo
+**/.env
+**/*.tsbuildinfo
+.github
+e2e
+mobile
+wiki

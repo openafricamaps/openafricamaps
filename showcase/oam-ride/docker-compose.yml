@@ -1,0 +1,59 @@
+name: oam-ride
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oam_ride
+      POSTGRES_USER: oam_ride
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-oam_ride}
+    ports:
+      - '127.0.0.1:5542:5432'
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U oam_ride -d oam_ride -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Tout le reste : docker compose --profile app up -d --build
+  api:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: api/.env
+    environment:
+      DATABASE_URL: postgres://oam_ride:${DB_PASSWORD:-oam_ride}@db:5432/oam_ride
+      # Dans un conteneur, `localhost` n'est pas votre machine.
+      OAM_URL: ${DOCKER_OAM_URL:-http://host.docker.internal:3005/v1}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      # Sur la machine seulement : un proxy en https passe devant. Docker ignore le pare-feu.
+      - '${BIND_ADDRESS:-127.0.0.1}:4200:4200'
+
+  console:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:4200
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4200}
+      OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-http://localhost:3005/v1}
+      OAM_PUBLIC_KEY: ${OAM_PUBLIC_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:4201:4201'
+
+volumes:
+  db:

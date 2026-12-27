@@ -1,0 +1,25 @@
+{
+  "name": "oam-ride",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Courses en taxi et moto-taxi à Bamako, avec OpenAfricaMaps.",
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "pnpm install && pnpm -C api install && pnpm -C console install && pnpm -C mobile install",
+    "db:up": "docker compose up -d --wait db",
+    "db:setup": "pnpm -C api db:migrate && pnpm -C api db:seed",
+    "simulate": "pnpm -C api simulate",
+    "typecheck": "pnpm -C api typecheck && pnpm -C console typecheck && pnpm -C mobile typecheck && tsc --noEmit",
+    "lint": "pnpm -C api lint && pnpm -C console lint && pnpm -C mobile lint",
+    "test": "pnpm -C api test && pnpm -C mobile test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.10.0",
+    "typescript": "~6.0.3"
+  }
+}

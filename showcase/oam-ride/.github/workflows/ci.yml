@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: api, test: pnpm test, build: pnpm build }
+          - { part: console, test: 'true', build: pnpm build }
+          - { part: mobile, test: pnpm test, build: pnpm build:web }
+    defaults:
+      run:
+        working-directory: ${{ matrix.part }}
+    env:
+      EXPO_NO_TELEMETRY: 1
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ matrix.part }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ${{ matrix.part }}/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: ${{ matrix.test }}
+      - run: ${{ matrix.build }}
+
+  images:
+    name: Images Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: docker build --file api/Dockerfile .
+      - run: docker build --file console/Dockerfile .
+
+  # Ces parcours demandent un serveur OpenAfricaMaps avec les données du Mali.
+  # Donnez son adresse dans la variable OAM_URL du dépôt pour les lancer.
+  journeys:
+    name: Intégration et parcours
+    if: vars.OAM_URL != ''
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OAM_URL: ${{ vars.OAM_URL }}
+      OAM_PUBLIC_URL: ${{ vars.OAM_URL }}
+      EXPO_PUBLIC_OAM_URL: ${{ vars.OAM_URL }}
+      EXPO_PUBLIC_SIMULATE: 4
+      EXPO_NO_TELEMETRY: 1
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm run setup
+      - run: |
+          for part in api console mobile; do cp $part/.env.example $part/.env; done
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" api/.env
+      - run: pnpm db:up
+      - run: pnpm -C api test:integration
+      - run: pnpm db:setup
+      - run: pnpm -C api build
+      - run: pnpm -C console build
+      - run: pnpm -C mobile build:web
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: parcours
+          path: e2e/results

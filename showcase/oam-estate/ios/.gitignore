@@ -1,0 +1,8 @@
+# Fabriqués par XcodeGen
+*.xcodeproj
+App/Info.plist
+Local.xcconfig
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/

@@ -1,0 +1,8 @@
+// Les serveurs de l'application. Copiez vos valeurs dans Local.xcconfig, que git ignore.
+// « // » ouvre un commentaire dans ce format : une adresse s'écrit donc http:/$()/hôte.
+ESTATE_API = http:/$()/localhost:4500
+ESTATE_MAPS = http:/$()/localhost:3005
+ESTATE_MAPS_KEY =
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

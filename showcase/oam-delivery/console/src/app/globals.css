@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/anek-latin/standard.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * L'émail des cuvettes du marché : un fond crème, une plaque bissap, et un
+ * liseré, ce filet clair que le peintre passe à l'intérieur du bord.
+ * Voir design/DESIGN.md.
+ */
+:root {
+  --background: #faf2e8;
+  --foreground: #2b0e1b;
+  --card: #fffdf8;
+  --card-foreground: #2b0e1b;
+  --popover: #fffdf8;
+  --popover-foreground: #2b0e1b;
+  --muted: #f3e7da;
+  --muted-foreground: #6d5059;
+  --secondary: #f0dfd2;
+  --secondary-foreground: #4b1630;
+  --accent: #f6e3e2;
+  --accent-foreground: #6a0f37;
+  --primary: #7a1240;
+  --primary-foreground: #fff8ee;
+  --plate: #6a0f37;
+  --plate-deep: #520a2a;
+  --plate-foreground: #fff3e6;
+  --rim: #7a1240;
+  --line: #b5476f;
+  --leaf: #1f6b4a;
+  --leaf-soft: #dcebdc;
+  --leaf-foreground: #f6fff8;
+  --clay: #94430f;
+  --clay-soft: #f8e2cc;
+  --destructive: #a8241c;
+  --destructive-soft: #fadfd9;
+  --border: #e6d5c6;
+  --input: #a3897b;
+  --ring: #b5476f;
+  --chart: #7a1240;
+  --chart-soft: #d9b9b4;
+  --radius: 0.625rem;
+  color-scheme: light;
+}
+.dark {
+  --background: #1a0911;
+  --foreground: #f8e9e3;
+  --card: #27101a;
+  --card-foreground: #f8e9e3;
+  --popover: #2f1521;
+  --popover-foreground: #f8e9e3;
+  --muted: #331826;
+  --muted-foreground: #c9a9b2;
+  --secondary: #40202f;
+  --secondary-foreground: #ffdfe8;
+  --accent: #46192f;
+  --accent-foreground: #ffd3e0;
+  --primary: #f08bb0;
+  --primary-foreground: #30061a;
+  --plate: #4b0a27;
+  --plate-deep: #38071d;
+  --plate-foreground: #ffeadd;
+  --rim: #c14a78;
+  --line: #e88bad;
+  --leaf: #7fcf9f;
+  --leaf-soft: #17382a;
+  --leaf-foreground: #06231a;
+  --clay: #f0ab72;
+  --clay-soft: #44250f;
+  --destructive: #ff9d8f;
+  --destructive-soft: #4d1814;
+  --border: #45212f;
+  --input: #8a6170;
+  --ring: #f08bb0;
+  --chart: #e2749c;
+  --chart-soft: #6b4150;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-plate: var(--plate);
+  --color-plate-deep: var(--plate-deep);
+  --color-plate-foreground: var(--plate-foreground);
+  --color-rim: var(--rim);
+  --color-line: var(--line);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-leaf-foreground: var(--leaf-foreground);
+  --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--rim);
+    color: #fff8ee;
+  }
+}
+
+/* Une enseigne peinte : large et grasse. */
+@utility sign {
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.08;
+}
+/* Un numéro de commande : étroit, haut, lisible de loin. */
+@utility code {
+  font-stretch: 78%;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 0.9;
+}
+/* Le liseré : un filet parallèle au bord, à l'intérieur. */
+@utility liner {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--liner-inset, 4px);
+    border: 1px solid var(--liner, currentColor);
+    border-radius: inherit;
+    opacity: var(--liner-opacity, 0.45);
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rim-in {
+    from {
+      transform: scale(0.94);
+      opacity: 0;
+    }
+  }
+  .rim-in {
+    animation: rim-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+  }
+}

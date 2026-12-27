@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ttf binary
+*.png binary
+*.jar binary
+# Les SDK restent au bit près : leurs empreintes sont à côté.
+sdk/** -text
