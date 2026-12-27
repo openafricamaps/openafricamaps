@@ -65,7 +65,9 @@ BUILD SUCCESSFUL in 12m 36s
 685 actionable tasks: 661 executed, 24 up-to-date
 ```
 
-`app-debug.apk` pèse 95,6 Mo. Les bibliothèques de MapLibre, d'op-sqlite et d'Hermes y sont. Outils : Gradle 9.5.0 au lieu de 9.4.1, NDK 28.2.13676358 au lieu de 27.1, build-tools 36.0.0. C'est une version de développement : elle charge son code depuis Metro. **Personne ne l'a ouverte sur un téléphone.** La version de production et iOS n'ont pas été construites.
+`app-debug.apk` pèse 95,6 Mo. Les bibliothèques de MapLibre, d'op-sqlite et d'Hermes y sont. Outils : Gradle 9.5.0 au lieu de 9.4.1, NDK 28.2.13676358 au lieu de 27.1, build-tools 36.0.0. C'est une version de développement : elle charge son code depuis Metro. **Personne ne l'a ouverte sur un téléphone.** iOS n'a pas été construit.
+
+Le 27 décembre, `assembleRelease` a donné une version autonome de 42,6 Mo, avec le code de l'application dedans. Elle est signée avec la clé d'essai et vise `localhost` : elle sert à essayer sur un téléphone branché, pas à publier. Sur une machine qui manque de mémoire, Gradle peut abandonner avec « Unable to connect to the child process ». Ajoutez alors `--no-daemon --max-workers=1 -Pkotlin.compiler.execution.strategy=in-process`.
 
 ## Ce qu'aucun test ne couvre
 

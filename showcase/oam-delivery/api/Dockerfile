@@ -9,7 +9,10 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
   pnpm install --frozen-lockfile --store-dir=/pnpm-store --network-concurrency=6 --fetch-retries=5
 COPY contract /app/contract
 COPY api ./
-RUN pnpm build && CI=true pnpm prune --prod
+RUN pnpm build
+# Seules les dépendances de production restent, prises dans le cache s'il est encore là.
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+  CI=true pnpm install --prod --frozen-lockfile --prefer-offline --store-dir=/pnpm-store --network-concurrency=6 --fetch-retries=5
 
 FROM node:24-alpine
 ENV NODE_ENV=production

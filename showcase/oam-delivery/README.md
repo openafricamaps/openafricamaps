@@ -81,7 +81,7 @@ Le détail est dans [les tests](wiki/12-testing.md).
 
 ## Ce qui n'est pas vérifié
 
-L'application a été compilée pour Android et testée avec Flutter et dans un navigateur. **Elle n'a tourné ni sur un téléphone, ni sur un émulateur, ni sur un iPhone**, et n'a jamais été compilée pour iOS. La carte native, le GPS, le suivi écran éteint, la voix du téléphone et le stockage chiffré n'ont donc jamais été vus à l'œuvre.
+L'application a été compilée pour Android et testée avec Flutter et dans un navigateur. **Sur un téléphone, seule la liste des commerces a été vue** (Galaxy A16, Android 17). Elle n'a jamais été compilée pour iOS. La carte native, le GPS, le suivi écran éteint, la voix du téléphone et le stockage chiffré n'ont donc jamais été vus à l'œuvre.
 
 Elle n'envoie pas de notification quand elle est fermée. Voir [les limites](wiki/09-features.md#limites).
 

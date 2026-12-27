@@ -8,6 +8,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les 
 
 - Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
 
+### Corrigé
+
+- L'image Docker se construit aussi sur une connexion lente : six téléchargements à la fois, et un cache pour reprendre après une coupure.
+
 ## [1.0.0] - 2026-12-26
 
 Première version.

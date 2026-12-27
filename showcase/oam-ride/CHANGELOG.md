@@ -11,6 +11,10 @@ OpenAfricaMaps doit être à jour : le recalage des trajets avec deux positions 
 - Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
 - Les heures des positions partent toujours avec la trace, et l'option `fetch` ajoutée pour le navigateur est retirée.
 
+### Corrigé
+
+- L'image Docker de l'API ne télécharge plus ses paquets deux fois : la dernière étape les prend dans le cache.
+
 ## [1.0.0] - 2026-12-26
 
 Première version.
