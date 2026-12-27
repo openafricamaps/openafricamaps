@@ -179,6 +179,8 @@ Le 27 décembre 2026, sous Windows 11, contre un serveur OAM local avec les donn
 | OAM-Fleet | 75 | 2 dans un navigateur, aussi contre l'image Docker | Image Docker |
 | OAM-Estate | 36 pour le serveur, 32 pour Android, 22 pour EstateKit, 7 pour la console | 8 pour Android, 5 dans un navigateur | Images Docker, APK Android |
 
+Tous ces tests et ces parcours ont été relancés le même jour avec les SDK corrigés. **Les images Docker et les APK, eux, datent d'avant** : ils n'ont pas été reconstruits depuis.
+
 Les images Docker de Places, Ride, Delivery et Estate ont aussi été lancées sur une base neuve, sans données de démonstration, en suivant leur page de déploiement.
 
 **Ce qui n'a pas été vérifié :**
