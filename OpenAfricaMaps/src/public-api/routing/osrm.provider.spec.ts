@@ -639,4 +639,121 @@ describe('OsrmRoutingProvider — manœuvres enrichies', () => {
       name: 'Avenue Modibo Keïta',
     });
   });
+
+  describe('optimize avec un ordre imposé', () => {
+    const DELIVERY = { latitude: 12.6393, longitude: -8.0029 };
+    const waypoints = [BAMAKO, KALABAN, DELIVERY];
+    const calledUrl = (index = 0) =>
+      new URL((fetchMock.mock.calls as Array<[string]>)[index][0]);
+    const LINE = [
+      [-8.0028, 12.6392],
+      [-7.9592, 12.5906],
+      [-8.0029, 12.6393],
+    ];
+    const answers = (points: number, coordinates = LINE) => {
+      // La livraison est à la porte du livreur, le retrait est loin.
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({
+          code: 'Ok',
+          durations: [
+            [0, 600, 15],
+            [600, 0, 600],
+            [15, 600, 0],
+          ],
+          distances: [
+            [0, 6000, 30],
+            [6000, 0, 6000],
+            [30, 6000, 0],
+          ],
+        }),
+      );
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({
+          code: 'Ok',
+          routes: [
+            {
+              distance: 12000,
+              duration: 1200,
+              geometry: { coordinates },
+              legs: Array.from({ length: points - 1 }, () => ({ steps: [] })),
+            },
+          ],
+          waypoints: Array.from({ length: points }, (_, i) => ({
+            location: [-8 - i / 100, 12],
+            name: i === 1 ? ' Rue 12 ' : '',
+          })),
+        }),
+      );
+    };
+
+    it('demande les durées, puis la route dans l’ordre permis', async () => {
+      answers(3);
+
+      const result = await provider.optimize({
+        waypoints,
+        mode: 'motorcycle',
+        roundtrip: false,
+        source: 'first',
+        before: [[1, 2]],
+      });
+
+      expect(calledUrl(0).pathname).toContain('/table/v1/');
+      expect(calledUrl(1).pathname).toMatch(
+        /\/route\/v1\/.*-8\.0028,12\.6392;-7\.9592,12\.5906;-8\.0029,12\.6393$/,
+      );
+      // Sans demi-tour aux arrêts, la route serait plus longue que les durées
+      // qui ont servi à choisir l'ordre.
+      expect(calledUrl(1).searchParams.get('continue_straight')).toBe('false');
+      expect(result.waypointOrder).toEqual([0, 1, 2]);
+      expect(result.waypoints[1]).toEqual({
+        inputIndex: 1,
+        tripIndex: 1,
+        location: { latitude: 12, longitude: -8.01 },
+        name: 'Rue 12',
+      });
+      expect(result.waypoints[2].name).toBeNull();
+      expect(result.route.legs).toHaveLength(2);
+    });
+
+    it('revient au départ quand la tournée est une boucle', async () => {
+      answers(4);
+
+      const result = await provider.optimize({
+        waypoints,
+        mode: 'driving',
+        before: [[1, 2]],
+      });
+
+      const points = calledUrl(1).pathname.split('/').pop()!.split(';');
+      expect(points).toHaveLength(4);
+      expect(points[3]).toBe(points[0]);
+      // Le retour n'est pas un arrêt de plus.
+      expect(result.waypoints).toHaveLength(3);
+      expect(result.route.legs).toHaveLength(3);
+    });
+
+    it('trace le retour même quand le dernier arrêt est près du départ', async () => {
+      // Le nettoyage du tracé coupe ce qui dépasse l'arrivée : ici, le départ.
+      const start = [-8.0028, 12.6392];
+      answers(4, [...LINE, [-8.0045, 12.6394], start]);
+
+      const { route } = await provider.optimize({
+        waypoints,
+        mode: 'driving',
+        before: [[1, 2]],
+      });
+
+      expect(route.geometry.coordinates.at(-1)).toEqual(start);
+    });
+
+    it('laisse `trip` répondre quand rien n’est imposé', async () => {
+      fetchMock.mockResolvedValue(
+        jsonResponse({ code: 'Ok', trips: [{ legs: [] }], waypoints: [] }),
+      );
+
+      await provider.optimize({ waypoints, mode: 'driving', before: [] });
+
+      expect(calledUrl().pathname).toContain('/trip/v1/');
+    });
+  });
 });

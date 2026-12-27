@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [1.0.0] - unreleased
 
 ### Added
+- **A tour can pick up before it delivers**: `before` on `/v1/routes/optimize`, in the six SDKs. `[[1, 2]]` passes by waypoint 1 before waypoint 2; the fastest order that respects it is given. Without it nothing changes: a delivery could come before its pickup. The answer to an impossible order is a 400 that says why.
 - **One locality by its id**: `GET /v1/regions/localities/{id}`, `locality(id)` in the six SDKs. With `geometry`, its outline comes along, or `null` when none is known; the list leaves such localities out.
 - **`OamMap` in the JavaScript SDK** (`@openafricamaps/sdk/map`): a map in a few lines, with markers, lines, zones, position, camera, themes, languages and events, under the names of the other SDKs. MapLibre is included, with its styles and worker: nothing else to install or configure. The main entry of the SDK does not load it. `createMapLibreOptions` and `createOamAttributionControl` keep working; the latter also takes `lang`.
 - **Lighter credits on the maps of the six SDKs**: "© OpenStreetMap" shows for five seconds or until the first gesture, then only the OpenAfricaMaps icon stays. It opens the `/legal` page of the server; on a map without network, the first tap shows the licence in the application.

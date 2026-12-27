@@ -6,11 +6,15 @@ import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import { RoutingService } from '../../routing/routing.service';
 import type { RoutePoint } from '../../routing/routing.types';
+import { checkBefore, parseBefore } from './optimize-order';
 import { parseMode, parsePointList } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
 import { API } from '../../api-catalog';
 
 const MAX_OPTIMIZE_WAYPOINTS = 50;
+
+const BEFORE_DESCRIPTION =
+  'Stops that must come before others, as pairs of indices of `waypoints` counted from 0. `[1, 2]` puts waypoint 1 before waypoint 2: a parcel is picked up before it is delivered.';
 
 @ApiTags(API.routeOptimization)
 @Controller('routes/optimize')
@@ -35,6 +39,12 @@ export class PublicOptimizeController {
   @ApiQuery({ name: 'roundtrip', required: false, example: 'true' })
   @ApiQuery({ name: 'source', required: false, enum: ['any', 'first'] })
   @ApiQuery({ name: 'destination', required: false, enum: ['any', 'last'] })
+  @ApiQuery({
+    name: 'before',
+    required: false,
+    example: '1,2',
+    description: `${BEFORE_DESCRIPTION} Pairs are separated by \`;\`.`,
+  })
   async get(@Query() query: Record<string, string>) {
     const waypoints = parsePointList(
       query.waypoints,
@@ -49,6 +59,7 @@ export class PublicOptimizeController {
         'any',
         'last',
       ]),
+      before: parseBefore(query.before, waypoints.length),
     });
   }
 
@@ -76,6 +87,17 @@ export class PublicOptimizeController {
         roundtrip: { type: 'boolean', example: true },
         source: { type: 'string', enum: ['any', 'first'] },
         destination: { type: 'string', enum: ['any', 'last'] },
+        before: {
+          type: 'array',
+          description: BEFORE_DESCRIPTION,
+          items: {
+            type: 'array',
+            minItems: 2,
+            maxItems: 2,
+            items: { type: 'integer', minimum: 0 },
+          },
+          example: [[1, 2]],
+        },
       },
     },
   })
@@ -87,6 +109,7 @@ export class PublicOptimizeController {
       roundtrip?: boolean;
       source?: string;
       destination?: string;
+      before?: unknown;
     },
   ) {
     const raw = body?.waypoints;
@@ -133,6 +156,7 @@ export class PublicOptimizeController {
         'any',
         'last',
       ]),
+      before: parseBefore(body.before, waypoints.length),
     });
   }
 
@@ -143,6 +167,7 @@ export class PublicOptimizeController {
       roundtrip: boolean;
       source?: 'any' | 'first';
       destination?: 'any' | 'last';
+      before?: Array<[number, number]>;
     },
   ) {
     if (waypoints.length < 2) {
@@ -153,13 +178,9 @@ export class PublicOptimizeController {
       );
     }
 
-    const { modeFallback, ...result } = await this.routing.optimize({
-      waypoints,
-      mode: parseMode(opts.mode),
-      roundtrip: opts.roundtrip,
-      source: opts.source,
-      destination: opts.destination,
-    });
+    const request = { ...opts, waypoints, mode: parseMode(opts.mode) };
+    checkBefore(request);
+    const { modeFallback, ...result } = await this.routing.optimize(request);
 
     return {
       data: result,

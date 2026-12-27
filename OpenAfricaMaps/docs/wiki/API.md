@@ -64,7 +64,7 @@ Détails dans [Cartes et hors ligne](Cartes-et-hors-ligne.md).
 | | `GET /v1/routes/eta` | `from`, `to`, `mode`, `avoid`, `depart_at` |
 | Navigation API | `GET /v1/routes/navigation` | Comme `directions`, sans `alternatives` ; en plus `language`, `destination_name` |
 | Distance Matrix API | `GET /v1/routes/matrix` | `origins`, `destinations`, `mode` : 25 points par côté, 300 cases au plus |
-| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination` |
+| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination`, `before` (arrêts à faire avant d'autres) |
 | | `POST /v1/routes/optimize/fleet` | `vehicles` (20 au plus), `stops` (80 au plus), `mode`, `departureTime`, `balance`, `geometry` |
 | Isochrone API | `GET /v1/routes/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode` |
 | Roads API | `GET` ou `POST /v1/routes/map-matching` | `path` : de 2 à 100 points |

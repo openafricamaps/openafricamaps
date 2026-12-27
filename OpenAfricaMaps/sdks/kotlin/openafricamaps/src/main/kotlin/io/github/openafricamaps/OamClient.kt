@@ -461,6 +461,12 @@ public class OamClient(
         roundtrip: Boolean? = null,
         source: TourSource? = null,
         destination: TourDestination? = null,
+        /**
+         * Stops that must come before others, as indices of [waypoints]:
+         * `listOf(1 to 2)` passes by waypoint 1, the pickup, before waypoint 2,
+         * its delivery.
+         */
+        before: List<Pair<Int, Int>> = emptyList(),
     ): OamResponse<OptimizeResult> = post(
         "routes/optimize",
         "waypoints" to waypoints,
@@ -468,6 +474,7 @@ public class OamClient(
         "roundtrip" to roundtrip,
         "source" to source,
         "destination" to destination,
+        "before" to before.map { it.toList() }.ifEmpty { null },
     )
 
     /**

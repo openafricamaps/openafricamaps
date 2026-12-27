@@ -372,9 +372,15 @@ public struct OamClient: Sendable {
   }
 
   /// Best order to visit `waypoints`.
+  ///
+  /// - Parameters:
+  ///   - before: stops that must come before others, as indices of
+  ///     `waypoints`. `[(1, 2)]` passes by waypoint 1, the pickup, before
+  ///     waypoint 2, its delivery.
   public func optimize(
     waypoints: [LatLng], mode: TransportMode? = nil, roundtrip: Bool? = nil,
-    source: OptimizeSource? = nil, destination: OptimizeDestination? = nil
+    source: OptimizeSource? = nil, destination: OptimizeDestination? = nil,
+    before: [(Int, Int)] = []
   ) async throws -> OamEnvelope<OptimizeResult> {
     try await post(
       "/routes/optimize",
@@ -384,6 +390,8 @@ public struct OamClient: Sendable {
         "roundtrip": roundtrip.map(OamJSON.bool),
         "source": source.map { .string($0.rawValue) },
         "destination": destination.map { .string($0.rawValue) },
+        "before": before.isEmpty
+          ? nil : .array(before.map { .array([.number(Double($0)), .number(Double($1))]) }),
       ])
   }
 

@@ -161,7 +161,7 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `eta({ from, to, mode, avoid, departAt })` | `GET /routes/eta` | Arrival time |
 | `navigation({ from, to, mode, lang, avoid, departureTime, destinationName })` | `GET /routes/navigation` | Route with written and spoken instructions |
 | `matrix({ origins, destinations, mode })` | `GET /routes/matrix` | Durations and distances |
-| `optimize({ waypoints, mode, roundtrip, source, destination })` | `POST /routes/optimize` | Best order of the stops of one driver |
+| `optimize({ waypoints, mode, roundtrip, source, destination, before })` | `POST /routes/optimize` | Best order of the stops of one driver. `before: [[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its delivery |
 | `optimizeFleet({ vehicles, stops, mode, departureTime, balance, geometry })` | `POST /routes/optimize/fleet` | Stops shared between several drivers, within capacities and hours |
 | `isochrone({ center, contours, mode })` | `GET /routes/isochrone` | Area reachable in some minutes |
 | `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track of 2 to 100 points placed on the roads. `timestamp` is in seconds; `meta.matched` against `meta.submitted` tells how many points were left out |

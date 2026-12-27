@@ -461,6 +461,27 @@ describe('@openafricamaps/sdk', () => {
     expect(sent(5).search).toBe('');
   });
 
+  it('sends the stops that must come before others', async () => {
+    const bodies: unknown[] = [];
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      fetch: (_url: string, init: { body: string }) => {
+        bodies.push(JSON.parse(init.body));
+        return Promise.resolve(Response.json({ data: {} }));
+      },
+    });
+    const waypoints = [
+      [12.664, -7.984],
+      [12.6231, -7.9966],
+    ] as const;
+
+    await client.optimize({ waypoints: [...waypoints], before: [[0, 1]] });
+    await client.optimize({ waypoints: [...waypoints] });
+
+    expect(bodies[0]).toMatchObject({ before: [[0, 1]] });
+    expect(bodies[1]).not.toHaveProperty('before');
+  });
+
   it('keeps the documentation link of an error', async () => {
     const docs = 'https://example.org/errors.md#invalid_parameter';
     const client = new OamClient({

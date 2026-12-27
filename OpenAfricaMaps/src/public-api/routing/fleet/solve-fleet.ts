@@ -1,3 +1,5 @@
+import { seededRandom } from '../seeded-random';
+
 /**
  * Shares stops between vehicles and orders each tour.
  *
@@ -271,15 +273,5 @@ function removeSome(
   return {
     tours: tours.map((tour) => tour.filter((stop) => !removed.has(stop))),
     unassigned: [...unassigned, ...removed],
-  };
-}
-
-function seededRandom(seed: number): () => number {
-  let state = seed + 0x6d2b79f5;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }

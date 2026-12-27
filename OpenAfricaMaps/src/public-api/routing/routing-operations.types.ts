@@ -122,6 +122,8 @@ export interface OptimizeRequest {
   roundtrip?: boolean;
   source?: 'any' | 'first';
   destination?: 'any' | 'last';
+  /** Pairs of indices of `waypoints`: `[1, 2]` puts 1 before 2. */
+  before?: Array<[number, number]>;
 }
 
 export interface OptimizedWaypoint {

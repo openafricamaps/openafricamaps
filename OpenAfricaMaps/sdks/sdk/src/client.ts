@@ -573,12 +573,20 @@ export class OamClient {
     });
   }
 
+  /** Best order for a tour of up to 50 stops, and the way through them. */
   optimize(params: {
     waypoints: CoordinateInput[];
     mode?: TransportMode;
+    /** Comes back to its start, unless `false`. */
     roundtrip?: boolean;
     source?: 'any' | 'first';
     destination?: 'any' | 'last';
+    /**
+     * Stops that must come before others, as indices of `waypoints`:
+     * `[[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its
+     * delivery.
+     */
+    before?: ReadonlyArray<readonly [number, number]>;
   }) {
     return this.postJson<OamEnvelope<OptimizeResult>>('/routes/optimize', {
       waypoints: params.waypoints.map(toLatLngObject),
@@ -586,6 +594,7 @@ export class OamClient {
       roundtrip: params.roundtrip,
       source: params.source,
       destination: params.destination,
+      before: params.before,
     });
   }
 

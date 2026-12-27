@@ -64,5 +64,8 @@ export function optimizeCacheKey(request: OptimizeRequest): string {
     request.source ?? 'any',
     request.destination ?? 'any',
   ].join(':');
-  return `oam:public:optimize:${request.mode}${tuning()}:${flags}:${points}`;
+  const before = request.before?.length
+    ? `:before=${request.before.map((pair) => pair.join('<')).join(',')}`
+    : '';
+  return `oam:public:optimize:${request.mode}${tuning()}:${flags}${before}:${points}`;
 }

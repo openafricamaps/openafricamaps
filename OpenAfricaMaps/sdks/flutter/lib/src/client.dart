@@ -484,12 +484,22 @@ class OamClient {
 
     /// Keep the last point last.
     bool endAtLast = false,
+
+    /// Stops that must come before others, as indices of [waypoints]:
+    /// `[(1, 2)]` passes by waypoint 1, the pickup, before waypoint 2, its
+    /// delivery.
+    List<(int, int)>? before,
   }) => _post('/routes/optimize', {
     'waypoints': [for (final point in waypoints) point.toJson()],
     'mode': mode?.name,
     'roundtrip': roundtrip,
     'source': startAtFirst ? 'first' : null,
     'destination': endAtLast ? 'last' : null,
+    'before': before == null
+        ? null
+        : [
+            for (final (first, then) in before) [first, then],
+          ],
   }, _one(OptimizeResult.fromJson));
 
   /// Shares stops between several drivers: who serves what, in which order,

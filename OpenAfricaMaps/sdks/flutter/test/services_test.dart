@@ -100,6 +100,26 @@ void main() {
     expect(sent.url.hasQuery, isFalse);
   });
 
+  test('sends the stops that must come before others', () async {
+    final tour = {
+      'route': {
+        'distanceMeters': 0,
+        'durationSeconds': 0,
+        'geometry': {'type': 'LineString', 'coordinates': <Object>[]},
+        'legs': <Object>[],
+      },
+      'waypointOrder': [0, 1, 2],
+      'waypoints': <Object>[],
+      'engine': 'osrm',
+    };
+    await answering(tour).optimize([_bamako, _bamako, _bamako], before: [(1, 2)]);
+    expect((body()! as Map)['before'], [
+      [1, 2],
+    ]);
+    await answering(tour).optimize([_bamako, _bamako]);
+    expect((body()! as Map).keys, ['waypoints']);
+  });
+
   test('asks for a precise Plus Code only when told to', () async {
     final code = {
       'code': '7C4HJXQW+MV',

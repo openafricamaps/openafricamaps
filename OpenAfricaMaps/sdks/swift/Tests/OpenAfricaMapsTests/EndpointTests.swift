@@ -310,6 +310,12 @@ struct EndpointTests {
         waypoints: [a, b, c], mode: .driving, roundtrip: false, source: .first, destination: .last)
     },
     Request(
+      "optimize",
+      #"POST /routes/optimize {"before":[[0,1]],"waypoints":[{"latitude":12.6392,"longitude":-8.0028},{"latitude":12.65,"longitude":-7.98}]}"#
+    ) {
+      _ = try await $0.optimize(waypoints: [a, b], before: [(0, 1)])
+    },
+    Request(
       "optimizeFleet",
       #"POST /routes/optimize/fleet {"balance":true,"departureTime":"2026-01-02T03:04:05.000Z","geometry":false,"mode":"motorcycle","stops":[{"demand":2,"id":"s1","latitude":12.64,"longitude":-7.99,"notAfter":"2026-01-02T03:04:05.000Z","notBefore":"2026-01-02T03:04:05.000Z","serviceSeconds":60},{"id":"s2","latitude":12.65,"longitude":-7.98}],"vehicles":[{"availableFrom":"2026-01-02T03:04:05.000Z","availableUntil":"2026-01-02T03:04:05.000Z","capacity":10,"end":{"latitude":12.65,"longitude":-7.98},"id":"v1","maxStops":5,"openEnd":false,"start":{"latitude":12.6392,"longitude":-8.0028}},{"id":"v2","start":{"latitude":12.65,"longitude":-7.98}}]}"#
     ) {
