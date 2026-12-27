@@ -77,7 +77,7 @@ Les parcours contre un vrai serveur et une vraie carte sont dans [les tests](wik
 
 ## Ce qui n'est pas vérifié
 
-**Aucune des deux applications n'a tourné sur un téléphone, ni sur un émulateur**, et **l'application iOS n'a jamais été compilée**, faute de Mac. L'application Android est compilée, et ses écrans sont testés sur ordinateur, sans la carte. La partie d'iOS sans écran est testée sous Linux. Le détail, et quoi regarder en premier : [ce qu'aucun test ne couvre](wiki/12-testing.md#ce-quaucun-test-ne-couvre).
+**Sur un téléphone, seule la carte des annonces d'Android a été vue** (Galaxy A16, Android 17), et **l'application iOS n'a jamais été compilée**, faute de Mac. L'application Android est compilée, et ses écrans sont testés sur ordinateur, sans la carte. La partie d'iOS sans écran est testée sous Linux. Le détail, et quoi regarder en premier : [ce qu'aucun test ne couvre](wiki/12-testing.md#ce-quaucun-test-ne-couvre).
 
 Aucune notification n'arrive quand l'application est fermée. Voir [les limites](wiki/09-features.md#limites).
 

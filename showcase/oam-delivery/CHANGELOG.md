@@ -12,6 +12,10 @@ OpenAfricaMaps doit être à jour : un serveur plus ancien ignore `before`, et l
 - `optimize` reçoit l'ordre imposé entre un commerce et ses clients. Une tournée n'a donc plus la méthode `matrix`, seulement `optimize` ou `distance`.
 - L'option `fetch` ajoutée pour le navigateur est retirée de la console.
 
+### Corrigé
+
+- L'image Docker de l'API ne télécharge plus ses paquets deux fois : la dernière étape les prend dans le cache.
+
 ## [1.0.0] - 2026-12-27
 
 Première version.

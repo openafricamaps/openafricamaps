@@ -93,7 +93,7 @@ Flutter prévient que `flutter_tts` applique encore l'ancien greffon Kotlin : un
 
 ## Ce qu'aucun test ne couvre
 
-**L'application n'a tourné ni sur un téléphone, ni sur un émulateur, ni sur un iPhone.** La version Android a été compilée, la version iOS non. À vérifier en premier sur un appareil :
+**Sur un téléphone, seule la liste des commerces a été vue**, sur un Galaxy A16 sous Android 17. La version Android a été compilée, la version iOS non. À vérifier en premier sur un appareil :
 
 1. la carte native, en clair et en sombre, avec les cuvettes à la bonne taille ;
 2. le refus de la localisation, qui doit mener au point posé à la main ;

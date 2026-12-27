@@ -79,7 +79,7 @@ Tout, sauf les images Docker, a été lancé sur une copie propre du dossier, sa
 
 ## Ce qu'aucun test ne couvre
 
-**Aucune des deux applications n'a tourné sur un téléphone, ni sur un émulateur.** L'application Android est compilée, en version de développement et en version publiée. **L'application iOS n'a jamais été compilée** : il faut un Mac. EstateKit, qui contient ses modèles, ses règles et ses phrases, est compilé et testé sous Linux. Les écrans ont été relus par le compilateur Swift contre une imitation de SwiftUI : les types sont cohérents, le rendu n'a pas été vu.
+**Sur un téléphone, seule la carte des annonces d'Android a été vue**, sur un Galaxy A16 sous Android 17. L'application Android est compilée, en version de développement et en version publiée. **L'application iOS n'a jamais été compilée** : il faut un Mac. EstateKit, qui contient ses modèles, ses règles et ses phrases, est compilé et testé sous Linux. Les écrans ont été relus par le compilateur Swift contre une imitation de SwiftUI : les types sont cohérents, le rendu n'a pas été vu.
 
 À vérifier en premier sur un appareil :
 

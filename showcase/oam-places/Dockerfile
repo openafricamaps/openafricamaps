@@ -6,7 +6,9 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY vendor vendor
-RUN pnpm install --frozen-lockfile
+# Le cache garde ce qui est déjà téléchargé : sur une ligne lente, on reprend.
+RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
+  pnpm install --frozen-lockfile --store-dir=/pnpm-store --network-concurrency=6 --fetch-retries=5
 
 # Applique les migrations, puis s'arrête.
 FROM deps AS migrate

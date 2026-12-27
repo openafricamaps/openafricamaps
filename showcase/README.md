@@ -179,13 +179,15 @@ Le 27 décembre 2026, sous Windows 11, contre un serveur OAM local avec les donn
 | OAM-Fleet | 75 | 2 dans un navigateur, aussi contre l'image Docker | Image Docker |
 | OAM-Estate | 36 pour le serveur, 32 pour Android, 22 pour EstateKit, 7 pour la console | 8 pour Android, 5 dans un navigateur | Images Docker, APK Android |
 
-Tous ces tests et ces parcours ont été relancés le même jour avec les SDK corrigés. **Les images Docker et les APK, eux, datent d'avant** : ils n'ont pas été reconstruits depuis.
+Tous ces tests et ces parcours ont été relancés le même jour avec les SDK corrigés. Les images Docker et les APK ont été reconstruits avec eux, et le nouveau SDK y a été retrouvé, sauf dans l'APK à publier d'OAM-Estate : la réduction du code n'y laisse aucun repère.
 
-Les images Docker de Places, Ride, Delivery et Estate ont aussi été lancées sur une base neuve, sans données de démonstration, en suivant leur page de déploiement.
+Les images Docker des cinq projets ont aussi été lancées sur une base neuve, sans données de démonstration, contre un vrai serveur de cartes.
+
+OAM-Estate et OAM-Delivery, en version de développement, ont été ouvertes sur un Samsung Galaxy A16 sous Android 17 : la carte de Bamako et ses annonces dans la première, la liste des commerces dans la seconde. Rien de plus n'y a été essayé.
 
 **Ce qui n'a pas été vérifié :**
 
-- **Aucune application mobile n'a tourné sur un téléphone, ni sur un émulateur.** Les cartes natives, le GPS en mouvement et l'arrière-plan restent à voir en vrai.
+- **OAM-Ride n'a pas encore été ouverte sur un téléphone.** Pour les trois applications, un parcours complet, le GPS en mouvement, la voix et l'arrière-plan restent à voir en vrai.
 - **Aucune application iOS n'a été compilée**, faute de Mac.
 - Les fichiers de CI n'ont jamais tourné sur GitHub. Leurs commandes ont été rejouées ici, sur des copies ne contenant que les fichiers versionnés. **GitHub ne lit que `.github/workflows/` à la racine d'un dépôt** : ces fichiers ne serviront qu'une fois chaque projet dans son propre dépôt.
 - OAM-Fleet n'a reçu aucun vrai boîtier GPS : ses positions viennent d'un simulateur, annoncé comme tel.
