@@ -95,9 +95,8 @@ L'état de la recherche est dans la base, pas en mémoire. Un serveur redémarr�
 
 ## Ranger une tournée
 
-1. L'API demande l'ordre à `optimize` du SDK.
-2. `optimize` ne sait pas qu'on ne remet pas un plat avant de l'avoir pris. Si sa réponse passe chez un client avant le commerce, l'API cherche elle-même l'ordre, sur les durées de `matrix` : c'est [`bestOrder`](../api/src/domain/tour.ts), exact jusqu'à treize arrêts.
-3. Si le service est en panne, l'ordre est calculé à vol d'oiseau, **sans aucune durée** : `method` vaut `distance` et l'application l'écrit.
+1. L'API demande l'ordre à `optimize` du SDK. Le paramètre `before` lui dit qu'on ne remet pas un plat avant de l'avoir pris.
+2. Si le service est en panne, l'API cherche elle-même l'ordre à vol d'oiseau, **sans aucune durée** : c'est [`bestOrder`](../api/src/domain/tour.ts), exact jusqu'à treize arrêts. `method` vaut `distance` et l'application l'écrit.
 
 Quand le livreur bouge, l'ordre reste. Seule l'heure d'arrivée se corrige, toutes les 45 secondes au plus.
 

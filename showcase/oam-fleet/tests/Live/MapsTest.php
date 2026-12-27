@@ -90,7 +90,7 @@ final class MapsTest extends TestCase
         $places = app(Places::class);
         $found = $places->quarters('Missira');
         self::assertSame('Missira', $found[0]['name']);
-        $shape = $places->quarter($found[0]['id'], $found[0]['name']);
+        $shape = $places->quarter($found[0]['id']);
         self::assertContains($shape['type'], ['Polygon', 'MultiPolygon']);
     }
 

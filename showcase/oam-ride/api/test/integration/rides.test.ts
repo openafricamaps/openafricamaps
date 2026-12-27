@@ -1,11 +1,12 @@
 import { OamClient } from '@openafricamaps/sdk';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { AdminRide, AuditEntry, Earnings, Fare, FareRule, Page, Quote, Ride, RideSummary, Stats } from '@contract';
+import type { AdminRide, AuditEntry, Earnings, Fare, FareRule, Page, Point, Quote, Ride, RideSummary, Stats } from '@contract';
 import { config } from '../../src/config.js';
 import { migrate } from '../../src/db/migrate.js';
 import { fares, offers, rides } from '../../src/db/schema.js';
 import { DEFAULT_FARES } from '../../src/domain/default-fares.js';
+import { metersBetween } from '../../src/domain/track.js';
 import { OamService } from '../../src/oam/oam.service.js';
 import { BOLIBANA, MEDINE, next, waitFor, World, type Person } from './harness.js';
 
@@ -16,20 +17,42 @@ beforeAll(async () => {
 beforeEach(() => world.reset());
 afterAll(() => world.close());
 
-/** Envoie au serveur les positions d'un trajet, comme si le chauffeur l'avait roulé. */
-async function drive(driver: Person, line: [number, number][], from: Date): Promise<void> {
+/**
+ * Envoie les positions d'un trajet que le chauffeur vient de rouler, deux par
+ * seconde. Le départ est reculé d'autant : personne n'attend la fin du trajet.
+ */
+async function drive(driver: Person, rideId: string, line: [number, number][]): Promise<void> {
+  const path = every(line.map(([longitude, latitude]) => ({ latitude, longitude })), 16);
   const now = Date.now();
-  // Réparties entre le départ et maintenant.
-  const span = Math.max(1, now - from.getTime() - 50);
-  await driver.ok('POST', '/driver/positions', {
-    sentAt: now,
-    points: line.slice(0, 200).map(([longitude, latitude], index, all) => ({
-      latitude,
-      longitude,
-      accuracy: 8,
-      at: Math.round(now - span + (span * index) / all.length),
-    })),
-  });
+  const start = now - path.length * 500;
+  await world.db.update(rides).set({ startedAt: new Date(start - 1_000) }).where(eq(rides.id, rideId));
+  for (let from = 0; from < path.length; from += 200) {
+    await driver.ok('POST', '/driver/positions', {
+      sentAt: Date.now(),
+      points: path
+        .slice(from, from + 200)
+        .map((point, index) => ({ ...point, accuracy: 8, at: start + (from + index) * 500 })),
+    });
+  }
+}
+
+/** Un point tous les `gap` mètres le long d'une ligne. */
+function every(line: Point[], gap: number): Point[] {
+  const points = [line[0]!];
+  let left = gap;
+  for (const [index, end] of line.slice(1).entries()) {
+    const start = line[index]!;
+    const length = metersBetween(start, end);
+    for (; left <= length; left += gap) {
+      const part = left / length;
+      points.push({
+        latitude: start.latitude + (end.latitude - start.latitude) * part,
+        longitude: start.longitude + (end.longitude - start.longitude) * part,
+      });
+    }
+    left -= length;
+  }
+  return points;
 }
 
 describe('serveur neuf', () => {
@@ -144,8 +167,7 @@ describe('une course complète', () => {
     expect((await stranger.call('GET', `/rides/${ordered.id}/eta`)).status).toBe(404);
     expect((await client.call('POST', `/rides/${ordered.id}/cancel`, {})).status).toBe(409);
 
-    await new Promise((resolve) => setTimeout(resolve, 1_200));
-    await drive(driver, ordered.route.coordinates, new Date(started.body.startedAt!));
+    await drive(driver, ordered.id, ordered.route.coordinates);
     const done = await driver.ok<Ride>('POST', `/driver/rides/${ordered.id}/complete`);
     expect(done.status).toBe('completed');
     expect(done.drivenMeters).toBeGreaterThan(ordered.distanceMeters * 0.85);

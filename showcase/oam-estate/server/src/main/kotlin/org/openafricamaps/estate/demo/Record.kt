@@ -45,7 +45,7 @@ suspend fun record(config: Config): String {
     val random = Random(4500)
     val spots = mutableListOf<DemoSpot>()
     for ((name, wanted) in QUARTERS) {
-        val center = oam.localities(country = "ml", q = name, limit = 200).data
+        val center = oam.localities(country = "ml", q = name, limit = 50).data
             .first { it.name.equals(name, ignoreCase = true) && distanceMeters(it.location!!, GeoPoint(12.62, -7.99)) < 15_000 }.location!!
         val found = mutableListOf<DemoSpot>()
         repeat(80) {
@@ -68,7 +68,7 @@ suspend fun record(config: Config): String {
         spots += found
     }
     val boundaries = spots.map { it.spot }.distinctBy { it.localityId }.mapNotNull { spot ->
-        maps.boundary(spot.localityId!!, spot.locality!!, spot.country)?.let { DemoBoundary(spot.localityId, it.approximate, it.polygons) }
+        maps.boundary(spot.localityId!!)?.let { DemoBoundary(spot.localityId, it.approximate, it.polygons) }
     }
     val file = File("src/main/resources/demo/places.json")
     file.parentFile.mkdirs()
@@ -81,7 +81,7 @@ class RecordedMaps(private val places: DemoPlaces) : Maps {
     override suspend fun describe(point: Point): Spot =
         places.spots.minBy { (it.point.latitude - point.latitude).let { d -> d * d } + (it.point.longitude - point.longitude).let { d -> d * d } }.spot
 
-    override suspend fun boundary(id: String, name: String, country: String): Shape? =
+    override suspend fun boundary(id: String): Shape? =
         places.boundaries.find { it.id == id }?.let { Shape(it.polygons, it.approximate) }
 
     override suspend fun reach(from: Point, minutes: Int, mode: Maps.Mode): Shape? = throw MapsUnavailable("Pas dans la démonstration")

@@ -60,14 +60,14 @@ flowchart LR
 
 ## Défauts et limites du SDK constatés
 
-Relevés le 26 décembre 2026, avec le SDK 1.0.0 et un serveur local chargé des données du Mali. Les reproductions supposent :
+Relevés le 26 décembre 2026, avec le SDK 1.0.0 et un serveur local chargé des données du Mali. Le défaut marqué « corrigé » l'est dans le paquet embarqué aujourd'hui. Les reproductions supposent :
 
 ```ts
 const oam = new OamClient({ baseUrl: 'http://localhost:3005/v1' });
 const near = { latitude: 12.6392, longitude: -8.0028 };
 ```
 
-### 1. `setLines` lit les paires à l'envers du GeoJSON
+### 1. `setLines` lisait les paires à l'envers du GeoJSON (corrigé)
 
 **Reproduction.**
 
@@ -76,11 +76,9 @@ const { data } = await oam.directions({ from, to, mode: 'motorcycle' });
 map.setLines([{ id: 'route', points: data.routes[0].geometry.coordinates }]);
 ```
 
-**Effet.** Aucune erreur, aucun avertissement de TypeScript, et aucune ligne à l'écran. `points` accepte un tableau de paires, qu'il lit `[latitude, longitude]`, alors que `directions()` rend du GeoJSON, `[longitude, latitude]`. Le trajet de Bamako est dessiné au large de l'Angola, à 12,6° est et 8° sud.
+**Effet.** Aucune erreur, aucun avertissement de TypeScript, et aucune ligne à l'écran. `points` acceptait ce tableau de paires, qu'il lit `[latitude, longitude]`, alors que `directions()` rend du GeoJSON, `[longitude, latitude]`. Le trajet de Bamako était dessiné au large de l'Angola, à 12,6° est et 8° sud.
 
-**Contournement.** Passer la géométrie entière : `points: data.routes[0].geometry`. `MapView` n'accepte que cette forme, et un parcours vérifie que la ligne se voit.
-
-**Proposition.** Refuser les paires nues dans `points`, ou nommer l'ordre dans le type.
+**Correction.** TypeScript refuse maintenant les paires rendues par `directions()`, et la carte prévient dans la console. La forme normale est la géométrie entière, `points: data.routes[0].geometry` : c'est celle de `MapView`, et un parcours vérifie que la ligne se voit.
 
 ### 2. Des arrêts de bus rangés parmi les pharmacies
 

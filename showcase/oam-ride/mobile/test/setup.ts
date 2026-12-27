@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
 
+// Le client du SDK garde le `fetch` présent à sa création. Celui-ci est en place
+// avant l'application, et `serve` en change les réponses.
+globalThis.fetch = jest.fn();
+
 // Le natif n'existe pas dans Jest. Tout le reste est le vrai code de l'application.
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store = new Map<string, string>();

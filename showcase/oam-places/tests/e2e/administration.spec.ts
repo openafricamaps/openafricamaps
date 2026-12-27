@@ -1,4 +1,4 @@
-import { expect, signIn, test } from './helpers';
+import { expect, signIn, test, toast } from './helpers';
 
 test('refuser demande un motif, que la personne lit ensuite', async ({ page }) => {
   await signIn(page, 'moderation');
@@ -8,7 +8,7 @@ test('refuser demande un motif, que la personne lit ensuite', async ({ page }) =
   await expect(page.getByText(/Expliquez le refus/)).toBeVisible();
   await page.getByRole('button', { name: 'Ce lieu est déjà dans le guide.' }).click();
   await page.getByRole('button', { name: 'Refuser' }).click();
-  await expect(page.getByText('Contribution refusée')).toBeVisible();
+  await expect(toast(page, 'Contribution refusée')).toBeVisible();
 
   await signIn(page, 'awa');
   await page.goto('/mes-contributions');
@@ -24,14 +24,14 @@ test('retirer un lieu signalé, puis le remettre', async ({ page }) => {
   const name = (await link.innerText()).trim();
   await link.click();
   await page.getByRole('button', { name: 'Retirer le lieu du guide' }).click();
-  await expect(page.getByText('Lieu retiré du guide')).toBeVisible();
+  await expect(toast(page, 'Lieu retiré du guide')).toBeVisible();
 
   await page.goto('/admin/lieux?etat=retires');
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { name: 'Ce lieu n’est plus dans le guide' })).toBeVisible();
   await page.goBack();
   await page.getByRole('button', { name: `Remettre ${name}` }).click();
-  await expect(page.getByText('Lieu remis dans le guide')).toBeVisible();
+  await expect(toast(page, 'Lieu remis dans le guide')).toBeVisible();
 });
 
 test('changer un rôle laisse une trace au journal', async ({ page }) => {

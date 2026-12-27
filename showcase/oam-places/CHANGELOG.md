@@ -2,6 +2,12 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Modifié
+
+- Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
+
 ## [1.0.0] - 2026-12-26
 
 Première version.

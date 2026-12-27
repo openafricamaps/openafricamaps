@@ -56,8 +56,6 @@ export function CityMap({
     const client = new OamClient({
       baseUrl: opening.source.url,
       apiKey: opening.source.key || undefined,
-      // Le SDK appelle `fetch` comme une méthode de son client : le navigateur refuse.
-      fetch: (input, init) => fetch(input, init),
     });
     const drawn = new OamMap(box.current!, {
       client,

@@ -2,6 +2,15 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+OpenAfricaMaps doit être à jour : le recalage des trajets avec deux positions dans la même seconde est corrigé côté serveur.
+
+### Modifié
+
+- Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
+- Les heures des positions partent toujours avec la trace, et l'option `fetch` ajoutée pour le navigateur est retirée.
+
 ## [1.0.0] - 2026-12-26
 
 Première version.

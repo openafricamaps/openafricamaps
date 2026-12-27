@@ -35,7 +35,7 @@ test('trois colis, une seule tournée', async ({ browser }) => {
   await test.step('l’ordre des arrêts est calculé, pas celui des demandes', async () => {
     const ids = tour.stops.map(({ id }) => id);
     for (const { id } of orders) expect(ids.indexOf(`pickup:${id}`)).toBeLessThan(ids.indexOf(`dropoff:${id}`));
-    expect(['optimize', 'matrix']).toContain(tour.method);
+    expect(tour.method).toBe('optimize');
     // Le plus proche du départ d'abord, puis sans revenir sur ses pas.
     const straight = orders.map(({ id }) => ids.indexOf(`dropoff:${id}`));
     expect(straight).not.toEqual([...straight].sort((a, b) => a - b));

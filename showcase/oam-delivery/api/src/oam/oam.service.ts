@@ -12,6 +12,7 @@ import { ApiError } from '../common/api-error.js';
 import { memo } from '../common/memo.js';
 import type { Spot } from '../common/zod-pipe.js';
 import { config } from '../config.js';
+import type { Before } from '../domain/tour.js';
 
 const MODES: Record<VehicleKind, TransportMode> = {
   moto: 'motorcycle',
@@ -70,13 +71,14 @@ export class OamService {
   }
 
   /**
-   * Le meilleur ordre pour des arrêts, d'après `optimize`. Le service ne sait pas
-   * qu'un départ passe avant son arrivée : l'appelant vérifie le résultat.
+   * Le meilleur ordre pour des arrêts, d'après `optimize`. Les règles comptent
+   * les arrêts à partir de 1, comme le service : 0 est le livreur.
    */
   async optimize(
     start: Point,
     stops: Point[],
     vehicle: VehicleKind,
+    rules: readonly Before[],
   ): Promise<{ order: number[]; trip: Trip }> {
     const { data, meta } = await this.ask(() =>
       this.oam.optimize({
@@ -84,6 +86,7 @@ export class OamService {
         mode: MODES[vehicle],
         source: 'first',
         roundtrip: false,
+        before: rules.length ? rules.map(({ first, then }) => [first, then] as const) : undefined,
       }),
     );
     return {

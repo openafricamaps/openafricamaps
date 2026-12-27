@@ -71,5 +71,8 @@ export async function mapPixels(page: Page, color: [number, number, number]): Pr
 /** La carte est dessinée quand ses boutons de zoom paraissent. */
 export const mapReady = (page: Page) => expect(page.getByRole('button', { name: 'Rapprocher' })).toBeVisible({ timeout: 20_000 });
 
+/** Le message affiché. Son texte est aussi, un instant, dans l'annonce faite aux lecteurs d'écran. */
+export const toast = (page: Page, text: string) => page.locator('[data-slot="toast-title"]', { hasText: text });
+
 export const results = (page: Page) => page.getByRole('region', { name: 'Résultats', exact: true });
 export const rows = (page: Page) => results(page).getByRole('listitem').filter({ has: page.locator('button[aria-expanded]') });

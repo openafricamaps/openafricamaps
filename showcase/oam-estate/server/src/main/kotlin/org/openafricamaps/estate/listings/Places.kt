@@ -91,15 +91,12 @@ class Places(private val db: Db, private val maps: Maps, private val clock: Cloc
 
     /** Un quartier et son contour, demandé une seule fois à OpenAfricaMaps. */
     suspend fun locality(id: String): Zone {
-        class Known(val name: String, val country: String, val asked: Boolean)
-        val known = db.tx {
-            one("select name, country, asked_at from localities where id = ?", id) {
-                Known(it.text("name"), it.text("country"), it.timeOrNull("asked_at") != null)
-            }
+        val asked = db.tx {
+            one("select asked_at from localities where id = ?", id) { it.timeOrNull("asked_at") != null }
         } ?: notFound("Ce quartier n'est pas connu.")
-        if (!known.asked) {
+        if (!asked) {
             try {
-                val shape = maps.boundary(id, known.name, known.country)
+                val shape = maps.boundary(id)
                 db.tx {
                     run(
                         "update localities set boundary = ST_Multi(ST_GeomFromText(?, 4326))::geography, approximate = ?, asked_at = ? where id = ?",

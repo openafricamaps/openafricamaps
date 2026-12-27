@@ -73,8 +73,8 @@ export function MapView({
   markers?: readonly MapMarker[];
   /**
    * La géométrie entière, telle que `directions()` la rend. Un tableau de paires
-   * passerait aussi, mais le SDK le lit [latitude, longitude], à l'inverse du
-   * GeoJSON : la ligne partirait ailleurs, sans erreur.
+   * se lit [latitude, longitude] dans le SDK, à l'inverse du GeoJSON : TypeScript
+   * refuse celui de `directions()`.
    */
   line?: Extract<OamLine['points'], { type: 'LineString' }> | null;
   position?: Position | null;

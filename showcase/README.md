@@ -16,6 +16,8 @@ Les cinq projets appellent un serveur OAM, que vous installez vous-même : voir 
 
 Les données de démonstration sont à Bamako : le serveur doit avoir importé le Mali (`ml`).
 
+Le serveur doit être construit depuis ce dépôt, à jour. Un serveur plus ancien ignore l'ordre imposé des tournées et ne connaît pas `locality(id)`.
+
 ## Ports
 
 Tous les projets peuvent tourner en même temps.
@@ -106,9 +108,9 @@ Les défauts trouvés en construisant les applications sont réunis plus bas : [
 
 Trouvés en construisant les cinq applications, entre le 26 et le 27 décembre 2026, avec les versions 1.0.0. **Aucun SDK n'a été modifié pour construire les applications.** Chaque défaut est décrit, avec sa reproduction et son contournement, dans la page `wiki/06-openafricamaps-integration.md` du projet indiqué.
 
-### Corrigés depuis dans ce dépôt
+### Corrigés depuis
 
-Ces six défauts sont corrigés dans [`OpenAfricaMaps/`](../OpenAfricaMaps/CHANGELOG.md). Les applications embarquent encore les paquets d'avant ces corrections et gardent donc leurs contournements : ils pourront être retirés quand elles recevront les nouveaux paquets et un serveur à jour.
+Ces six défauts sont corrigés dans [`OpenAfricaMaps/`](../OpenAfricaMaps/CHANGELOG.md). Les applications embarquent les paquets corrigés et n'ont plus leurs contournements. Elles demandent un serveur OpenAfricaMaps construit depuis ce dépôt, à jour : `before`, `locality(id)` et le recalage à la seconde sont des fonctions du serveur.
 
 | Défaut | SDK | Effet | Correction | Détail |
 | :--- | :--- | :--- | :--- | :--- |

@@ -11,9 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Auth;
@@ -22,8 +20,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
-use OpenAfricaMaps\Laravel\OamClient;
-use OpenAfricaMaps\Laravel\View\Map;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -31,13 +27,6 @@ final class AppServiceProvider extends ServiceProvider
     {
         // `scoped` : une tâche de la file ne garde pas l'organisation de la précédente.
         $this->app->scoped(Tenancy::class);
-        // Le SDK n'a qu'une adresse, pour ses appels et pour la carte. Dans Docker,
-        // le navigateur n'atteint pas celle du serveur : la carte reçoit la sienne.
-        $this->app->when(Map::class)->needs(OamClient::class)->give(fn (Application $app): OamClient => new OamClient(
-            $app->make(Http::class),
-            baseUrl: (string) config('fleet.maps_url'),
-            publicKey: config('openafricamaps.public_key'),
-        ));
     }
 
     public function boot(): void

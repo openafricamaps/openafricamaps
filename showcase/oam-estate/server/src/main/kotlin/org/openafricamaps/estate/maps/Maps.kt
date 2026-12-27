@@ -40,7 +40,7 @@ interface Maps {
     suspend fun describe(point: Point): Spot
 
     /** Le contour d'un quartier, ou null s'il n'est pas connu. */
-    suspend fun boundary(id: String, name: String, country: String): Shape?
+    suspend fun boundary(id: String): Shape?
 
     /** Ce qu'on atteint en [minutes]. Null si on n'atteint rien. */
     suspend fun reach(from: Point, minutes: Int, mode: Mode): Shape?

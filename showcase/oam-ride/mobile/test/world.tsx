@@ -15,7 +15,7 @@ export interface Sent {
 
 export function serve(routes: Record<string, Reply>): Sent[] {
   const sent: Sent[] = [];
-  globalThis.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  jest.mocked(fetch).mockImplementation(async (input, init) => {
     const { pathname } = new URL(String(input));
     const method = init?.method ?? 'GET';
     sent.push({ method, path: pathname, body: init?.body ? JSON.parse(String(init.body)) : null });
@@ -30,7 +30,7 @@ export function serve(routes: Record<string, Reply>): Sent[] {
       json: async () => reply.body,
       text: async () => JSON.stringify(reply.body),
     } as Response;
-  }) as typeof fetch;
+  });
   return sent;
 }
 

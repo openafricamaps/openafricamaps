@@ -99,10 +99,12 @@ final class ZonesTest extends TestCase
 
     public function test_sans_openafricamaps_les_quartiers_ne_cassent_rien(): void
     {
+        // Le véhicule d'essai a parlé hier à 10 h : passé 24 h, il est « sans nouvelles » et la matrice n'est plus demandée.
+        $this->travelTo(now()->startOfDay()->addHours(8));
         $down = new OamConnectionException('Le service ne répond pas');
-        Oam::fake(['localities' => $down, 'isochrone' => $down, 'autocomplete' => $down, 'matrix' => $down]);
+        Oam::fake(['localities' => $down, 'locality' => $down, 'isochrone' => $down, 'autocomplete' => $down, 'matrix' => $down]);
         $this->in($this->organization, fn () => Fleet::in($this->organization, 'Alpha'));
-        Livewire::test(Zones::class)->call('quarters', 'Missira')->assertReturned(null)->call('reach', 12.65, -8.0, 10)->assertReturned(null);
+        Livewire::test(Zones::class)->call('quarters', 'Missira')->assertReturned(null)->call('quarter', 'inconnu')->assertReturned(null)->call('reach', 12.65, -8.0, 10)->assertReturned(null);
         Livewire::test(Live::class)->call('suggest', 'Missira')->assertReturned(null)->call('nearest', 12.65, -8.0)->assertReturned(null);
     }
 }

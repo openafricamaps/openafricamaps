@@ -12,9 +12,8 @@ use OpenAfricaMaps\Laravel\OamClient;
 /**
  * Pose un trajet sur les routes, avec `mapMatching`.
  *
- * Le service prend cent points à la fois et écarte sans le dire ceux dont
- * l'heure, à la seconde, n'avance pas. On lui envoie donc des heures qui
- * avancent, et on ne garde sa distance que si elle ressemble à la nôtre.
+ * Le service prend cent points à la fois. On ne garde sa distance que si elle
+ * ressemble à la nôtre.
  */
 final readonly class RoadMatcher
 {
@@ -63,7 +62,7 @@ final readonly class RoadMatcher
         $kept = [];
         foreach ($fixes as $index => $fix) {
             $before = $kept === [] ? null : $kept[count($kept) - 1];
-            if ($before === null || ($before->secondsTo($fix) > 0 && ($before->metersTo($fix) >= 20 || $index === count($fixes) - 1))) {
+            if ($before === null || $before->metersTo($fix) >= 20 || $index === count($fixes) - 1) {
                 $kept[] = $fix;
             }
         }

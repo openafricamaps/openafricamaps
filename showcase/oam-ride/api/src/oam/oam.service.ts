@@ -146,10 +146,6 @@ export class OamService {
       path = Array.from({ length: TRACK_POINTS }, (_, i) => path[Math.floor(i * step)]!);
     }
     if (path.length < 3) return null;
-    // Deux positions dans la même seconde, et le service écarte des points sans
-    // le dire : 200 m au lieu de 3,9 km. Dans ce cas, il recale sans les heures.
-    const seconds = path.map((fix) => Math.floor(fix.at / 1000));
-    const timed = seconds.every((second, index) => index === 0 || second > seconds[index - 1]!);
     try {
       const parts = await Promise.all(
         chunk(path, MATCH_POINTS).map((points) =>
@@ -157,7 +153,8 @@ export class OamService {
             mode: MODES[kind],
             path: points.map((fix) => ({
               location: fix,
-              timestamp: timed ? Math.floor(fix.at / 1000) : undefined,
+              // En secondes. Le service garde un point par seconde.
+              timestamp: Math.floor(fix.at / 1000),
               accuracyMeters: fix.accuracy ?? undefined,
             })),
           }),

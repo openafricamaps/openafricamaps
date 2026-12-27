@@ -9,7 +9,6 @@ use App\Models\Vehicle;
 use App\Models\VehicleState;
 use Illuminate\Support\Str;
 use OpenAfricaMaps\Laravel\Coordinate;
-use OpenAfricaMaps\Laravel\Data\Locality;
 use OpenAfricaMaps\Laravel\OamClient;
 
 /** Chercher un lieu, un quartier, un véhicule proche ou ce qu'on atteint en un temps donné. */
@@ -63,8 +62,8 @@ final readonly class Places
     }
 
     /**
-     * Les quartiers qui ont un contour. La recherche du service est large et
-     * triée par nom : on remet les noms exacts et proches devant.
+     * Les quartiers qui ont un contour. Le service rend les noms exacts d'abord ;
+     * entre homonymes, le plus proche de la flotte passe devant.
      *
      * @return list<array{id: string, name: string, detail: string}>
      */
@@ -73,7 +72,7 @@ final readonly class Places
         $at = $this->around();
         $asked = Str::slug($words);
         $found = [];
-        foreach ($this->localities($words) as $locality) {
+        foreach ($this->oam->localities(q: $words, geometry: true, limit: 20)->data as $locality) {
             if ($locality->location === null || $locality->boundary === null) {
                 continue;
             }
@@ -97,21 +96,9 @@ final readonly class Places
     }
 
     /** @return array<string, mixed>|null Le contour, en GeoJSON. */
-    public function quarter(string $id, string $name): ?array
+    public function quarter(string $id): ?array
     {
-        foreach ($this->localities($name) as $locality) {
-            if ($locality->id === $id) {
-                return $locality->boundary;
-            }
-        }
-
-        return null;
-    }
-
-    /** @return iterable<Locality> */
-    private function localities(string $words): iterable
-    {
-        return $this->oam->localities(q: $words, geometry: true, limit: 50)->data;
+        return $this->oam->locality($id, geometry: true)->data->boundary;
     }
 
     /** @return array<string, mixed>|null Ce qu'on atteint en `$minutes`, en GeoJSON. */
