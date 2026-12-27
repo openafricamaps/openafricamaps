@@ -521,12 +521,19 @@ export class OamClient {
     });
   }
 
+  /**
+   * GPS track placed on the roads: 2 to 100 points, in the order of the trip.
+   * One point per second is enough for the engine and the others are left out:
+   * `meta.matched` against `meta.submitted` tells how many.
+   */
   mapMatching(params: {
     path: Array<
       | CoordinateInput
       | {
           location: CoordinateInput;
+          /** Unix time in seconds, not milliseconds; for all the points or none. */
           timestamp?: number;
+          /** Accuracy given by the GPS. */
           accuracyMeters?: number;
         }
     >;

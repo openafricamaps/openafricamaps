@@ -83,7 +83,7 @@ Pour suivre le véhicule en temps réel, utilisez `NavigationSession` dans le [S
 | `/v1/routes/optimize/fleet` | Qui sert quel client, et dans quel ordre ? | Matinée d'une équipe |
 | `/v1/routes/isochrone` | Jusqu'où peut-on aller en 10 minutes ? | Zone de livraison |
 | `/v1/routes/nearest` | Quelle est la route la plus proche ? | Corriger un point au milieu d'une cour |
-| `/v1/routes/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue |
+| `/v1/routes/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue. De 2 à 100 points, heures en secondes ; un seul point par seconde est recalé, et `meta.matched` comparé à `meta.submitted` dit combien ont été écartés |
 
 - **Tournée** : `roundtrip=true` revient au départ. `source=first` et `destination=last` imposent le premier et le dernier arrêt.
 - **Isochrone** : OSRM ne sait pas la calculer. Le projet mesure 96 points autour du centre (16 directions, 6 distances) puis dessine le contour. Le résultat est une bonne approximation, mais un lac au milieu n'est pas découpé.

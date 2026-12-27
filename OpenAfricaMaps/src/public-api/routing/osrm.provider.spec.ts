@@ -207,6 +207,51 @@ describe('OsrmRoutingProvider — matrice et recalage', () => {
       );
     });
 
+    it('donne au moteur un point par seconde, et garde les indices de la demande', async () => {
+      // OSRM ne compte qu'en secondes entières. À deux points par seconde, il
+      // en perdait un quart et coupait la trace : 799 m au lieu de 1 650.
+      fetchMock.mockResolvedValue(
+        jsonResponse({
+          ...MATCH_PAYLOAD,
+          tracepoints: MATCH_PAYLOAD.tracepoints.map(
+            (_, i) => MATCH_PAYLOAD.tracepoints[i && 2],
+          ),
+        }),
+      );
+      const start = 1757000000;
+
+      const result = await provider.match({
+        mode: 'driving',
+        path: [0, 0.5, 1, 1.5, 2].map((after, i) => ({
+          ...(i % 2 ? KALABAN : BAMAKO),
+          timestamp: start + after,
+          accuracyMeters: 10 + i,
+        })),
+      });
+
+      expect(calledUrl().searchParams.get('timestamps')).toBe(
+        [start, start + 1, start + 2].join(';'),
+      );
+      expect(calledUrl().searchParams.get('radiuses')).toBe('10;12;14');
+      expect(calledUrl().pathname.split(';')).toHaveLength(3);
+      expect(result.points.map((p) => p.sourceIndex)).toEqual([0, 2, 4]);
+    });
+
+    it('se passe de l’heure quand elle est la même partout', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(MATCH_PAYLOAD));
+
+      await provider.match({
+        mode: 'driving',
+        path: [BAMAKO, KALABAN, BAMAKO].map((point) => ({
+          ...point,
+          timestamp: 1757000000,
+        })),
+      });
+
+      expect(calledUrl().searchParams.get('timestamps')).toBeNull();
+      expect(calledUrl().pathname.split(';')).toHaveLength(3);
+    });
+
     it('n’invente pas d’horodatages quand la trace n’en a pas', async () => {
       fetchMock.mockResolvedValue(jsonResponse(MATCH_PAYLOAD));
 

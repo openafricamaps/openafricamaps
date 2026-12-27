@@ -164,7 +164,7 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `optimize({ waypoints, mode, roundtrip, source, destination })` | `POST /routes/optimize` | Best order of the stops of one driver |
 | `optimizeFleet({ vehicles, stops, mode, departureTime, balance, geometry })` | `POST /routes/optimize/fleet` | Stops shared between several drivers, within capacities and hours |
 | `isochrone({ center, contours, mode })` | `GET /routes/isochrone` | Area reachable in some minutes |
-| `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track placed on the roads |
+| `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track of 2 to 100 points placed on the roads. `timestamp` is in seconds; `meta.matched` against `meta.submitted` tells how many points were left out |
 | `nearest(at, { mode, number })` | `GET /routes/nearest` | Nearest road points |
 
 ### Places

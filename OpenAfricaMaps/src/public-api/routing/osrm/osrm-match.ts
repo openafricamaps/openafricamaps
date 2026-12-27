@@ -1,5 +1,6 @@
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import type {
+  MapMatchPoint,
   MapMatchRequest,
   MapMatchResult,
   MatchedSegment,
@@ -19,9 +20,9 @@ export async function osrmMatch(
   request: MapMatchRequest,
   callOsrm: OsrmServiceCall,
 ): Promise<MapMatchResult> {
-  const coords = request.path
-    .map((p) => `${p.longitude},${p.latitude}`)
-    .join(';');
+  const { kept, seconds } = onePerSecond(request.path);
+  const path = kept.map((index) => request.path[index]);
+  const coords = path.map((p) => `${p.longitude},${p.latitude}`).join(';');
 
   const query = new URLSearchParams({
     geometries: 'geojson',
@@ -29,17 +30,14 @@ export async function osrmMatch(
     annotations: 'false',
   });
 
-  const timestamps = request.path.map((p) => p.timestamp);
-  if (timestamps.every((t) => typeof t === 'number')) {
-    query.set('timestamps', timestamps.join(';'));
-  }
+  if (seconds) query.set('timestamps', seconds.join(';'));
 
   // `radiuses` dit au moteur jusqu'où chercher autour de chaque point. Sans
   // précision fournie, 20 m est le compromis usuel en ville : assez large
   // pour absorber le bruit GPS, assez serré pour ne pas sauter de rue.
   query.set(
     'radiuses',
-    request.path
+    path
       .map((p) => Math.min(50, Math.max(5, p.accuracyMeters ?? 20)))
       .join(';'),
   );
@@ -71,7 +69,7 @@ export async function osrmMatch(
   // Un `tracepoint` nul signale un point que le moteur a écarté : trop loin
   // du réseau, ou incohérent avec ses voisins. Le taire serait mentir sur ce
   // qui a été recalé.
-  const points = (payload.tracepoints ?? []).flatMap((tp, sourceIndex) => {
+  const points = (payload.tracepoints ?? []).flatMap((tp, index) => {
     if (!tp?.location) return [];
     return [
       {
@@ -79,7 +77,7 @@ export async function osrmMatch(
         offsetMeters:
           typeof tp.distance === 'number' ? Math.round(tp.distance) : null,
         streetName: tp.name?.trim() ? tp.name : null,
-        sourceIndex,
+        sourceIndex: kept[index],
       },
     ];
   });
@@ -111,6 +109,29 @@ export async function osrmMatch(
     engine: ENGINE,
     modeFallback,
   };
+}
+
+/**
+ * OSRM ne compte qu'en secondes entières. Il écarte les points d'une même
+ * seconde, et parfois leurs voisins, puis coupe la trace là où il en manque :
+ * la distance rendue tombe de moitié. Un point par seconde lui suffit ; les
+ * autres n'ont pas de position recalée, ce que `sourceIndex` permet de voir.
+ *
+ * Décaler ces points d'une seconde, ou taire toutes les heures, garderait tout
+ * mais compterait les allers-retours du bruit GPS comme de la route.
+ */
+function onePerSecond(path: readonly MapMatchPoint[]): {
+  /** Indices des points gardés. */
+  kept: number[];
+  seconds?: number[];
+} {
+  const all = path.map((_, index) => index);
+  const seconds = path.map((p) => Math.floor(p.timestamp ?? NaN));
+  if (seconds.some(Number.isNaN)) return { kept: all };
+  const kept = all.filter((i) => i === 0 || seconds[i] > seconds[i - 1]);
+  // La même seconde partout : l'heure n'apprend rien.
+  if (kept.length < 2) return { kept: all };
+  return { kept, seconds: kept.map((i) => seconds[i]) };
 }
 
 /** Moyenne pondérée par la distance : un bref segment douteux ne condamne pas la trace. */
