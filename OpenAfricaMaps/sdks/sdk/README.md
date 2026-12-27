@@ -56,7 +56,7 @@ The first argument is a CSS selector or an element, which needs a height.
 | Method | |
 |---|---|
 | `setMarkers([{ id, point, label, color, radius }])` | Replaces the markers |
-| `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry` |
+| `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry`, whole: see [the order of the coordinates](#the-order-of-the-coordinates) |
 | `setZones([{ id, rings, color, opacity }])` | Replaces the zones; `rings` also takes the `geometry` of an isochrone or a `boundary` |
 | `setPosition(point)` | Where the user is; `null` removes it. The map does not read the GPS itself |
 | `moveTo(point, { zoom: 15, bearing: 0, tilt: 0, durationMs: 600 })` | |
@@ -95,6 +95,17 @@ export function ShopMap() {
   return <div ref={box} style={{ height: 400 }} />;
 }
 ```
+
+### The order of the coordinates
+
+A pair is always `[latitude, longitude]`. GeoJSON, in every `geometry` of the API, has the longitude first. So give the geometry whole, not its `coordinates`:
+
+```ts
+map.setLines([{ id: 'route', points: route.geometry }]); // yes
+map.setLines([{ id: 'route', points: route.geometry.coordinates }]); // no: drawn off Angola
+```
+
+TypeScript refuses the second line, here and wherever a position is expected. In JavaScript, or when the pairs went through JSON, the map writes a warning in the console when they are out of sight and would be in sight the other way round. `setZones` and `fit` do the same.
 
 ### Accessibility
 
@@ -150,10 +161,10 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `eta({ from, to, mode, avoid, departAt })` | `GET /routes/eta` | Arrival time |
 | `navigation({ from, to, mode, lang, avoid, departureTime, destinationName })` | `GET /routes/navigation` | Route with written and spoken instructions |
 | `matrix({ origins, destinations, mode })` | `GET /routes/matrix` | Durations and distances |
-| `optimize({ waypoints, mode, roundtrip, source, destination })` | `POST /routes/optimize` | Best order of the stops of one driver |
+| `optimize({ waypoints, mode, roundtrip, source, destination, before })` | `POST /routes/optimize` | Best order of the stops of one driver. `before: [[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its delivery |
 | `optimizeFleet({ vehicles, stops, mode, departureTime, balance, geometry })` | `POST /routes/optimize/fleet` | Stops shared between several drivers, within capacities and hours |
 | `isochrone({ center, contours, mode })` | `GET /routes/isochrone` | Area reachable in some minutes |
-| `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track placed on the roads |
+| `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track of 2 to 100 points placed on the roads. `timestamp` is in seconds; `meta.matched` against `meta.submitted` tells how many points were left out |
 | `nearest(at, { mode, number })` | `GET /routes/nearest` | Nearest road points |
 
 ### Places
@@ -181,7 +192,8 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `countries()`, `country(iso2)` | `GET /regions/countries`, `GET /regions/countries/{iso2}` | Countries served |
 | `areas(iso2, { level, parent, q, limit })` | `GET /regions/countries/{iso2}/areas` | Administrative areas |
 | `area(idOrSlug)` | `GET /regions/areas/{idOrSlug}` | One area and its `breadcrumb` |
-| `localities({ country, area, kind, q, limit, geometry })` | `GET /regions/localities` | Cities, villages, neighbourhoods |
+| `localities({ country, area, kind, q, limit, geometry })` | `GET /regions/localities` | Cities, villages, neighbourhoods. With `q`, exact names come first; with `geometry`, those without an outline are left out |
+| `locality(id, { geometry })` | `GET /regions/localities/{id}` | One locality; its `boundary` is `null` when none is known |
 | `geofence({ points, zones })` | `POST /regions/geofence` | Zones that contain each point, or the nearest one |
 | `timeZone(at, { time, lang })` | `GET /regions/timezone` | Time zone and local time |
 

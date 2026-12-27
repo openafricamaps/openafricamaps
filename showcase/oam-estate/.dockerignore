@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/build
+**/.gradle
+**/.kotlin
+**/.env
+**/*.tsbuildinfo
+server/files
+console/e2e
+.github
+android
+design
+ios
+scripts
+sdk/swift
+wiki

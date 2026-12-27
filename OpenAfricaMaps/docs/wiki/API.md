@@ -64,7 +64,7 @@ Détails dans [Cartes et hors ligne](Cartes-et-hors-ligne.md).
 | | `GET /v1/routes/eta` | `from`, `to`, `mode`, `avoid`, `depart_at` |
 | Navigation API | `GET /v1/routes/navigation` | Comme `directions`, sans `alternatives` ; en plus `language`, `destination_name` |
 | Distance Matrix API | `GET /v1/routes/matrix` | `origins`, `destinations`, `mode` : 25 points par côté, 300 cases au plus |
-| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination` |
+| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination`, `before` (arrêts à faire avant d'autres) |
 | | `POST /v1/routes/optimize/fleet` | `vehicles` (20 au plus), `stops` (80 au plus), `mode`, `departureTime`, `balance`, `geometry` |
 | Isochrone API | `GET /v1/routes/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode` |
 | Roads API | `GET` ou `POST /v1/routes/map-matching` | `path` : de 2 à 100 points |
@@ -98,7 +98,8 @@ Détails dans [Recherche et lieux](Recherche-et-lieux.md).
 | Boundaries API | `GET /v1/regions/countries`, `/v1/regions/countries/{iso2}` | |
 | | `GET /v1/regions/countries/{iso2}/areas` | `level` (1 à 4), `parent`, `q`, `limit` |
 | | `GET /v1/regions/areas/{id ou slug}` | |
-| | `GET /v1/regions/localities` | `country`, `q`, `kind`, `area`, `limit`, `geometry` |
+| | `GET /v1/regions/localities` | `country`, `q` (nom exact d'abord), `kind`, `area`, `limit`, `geometry` |
+| | `GET /v1/regions/localities/{id}` | `geometry` ; `boundary` vaut `null` sans contour connu |
 | Geofencing API | `POST /v1/regions/geofence` | `points` (100 au plus), `zones` (50 au plus) |
 | Time Zone API | `GET /v1/regions/timezone` | `at`, `time`, `language` |
 

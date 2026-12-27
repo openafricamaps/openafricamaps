@@ -1,0 +1,144 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.openafricamaps",
+    "module": "openafricamaps",
+    "version": "1.0.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.12.0"
+          }
+        },
+        {
+          "group": "com.squareup.okhttp3",
+          "module": "okhttp",
+          "version": {
+            "requires": "5.3.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "openafricamaps-1.0.0.jar",
+          "url": "openafricamaps-1.0.0.jar",
+          "size": 770245,
+          "sha512": "19cc7ea473e7764dedb8c3b1ff527063f38b8e598094bfeb16eb33f9cc397d6df5cb618da246cc706f16ede5edb0b5d20bd7ea7d52e9e0f3a472baf0bc16d36f",
+          "sha256": "24b467dfacfca64684381562c87dc47e348ef92463822107b13107af96209ccc",
+          "sha1": "857f3d0b9b1dbc1d65400075b54c216b71c6cbe4",
+          "md5": "70c6d8ca2b71b4482fcfe68fff762ebd"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 11,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.12.0"
+          }
+        },
+        {
+          "group": "com.squareup.okhttp3",
+          "module": "okhttp",
+          "version": {
+            "requires": "5.3.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "openafricamaps-1.0.0.jar",
+          "url": "openafricamaps-1.0.0.jar",
+          "size": 770245,
+          "sha512": "19cc7ea473e7764dedb8c3b1ff527063f38b8e598094bfeb16eb33f9cc397d6df5cb618da246cc706f16ede5edb0b5d20bd7ea7d52e9e0f3a472baf0bc16d36f",
+          "sha256": "24b467dfacfca64684381562c87dc47e348ef92463822107b13107af96209ccc",
+          "sha1": "857f3d0b9b1dbc1d65400075b54c216b71c6cbe4",
+          "md5": "70c6d8ca2b71b4482fcfe68fff762ebd"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "openafricamaps-1.0.0-sources.jar",
+          "url": "openafricamaps-1.0.0-sources.jar",
+          "size": 40831,
+          "sha512": "a99355aa7b70a64da4bd458005e77aca74ef6e4009c2ef3300344efcafd936840b3b585c001d775db1ca088cc3964434cf69fd16652ce7c291e44e619a9cbfd6",
+          "sha256": "a866276927e8fbdc96bd11ed83c9a4326c204363c84303d00855a58566385f2d",
+          "sha1": "41a6646a2a2bba9be7d6b604442645e489875abe",
+          "md5": "6de64c4e4cfbea372178c52f89337b88"
+        }
+      ]
+    }
+  ]
+}

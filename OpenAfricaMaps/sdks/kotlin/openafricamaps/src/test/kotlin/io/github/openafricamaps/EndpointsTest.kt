@@ -48,6 +48,8 @@ class EndpointsTest {
         """/v1/regions/timezone?at=$here&time=2026-01-01T09:00:00Z&language=fr""" to { timeZone(bamako, nine, "fr") },
         """/v1/regions/localities?country=ml&q=a&kind=CITY,TOWN&area=1&limit=3&geometry=true""" to
             { localities("ml", "a", "CITY,TOWN", "1", 3, true) },
+        """/v1/regions/localities/l1?geometry=true""" to { locality("l1", true) },
+        """/v1/regions/localities/l1""" to { locality("l1") },
         """/v1/routes/directions?from=$here&to=$there&mode=motorcycle&alternatives=true&avoid=tolls,unpaved""" +
             """&departure_time=2026-01-01T09:00:00Z""" to {
                 directions(
@@ -125,6 +127,9 @@ class EndpointsTest {
                     listOf(bamako, badalabougou), TransportMode.DRIVING, false, TourSource.FIRST, TourDestination.LAST,
                 )
             },
+        """/v1/routes/optimize {"waypoints":[$herePoint,$therePoint],"before":[[0,1]]}""" to {
+            optimize(listOf(bamako, badalabougou), before = listOf(0 to 1))
+        },
         """/v1/routes/optimize/fleet {"vehicles":[{"id":"v","start":$herePoint,"end":$therePoint,"openEnd":true,""" +
             """"capacity":5.0,"maxStops":3,"availableFrom":"2026-01-01T09:00:00Z","availableUntil":"2026-01-01T09:00:00Z"}],""" +
             """"stops":[{"id":"s","latitude":12.65,"longitude":-7.98,"demand":2.0,"serviceSeconds":300,""" +

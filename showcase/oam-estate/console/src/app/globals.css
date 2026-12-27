@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Les couleurs de l'enseigne, et nulle part ailleurs. */
+:root {
+  color-scheme: light;
+  --ground: #f4f5f0;
+  --surface: #ffffff;
+  --sunk: #e9ebe2;
+  --ink: #1e2118;
+  --soft: #5a5f50;
+  --line: #d9dccf;
+  --field: #868c78;
+  --olive: #4f5b2a;
+  --olive-ink: #fbfbf2;
+  --olive-wash: #e6ead4;
+  --plate: #4f5b2a;
+  --plate-ink: #fbfbf2;
+  --plate-line: #a9b67c;
+  --banco: #9c4a24;
+  --banco-wash: #f7e5da;
+  --stop: #a3271f;
+  --stop-ink: #ffffff;
+  --stop-wash: #fae3df;
+}
+.dark {
+  color-scheme: dark;
+  --ground: #14160f;
+  --surface: #1c1f16;
+  --sunk: #262a1e;
+  --ink: #ecede2;
+  --soft: #a9ae9b;
+  --line: #34392a;
+  --field: #777d69;
+  --olive: #c2ce8f;
+  --olive-ink: #1a1d10;
+  --olive-wash: #2c331b;
+  --plate: #55622e;
+  --plate-ink: #fbfbf2;
+  --plate-line: #96a567;
+  --banco: #e59b75;
+  --banco-wash: #3a2418;
+  --stop: #f0948a;
+  --stop-ink: #2a0b08;
+  --stop-wash: #3d1a16;
+}
+
+@theme inline {
+  --font-sans: 'Overpass Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-olive: var(--olive);
+  --color-olive-ink: var(--olive-ink);
+  --color-olive-wash: var(--olive-wash);
+  --color-plate: var(--plate);
+  --color-plate-ink: var(--plate-ink);
+  --color-plate-line: var(--plate-line);
+  --color-banco: var(--banco);
+  --color-banco-wash: var(--banco-wash);
+  --color-stop: var(--stop);
+  --color-stop-ink: var(--stop-ink);
+  --color-stop-wash: var(--stop-wash);
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink font-sans text-[0.9375rem] leading-normal antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button,
+  [role='button'],
+  select {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--olive);
+    outline-offset: 2px;
+  }
+}
+
+/* La plaque émaillée d'une porte : un filet clair à l'intérieur du bord. */
+@utility plate {
+  background: var(--plate);
+  color: var(--plate-ink);
+  outline: 1px solid var(--plate-line);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

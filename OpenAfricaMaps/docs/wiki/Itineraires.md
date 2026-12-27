@@ -83,11 +83,34 @@ Pour suivre le véhicule en temps réel, utilisez `NavigationSession` dans le [S
 | `/v1/routes/optimize/fleet` | Qui sert quel client, et dans quel ordre ? | Matinée d'une équipe |
 | `/v1/routes/isochrone` | Jusqu'où peut-on aller en 10 minutes ? | Zone de livraison |
 | `/v1/routes/nearest` | Quelle est la route la plus proche ? | Corriger un point au milieu d'une cour |
-| `/v1/routes/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue |
+| `/v1/routes/map-matching` | Quelles routes cette trace GPS a-t-elle suivies ? | Distance réellement parcourue. De 2 à 100 points, heures en secondes ; un seul point par seconde est recalé, et `meta.matched` comparé à `meta.submitted` dit combien ont été écartés |
 
-- **Tournée** : `roundtrip=true` revient au départ. `source=first` et `destination=last` imposent le premier et le dernier arrêt.
+- **Tournée** : `roundtrip=true` revient au départ. `source=first` et `destination=last` imposent le premier et le dernier arrêt. `before` impose un ordre entre deux arrêts (voir plus bas).
 - **Isochrone** : OSRM ne sait pas la calculer. Le projet mesure 96 points autour du centre (16 directions, 6 distances) puis dessine le contour. Le résultat est une bonne approximation, mais un lac au milieu n'est pas découpé.
 - **Trace GPS** : si le signal a été coupé, `segments` donne chaque morceau continu.
+
+### Retirer avant de livrer
+
+Sans consigne, une tournée suit l'ordre le plus rapide, et peut passer chez le client avant le magasin. `before` l'interdit : chaque paire dit quel arrêt passe avant quel autre, par sa position dans `waypoints`, à partir de 0.
+
+```bash
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  "http://localhost:3000/v1/routes/optimize" -d '{
+    "mode": "motorcycle",
+    "roundtrip": false,
+    "source": "first",
+    "waypoints": [
+      { "latitude": 12.6640, "longitude": -7.9840 },
+      { "latitude": 12.6231, "longitude": -7.9966 },
+      { "latitude": 12.6642, "longitude": -7.9841 }
+    ],
+    "before": [[1, 2]]
+  }'
+```
+
+- Dans une adresse (`GET`), les paires s'écrivent `before=1,2;3,4`.
+- Un ordre impossible est refusé avec une erreur 400 qui dit pourquoi : une boucle entre arrêts, un arrêt placé avant le départ ou après l'arrivée imposée. Avec `roundtrip=true`, le départ est le premier point.
+- Jusqu'à 13 points, l'ordre rendu est le plus rapide possible. Au-delà, il en est très proche.
 
 ### Partager une tournée entre plusieurs livreurs
 
@@ -110,6 +133,8 @@ curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/j
 - **Arrêt** : `demand`, dans la même unité que `capacity` (colis, kilos…), `serviceSeconds`, `notBefore` et `notAfter`. Le véhicule attend si l'heure n'est pas encore venue.
 - **`balance: true`** donne des tournées de durée proche ; sinon, le total le plus court est cherché.
 - **Un arrêt impossible n'est jamais oublié en silence** : il est dans `unassigned`, avec sa raison. `UNREACHABLE` : aucune route. `CAPACITY` : trop lourd pour tous les véhicules. `TIME` : impossible à l'heure voulue. `NO_ROOM` : véhicules déjà pleins.
+
+`before` n'existe pas ici : un retrait et sa livraison peuvent aller à deux livreurs différents.
 
 Limites : 20 véhicules, 80 arrêts, 100 positions différentes. Le calcul est écrit dans le projet, à partir de la matrice d'OSRM. Il donne une très bonne solution, pas toujours la meilleure possible.
 

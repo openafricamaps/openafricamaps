@@ -47,13 +47,41 @@ export function localityFilters(params: LocalityListParams): Prisma.Sql[] {
       WHERE a.path <@ (SELECT path FROM admin_area WHERE id = ${params.areaId})
     )`);
   }
-  if (params.query && params.query.trim().length > 0) {
-    const needle = params.query.trim().toLowerCase();
+  const name = searchedName(params.query);
+  if (name) {
     filters.push(Prisma.sql`AND (
-      l."nameNormalized" % lower(immutable_unaccent(${needle}))
-      OR position(lower(immutable_unaccent(${needle})) in l."nameNormalized") > 0
+      l."nameNormalized" % ${name}
+      OR position(${name} in l."nameNormalized") > 0
     )`);
   }
 
   return filters;
+}
+
+/**
+ * Ordre de la liste : alphabétique, sauf quand un nom est cherché. Le nom
+ * exact vient alors en tête, puis les noms qui commencent par le texte, ceux
+ * qui le contiennent, et ceux qui lui ressemblent.
+ *
+ * L'identifiant départage les homonymes : sans lui, leur ordre pourrait
+ * changer d'un appel à l'autre.
+ */
+export function localityOrder(query?: string): Prisma.Sql {
+  const name = searchedName(query);
+  if (!name) return Prisma.sql`l.name ASC, l.id ASC`;
+
+  return Prisma.sql`CASE
+      WHEN l."nameNormalized" = ${name} THEN 0
+      WHEN starts_with(l."nameNormalized", ${name}) THEN 1
+      WHEN position(${name} in l."nameNormalized") > 0 THEN 2
+      ELSE 3
+    END,
+    similarity(l."nameNormalized", ${name}) DESC,
+    l.name ASC, l.id ASC`;
+}
+
+/** Le texte cherché, écrit comme `nameNormalized` ; `null` sans texte. */
+function searchedName(query?: string): Prisma.Sql | null {
+  const text = query?.trim().toLowerCase();
+  return text ? Prisma.sql`lower(immutable_unaccent(${text}))` : null;
 }

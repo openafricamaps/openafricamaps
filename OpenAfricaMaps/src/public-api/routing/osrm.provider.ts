@@ -4,6 +4,7 @@ import { osrmIsochrone } from './osrm/osrm-isochrone';
 import { osrmMatch } from './osrm/osrm-match';
 import { osrmMatrix } from './osrm/osrm-matrix';
 import { osrmNearest } from './osrm/osrm-nearest';
+import { osrmOrderedTrip } from './osrm/osrm-ordered-trip';
 import { osrmRoute } from './osrm/osrm-route';
 import { osrmTrip } from './osrm/osrm-trip';
 import { createServiceCall } from './osrm/osrm-service-call';
@@ -51,7 +52,9 @@ export class OsrmRoutingProvider {
   }
 
   optimize(request: OptimizeRequest): Promise<OptimizeResult> {
-    return osrmTrip(request, this.callOsrm);
+    return request.before?.length
+      ? osrmOrderedTrip(request, this.callOsrm)
+      : osrmTrip(request, this.callOsrm);
   }
 
   nearest(request: NearestRequest): Promise<NearestResult> {

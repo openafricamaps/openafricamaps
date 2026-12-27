@@ -1,0 +1,154 @@
+@import '@fontsource-variable/spline-sans';
+@import '@fontsource-variable/spline-sans-mono';
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../app/**/*.php';
+@source '../js/**/*.js';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Les couleurs sont expliquées dans design/DESIGN.md. La carte lit les mêmes variables. */
+:root {
+    --ground: #e9eff0;
+    --surface: #fbfcfc;
+    --sunk: #f1f5f6;
+    --ink: #0f2329;
+    --ink-soft: #4a6068;
+    --line: #cfdadd;
+    --line-strong: #8fa3a9;
+    --petrol: #0b5563;
+    --petrol-soft: #d8e8ea;
+    --on-petrol: #ffffff;
+    --desk: #07323b;
+    --desk-ink: #06262d;
+    --moving: #0b7a55;
+    --idling: #97590a;
+    --stopped: #566c75;
+    --lost: #b23a22;
+    --lost-soft: #f7e3de;
+}
+.dark {
+    --ground: #0a1518;
+    --surface: #112126;
+    --sunk: #0d1b1f;
+    --ink: #e2ecee;
+    --ink-soft: #9ab0b6;
+    --line: #24383e;
+    --line-strong: #55707a;
+    --petrol: #62c3d1;
+    --petrol-soft: #143840;
+    --on-petrol: #06262d;
+    --moving: #4fcf9f;
+    --idling: #eeb35a;
+    --stopped: #94aab1;
+    --lost: #ff947d;
+    --lost-soft: #3b211c;
+}
+html.dark {
+    --desk: #071a1f;
+    /* Flux met ses boutons en blanc dans le sombre : ils gardent notre bleu. */
+    --color-accent: var(--petrol);
+    --color-accent-content: var(--petrol);
+    --color-accent-foreground: var(--on-petrol);
+}
+
+@theme {
+    --font-sans: 'Spline Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+    --radius-md: 4px;
+    --radius-lg: 4px;
+    --radius-xl: 6px;
+    --radius-2xl: 6px;
+    /* Le gris de Flux devient l'ardoise. */
+    --color-zinc-50: #f4f7f8;
+    --color-zinc-100: #e9eff0;
+    --color-zinc-200: #d5dfe1;
+    --color-zinc-300: #b7c6ca;
+    --color-zinc-400: #7f959c;
+    --color-zinc-500: #536a72;
+    --color-zinc-600: #35505a;
+    --color-zinc-700: #1b3239;
+    --color-zinc-800: #112126;
+    --color-zinc-900: #0a1518;
+    --color-zinc-950: #060d0f;
+}
+@theme inline {
+    --color-ground: var(--ground);
+    --color-surface: var(--surface);
+    --color-sunk: var(--sunk);
+    --color-ink: var(--ink);
+    --color-soft: var(--ink-soft);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-desk-ink: var(--desk-ink);
+    --color-petrol: var(--petrol);
+    --color-petrol-soft: var(--petrol-soft);
+    --color-on-petrol: var(--on-petrol);
+    --color-moving: var(--moving);
+    --color-idling: var(--idling);
+    --color-stopped: var(--stopped);
+    --color-lost: var(--lost);
+    --color-lost-soft: var(--lost-soft);
+    --color-accent: var(--petrol);
+    --color-accent-content: var(--petrol);
+    --color-accent-foreground: var(--on-petrol);
+}
+
+@layer base {
+    html { color-scheme: light; }
+    html.dark { color-scheme: dark; }
+    body { @apply bg-ground font-sans text-[0.9375rem] leading-normal text-ink antialiased; }
+    :focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+    ::selection { background: var(--petrol); color: var(--on-petrol); }
+    [x-cloak] { display: none !important; }
+}
+
+@layer components {
+    .desk { background: var(--desk); border-color: transparent; }
+    /* Une surface posée sur le fond. Pas d'ombre : un trait. */
+    .sheet { @apply rounded-xl border border-line bg-surface; }
+    .reading { @apply font-mono tabular-nums; font-size: 0.93em; }
+    .eyebrow { @apply text-[0.8125rem] font-medium text-soft; }
+
+    /* Le papier du chronotachygraphe : un trait par heure, plus long toutes les six. */
+    .paper {
+        position: relative;
+        background-image:
+            linear-gradient(to right, var(--line-strong) 1px, transparent 1px),
+            linear-gradient(to right, var(--line) 1px, transparent 1px);
+        background-size: 25% 100%, calc(100% / 24) 100%;
+        background-repeat: repeat-x;
+        border-inline-end: 1px solid var(--line-strong);
+    }
+    .paper-thin { background-size: 25% 100%, calc(100% / 24) 4px; background-position: 0 0, 0 100%; }
+    .paper > i { position: absolute; display: block; min-width: 2px; }
+    .drive { background: var(--petrol); }
+    .drive-open { background: var(--moving); }
+    /* Rien de reçu : des hachures, jamais un trou qu'on prendrait pour un arrêt. */
+    .hatch { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--lost) 55%, transparent) 3px 4px); }
+    .now { width: 2px; background: var(--ink); }
+
+    /* L'état d'un véhicule : une forme et une couleur. */
+    .sign { display: inline-block; width: 14px; height: 14px; flex: none; }
+    .sign-moving { background: var(--moving); clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); }
+    .sign-idling { border: 3px solid var(--idling); border-radius: 50%; }
+    .sign-stopped { background: var(--stopped); border-radius: 2px; scale: 0.8; }
+    .sign-silent { border: 2px solid var(--lost); border-radius: 50%; background: linear-gradient(135deg, transparent calc(50% - 1px), var(--lost) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+    .sign-none { border: 2px dashed var(--line-strong); border-radius: 50%; }
+
+    .grid-table { @apply w-full text-start text-sm; }
+    .grid-table th { @apply border-b border-line px-3 py-2 text-start text-[0.8125rem] font-medium whitespace-nowrap text-soft; }
+    .grid-table td { @apply border-b border-line px-3 py-2.5 align-middle; }
+    .grid-table tbody tr:last-child td { @apply border-b-0; }
+    .grid-table tbody tr:hover { background: var(--sunk); }
+    .arrive { animation: arrive 0.5s ease-out; }
+}
+@keyframes arrive { from { background: var(--lost-soft); translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Hors des couches : le composant du SDK écrit « height: 400px » dans la page, après cette feuille. */
+main .oam-map { height: 100%; width: 100%; background: var(--sunk); }

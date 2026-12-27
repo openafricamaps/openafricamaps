@@ -93,7 +93,10 @@ export class OamClient {
     this.apiKey = options.apiKey?.trim() || undefined;
     this.timeoutMs = options.timeoutMs ?? 15_000;
     this.maxRetries = options.maxRetries ?? 2;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    // A browser refuses its `fetch` as a method of another object: "Illegal
+    // invocation". Without `fetch`, only the methods that build a URL work.
+    const fetchImpl = options.fetch ?? globalThis.fetch;
+    this.fetchImpl = fetchImpl?.bind(globalThis);
   }
 
   // ── Geocoding & Search ────────────────────────────────────────────────────
@@ -383,7 +386,6 @@ export class OamClient {
     );
   }
 
-  /** Cities, villages and neighbourhoods. */
   /**
    * Zones that contain each point: administrative areas, polygons or circles.
    * Nothing is stored; send the zones with the points. Up to 100 points and
@@ -413,8 +415,10 @@ export class OamClient {
     });
   }
 
+  /** Cities, villages and neighbourhoods. */
   localities(params?: {
     country?: string;
+    /** Exact names come first, then those that begin with it. */
     q?: string;
     /** One kind or several separated by commas, e.g. `QUARTER,SUBURB`. */
     kind?: string;
@@ -432,6 +436,20 @@ export class OamClient {
       limit: params?.limit,
       geometry: params?.geometry,
     });
+  }
+
+  /** One locality, by the `id` that `localities()` or `reverse()` gave. */
+  locality(
+    id: string,
+    opts?: {
+      /** Adds `boundary`, `null` when none is known. */
+      geometry?: boolean;
+    },
+  ) {
+    return this.getJson<OamEnvelope<Locality>>(
+      `/regions/localities/${encodeURIComponent(id)}`,
+      { geometry: opts?.geometry },
+    );
   }
 
   // ── Routing & Navigation ──────────────────────────────────────────────────
@@ -518,12 +536,19 @@ export class OamClient {
     });
   }
 
+  /**
+   * GPS track placed on the roads: 2 to 100 points, in the order of the trip.
+   * One point per second is enough for the engine and the others are left out:
+   * `meta.matched` against `meta.submitted` tells how many.
+   */
   mapMatching(params: {
     path: Array<
       | CoordinateInput
       | {
           location: CoordinateInput;
+          /** Unix time in seconds, not milliseconds; for all the points or none. */
           timestamp?: number;
+          /** Accuracy given by the GPS. */
           accuracyMeters?: number;
         }
     >;
@@ -548,12 +573,20 @@ export class OamClient {
     });
   }
 
+  /** Best order for a tour of up to 50 stops, and the way through them. */
   optimize(params: {
     waypoints: CoordinateInput[];
     mode?: TransportMode;
+    /** Comes back to its start, unless `false`. */
     roundtrip?: boolean;
     source?: 'any' | 'first';
     destination?: 'any' | 'last';
+    /**
+     * Stops that must come before others, as indices of `waypoints`:
+     * `[[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its
+     * delivery.
+     */
+    before?: ReadonlyArray<readonly [number, number]>;
   }) {
     return this.postJson<OamEnvelope<OptimizeResult>>('/routes/optimize', {
       waypoints: params.waypoints.map(toLatLngObject),
@@ -561,6 +594,7 @@ export class OamClient {
       roundtrip: params.roundtrip,
       source: params.source,
       destination: params.destination,
+      before: params.before,
     });
   }
 

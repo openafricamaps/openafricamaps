@@ -1,6 +1,7 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { RedisService } from '../../redis/redis.service';
 import type { OsrmRoutingProvider } from './osrm.provider';
+import { optimizeCacheKey } from './route-cache-keys';
 import { RoutingService } from './routing.service';
 import type { RouteRequest } from './routing.types';
 
@@ -66,5 +67,27 @@ describe('RoutingService — heures de pointe à l’heure locale', () => {
 
     expect(routedWith().timezone).toBeUndefined();
     expect(keys[0]).not.toContain(':cong=');
+  });
+});
+
+describe('optimizeCacheKey', () => {
+  it('sépare les tournées dont l’ordre imposé diffère', () => {
+    const request = {
+      mode: 'motorcycle' as const,
+      waypoints: [
+        { latitude: 12.6, longitude: -8 },
+        { latitude: 12.7, longitude: -8 },
+        { latitude: 12.8, longitude: -8 },
+      ],
+    };
+    const keys = [undefined, [[1, 2]], [[2, 1]]].map((before) =>
+      optimizeCacheKey({
+        ...request,
+        before: before as Array<[number, number]> | undefined,
+      }),
+    );
+    expect(new Set(keys).size).toBe(3);
+    // Une liste vide n'impose rien.
+    expect(optimizeCacheKey({ ...request, before: [] })).toBe(keys[0]);
   });
 });

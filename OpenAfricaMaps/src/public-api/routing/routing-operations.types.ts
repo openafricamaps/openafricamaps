@@ -29,7 +29,10 @@ export interface MatrixResult {
 // ─── Recalage sur le réseau ────────────────────────────────────────────────
 
 export interface MapMatchPoint extends RoutePoint {
-  /** Horodatage UNIX en secondes, quand la trace en porte un. */
+  /**
+   * Horodatage UNIX en secondes, quand la trace en porte un. Le moteur ne lit
+   * qu'un point par seconde.
+   */
   timestamp?: number;
   /** Précision GPS en mètres — aide le moteur à pondérer le point. */
   accuracyMeters?: number;
@@ -119,6 +122,8 @@ export interface OptimizeRequest {
   roundtrip?: boolean;
   source?: 'any' | 'first';
   destination?: 'any' | 'last';
+  /** Pairs of indices of `waypoints`: `[1, 2]` puts 1 before 2. */
+  before?: Array<[number, number]>;
 }
 
 export interface OptimizedWaypoint {

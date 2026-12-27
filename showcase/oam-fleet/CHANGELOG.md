@@ -1,0 +1,24 @@
+# Journal des versions
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
+
+## [1.0.0] - 2026-12-27
+
+Première version.
+
+### Ajouté
+
+- **Direct** : flotte sur la carte et en liste, état de chaque véhicule, alertes, véhicule le plus proche d'une adresse. Sans temps réel, l'écran redemande l'état toutes les quinze secondes et le dit.
+- **Réception des positions** : lots, retards, doublons et désordre acceptés, valeurs impossibles refusées une par une.
+- **Trajets** : découpage automatique, distance mesurée sur les routes d'OpenAfricaMaps, lieux nommés, rejeu, excès de vitesse.
+- **Zones** : cercle, contour, quartier, temps de trajet ; alertes d'entrée et de sortie sans rebond.
+- **Flotte** : véhicules, chauffeurs, affectations, documents et rappels, incidents, fichiers joints, statistiques, export CSV.
+- **Organisations** : isolation dans le code et dans la base, quatre rôles, invitations, journal.
+- **Démonstration** : deux entreprises inventées, quatorze jours de trajets sur de vraies routes, véhicules simulés nommés « Simulation ».
+- Thèmes clair et sombre, téléphone, image Docker, intégration continue, wiki.
+
+### Limites connues
+
+- Aucun vrai boîtier GPS n'a été branché.
+- Pas de passerelle pour les protocoles binaires des boîtiers du commerce.
+- Trajets de tricycle et de camion posés sur les routes d'une voiture, faute de moteur dans OpenAfricaMaps.

@@ -32,6 +32,7 @@ import {
   toLngLat,
   zoneShapes,
   type LineGeometry,
+  type LngLat,
   type OamLine,
   type OamMarker,
   type OamZone,
@@ -119,6 +120,7 @@ export class OamMap {
   private ready = false;
   /** False while a style loads, and after one that failed. */
   private styleLoaded = false;
+  private orderReported = false;
   private markers: readonly OamMarker[] = [];
   private readonly shapes: Record<SourceId, Shapes> = {
     [ZONES]: zoneShapes([]),
@@ -179,12 +181,23 @@ export class OamMap {
 
   /** Replaces the lines. */
   setLines(lines: readonly OamLine[]): void {
-    if (this.engine) this.draw(LINES, lineShapes(lines));
+    if (!this.engine) return;
+    const shapes = lineShapes(lines);
+    for (const { points } of lines) {
+      if (!('type' in points)) this.checkOrder(lineCoordinates(points));
+    }
+    this.draw(LINES, shapes);
   }
 
   /** Replaces the zones. */
   setZones(zones: readonly OamZone[]): void {
-    if (this.engine) this.draw(ZONES, zoneShapes(zones));
+    if (!this.engine) return;
+    const shapes = zoneShapes(zones);
+    for (const { rings } of zones) {
+      if (!('type' in rings))
+        rings.forEach((ring) => this.checkOrder(lineCoordinates(ring)));
+    }
+    this.draw(ZONES, shapes);
   }
 
   /** Where the user is, or null. The map does not read the GPS itself. */
@@ -230,6 +243,7 @@ export class OamMap {
     return this.move((engine) => {
       const coordinates = lineCoordinates(points);
       if (coordinates.length === 0) return;
+      if (!('type' in points)) this.checkOrder(coordinates);
       const bounds = boundsAround(coordinates);
       if (bounds[0] === bounds[2] && bounds[1] === bounds[3]) {
         engine.easeTo({
@@ -395,6 +409,25 @@ export class OamMap {
     this.shapes[source] = shapes;
     // Without the source, the style is loading: `drawAll()` comes next.
     this.engine?.getSource<GeoJSONSource>(source)?.setData(shapes);
+  }
+
+  /**
+   * `[longitude, latitude]` pairs, such as those of `route.geometry`, are valid
+   * positions elsewhere: nothing would show, nor say why. They are recognised
+   * by falling in sight once turned round, and only so.
+   */
+  private checkOrder(coordinates: readonly LngLat[]): void {
+    const bounds = this.visibleBounds();
+    if (!bounds || this.orderReported) return;
+    const [west, south, east, north] = bounds;
+    const inSight = (lng: number, lat: number) =>
+      lng >= west && lng <= east && lat >= south && lat <= north;
+    if (coordinates.some(([lng, lat]) => inSight(lng, lat))) return;
+    if (!coordinates.some(([lng, lat]) => inSight(lat, lng))) return;
+    this.orderReported = true;
+    console.warn(
+      'OamMap: these positions are out of sight, but would be in sight with the longitude first. Pairs are read [latitude, longitude]. For a line of the API, give the whole geometry: points: route.geometry.',
+    );
   }
 
   private drawAll(engine: MapLibreMap): void {

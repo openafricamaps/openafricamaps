@@ -1,0 +1,29 @@
+{
+  "name": "oam-delivery",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Commandes, colis et marchandises livrés à Bamako, avec OpenAfricaMaps.",
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "pnpm install && pnpm -C api install && pnpm -C console install && pnpm mobile:setup",
+    "mobile:setup": "node scripts/web-engine.mjs && cd mobile && flutter pub get",
+    "db:up": "docker compose up -d --wait db",
+    "db:setup": "pnpm -C api db:migrate && pnpm -C api db:seed",
+    "simulate": "pnpm -C api simulate",
+    "mobile:web": "node scripts/serve-web.mjs",
+    "typecheck": "pnpm -C api typecheck && pnpm -C console typecheck && tsc --noEmit",
+    "lint": "pnpm -C api lint && pnpm -C console lint && cd mobile && flutter analyze",
+    "test": "pnpm -C api test && cd mobile && flutter test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "maplibre-gl": "6.16.0",
+    "socket.io-client": "4.8.4",
+    "typescript": "~6.0.3"
+  }
+}

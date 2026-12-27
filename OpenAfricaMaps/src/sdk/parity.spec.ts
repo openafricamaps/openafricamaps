@@ -122,6 +122,7 @@ async function sdkRequests() {
       limit: 5,
       geometry: true,
     }),
+    client.locality('l1', { geometry: true }),
     client.directions({ ...route, alternatives: true, departureTime: time }),
     client.directions({ ...route, via: [at] }),
     client.navigation({

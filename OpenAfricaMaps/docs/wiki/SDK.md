@@ -44,6 +44,7 @@ Rien d'autre à installer : ni feuille de style, ni moteur de carte. `OamMap` ex
 | Fermer | `destroy()` |
 
 - Le conteneur doit avoir une hauteur.
+- Une paire s'écrit toujours `[latitude, longitude]`, alors que la `geometry` d'une réponse est du GeoJSON, longitude d'abord. Donnez-la entière : `points: route.geometry`, jamais `route.geometry.coordinates`. TypeScript refuse la seconde forme, et la carte la signale dans la console.
 - La clé se lit dans la page : utilisez une clé publique. Elle ne part que vers votre serveur OpenAfricaMaps.
 - Les crédits sont affichés, car la licence des données l'exige : « © OpenStreetMap » pendant cinq secondes ou jusqu'au premier geste, puis seulement l'icône OpenAfricaMaps. Elle ouvre la page `/legal` de votre serveur. C'est pareil dans les six SDK ; sur une carte sans réseau, le premier appui montre la licence dans l'application.
 - Avec Next.js, l'import marche côté serveur ; créez la carte dans `useEffect` et appelez `destroy()` en sortant.
@@ -78,7 +79,7 @@ Une position s'écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `"la
 | Maps | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
 | Routes | `directions`, `eta`, `navigation`, `matrix`, `optimize`, `optimizeFleet`, `isochrone`, `mapMatching`, `nearest` |
 | Places | `places`, `place`, `categories`, `search`, `autocomplete`, `placesAlongRoute`, `aggregatePlaces`, `geocode`, `geocodeBatch`, `reverse`, `reverseBatch`, `encodePlusCode`, `decodePlusCode`, `validateAddress` |
-| Regions | `countries`, `country`, `areas`, `area`, `localities`, `geofence`, `timeZone` |
+| Regions | `countries`, `country`, `areas`, `area`, `localities`, `locality`, `geofence`, `timeZone` |
 | Service | `capabilities`, `health`, `legalUrl` |
 
 `createAddressAutocomplete` et `renderPlacesList` ajoutent un champ de recherche et une liste de lieux sans React ni Vue.
@@ -164,6 +165,7 @@ OamMap(
 `sdks/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche l'`OamMap` du SDK JavaScript, avec des repères, des lignes, des zones, une position et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
 
 - La clé du serveur et la clé publique sont deux réglages séparés : seule la clé publique arrive dans la page.
+- Dans Docker ou sur un réseau privé, votre serveur et vos visiteurs n'utilisent pas la même adresse : `OAM_URL` pour les appels de PHP, `OAM_PUBLIC_URL` pour la page. Sans la seconde, la première sert aux deux.
 - Votre application sert elle-même le script de la carte : ni CDN, ni paquet npm à installer.
 - En JavaScript, `element.oamMap` donne la carte, et l'événement `oam-map:created` dit quand elle est prête à recevoir vos réglages.
 - La navigation GPS n'y est pas : elle se fait sur le téléphone.

@@ -1,0 +1,27 @@
+OAM-Ride
+Copyright 2026 OpenAfricaMaps
+
+Ce produit contient les SDK d'OpenAfricaMaps (Apache-2.0), copiés sans
+modification dans vendor/ :
+
+  openafricamaps-react-native-1.0.0.tgz
+  openafricamaps-sdk-1.0.0.tgz
+
+Données cartographiques
+  © les contributeurs d'OpenStreetMap, licence ODbL 1.0
+  https://www.openstreetmap.org/copyright
+  Limites administratives : OCHA, Common Operational Datasets, CC BY-IGO
+
+Polices
+  Barlow et Barlow Condensed, The Barlow Project Authors, SIL Open Font
+  License 1.1
+
+Icônes
+  Iconsax (application) : licence Iconsax, usage libre
+  Lucide (console) : licence ISC
+
+Composants de la console
+  shadcn/ui, licence MIT, copiés dans console/src/components/ui
+
+Le logo, le lumignon, les véhicules et les repères de la carte ont été
+dessinés pour OAM-Ride et suivent la licence du projet.

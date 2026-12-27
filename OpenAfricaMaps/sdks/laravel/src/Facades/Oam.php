@@ -72,12 +72,13 @@ use OpenAfricaMaps\Laravel\Testing\RecordedCall;
  * @method static OamResponse<Collection<int, GeofenceResult>> geofence(mixed[] $points, mixed[] $zones)
  * @method static OamResponse<TimeZoneResult> timeZone(Coordinate|mixed[]|string $at, DateTimeInterface|string|null $time = null, ?string $lang = null)
  * @method static OamResponse<Collection<int, Locality>> localities(?string $country = null, ?string $q = null, ?string $kind = null, ?string $area = null, ?int $limit = null, ?bool $geometry = null)
+ * @method static OamResponse<Locality> locality(string $id, ?bool $geometry = null)
  * @method static OamResponse<DirectionsResult> directions(Coordinate|mixed[]|string $from, Coordinate|mixed[]|string $to, mixed[] $via = [], TransportMode|string|null $mode = null, ?bool $alternatives = null, mixed[]|null $avoid = null, DateTimeInterface|string|null $departureTime = null)
  * @method static OamResponse<DirectionsResult> navigation(Coordinate|mixed[]|string $from, Coordinate|mixed[]|string $to, TransportMode|string|null $mode = null, ?string $lang = null, mixed[]|null $avoid = null, DateTimeInterface|string|null $departureTime = null, ?string $destinationName = null)
  * @method static OamResponse<EtaResult> eta(Coordinate|mixed[]|string $from, Coordinate|mixed[]|string $to, TransportMode|string|null $mode = null, DateTimeInterface|string|null $departAt = null, mixed[]|null $avoid = null)
  * @method static OamResponse<MatrixResult> matrix(mixed[] $origins, mixed[]|null $destinations = null, TransportMode|string|null $mode = null)
  * @method static OamResponse<MapMatchResult> mapMatching(mixed[] $path, TransportMode|string|null $mode = null)
- * @method static OamResponse<OptimizeResult> optimize(mixed[] $waypoints, TransportMode|string|null $mode = null, ?bool $roundtrip = null, ?string $source = null, ?string $destination = null)
+ * @method static OamResponse<OptimizeResult> optimize(mixed[] $waypoints, TransportMode|string|null $mode = null, ?bool $roundtrip = null, ?string $source = null, ?string $destination = null, ?array<array{int, int}> $before = null)
  * @method static OamResponse<FleetResult> optimizeFleet(mixed[] $vehicles, mixed[] $stops, TransportMode|string|null $mode = null, DateTimeInterface|string|null $departureTime = null, ?bool $balance = null, ?bool $geometry = null)
  * @method static OamResponse<NearestResult> nearest(Coordinate|mixed[]|string $at, TransportMode|string|null $mode = null, ?int $number = null)
  * @method static OamResponse<IsochroneResult> isochrone(Coordinate|mixed[]|string $center, mixed[] $contours, TransportMode|string|null $mode = null)
@@ -108,10 +109,12 @@ final class Oam extends Facade
     {
         $url = config('openafricamaps.url');
         $publicKey = config('openafricamaps.public_key');
+        $publicUrl = config('openafricamaps.public_url');
         $fake = new OamFake(
             $answers,
             is_string($url) && $url !== '' ? $url : 'https://maps.example.org',
             is_string($publicKey) ? $publicKey : null,
+            is_string($publicUrl) ? $publicUrl : null,
         );
         self::swap($fake);
 

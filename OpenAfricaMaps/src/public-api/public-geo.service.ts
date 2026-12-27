@@ -12,7 +12,7 @@ import {
   forwardGeocode,
   type ForwardGeocodeParams,
 } from './geo/forward-geocode.query';
-import { listLocalities } from './geo/localities.query';
+import { findLocality, listLocalities } from './geo/localities.query';
 import type { LocalityListParams } from './geo/locality-filters';
 import { reverseGeocode } from './geo/reverse-geocode.query';
 import type { GeofenceDto } from './dto/geofence.dto';
@@ -78,6 +78,10 @@ export class PublicGeoService {
 
   listLocalities(params: LocalityListParams): Promise<PublicLocality[]> {
     return listLocalities(this.prisma, params);
+  }
+
+  findLocality(id: string, withGeometry: boolean): Promise<PublicLocality> {
+    return findLocality(this.prisma, id, withGeometry);
   }
 
   /** Point vers aire la plus profonde et localité la plus spécifique. */

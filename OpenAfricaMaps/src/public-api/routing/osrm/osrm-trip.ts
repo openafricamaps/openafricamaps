@@ -1,5 +1,6 @@
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import type {
+  OptimizedWaypoint,
   OptimizeRequest,
   OptimizeResult,
 } from '../routing-operations.types';
@@ -8,15 +9,35 @@ import { toRoute } from './osrm-route.mapper';
 import type { OsrmRoute } from './osrm.types';
 import { ENGINE } from './osrm.config';
 
+/** A waypoint as OSRM gives it back, moved onto the road. */
+export interface OsrmWaypoint {
+  location?: [number, number];
+  name?: string;
+}
+
 interface OsrmTripPayload {
   code?: string;
   trips?: OsrmRoute[];
-  waypoints?: Array<{
-    waypoint_index?: number;
-    trips_index?: number;
-    location?: [number, number];
-    name?: string;
-  }>;
+  waypoints?: Array<
+    OsrmWaypoint & { waypoint_index?: number; trips_index?: number }
+  >;
+}
+
+export function toOptimizedWaypoint(
+  request: OptimizeRequest,
+  inputIndex: number,
+  tripIndex: number,
+  waypoint?: OsrmWaypoint,
+): OptimizedWaypoint {
+  const { location, name } = waypoint ?? {};
+  return {
+    inputIndex,
+    tripIndex,
+    location: location
+      ? { latitude: location[1], longitude: location[0] }
+      : request.waypoints[inputIndex],
+    name: name?.trim() || null,
+  };
 }
 
 /**
@@ -53,14 +74,14 @@ export async function osrmTrip(
   }
 
   const rawWaypoints = payload.waypoints ?? [];
-  const indexed = rawWaypoints.map((wp, inputIndex) => ({
-    inputIndex,
-    tripIndex: wp.waypoint_index ?? inputIndex,
-    location: wp.location
-      ? { latitude: wp.location[1], longitude: wp.location[0] }
-      : request.waypoints[inputIndex],
-    name: wp.name && wp.name.trim().length > 0 ? wp.name.trim() : null,
-  }));
+  const indexed = rawWaypoints.map((wp, inputIndex) =>
+    toOptimizedWaypoint(
+      request,
+      inputIndex,
+      wp.waypoint_index ?? inputIndex,
+      wp,
+    ),
+  );
 
   const ordered = [...indexed].sort((a, b) => a.tripIndex - b.tripIndex);
   const orderedPoints = ordered.map((w) => w.location);

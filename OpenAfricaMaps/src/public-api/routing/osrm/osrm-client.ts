@@ -118,7 +118,7 @@ export interface OsrmAnswer<T> {
 
 /** `table` ou `match` sur les miroirs, réponse contrôlée (`requireOkCode`). */
 export type OsrmServiceCall = <T extends { code?: string }>(
-  service: 'table' | 'match' | 'trip' | 'nearest',
+  service: OsrmCall['service'],
   mode: TransportMode,
   coords: string,
   query: URLSearchParams,

@@ -54,7 +54,7 @@ The key ends up in the app, where anyone can read it: give it only the rights th
 | Maps | `mapStyles` `mapMetadata` `styleUrl` `staticMapUrl` `pmtilesUrl` `legalUrl` `offlinePacks` `offlinePackDownloadUrl` `offlinePackSearchUrl` |
 | Routes | `directions` `eta` `navigation` `matrix` `optimize` `optimizeFleet` `isochrone` `mapMatching` `nearest` |
 | Places | `places` `place` `categories` `search` `autocomplete` `placesAlongRoute` `aggregatePlaces` `geocode` `geocodeBatch` `reverse` `reverseBatch` `encodePlusCode` `decodePlusCode` `validateAddress` |
-| Regions | `countries` `country` `areas` `area` `localities` `geofence` `timeZone` |
+| Regions | `countries` `country` `areas` `area` `localities` `locality` `geofence` `timeZone` |
 | Service | `capabilities` `health` |
 
 ## Guiding a driver

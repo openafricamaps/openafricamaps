@@ -1,0 +1,22 @@
+.env
+!.env.example
+
+# Serveur et Android
+build/
+.gradle/
+.kotlin/
+/server/files/
+/android/local.properties
+*.jks
+*.keystore
+.idea/
+*.iml
+
+# Console
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+/console/e2e/results/
+
+*.log

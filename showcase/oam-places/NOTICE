@@ -1,0 +1,51 @@
+OAM-Places
+Copyright 2026 les contributeurs d'OpenAfricaMaps
+
+Ce produit est distribué sous la licence Apache, version 2.0 (voir LICENSE).
+Il contient ou utilise les éléments suivants.
+
+── Dans ce dépôt ────────────────────────────────────────────────────────────
+
+Keyframery (https://keyframery.com)
+  Composants animés, dans src/components/keyframery et src/lib/keyframery.tsx.
+  Copyright (c) 2026 Briyan Hingrajiya. Licence MIT, dont le texte est dans src/components/keyframery/LICENSE.
+  Ajoutés par scripts/add-keyframery.mjs depuis le registre du projet, sans
+  modification.
+
+SDK JavaScript d'OpenAfricaMaps, version 1.0.0
+  Archive dans vendor/openafricamaps-sdk-1.0.0.tgz, avec sa licence et ses
+  propres mentions (THIRD_PARTY_LICENSES.txt), dont MapLibre GL JS
+  (BSD-3-Clause).
+
+Ojuju
+  Copyright 2024 The Ojuju Project Authors (https://github.com/jobosonchisa/ojuju)
+  Licence SIL Open Font License 1.1.
+  src/assets/ojuju-750.ttf est une instance fixe (graisse 750) tirée de la
+  police variable, pour dessiner les images de partage.
+
+Atkinson Hyperlegible Next
+  Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
+  (https://github.com/googlefonts/atkinson-hyperlegible-next)
+  Licence SIL Open Font License 1.1.
+  src/assets/atkinson-500.ttf est une instance fixe (graisse 500) tirée de la
+  police variable, pour le même usage.
+
+── Dépendances ──────────────────────────────────────────────────────────────
+
+MIT : Next.js, React, Better Auth, node-postgres, Zod, Tailwind CSS, cn.
+Apache-2.0 : Drizzle ORM, UI SDK.
+ISC : Lucide.
+SIL OFL 1.1 : les polices livrées par Fontsource.
+Les versions exactes sont dans pnpm-lock.yaml.
+
+── Données ──────────────────────────────────────────────────────────────────
+
+Lieux, adresses, routes et fond de carte
+  © les contributeurs d'OpenStreetMap, sous Open Database License 1.0.
+  https://www.openstreetmap.org/copyright
+
+Limites administratives
+  OCHA, sous CC BY-IGO, telles que les sert OpenAfricaMaps.
+
+Ces données ne sont pas dans le dépôt : l'application les demande à
+OpenAfricaMaps, et affiche leurs mentions sur la carte et en pied de page.

@@ -330,6 +330,7 @@ public class OamClient(
     /** Cities, villages and neighbourhoods. */
     public suspend fun localities(
         country: String? = null,
+        /** Exact names come first, then those that begin with it. */
         q: String? = null,
         /** One kind or several separated by commas, e.g. `QUARTER,SUBURB`. */
         kind: String? = null,
@@ -347,6 +348,13 @@ public class OamClient(
         "limit" to limit,
         "geometry" to geometry,
     )
+
+    /** One locality, by the id that [localities] or [reverse] gave. */
+    public suspend fun locality(
+        id: String,
+        /** Adds `boundary`, empty when none is known. */
+        geometry: Boolean? = null,
+    ): OamResponse<Locality> = get(url("regions/localities", id, query = listOf("geometry" to geometry)))
 
     // ── Routes ──────────────────────────────────────────────────────────────
 
@@ -453,6 +461,12 @@ public class OamClient(
         roundtrip: Boolean? = null,
         source: TourSource? = null,
         destination: TourDestination? = null,
+        /**
+         * Stops that must come before others, as indices of [waypoints]:
+         * `listOf(1 to 2)` passes by waypoint 1, the pickup, before waypoint 2,
+         * its delivery.
+         */
+        before: List<Pair<Int, Int>> = emptyList(),
     ): OamResponse<OptimizeResult> = post(
         "routes/optimize",
         "waypoints" to waypoints,
@@ -460,6 +474,7 @@ public class OamClient(
         "roundtrip" to roundtrip,
         "source" to source,
         "destination" to destination,
+        "before" to before.map { it.toList() }.ifEmpty { null },
     )
 
     /**

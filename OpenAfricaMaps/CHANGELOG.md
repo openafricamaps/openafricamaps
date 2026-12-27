@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [1.0.0] - unreleased
 
 ### Added
+- **A tour can pick up before it delivers**: `before` on `/v1/routes/optimize`, in the six SDKs. `[[1, 2]]` passes by waypoint 1 before waypoint 2; the fastest order that respects it is given. Without it nothing changes: a delivery could come before its pickup. The answer to an impossible order is a 400 that says why.
+- **One locality by its id**: `GET /v1/regions/localities/{id}`, `locality(id)` in the six SDKs. With `geometry`, its outline comes along, or `null` when none is known; the list leaves such localities out.
 - **`OamMap` in the JavaScript SDK** (`@openafricamaps/sdk/map`): a map in a few lines, with markers, lines, zones, position, camera, themes, languages and events, under the names of the other SDKs. MapLibre is included, with its styles and worker: nothing else to install or configure. The main entry of the SDK does not load it. `createMapLibreOptions` and `createOamAttributionControl` keep working; the latter also takes `lang`.
 - **Lighter credits on the maps of the six SDKs**: "© OpenStreetMap" shows for five seconds or until the first gesture, then only the OpenAfricaMaps icon stays. It opens the `/legal` page of the server; on a map without network, the first tap shows the licence in the application.
 - **OpenAfricaMaps SDK for React Native** (`sdks/react-native`): a map, navigation and search hooks and components, and offline maps with resumable downloads, on top of the JavaScript SDK. Not tried on a phone yet.
@@ -34,6 +36,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- `GET /v1/regions/localities?q=` gives exact names first, then those that begin with the text, contain it or look like it. The order was alphabetical: "Badalabougou" came 43rd in Mali. Without `q` it still is.
 - The SDKs moved from `packages/` to `sdks/`. An application that takes the Flutter SDK from Git must change its `path` to `sdks/flutter`.
 - The JavaScript SDK also runs where `URL` and `AbortSignal.timeout` are missing or partial, as on some versions of React Native. Its public API is unchanged.
 - The API is grouped in four families, **Maps**, **Routes**, **Places** and **Regions**, and each service has a product name (Places API, Directions API, Geocoding API…). Addresses follow: `/v1/directions` is now `/v1/routes/directions`, `/v1/geocode` is `/v1/places/geocode`, `/v1/search` is `/v1/places/search`, `/v1/countries` is `/v1/regions/countries`, `/v1/tiles` is `/v1/maps/tiles`, `/v1/offline` is `/v1/maps/offline`. **The former addresses keep working**, with a `Link` header that gives the new one. `GET /v1` lists the `families`. Both SDKs use the new addresses, so they need this version of the service.
@@ -58,6 +61,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Database: the `buildings` table, the `parentLocalityId` column of `localities` and the job types `UPDATE_BOUNDARIES`, `REBUILD_SEARCH_INDEX` and `VALIDATE_DATA`, none of which was used. The migration stops without changing anything if one of them holds data. Update the API and the worker together.
 
 ### Fixed
+- **JavaScript SDK: `OamClient` works in a browser.** Every call failed there with "Illegal invocation", with the `fetch` of the page as well as without the option. Node.js does not check, so the tests passed.
+- **JavaScript SDK: a line given with the longitude first is no longer lost in silence.** `route.geometry.coordinates` was drawn off Angola instead of Bamako. TypeScript now refuses it wherever a position is expected (type `LngLat`), also in the React Native SDK, and `setLines`, `setZones` and `fit` say so in the console. Pairs are still read `[latitude, longitude]`: nothing changes for code that was right.
+- **Laravel SDK: the map shows when your server and your visitors reach OpenAfricaMaps at different addresses**, as in Docker: give the second one in `OAM_PUBLIC_URL` (`public_url`). The page used to receive the internal address.
+- **`/v1/routes/map-matching` no longer loses half of a track recorded several times per second.** The routing engine counts in whole seconds: it dropped the points of the same second, sometimes their neighbours, and cut the track there. At two points per second in Bamako it answered 841 m for 1,634 m; now 1,658 m. It is given one point per second, and `meta.matched` against `meta.submitted` still tells how many were left out. A track whose points all have the same time is matched without it instead of answering `NO_ROUTE_FOUND`.
+- `/v1/routes/map-matching` answers 400 `INVALID_PARAMETER` to times in milliseconds or going backwards, and accepts decimals. It said the routing engine was unavailable, so the SDKs tried again.
 - `./scripts/install.sh` runs as written in the guide: Git had not kept it executable, so a fresh copy answered "Permission denied".
 - SDK: `createMapLibreOptions()` type-checks with recent versions of MapLibre, whose `attributionControl` refuses `true`.
 - Bus stops were filed as the place they are named after: the stop "Pharmacie Da" came back as a pharmacy, and 914 stops in Mali were counted as pharmacies, fuel stations, banks or schools. The name of a stop (`highway=bus_stop`, `public_transport=*`) no longer gives it a category; a real tag such as `amenity=pharmacy` still does. Stops stay in the data as landmarks, with `category: null` (`slug: null` in `POST /v1/places/aggregate`), and an Overture place is no longer dropped because a stop bears its name. Import each country again (`oam import <code>`), then rebuild the offline packs.

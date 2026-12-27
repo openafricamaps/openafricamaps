@@ -53,7 +53,7 @@ export class PublicMapMatchingController {
   @ApiOperation({
     summary: 'Recaler une trace GPS sur le réseau',
     description:
-      'Les horodatages, quand ils sont fournis, permettent au moteur d’écarter les sauts impossibles — le recalage y gagne nettement.',
+      'Les horodatages (`timestamp`, heure UNIX en secondes, dans l’ordre du parcours), quand ils sont fournis, permettent au moteur d’écarter les sauts impossibles — le recalage y gagne nettement. Un seul point par seconde est recalé : `meta.matched`, comparé à `meta.submitted`, dit combien de points ont été écartés, et `sourceIndex` lesquels ont été gardés.',
   })
   @ApiBody({ schema: MAP_MATCH_BODY_SCHEMA })
   async post(

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Repas, courses, colis et marchandises livrés à Bamako. Projet de démonstration d'OpenAfricaMaps.">
+  <meta name="theme-color" content="#6a0f37">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="OAM-Delivery">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>OAM-Delivery</title>
+  <style>
+    /* La même nappe que l'application, le temps qu'elle arrive. */
+    html, body { margin: 0; height: 100%; background: #faf2e8; }
+    #waiting { position: fixed; inset: 0; display: grid; place-items: center; }
+    #waiting img { width: 96px; height: 96px; }
+    @media (prefers-color-scheme: dark) { html, body { background: #1a0911; } }
+  </style>
+</head>
+<body>
+  <div id="waiting" role="status" aria-label="Ouverture d’OAM-Delivery"><img src="icons/Icon-192.png" alt=""></div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('waiting').remove());
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

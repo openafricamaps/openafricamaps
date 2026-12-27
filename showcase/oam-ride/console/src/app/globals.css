@@ -1,0 +1,169 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Encre et jaune taxi. Les écrans ne lisent que ces rôles. */
+:root {
+  --background: #efefeb;
+  --foreground: #15171c;
+  --card: #ffffff;
+  --card-foreground: #15171c;
+  --popover: #ffffff;
+  --popover-foreground: #15171c;
+  --primary: #ffc21a;
+  --primary-foreground: #15171c;
+  --secondary: #f4f4f0;
+  --secondary-foreground: #15171c;
+  --muted: #f4f4f0;
+  --muted-foreground: #5a5c60;
+  --accent: #f4f4f0;
+  --accent-foreground: #15171c;
+  --destructive: #b3261e;
+  --destructive-soft: #fbe9e7;
+  --good: #1b7346;
+  --border: #dedcd4;
+  --input: #85867f;
+  --ring: #15171c;
+  /* La planche de bord : en encre de jour comme de nuit. */
+  --board: #15171c;
+  --board-raised: #262931;
+  --board-line: #363a44;
+  --board-foreground: #f7f6f1;
+  --board-muted: #a9acb4;
+  --taxi: #ffc21a;
+  /* Barres et cases : le jaune ne se lit pas sur blanc, l'encre si. */
+  --plot: #15171c;
+  --plot-soft: #a5a69e;
+  --heat-0: #ecebe4;
+  --heat-1: #f7e3a6;
+  --heat-2: #ffc21a;
+  --heat-3: #b98600;
+  --heat-4: #5c4300;
+  --radius: 0.5rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0d0e12;
+  --foreground: #f5f4ef;
+  --card: #191b21;
+  --card-foreground: #f5f4ef;
+  --popover: #1e2027;
+  --popover-foreground: #f5f4ef;
+  --secondary: #23262e;
+  --secondary-foreground: #f5f4ef;
+  --muted: #23262e;
+  --muted-foreground: #abaeb6;
+  --accent: #23262e;
+  --accent-foreground: #f5f4ef;
+  --destructive: #ff9a8d;
+  --destructive-soft: #3a1d1b;
+  --good: #5ccb90;
+  --border: #30343e;
+  --input: #7c808b;
+  --ring: #ffc21a;
+  --board: #08090c;
+  --board-raised: #1e2027;
+  --board-line: #30343e;
+  --plot: #ffc21a;
+  --plot-soft: #6b6f7a;
+  --heat-0: #1f2229;
+  --heat-1: #4a3a10;
+  --heat-2: #8a6710;
+  --heat-3: #c9940f;
+  --heat-4: #ffd667;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-good: var(--good);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-board: var(--board);
+  --color-board-raised: var(--board-raised);
+  --color-board-line: var(--board-line);
+  --color-board-foreground: var(--board-foreground);
+  --color-board-muted: var(--board-muted);
+  --color-taxi: var(--taxi);
+  --color-plot: var(--plot);
+  --color-plot-soft: var(--plot-soft);
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-[15px] font-medium antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display font-bold;
+  }
+  :focus-visible {
+    @apply outline-ring outline-2 outline-offset-2;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+/* Le damier des taxis. */
+@utility checker {
+  --square: 6px;
+  height: calc(var(--square) * 2);
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / calc(var(--square) * 2)
+    calc(var(--square) * 2);
+}
+
+/* Chiffres du compteur. */
+@utility meter {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes calling {
+  50% {
+    opacity: 0.65;
+  }
+}
+@utility calling {
+  animation: calling 1.24s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

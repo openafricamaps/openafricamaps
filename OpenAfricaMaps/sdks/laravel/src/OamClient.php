@@ -72,7 +72,7 @@ class OamClient
      */
     private const CACHEABLE = [
         'geocode', 'autocomplete', 'reverse', 'validateAddress', 'encodePlusCode', 'decodePlusCode',
-        'categories', 'countries', 'country', 'areas', 'area', 'localities', 'mapStyles', 'mapMetadata',
+        'categories', 'countries', 'country', 'areas', 'area', 'localities', 'locality', 'mapStyles', 'mapMetadata',
     ];
 
     private const RETRIED = [429, 503];
@@ -80,6 +80,9 @@ class OamClient
     private const MAX_WAIT_MS = 10_000;
 
     public readonly string $baseUrl;
+
+    /** The server as the browsers reach it; `$baseUrl` unless another one is given. */
+    public readonly string $publicBaseUrl;
 
     /** Goes to the browser: see `styleUrl()` and the Blade map. */
     public readonly ?string $publicKey;
@@ -94,6 +97,7 @@ class OamClient
      * @param  int  $maxRetries  New tries after an answer 429 or 503.
      * @param  Cache|null  $cache  Keeps the answers that rarely change.
      * @param  int  $cacheTtl  Seconds.
+     * @param  string|null  $publicBaseUrl  Written in the URLs and in the pages instead of `$baseUrl`.
      */
     public function __construct(
         private readonly Http $http,
@@ -104,8 +108,12 @@ class OamClient
         private readonly int $maxRetries = 2,
         private readonly ?Cache $cache = null,
         private readonly int $cacheTtl = 3600,
+        ?string $publicBaseUrl = null,
     ) {
         $this->baseUrl = self::normalizeBaseUrl($baseUrl);
+        $this->publicBaseUrl = trim($publicBaseUrl ?? '') === ''
+            ? $this->baseUrl
+            : self::normalizeBaseUrl((string) $publicBaseUrl, 'OAM_PUBLIC_URL');
         $this->apiKey = trim($apiKey ?? '') ?: null;
         $this->publicKey = trim($publicKey ?? '') ?: null;
         if ($this->publicKey !== null && $this->publicKey === $this->apiKey) {
@@ -554,6 +562,7 @@ class OamClient
     /**
      * Cities, villages and neighbourhoods.
      *
+     * @param  string|null  $q  Exact names come first, then those that begin with it.
      * @param  string|null  $kind  One kind or several separated by commas, e.g. `QUARTER,SUBURB`.
      * @param  string|null  $area  Area id; the areas it contains are included.
      * @param  bool|null  $geometry  Adds `boundary`, and leaves out localities without one. Heavy.
@@ -573,6 +582,19 @@ class OamClient
             'kind' => $kind,
             'area' => $area,
             'limit' => $limit,
+            'geometry' => $geometry,
+        ]));
+    }
+
+    /**
+     * One locality, by the `id` that `localities()` or `reverse()` gave.
+     *
+     * @param  bool|null  $geometry  Adds `boundary`, null when none is known.
+     * @return OamResponse<Locality>
+     */
+    public function locality(string $id, ?bool $geometry = null): OamResponse
+    {
+        return $this->one(Locality::class, $this->get(__FUNCTION__, '/regions/localities/'.rawurlencode($id), [
             'geometry' => $geometry,
         ]));
     }
@@ -724,6 +746,7 @@ class OamClient
      * @param  array<CoordinateInput>  $waypoints
      * @param  string|null  $source  `any`, or `first` to start at the first stop.
      * @param  string|null  $destination  `any`, or `last` to finish at the last one.
+     * @param  array<array{int, int}>|null  $before  Stops that must come before others, as indices of `$waypoints`: `[[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its delivery.
      * @return OamResponse<OptimizeResult>
      */
     public function optimize(
@@ -732,6 +755,7 @@ class OamClient
         ?bool $roundtrip = null,
         ?string $source = null,
         ?string $destination = null,
+        ?array $before = null,
     ): OamResponse {
         return $this->one(OptimizeResult::class, $this->post(__FUNCTION__, '/routes/optimize', [
             'waypoints' => self::each($waypoints, self::point(...)),
@@ -739,6 +763,7 @@ class OamClient
             'roundtrip' => $roundtrip,
             'source' => $source,
             'destination' => $destination,
+            'before' => $before,
         ]));
     }
 
@@ -889,7 +914,7 @@ class OamClient
     /** Page of the licences and credits, on the server of the API. */
     public function legalUrl(): string
     {
-        return self::origin($this->baseUrl).'/legal';
+        return self::origin($this->publicBaseUrl).'/legal';
     }
 
     /** @return OamResponse<Collection<int, OfflinePack>> */
@@ -945,9 +970,9 @@ class OamClient
     protected function send(string $call, string $method, string $path, array $parameters): array
     {
         if ($method === 'POST') {
-            return $this->request($method, $this->url($path), $parameters);
+            return $this->request($method, self::address($this->baseUrl, $path), $parameters);
         }
-        $url = $this->url($path, $parameters);
+        $url = self::address($this->baseUrl, $path, $parameters);
         if ($this->cache === null || ! in_array($call, self::CACHEABLE, true)) {
             return $this->request($method, $url);
         }
@@ -1066,23 +1091,23 @@ class OamClient
      */
     private function publicUrl(string $path, array $query = []): string
     {
-        return $this->url($path, self::present([...$query, 'key' => $this->publicKey]));
+        return self::address($this->publicBaseUrl, $path, self::present([...$query, 'key' => $this->publicKey]));
     }
 
     /** @param  array<string, mixed>  $query */
-    private function url(string $path, array $query = []): string
+    private static function address(string $base, string $path, array $query = []): string
     {
         $query = array_map(static fn (mixed $value): mixed => is_bool($value) ? ($value ? 'true' : 'false') : $value, $query);
 
-        return $this->baseUrl.$path.($query === [] ? '' : '?'.http_build_query($query));
+        return $base.$path.($query === [] ? '' : '?'.http_build_query($query));
     }
 
-    private static function normalizeBaseUrl(string $url): string
+    private static function normalizeBaseUrl(string $url, string $setting = 'OAM_URL'): string
     {
         $url = rtrim(trim($url), '/');
         if (preg_match('~^https?://[^/?#\s@]+(/[^?#\s]*)?$~i', $url) !== 1) {
             throw new InvalidArgumentException(
-                'Give the URL of an OpenAfricaMaps server, such as https://maps.example.org: set OAM_URL in .env.',
+                "Give the URL of an OpenAfricaMaps server, such as https://maps.example.org: set {$setting} in .env.",
             );
         }
 
@@ -1162,6 +1187,7 @@ class OamClient
     {
         return [
             'baseUrl' => $this->baseUrl,
+            'publicBaseUrl' => $this->publicBaseUrl,
             'publicKey' => $this->publicKey,
             'apiKey' => $this->apiKey === null ? null : '********',
         ];

@@ -95,6 +95,30 @@ describe('@openafricamaps/sdk', () => {
     });
   });
 
+  it('calls fetch as a browser wants it: never as a method of the client', async () => {
+    // A browser answers "Illegal invocation" otherwise; Node.js does not check.
+    const browserFetch = jest.fn(function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ data: { status: 'ok' } }),
+      });
+    }) as unknown as typeof fetch;
+    const own = globalThis.fetch;
+    globalThis.fetch = browserFetch;
+    try {
+      const baseUrl = 'https://maps.example.org';
+      for (const options of [{ baseUrl }, { baseUrl, fetch: browserFetch }]) {
+        const { data } = await new OamClient(options).health();
+        expect(data.status).toBe('ok');
+      }
+    } finally {
+      globalThis.fetch = own;
+    }
+  });
+
   it('throws typed OamApiError on non-retriable HTTP errors', async () => {
     const client = new OamClient({
       baseUrl: 'https://maps.example.org/v1',
@@ -425,11 +449,37 @@ describe('@openafricamaps/sdk', () => {
     await client.areas('ml', { level: 2, parent: 'a1', q: 'kati' });
     await client.area('bamako adm2');
     await client.localities({ area: 'a1', geometry: true });
+    await client.locality('l 1', { geometry: true });
+    await client.locality('l1');
 
     expect(sent(0).search).toBe('?area=a1&bbox=-8.1%2C12.55%2C-7.9%2C12.7');
     expect(sent(1).search).toBe('?level=2&parent=a1&q=kati');
     expect(sent(2).pathname).toBe('/v1/regions/areas/bamako%20adm2');
     expect(sent(3).search).toBe('?area=a1&geometry=true');
+    expect(sent(4).pathname).toBe('/v1/regions/localities/l%201');
+    expect(sent(4).search).toBe('?geometry=true');
+    expect(sent(5).search).toBe('');
+  });
+
+  it('sends the stops that must come before others', async () => {
+    const bodies: unknown[] = [];
+    const client = new OamClient({
+      baseUrl: 'https://maps.example.org',
+      fetch: (_url: string, init: { body: string }) => {
+        bodies.push(JSON.parse(init.body));
+        return Promise.resolve(Response.json({ data: {} }));
+      },
+    });
+    const waypoints = [
+      [12.664, -7.984],
+      [12.6231, -7.9966],
+    ] as const;
+
+    await client.optimize({ waypoints: [...waypoints], before: [[0, 1]] });
+    await client.optimize({ waypoints: [...waypoints] });
+
+    expect(bodies[0]).toMatchObject({ before: [[0, 1]] });
+    expect(bodies[1]).not.toHaveProperty('before');
   });
 
   it('keeps the documentation link of an error', async () => {

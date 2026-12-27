@@ -4,6 +4,7 @@ import {
   enginesUnavailable,
   fetchFromMirrors,
   type OsrmAnswer,
+  type OsrmCall,
   type OsrmServiceCall,
   requireOkCode,
 } from './osrm-client';
@@ -19,7 +20,7 @@ export function createServiceCall(
   logger: Logger,
 ): OsrmServiceCall {
   return async <T extends { code?: string }>(
-    service: 'table' | 'match' | 'trip' | 'nearest',
+    service: OsrmCall['service'],
     mode: TransportMode,
     coords: string,
     query: URLSearchParams,

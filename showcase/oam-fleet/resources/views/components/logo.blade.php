@@ -1,0 +1,1 @@
+<svg {{ $attributes }} viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#0b5563"/><path d="M4 20h4v6H4zM10 20h11v6H10zM23 20h5v6h-5z" fill="#62c3d1"/><path d="M16 5l6 12-6-3-6 3z" fill="#fff"/></svg>

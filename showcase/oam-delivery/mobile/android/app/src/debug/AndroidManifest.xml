@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- En développement, l'API et les cartes tournent en HTTP sur l'ordinateur. En publication : HTTPS seulement. -->
+    <application android:usesCleartextTraffic="true"/>
+</manifest>

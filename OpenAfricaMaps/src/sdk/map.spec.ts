@@ -178,6 +178,71 @@ describe('content', () => {
     ]);
   });
 
+  describe('pairs given longitude first', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
+    beforeEach(() => warn.mockClear());
+    afterAll(() => warn.mockRestore());
+
+    // What `directions()` answers, near the center of the map.
+    const geometry = {
+      type: 'LineString' as const,
+      coordinates: [
+        [-8.0028, 12.6392],
+        [-7.98, 12.65],
+      ] as [number, number][],
+    };
+
+    it.each<[string, (map: OamMap) => unknown]>([
+      [
+        'setLines()',
+        (map) => map.setLines([{ id: 'r', points: geometry.coordinates }]),
+      ],
+      [
+        'setZones()',
+        (map) => map.setZones([{ id: 'z', rings: [geometry.coordinates] }]),
+      ],
+      ['fit()', (map) => map.fit(geometry.coordinates)],
+    ])('are reported by %s, once per map', (_name, draw) => {
+      const { map } = openReady();
+      void draw(map);
+      void draw(map);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('points: route.geometry');
+    });
+
+    it('are still read latitude first', () => {
+      const { map, inside } = openReady();
+      map.setLines([{ id: 'r', points: geometry.coordinates }]);
+      expect(
+        inside.sources['oam-sdk-lines'].features[0].geometry.coordinates,
+      ).toEqual([
+        [12.6392, -8.0028],
+        [12.65, -7.98],
+      ]);
+    });
+
+    it('are not mistaken for a line in sight, a whole geometry or a line elsewhere', () => {
+      const { map } = openReady();
+      map.setLines([
+        { id: 'pairs', points: [CENTER, [12.65, -7.98]] },
+        { id: 'geometry', points: geometry },
+        // Dakar: out of sight, and so is the same line the other way round.
+        {
+          id: 'elsewhere',
+          points: [
+            [14.69, -17.44],
+            [14.7, -17.45],
+          ],
+        },
+      ]);
+      map.setZones([{ id: 'none', rings: [] }]);
+      void map.fit([]);
+      map.destroy();
+      map.setLines([{ id: 'late', points: geometry.coordinates }]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
   it('never writes the text of a user in the page', () => {
     const { map, inside } = openReady();
     const before = document.documentElement.innerHTML;

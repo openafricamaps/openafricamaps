@@ -76,5 +76,31 @@ export function parseMatchPath(raw: MapMatchBody['path']): MapMatchPoint[] {
     };
   });
 
+  checkTimes(path);
   return path;
+}
+
+/** Plus grande heure que le moteur sait lire : l'an 2106. */
+const LAST_SECOND = 2 ** 32 - 1;
+
+/** Le moteur refuse ces heures, ce qui passerait pour une panne du service. */
+function checkTimes(path: readonly MapMatchPoint[]): void {
+  // Une heure manque : aucune n'est envoyée au moteur.
+  if (path.some(({ timestamp }) => timestamp === undefined)) return;
+  path.forEach(({ timestamp = 0 }, index) => {
+    if (timestamp < 0 || timestamp > LAST_SECOND) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        `L'heure du point ${index} de \`path\` est invalide : \`timestamp\` est une heure UNIX en secondes, pas en millisecondes.`,
+        'path',
+      );
+    }
+    if (index > 0 && timestamp < (path[index - 1].timestamp ?? 0)) {
+      throw PublicApiError.badRequest(
+        PublicErrorCode.INVALID_PARAMETER,
+        `L'heure du point ${index} de \`path\` précède celle du point ${index - 1} : donnez les points dans l'ordre du parcours.`,
+        'path',
+      );
+    }
+  });
 }

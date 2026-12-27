@@ -1,0 +1,35 @@
+OAM-Delivery
+Copyright 2026 OpenAfricaMaps
+
+Ce produit contient les SDK d'OpenAfricaMaps (Apache-2.0), copiés sans
+modification dans vendor/ :
+
+  openafricamaps/                 SDK Flutter 1.0.0
+  openafricamaps-sdk-1.0.0.tgz    SDK JavaScript 1.0.0
+
+Données cartographiques
+  © les contributeurs d'OpenStreetMap, licence ODbL 1.0
+  https://www.openstreetmap.org/copyright
+  Limites administratives : OCHA, Common Operational Datasets, CC BY-IGO
+
+Moteur de carte
+  MapLibre GL JS, licence BSD à trois clauses, copié dans mobile/web/maplibre/
+  à l'installation, avec sa licence
+  MapLibre Native et maplibre_gl (Flutter), licence BSD
+
+Police
+  Anek Latin, The Anek Project Authors, SIL Open Font License 1.1
+  Le texte de la licence est à côté des fichiers : mobile/assets/fonts/OFL.txt
+
+Icônes
+  Iconsax (application) : licence Iconsax, usage libre
+  Lucide (console) : licence ISC
+
+Composants de la console
+  shadcn/ui, licence MIT, adaptés dans console/src/components/ui
+
+Illustrations
+  Les plats, les produits, les véhicules, les cuvettes et l'icône de
+  l'application ont été dessinés pour OAM-Delivery (design/motifs.mjs et
+  design/icons.mjs) et suivent la licence du projet. Aucune photo n'est
+  fournie.

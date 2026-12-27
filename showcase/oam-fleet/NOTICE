@@ -1,0 +1,26 @@
+OAM-Fleet
+Copyright 2026 OpenAfricaMaps
+
+Ce produit contient le SDK Laravel d'OpenAfricaMaps 1.0.0 (Apache-2.0), copié
+sans modification dans packages/openafricamaps-laravel/.
+
+Données cartographiques
+  © les contributeurs d'OpenStreetMap, licence ODbL 1.0
+  https://www.openstreetmap.org/copyright
+  Limites administratives : OCHA, Common Operational Datasets, CC BY-IGO
+  Les trajets de database/seeders/data/roads.json viennent de ces données.
+
+Moteur de carte
+  MapLibre GL JS, licence BSD à trois clauses, fourni par le SDK
+
+Polices
+  Spline Sans et Spline Sans Mono, The Spline Sans Project Authors,
+  SIL Open Font License 1.1, par les paquets @fontsource-variable
+
+Interface
+  Livewire, licence MIT
+  Icônes Heroicons, licence MIT, fournies par Flux
+  Flux (livewire/flux), composants gratuits. ATTENTION : Flux n'est pas un
+  logiciel libre. Son paquet se déclare « proprietary », avec ses propres
+  conditions : https://fluxui.dev. Il n'est pas copié dans ce dépôt, Composer
+  l'installe. Lisez ces conditions avant de redistribuer une image Docker.

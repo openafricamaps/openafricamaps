@@ -1,0 +1,66 @@
+name: oam-estate
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oam_estate
+      POSTGRES_USER: oam_estate
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-oam_estate}
+    ports:
+      - '127.0.0.1:5545:5432'
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U oam_estate -d oam_estate -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Tout le reste : docker compose --profile app up -d --build
+  server:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: server/.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4500
+      FILES_DIR: /data/photos
+      DATABASE_URL: jdbc:postgresql://db:5432/oam_estate
+      DATABASE_PASSWORD: ${DB_PASSWORD:-oam_estate}
+      # Dans un conteneur, `localhost` n'est pas votre machine.
+      OAM_URL: ${DOCKER_OAM_URL:-http://host.docker.internal:3005/v1}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - photos:/data
+    ports:
+      # Sur la machine seulement : un proxy en https passe devant. Docker ignore le pare-feu.
+      - '${BIND_ADDRESS:-127.0.0.1}:4500:4500'
+
+  console:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+    restart: unless-stopped
+    depends_on: [server]
+    environment:
+      API_URL: http://server:4500
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4500}
+      OAM_PUBLIC_URL: ${OAM_PUBLIC_URL:-http://localhost:3005/v1}
+      OAM_PUBLIC_KEY: ${OAM_PUBLIC_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:4501:4501'
+
+volumes:
+  db:
+  photos:
