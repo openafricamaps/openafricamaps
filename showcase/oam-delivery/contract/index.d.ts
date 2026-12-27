@@ -342,10 +342,8 @@ export interface AvailableOrder {
 }
 
 export type TourMethod =
-  /** Ordre rendu par `optimize` du SDK. */
+  /** Ordre rendu par `optimize` du SDK, un départ avant son arrivée. */
   | 'optimize'
-  /** Ordre cherché ici sur les durées de `matrix` : un départ doit passer avant son arrivée. */
-  | 'matrix'
   /** Service de cartes en panne : à vol d'oiseau. */
   | 'distance';
 

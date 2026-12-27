@@ -2,6 +2,16 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son identifiant.
+
+### Modifié
+
+- Les SDK Kotlin, Swift et JavaScript embarqués contiennent les corrections d'OpenAfricaMaps.
+- Le contour d'un quartier se demande par son identifiant, au lieu de lire deux cents résultats de recherche.
+- L'option `fetch` ajoutée pour le navigateur est retirée de la console.
+
 ## [1.0.0] - 2026-12-27
 
 Première version.

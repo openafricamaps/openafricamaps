@@ -1,4 +1,4 @@
-import { expect, mapReady, rows, signIn, test } from './helpers';
+import { expect, mapReady, rows, signIn, test, toast } from './helpers';
 
 test('créer un compte, ajouter un lieu, le suivre, le retirer', async ({ page }) => {
   await page.goto('/ajouter');
@@ -59,7 +59,7 @@ test('corriger une fiche, la faire accepter, la voir changer', async ({ page }) 
   await expect(comparison.getByRole('row').nth(1)).toContainText('après le rond-point, porte verte');
   await expect(page.getByText('J’y passe chaque jour.')).toBeVisible();
   await page.getByRole('button', { name: 'Appliquer la correction' }).click();
-  await expect(page.getByText('Contribution acceptée')).toBeVisible();
+  await expect(toast(page, 'Contribution acceptée')).toBeVisible();
 
   await page.goto(href);
   await expect(page.getByText('après le rond-point, porte verte')).toBeVisible();
@@ -77,5 +77,5 @@ test('signaler demande un motif', async ({ page }) => {
   await expect(dialog.getByText('Choisissez un motif')).toBeVisible();
   await dialog.getByRole('radio', { name: 'Il est mal placé sur la carte' }).check();
   await dialog.getByRole('button', { name: 'Envoyer' }).click();
-  await expect(page.getByText('Signalement envoyé')).toBeVisible();
+  await expect(toast(page, 'Signalement envoyé')).toBeVisible();
 });

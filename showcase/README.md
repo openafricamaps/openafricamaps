@@ -16,6 +16,8 @@ Les cinq projets appellent un serveur OAM, que vous installez vous-même : voir 
 
 Les données de démonstration sont à Bamako : le serveur doit avoir importé le Mali (`ml`).
 
+Le serveur doit être construit depuis ce dépôt, à jour. Un serveur plus ancien ignore l'ordre imposé des tournées et ne connaît pas `locality(id)`.
+
 ## Ports
 
 Tous les projets peuvent tourner en même temps.
@@ -106,9 +108,9 @@ Les défauts trouvés en construisant les applications sont réunis plus bas : [
 
 Trouvés en construisant les cinq applications, entre le 26 et le 27 décembre 2026, avec les versions 1.0.0. **Aucun SDK n'a été modifié pour construire les applications.** Chaque défaut est décrit, avec sa reproduction et son contournement, dans la page `wiki/06-openafricamaps-integration.md` du projet indiqué.
 
-### Corrigés depuis dans ce dépôt
+### Corrigés depuis
 
-Ces six défauts sont corrigés dans [`OpenAfricaMaps/`](../OpenAfricaMaps/CHANGELOG.md). Les applications embarquent encore les paquets d'avant ces corrections et gardent donc leurs contournements : ils pourront être retirés quand elles recevront les nouveaux paquets et un serveur à jour.
+Ces six défauts sont corrigés dans [`OpenAfricaMaps/`](../OpenAfricaMaps/CHANGELOG.md). Les applications embarquent les paquets corrigés et n'ont plus leurs contournements. Elles demandent un serveur OpenAfricaMaps construit depuis ce dépôt, à jour : `before`, `locality(id)` et le recalage à la seconde sont des fonctions du serveur.
 
 | Défaut | SDK | Effet | Correction | Détail |
 | :--- | :--- | :--- | :--- | :--- |
@@ -176,6 +178,8 @@ Le 27 décembre 2026, sous Windows 11, contre un serveur OAM local avec les donn
 | OAM-Delivery | 31 et 43 pour l'API, 48 pour l'application | 2 dans un navigateur | API, console, images Docker, APK Android |
 | OAM-Fleet | 75 | 2 dans un navigateur, aussi contre l'image Docker | Image Docker |
 | OAM-Estate | 36 pour le serveur, 32 pour Android, 22 pour EstateKit, 7 pour la console | 8 pour Android, 5 dans un navigateur | Images Docker, APK Android |
+
+Tous ces tests et ces parcours ont été relancés le même jour avec les SDK corrigés. **Les images Docker et les APK, eux, datent d'avant** : ils n'ont pas été reconstruits depuis.
 
 Les images Docker de Places, Ride, Delivery et Estate ont aussi été lancées sur une base neuve, sans données de démonstration, en suivant leur page de déploiement.
 

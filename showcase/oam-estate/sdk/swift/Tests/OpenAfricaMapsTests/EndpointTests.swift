@@ -253,6 +253,12 @@ struct EndpointTests {
       _ = try await $0.localities(
         country: "ml", q: "x", kind: "QUARTER,SUBURB", area: "a1", limit: 2, geometry: true)
     },
+    Request("locality", #"GET /regions/localities/l1 geometry=true"#) {
+      _ = try await $0.locality("l1", geometry: true)
+    },
+    Request("locality", #"GET /regions/localities/l1"#) {
+      _ = try await $0.locality("l1")
+    },
     Request(
       "directions",
       #"GET /routes/directions alternatives=true & avoid=tolls,unpaved & departure_time=2026-01-02T03:04:05.000Z & from=12.6392,-8.0028 & mode=motorcycle & to=12.65,-7.98"#
@@ -302,6 +308,12 @@ struct EndpointTests {
     ) {
       _ = try await $0.optimize(
         waypoints: [a, b, c], mode: .driving, roundtrip: false, source: .first, destination: .last)
+    },
+    Request(
+      "optimize",
+      #"POST /routes/optimize {"before":[[0,1]],"waypoints":[{"latitude":12.6392,"longitude":-8.0028},{"latitude":12.65,"longitude":-7.98}]}"#
+    ) {
+      _ = try await $0.optimize(waypoints: [a, b], before: [(0, 1)])
     },
     Request(
       "optimizeFleet",

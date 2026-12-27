@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 return [
-    // OpenAfricaMaps vu par le navigateur. Le serveur utilise OAM_URL, parfois une adresse interne.
-    'maps_url' => env('OAM_PUBLIC_URL') ?: env('OAM_URL', 'http://localhost:3005/v1'),
-
     // L'adresse du temps réel vue par le navigateur. Le serveur, lui, utilise REVERB_HOST.
     'live' => [
         'key' => env('REVERB_APP_KEY'),

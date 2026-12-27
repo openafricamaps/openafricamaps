@@ -2,6 +2,16 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son identifiant.
+
+### Modifié
+
+- Le SDK Laravel embarqué contient les corrections d'OpenAfricaMaps.
+- `OAM_PUBLIC_URL` est lue par le SDK (`openafricamaps.public_url`). La configuration `fleet.maps_url` disparaît.
+- Le contour d'un quartier se demande par son identifiant, sans refaire la recherche.
+
 ## [1.0.0] - 2026-12-27
 
 Première version.

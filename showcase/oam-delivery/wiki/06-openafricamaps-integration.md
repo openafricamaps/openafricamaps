@@ -21,7 +21,7 @@ Aucune partie n'appelle OpenAfricaMaps sans passer par eux.
 | Carte et recherche de la console | `OamMap` (`sdk/map`), `autocomplete`, `search` | `console/src/components/map/`, `console/src/lib/places.ts` |
 | Trajet et durée d'un prix | `directions` | `api/src/oam/oam.service.ts` |
 | Livreurs les plus proches, en temps | `matrix` | idem |
-| Ordre d'une tournée | `optimize`, puis `matrix` | idem, et `api/src/couriers/tours.service.ts` |
+| Ordre d'une tournée | `optimize`, avec `before` | idem, et `api/src/couriers/tours.service.ts` |
 | Heure d'arrivée | `eta` | idem |
 | Itinéraire guidé | `navigation` | idem |
 | Zone de livraison d'un commerce | `isochrone` | idem |
@@ -53,16 +53,13 @@ Le commerçant dit « vingt minutes de moto ». `isochrone` rend le polygone, ga
 
 ```mermaid
 flowchart TB
-  a["Arrêts : départs et portes"] --> b["optimize"]
-  b --> c{"Chaque départ<br>avant sa porte ?"}
-  c -- oui --> d["method : optimize"]
-  c -- non --> e["matrix, puis bestOrder"]
-  e --> f["method : matrix"]
-  b -- panne --> g{"matrix répond ?"}
-  g -- oui --> e
-  g -- non --> h["Ordre à vol d'oiseau,<br>aucune durée"]
-  h --> i["method : distance"]
+  a["Arrêts : départs et portes"] --> b["optimize, avec before :<br>chaque départ avant sa porte"]
+  b -- réponse --> c["method : optimize"]
+  b -- panne --> d["Ordre à vol d'oiseau,<br>aucune durée"]
+  d --> e["method : distance"]
 ```
+
+`before` demande un serveur OpenAfricaMaps à jour. Un serveur plus ancien l'ignore sans le dire : l'API vérifie donc l'ordre rendu, l'écrit dans son journal s'il est impossible, et range la tournée à vol d'oiseau.
 
 ## La carte de l'application
 
@@ -82,7 +79,7 @@ Sur le web, le SDK charge son moteur depuis un CDN, sauf si on le lui donne. `sc
 | La recherche | « La carte d'OpenAfricaMaps ne répond pas », et le point sur la carte reste possible |
 | Un prix | « Le service de cartes ne répond pas ». Rien n'est estimé |
 | `matrix` | Les courses s'affichent sans durée d'approche |
-| `optimize` et `matrix` | La tournée est rangée à vol d'oiseau, sans durée, et l'écran l'écrit |
+| `optimize` | La tournée est rangée à vol d'oiseau, sans durée, et l'écran l'écrit |
 | Le guidage | Le dernier trajet reste à l'écran, avec « Pas de réseau » |
 
 L'API attend six secondes, réessaie une fois, puis répond `503 MAPS_UNAVAILABLE`.
@@ -93,7 +90,7 @@ Un serveur OpenAfricaMaps accepte 600 demandes par minute et par clé. L'API gar
 
 ## Défauts et limites du SDK constatés
 
-Constatés le 26 décembre 2026 avec les versions 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été corrigé dans `vendor/`.
+Constatés le 26 décembre 2026 avec les versions 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été modifié dans `vendor/`. Les défauts marqués « corrigé » le sont dans les paquets embarqués aujourd'hui, avec un serveur OpenAfricaMaps à jour.
 
 ### SDK Flutter
 
@@ -104,19 +101,17 @@ Constatés le 26 décembre 2026 avec les versions 1.0.0, contre un serveur local
 - **Contournement** : `turnWords`, dans `guide.dart`, écrit la phrase d'après `type`, `modifier` et `streetName`. Un test et le parcours complet vérifient ces phrases.
 - **Proposition** : une phrase sans distance, et une option `formal`.
 
-#### 2. `optimize` ne connaît pas l'ordre imposé entre deux arrêts
+#### 2. `optimize` ne connaissait pas l'ordre imposé entre deux arrêts (corrigé)
 
 - **Reproduction** : départ en `12.664,-7.984`, commerce en `12.6231,-7.9966`, client en `12.6642,-7.9841`. `waypointOrder` rend `[0, 2, 1]`.
 - **Effet** : la tournée passe chez le client avant d'avoir pris son plat. `optimizeFleet` sait lier un départ et une arrivée, mais pour des livraisons connues d'avance et un véhicule vide.
-- **Contournement** : vérifier l'ordre rendu, et sinon le chercher sur les durées de `matrix`.
-- **Proposition** : un paramètre `before: [[1, 2]]`.
+- **Correction** : `before: [[1, 2]]` impose un ordre entre deux arrêts. Avec lui, la même demande rend `[0, 1, 2]`. La recherche de l'ordre sur les durées de `matrix` est retirée.
 
-#### 3. `mapMatching` coupe l'heure à la seconde
+#### 3. `mapMatching` coupait l'heure à la seconde (corrigé)
 
 - **Reproduction** : une trace de 6 733 m, 90 points au plus. Un point toutes les cinq secondes rend 3 237 m ; les mêmes points toutes les 500 ms, 1 276 m ; tous dans la même seconde, `NO_ROUTE_FOUND`.
 - **Effet** : `DateTime` est divisé par 1 000 sans arrondi ni avertissement, et les points dont l'heure se répète sont écartés en silence. C'est le défaut déjà vu dans le SDK JavaScript.
-- **Contournement** : OAM-Delivery ne s'en sert pas, ses prix sont fixés avant le départ.
-- **Proposition** : accepter les millisecondes, et dire combien de points ont été écartés.
+- **Correction** : le service garde un point par seconde. OAM-Delivery ne se sert pas de `mapMatching` : ses prix sont fixés avant le départ.
 
 #### 4. L'autocomplétion ne tient pas compte de la proximité, et ne nomme pas la ville
 
@@ -177,10 +172,10 @@ Les défauts déjà décrits par OAM-Ride, un autre projet du Showcase, ont ét�
 
 | Défaut | Le SDK Flutter est-il touché ? |
 | :--- | :--- |
-| `fetch` refusé dans un navigateur | Non : il utilise le paquet `http` |
-| `setLines` en `[lat, lng]`, `directions` en `[lng, lat]` | Non : `route.points` rend des `GeoPoint` |
+| `fetch` refusé dans un navigateur (corrigé) | Non : il utilise le paquet `http` |
+| `setLines` en `[lat, lng]`, `directions` en `[lng, lat]` (corrigé) | Non : `route.points` rend des `GeoPoint` |
 | `geofence` refuse un champ en plus | Non : ses zones et ses points sont typés |
-| `mapMatching` et l'heure | Oui, voir le défaut 3 |
+| `mapMatching` et l'heure (corrigé) | Oui, voir le défaut 3 |
 | L'autocomplétion et la proximité | Oui, voir le défaut 4 |
 | `reverse` rend le lieu lui-même | Oui, c'est le service |
 | 25 origines pour `matrix` | Oui, c'est le service |

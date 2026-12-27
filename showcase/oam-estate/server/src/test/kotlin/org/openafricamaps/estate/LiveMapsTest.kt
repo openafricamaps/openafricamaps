@@ -30,11 +30,11 @@ class LiveMapsTest {
     }
 
     @Test
-    fun `un quartier a un contour malgre la recherche approximative`() = runBlocking {
+    fun `un quartier a un contour, un quartier inconnu n'en a pas`() = runBlocking {
         val spot = maps.describe(HILL)
-        val shape = assertNotNull(maps.boundary(spot.localityId!!, spot.locality!!, spot.country))
+        val shape = assertNotNull(maps.boundary(spot.localityId!!))
         assertTrue(shape.polygons[0][0].size > 3)
-        assertNull(maps.boundary("00000000-0000-0000-0000-000000000000", "Badalabougou", "ML"))
+        assertNull(maps.boundary("00000000-0000-0000-0000-000000000000"))
     }
 
     @Test

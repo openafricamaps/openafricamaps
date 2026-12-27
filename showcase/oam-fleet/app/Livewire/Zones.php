@@ -181,9 +181,9 @@ final class Zones extends Component
 
     /** @return array<string, mixed>|null */
     #[Renderless]
-    public function quarter(string $id, string $name, Places $places): ?array
+    public function quarter(string $id, Places $places): ?array
     {
-        return $this->ask(fn () => $places->quarter($id, mb_substr($name, 0, 80)));
+        return $this->ask(fn () => $places->quarter($id));
     }
 
     /** @return array<string, mixed>|null */

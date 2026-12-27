@@ -59,11 +59,11 @@
         {
           "name": "openafricamaps-1.0.0.jar",
           "url": "openafricamaps-1.0.0.jar",
-          "size": 770245,
-          "sha512": "19cc7ea473e7764dedb8c3b1ff527063f38b8e598094bfeb16eb33f9cc397d6df5cb618da246cc706f16ede5edb0b5d20bd7ea7d52e9e0f3a472baf0bc16d36f",
-          "sha256": "24b467dfacfca64684381562c87dc47e348ef92463822107b13107af96209ccc",
-          "sha1": "857f3d0b9b1dbc1d65400075b54c216b71c6cbe4",
-          "md5": "70c6d8ca2b71b4482fcfe68fff762ebd"
+          "size": 772193,
+          "sha512": "a74a45397f908ded363ef96f8d355a9eebfde9b3d210acc2a1edc8632e1f587268561246f7d2228deeef8553b1991e8fb1a07e89c0d2ecfd467ad5b08d542f77",
+          "sha256": "fc3aa219addc8363f3f63a1ca53a5edfbae81f26ff91e0222e2ad6ab85d7b569",
+          "sha1": "e1f2ed4d47325ed6a08582d382930a4eec2d75f8",
+          "md5": "32b9a5a8274884fe731d0d4c169eeb4b"
         }
       ]
     },
@@ -112,11 +112,11 @@
         {
           "name": "openafricamaps-1.0.0.jar",
           "url": "openafricamaps-1.0.0.jar",
-          "size": 770245,
-          "sha512": "19cc7ea473e7764dedb8c3b1ff527063f38b8e598094bfeb16eb33f9cc397d6df5cb618da246cc706f16ede5edb0b5d20bd7ea7d52e9e0f3a472baf0bc16d36f",
-          "sha256": "24b467dfacfca64684381562c87dc47e348ef92463822107b13107af96209ccc",
-          "sha1": "857f3d0b9b1dbc1d65400075b54c216b71c6cbe4",
-          "md5": "70c6d8ca2b71b4482fcfe68fff762ebd"
+          "size": 772193,
+          "sha512": "a74a45397f908ded363ef96f8d355a9eebfde9b3d210acc2a1edc8632e1f587268561246f7d2228deeef8553b1991e8fb1a07e89c0d2ecfd467ad5b08d542f77",
+          "sha256": "fc3aa219addc8363f3f63a1ca53a5edfbae81f26ff91e0222e2ad6ab85d7b569",
+          "sha1": "e1f2ed4d47325ed6a08582d382930a4eec2d75f8",
+          "md5": "32b9a5a8274884fe731d0d4c169eeb4b"
         }
       ]
     },
@@ -132,11 +132,11 @@
         {
           "name": "openafricamaps-1.0.0-sources.jar",
           "url": "openafricamaps-1.0.0-sources.jar",
-          "size": 40831,
-          "sha512": "a99355aa7b70a64da4bd458005e77aca74ef6e4009c2ef3300344efcafd936840b3b585c001d775db1ca088cc3964434cf69fd16652ce7c291e44e619a9cbfd6",
-          "sha256": "a866276927e8fbdc96bd11ed83c9a4326c204363c84303d00855a58566385f2d",
-          "sha1": "41a6646a2a2bba9be7d6b604442645e489875abe",
-          "md5": "6de64c4e4cfbea372178c52f89337b88"
+          "size": 41040,
+          "sha512": "d8b56595c5d9ec691fc2c150ddd81791a71b59d7d83828dfe3d7585eaf61fbc07a84bd84cb9d3a9de50e751965e511366d1e7e67d2d56bf71869ec8977a8fd94",
+          "sha256": "d579fe6cf2a10dc168433ca29af283d115776db23b5ccf295b941c1a19d7a898",
+          "sha1": "b36baf48dc1a2b7dcd93006bbe5e0c42412beabe",
+          "md5": "20dd87c47ea9abd6eba4b40a73122849"
         }
       ]
     }

@@ -31,13 +31,15 @@ class OamMaps(private val oam: OamClient) : Maps {
         )
     }
 
-    /**
-     * Le SDK n'a pas de `locality(id)`. La recherche par nom range d'abord des noms
-     * voisins, et n'a pas de page suivante : on demande large, puis on cherche l'identifiant.
-     */
-    override suspend fun boundary(id: String, name: String, country: String): Shape? = ask {
-        val found = oam.localities(country = country, q = name, limit = 200, geometry = true).data.find { it.id == id }
-        found?.boundary?.takeIf { it.isNotEmpty() }?.let { Shape(it.map(::rings), found.boundaryIsApproximate) }
+    override suspend fun boundary(id: String): Shape? = ask {
+        val found = try {
+            oam.locality(id, geometry = true).data
+        } catch (error: OamApiException) {
+            // Un quartier retiré de la carte n'a plus de contour. Ce n'est pas une panne.
+            if (error.status == 404) return@ask null
+            throw error
+        }
+        found.boundary.takeIf { it.isNotEmpty() }?.let { Shape(it.map(::rings), found.boundaryIsApproximate) }
     }
 
     override suspend fun reach(from: Point, minutes: Int, mode: Maps.Mode): Shape? = ask {

@@ -16,7 +16,7 @@ Aucune partie n'appelle OpenAfricaMaps sans passer par eux.
 | Besoin | Fonction du SDK | Fichier |
 | :--- | :--- | :--- |
 | Quartier, repère et Plus Code d'un bien | `reverse` | `server/.../maps/OamMaps.kt` |
-| Contour d'un quartier | `localities(geometry = true)` | idem |
+| Contour d'un quartier | `locality(id, geometry = true)` | idem |
 | « À 20 minutes à moto de… » | `isochrone` | idem |
 | Écoles, marchés, soins autour | `aggregatePlaces`, `places` | idem |
 | Trajet et durée vers le bien | `directions` | idem |
@@ -78,16 +78,15 @@ Les crédits restent affichés : la licence des données l'exige.
 
 ## Défauts et limites du SDK constatés
 
-Constatés le 27 décembre 2026 avec les versions 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été corrigé dans `sdk/`.
+Constatés le 27 décembre 2026 avec les versions 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été modifié dans `sdk/`. Les défauts marqués « corrigé » le sont dans les paquets embarqués aujourd'hui, avec un serveur OpenAfricaMaps à jour.
 
 ### SDK Kotlin et Swift
 
-#### 1. Pas de `locality(id)`, et la recherche par nom range par ordre alphabétique
+#### 1. Pas de `locality(id)`, et une recherche par ordre alphabétique (corrigé)
 
-- **Reproduction** : `localities(country = "ML", q = "Badalabougou", limit = 100)`. Les huit « Badalabougou » exacts sont aux rangs 43 à 50. Les premiers résultats sont « abbabougou » et « Adamabougou ».
-- **Effet** : `reverse` donne l'identifiant d'un quartier, mais rien ne permet de lire ce quartier. Avec la limite par défaut, le bon ne vient pas.
-- **Contournement** : `OamMaps.boundary` demande 200 résultats avec leur contour, puis cherche l'identifiant. La réponse est lourde ; elle est donc gardée pour toujours.
-- **Proposition** : `locality(id, geometry)`, et les noms exacts en premier.
+- **Reproduction** : `localities(country = "ML", q = "Badalabougou", limit = 100)`. Les huit « Badalabougou » exacts étaient aux rangs 43 à 50. Les premiers résultats étaient « abbabougou » et « Adamabougou ».
+- **Effet** : `reverse` donne l'identifiant d'un quartier, mais rien ne permettait de lire ce quartier. Avec la limite par défaut, le bon ne venait pas.
+- **Correction** : `locality(id, geometry = true)` rend le quartier et son contour, et la recherche met les noms exacts en premier. `OamMaps.boundary` fait une seule petite demande, toujours gardée : un quartier ne bouge pas.
 
 #### 2. La carte ne dit pas qu'elle s'est arrêtée
 
@@ -127,12 +126,11 @@ Constatés le 27 décembre 2026 avec les versions 1.0.0, contre un serveur local
 
 ### SDK JavaScript
 
-#### 8. `OamClient` échoue dans un navigateur
+#### 8. `OamClient` échouait dans un navigateur (corrigé)
 
 - **Reproduction** : `new OamClient({ baseUrl })` dans une page, puis n'importe quel appel : `TypeError: Illegal invocation`.
-- **Cause** : `client.ts` garde `globalThis.fetch` dans `this.fetchImpl`, puis appelle `this.fetchImpl(url)`. `fetch` refuse un autre `this` que la fenêtre. Node.js ne vérifie pas : les tests du SDK passent.
-- **Contournement** : `fetch: (input, init) => fetch(input, init)`.
-- **Proposition** : `globalThis.fetch.bind(globalThis)`.
+- **Cause** : `client.ts` gardait `globalThis.fetch` dans `this.fetchImpl`, puis appelait `this.fetchImpl(url)`. `fetch` refuse un autre `this` que la fenêtre. Node.js ne vérifie pas : les tests du SDK passaient.
+- **Correction** : le SDK lie `fetch` à la page. Notre option `fetch` est retirée de la console.
 
 ### Le service
 

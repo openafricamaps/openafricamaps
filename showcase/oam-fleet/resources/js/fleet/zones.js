@@ -111,7 +111,7 @@ export default ({ zones }) => {
         },
 
         async quarter(place) {
-            await this.ask(() => this.$wire.quarter(place.id, place.name), 'Le contour de ce quartier n’est pas disponible.');
+            await this.ask(() => this.$wire.quarter(place.id), 'Le contour de ce quartier n’est pas disponible.');
         },
 
         async ask(work, sorry) {

@@ -10,7 +10,7 @@ OAM-Fleet utilise le SDK Laravel officiel, `openafricamaps/laravel` 1.0.0, copi�
 | « Missira, à 40 m au nord de… » | `reverse` | `app/Fleet/Map/Atlas.php` |
 | Trajet posé sur les routes, distance | `mapMatching` | `app/Fleet/Trips/RoadMatcher.php` |
 | Recherche d'un lieu | `autocomplete` | `app/Fleet/Map/Places.php` |
-| Contour d'un quartier | `localities` avec `geometry` | idem |
+| Contour d'un quartier | `localities`, puis `locality` avec `geometry` | idem |
 | Zone « à dix minutes d'ici » | `isochrone` | idem |
 | Véhicule le plus proche par la route | `matrix` | idem |
 | Trajets de la démonstration | `directions` | `app/Demo/Roads.php`, `fleet:simulate` |
@@ -62,21 +62,19 @@ La liste, à côté, dit tout ce que montre la carte.
 
 ## Défauts et limites du SDK constatés
 
-Constatés le 27 décembre 2026 avec la version 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été corrigé dans `packages/`.
+Constatés le 27 décembre 2026 avec la version 1.0.0, contre un serveur local avec les données du Mali. Rien n'a été modifié dans `packages/`. Les défauts marqués « corrigé » le sont dans les paquets embarqués aujourd'hui, avec un serveur OpenAfricaMaps à jour.
 
-### 1. Une seule adresse pour le serveur et pour le navigateur
+### 1. Une seule adresse pour le serveur et pour le navigateur (corrigé)
 
 - **Reproduction** : dans Docker, `OAM_URL=http://host.docker.internal:3005/v1`. Les appels de PHP passent, la carte reste vide : cette adresse est aussi écrite dans la page, et le navigateur ne l'atteint pas.
 - **Effet** : l'application est inutilisable dans un conteneur, ou quand le serveur de cartes a une adresse interne.
-- **Contournement** : une liaison contextuelle de Laravel, dans `AppServiceProvider`, donne à la classe `Map` un `OamClient` avec `OAM_PUBLIC_URL`.
-- **Proposition** : une clé `public_url` dans `config/openafricamaps.php`, à côté de `public_key`.
+- **Correction** : la clé `public_url` de `config/openafricamaps.php`, remplie par `OAM_PUBLIC_URL`, est écrite dans les pages. Notre liaison dans `AppServiceProvider` est retirée. `MapAddressTest` vérifie l'adresse.
 
-### 2. `mapMatching` coupe l'heure à la seconde, en silence
+### 2. `mapMatching` coupait l'heure à la seconde, en silence (corrigé)
 
 - **Reproduction** : une trace de 95 points. Un point toutes les dix secondes rend 8 145 m ; les mêmes points toutes les 500 ms, 3 004 m ; tous dans la même seconde, une erreur « Aucun résultat pour ces points ».
 - **Effet** : les points dont la seconde se répète sont écartés sans avertissement, et la distance est fausse. Même défaut dans les SDK JavaScript et Flutter.
-- **Contournement** : `PositionIntake` arrondit à la seconde et ne garde qu'une position par seconde. `RoadMatcher` refuse une distance peu crédible.
-- **Proposition** : accepter les millisecondes, et dire combien de points ont été écartés.
+- **Correction** : le service garde un point par seconde. `PositionIntake` n'en garde pas plus non plus, pour ne pas remplir la base, et `RoadMatcher` refuse encore une distance peu crédible : un signal faible peut aussi la fausser.
 
 ### 3. `autocomplete` préfère le nom à la proximité
 
@@ -85,12 +83,11 @@ Constatés le 27 décembre 2026 avec la version 1.0.0, contre un serveur local a
 - **Contournement** : demander vingt réponses, mettre devant celles à moins de cinquante kilomètres de la flotte, et écrire la distance.
 - **Proposition** : un poids plus fort pour `at`, et la localité ou la région dans la réponse.
 
-### 4. Pas de `locality(id)`, et une recherche rangée par nom
+### 4. Pas de `locality(id)`, et une recherche rangée par nom (corrigé)
 
-- **Reproduction** : `localities(q: 'Missira', geometry: true)` rend d'abord trois « Mission », puis « Missira ». `country()`, `area()` et `place()` existent, pas `locality()`.
-- **Effet** : le contour d'un quartier choisi oblige à refaire la recherche et à y retrouver l'identifiant.
-- **Contournement** : demander cinquante réponses, les ranger par ressemblance puis par distance, et chercher à nouveau pour le contour.
-- **Proposition** : `locality(string $id, bool $geometry = false)`, et un tri par ressemblance quand `q` est donné.
+- **Reproduction** : `localities(q: 'Missira', geometry: true)` rendait d'abord trois « Mission », puis « Missira ». `country()`, `area()` et `place()` existaient, pas `locality()`.
+- **Effet** : le contour d'un quartier choisi obligeait à refaire la recherche et à y retrouver l'identifiant.
+- **Correction** : `locality($id, geometry: true)` donne le quartier, et la recherche rend les noms exacts d'abord. Entre deux quartiers du même nom, `Places` met encore devant le plus proche de la flotte.
 
 ### 5. Les marqueurs sont des ronds
 

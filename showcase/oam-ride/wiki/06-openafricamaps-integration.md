@@ -4,7 +4,7 @@ OAM-Ride utilise les paquets officiels, copiés sans modification dans `vendor/`
 
 | Paquet | Où | SHA-256 |
 | :--- | :--- | :--- |
-| `@openafricamaps/sdk` 1.0.0 | API, console, application | `91abcba4…798a` |
+| `@openafricamaps/sdk` 1.0.0 | API, console, application | `95671586…921d` |
 | `@openafricamaps/react-native` 1.0.0 | Application | `82e6762a…d178` |
 
 Le SDK React Native dépend du SDK JavaScript. Une ligne `overrides`, dans `mobile/pnpm-workspace.yaml`, lui donne notre copie. Aucune partie n'appelle l'API d'OpenAfricaMaps sans passer par un SDK.
@@ -67,21 +67,19 @@ L'API attend six secondes, puis répond `503 MAPS_UNAVAILABLE`.
 
 ## Défauts et limites du SDK constatés
 
-Constatés avec les versions 1.0.0, contre un serveur local avec les données du Mali. Les numéros servent de référence.
+Constatés avec les versions 1.0.0, contre un serveur local avec les données du Mali. Les numéros servent de référence. Les défauts marqués « corrigé » le sont dans les paquets embarqués aujourd'hui, avec un serveur OpenAfricaMaps à jour.
 
-### 1. Dans un navigateur, `OamClient` échoue à chaque demande
+### 1. Dans un navigateur, `OamClient` échouait à chaque demande (corrigé)
 
 - **Reproduction** : `new OamClient({ baseUrl })` dans une page, puis n'importe quel appel.
 - **Effet** : « Failed to execute 'fetch' on 'Window': Illegal invocation ». Le client garde `fetch` dans un champ et l'appelle comme sa propre méthode ; un navigateur refuse. Sous Node et React Native, cela passe.
-- **Contournement** : `fetch: (input, init) => fetch(input, init)` dans les options (`mobile/src/lib/oam.ts`).
-- **Proposition** : `globalThis.fetch.bind(globalThis)` par défaut.
+- **Correction** : le SDK lie `fetch` à la page. Notre option `fetch` est retirée de l'application et de la console.
 
-### 2. `mapMatching` écarte des points en silence
+### 2. `mapMatching` écartait des points en silence (corrigé)
 
 - **Reproduction** : une trace de 3,9 km avec deux positions dans la même seconde. `timestamp` attend des secondes entières, ce que la documentation du type ne dit pas.
 - **Effet** : 201 m au lieu de 3 866 m, avec une confiance de 0,98. Si toutes les heures sont égales, `NO_ROUTE_FOUND`.
-- **Contournement** : n'envoyer les heures que si elles sont strictement croissantes, et comparer le résultat à la longueur de la trace.
-- **Proposition** : documenter l'unité, refuser ou fusionner les doublons, et dire combien de points ont été écartés. Documenter aussi la limite de 100 points.
+- **Correction** : le service garde un point par seconde et recale les autres points sans perdre de route. L'API envoie donc toujours les heures. Elle compare encore le résultat à la longueur de la trace, car un signal faible peut aussi le fausser.
 
 ### 3. L'autocomplétion ne tient pas compte de la proximité
 

@@ -2,6 +2,16 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les numéros suivent [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+OpenAfricaMaps doit être à jour : un serveur plus ancien ignore `before`, et la tournée est alors rangée à vol d'oiseau.
+
+### Modifié
+
+- Les SDK Flutter et JavaScript embarqués contiennent les corrections d'OpenAfricaMaps.
+- `optimize` reçoit l'ordre imposé entre un commerce et ses clients. Une tournée n'a donc plus la méthode `matrix`, seulement `optimize` ou `distance`.
+- L'option `fetch` ajoutée pour le navigateur est retirée de la console.
+
 ## [1.0.0] - 2026-12-27
 
 Première version.

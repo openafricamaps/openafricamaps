@@ -1,4 +1,4 @@
-import { expect, mapReady, results, rows, test } from './helpers';
+import { expect, mapReady, results, rows, test, toast } from './helpers';
 
 test('de l’accueil à une fiche, au clavier', async ({ page }) => {
   await page.goto('/');
@@ -80,7 +80,7 @@ test.describe('autour de moi', () => {
   test('explique que faire quand elle la refuse', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Autour de moi' }).click();
-    await expect(page.getByText('Position refusée')).toBeVisible();
+    await expect(toast(page, 'Position refusée')).toBeVisible();
     await expect(page).toHaveURL('/');
   });
 });

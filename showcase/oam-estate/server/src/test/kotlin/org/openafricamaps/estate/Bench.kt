@@ -67,7 +67,7 @@ class PaperMaps : Maps {
         return Spot(if (north) "north" else "south", if (north) "Bamako Coura" else "Badalabougou", "Bamako", "ML", "À 40 m au nord de la Pharmacie du Fleuve", "7C4HJXQW+MR")
     }
 
-    override suspend fun boundary(id: String, name: String, country: String): Shape {
+    override suspend fun boundary(id: String): Shape {
         ask()
         return square(if (id == "north") MARKET else HILL, 0.009)
     }

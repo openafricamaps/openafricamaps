@@ -19,7 +19,7 @@ final class MapAddressTest extends TestCase
             'openafricamaps.url' => 'http://interne:3005/v1',
             'openafricamaps.key' => 'cle-du-serveur',
             'openafricamaps.public_key' => 'cle-publique',
-            'fleet.maps_url' => 'https://cartes.example.org/v1',
+            'openafricamaps.public_url' => 'https://cartes.example.org/v1',
         ]);
         $page = $this->actingAs($this->user($this->organization(), Role::Viewer))->get('/')->assertOk();
 

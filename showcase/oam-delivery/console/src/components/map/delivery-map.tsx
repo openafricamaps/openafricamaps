@@ -16,12 +16,7 @@ const EngineContext = createContext<Engine | null>(null);
 
 /** Le client du SDK dans le navigateur, avec la clé publique. */
 export const browserClient = ({ url, key }: MapSource) =>
-  new OamClient({
-    baseUrl: url,
-    apiKey: key || undefined,
-    // Le SDK appelle `fetch` comme une méthode de son client : le navigateur refuse.
-    fetch: (input, init) => fetch(input, init),
-  });
+  new OamClient({ baseUrl: url, apiKey: key || undefined });
 
 const INK = { light: '#7a1240', dark: '#f08bb0' } as const;
 

@@ -83,8 +83,8 @@ describe('une tournée', () => {
     for (const order of [first, second]) {
       expect(ids.indexOf(`pickup:${order.id}`)).toBeLessThan(ids.indexOf(`dropoff:${order.id}`));
     }
-    // `optimize` seul serait passé chez le client les mains vides.
-    expect(tour.method).toBe('matrix');
+    // Sans `before`, `optimize` passerait chez le client les mains vides.
+    expect(tour.method).toBe('optimize');
   });
 
   it('se raccourcit à chaque arrêt, et finit vide', async () => {

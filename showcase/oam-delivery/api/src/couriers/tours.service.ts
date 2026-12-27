@@ -33,10 +33,9 @@ interface Plan {
 /**
  * La tournée d'un livreur : tous ses arrêts, dans le bon ordre.
  *
- * `optimize` du SDK range des arrêts au plus court, mais ne sait pas qu'on ne
- * remet pas un plat avant de l'avoir pris. On lui demande d'abord ; si sa réponse
- * passe chez un client avant le commerce, l'ordre est cherché ici, sur les durées
- * de `matrix`, elles aussi rendues par le SDK.
+ * `optimize` du SDK range les arrêts au plus court, et `before` lui dit qu'on ne
+ * remet pas un plat avant de l'avoir pris. Sans réponse du service, l'ordre est
+ * cherché ici, à vol d'oiseau.
  */
 @Injectable()
 export class ToursService {
@@ -189,22 +188,16 @@ export class ToursService {
       if (stops.length === 1) {
         return { order: [1], method: 'optimize', trip: await this.trip([start, points[0]!], vehicle) };
       }
-      const answer = await this.oam.optimize(start, points, vehicle);
+      const answer = await this.oam.optimize(start, points, vehicle, rules);
       if (respects(answer.order, rules)) return { ...answer, method: 'optimize' };
+      // Un serveur d'avant `before` l'ignore sans le dire.
+      this.logger.warn('optimize : ordre imposé ignoré, mettez OpenAfricaMaps à jour');
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       this.logger.warn(`optimize : ${error.message}`);
     }
 
-    const matrix = await this.oam.matrix([start, ...points], vehicle);
-    if (matrix) {
-      const cost = matrix.durations.map((row) => row.map((seconds) => seconds ?? Infinity));
-      const order = bestOrder(cost, rules);
-      const ordered = [start, ...order.map((stop) => points[stop - 1]!)];
-      const trip = await this.trip(ordered, vehicle).catch(() => null);
-      return { order, method: 'matrix', trip };
-    }
-    // Service en panne : un ordre à vol d'oiseau, et aucune durée inventée.
+    // Un ordre à vol d'oiseau, et aucune durée inventée.
     const all = [start, ...points];
     const cost = all.map((a) => all.map((b) => metersBetween(a, b)));
     return { order: bestOrder(cost, rules), method: 'distance', trip: null };

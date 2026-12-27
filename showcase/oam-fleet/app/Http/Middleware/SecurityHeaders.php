@@ -33,7 +33,7 @@ final class SecurityHeaders
     /** `unsafe-eval` : Alpine, que Livewire et Flux utilisent, calcule ses expressions ainsi. */
     private function policy(string $nonce): string
     {
-        $maps = $this->origin((string) config('fleet.maps_url'));
+        $maps = $this->origin((string) (config('openafricamaps.public_url') ?: config('openafricamaps.url')));
         $live = config('fleet.live');
         $live = ($live['secure'] ? 'wss' : 'ws')."://{$live['host']}:{$live['port']}";
 

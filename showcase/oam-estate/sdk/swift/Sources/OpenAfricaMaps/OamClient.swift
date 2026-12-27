@@ -264,6 +264,7 @@ public struct OamClient: Sendable {
   /// Cities, villages and neighbourhoods.
   ///
   /// - Parameters:
+  ///   - q: exact names come first, then those that begin with it.
   ///   - kind: one kind or several separated by commas, e.g. `QUARTER,SUBURB`.
   ///   - area: area id; the areas it contains are included.
   ///   - geometry: adds `boundary`, and leaves out localities without one.
@@ -278,6 +279,16 @@ public struct OamClient: Sendable {
         "country": country, "q": q, "kind": kind, "area": area, "limit": limit,
         "geometry": geometry,
       ])
+  }
+
+  /// One locality, by the id that `localities()` or `reverse()` gave.
+  ///
+  /// - Parameters:
+  ///   - geometry: adds `boundary`, nil when none is known.
+  public func locality(
+    _ id: String, geometry: Bool? = nil
+  ) async throws -> OamEnvelope<Locality> {
+    try await get("/regions/localities/\(escape(id))", ["geometry": geometry])
   }
 
   // ── Routes ────────────────────────────────────────────────────────────────
@@ -361,9 +372,15 @@ public struct OamClient: Sendable {
   }
 
   /// Best order to visit `waypoints`.
+  ///
+  /// - Parameters:
+  ///   - before: stops that must come before others, as indices of
+  ///     `waypoints`. `[(1, 2)]` passes by waypoint 1, the pickup, before
+  ///     waypoint 2, its delivery.
   public func optimize(
     waypoints: [LatLng], mode: TransportMode? = nil, roundtrip: Bool? = nil,
-    source: OptimizeSource? = nil, destination: OptimizeDestination? = nil
+    source: OptimizeSource? = nil, destination: OptimizeDestination? = nil,
+    before: [(Int, Int)] = []
   ) async throws -> OamEnvelope<OptimizeResult> {
     try await post(
       "/routes/optimize",
@@ -373,6 +390,8 @@ public struct OamClient: Sendable {
         "roundtrip": roundtrip.map(OamJSON.bool),
         "source": source.map { .string($0.rawValue) },
         "destination": destination.map { .string($0.rawValue) },
+        "before": before.isEmpty
+          ? nil : .array(before.map { .array([.number(Double($0)), .number(Double($1))]) }),
       ])
   }
 

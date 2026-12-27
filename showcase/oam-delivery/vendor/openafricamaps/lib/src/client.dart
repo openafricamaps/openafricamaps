@@ -321,6 +321,8 @@ class OamClient {
   /// Cities, villages and neighbourhoods.
   Future<OamResponse<List<Locality>>> localities({
     String? country,
+
+    /// Exact names come first, then those that begin with it.
     String? query,
 
     /// One kind or several, e.g. `QUARTER`.
@@ -340,6 +342,16 @@ class OamClient {
     'limit': limit,
     'geometry': withBoundary,
   }, _list(Locality.fromJson));
+
+  /// One locality, by the id that [localities] or [reverse] gave.
+  Future<OamResponse<Locality>> locality(
+    String id, {
+
+    /// Adds `boundary`, empty when none is known.
+    bool? withBoundary,
+  }) => _get('/regions/localities/${Uri.encodeComponent(id)}', {
+    'geometry': withBoundary,
+  }, _one(Locality.fromJson));
 
   /// Zones that contain each point; [GeofenceResult.point] is its position in
   /// the list. Nothing is stored: send the zones with the points. Up to 100
@@ -472,12 +484,22 @@ class OamClient {
 
     /// Keep the last point last.
     bool endAtLast = false,
+
+    /// Stops that must come before others, as indices of [waypoints]:
+    /// `[(1, 2)]` passes by waypoint 1, the pickup, before waypoint 2, its
+    /// delivery.
+    List<(int, int)>? before,
   }) => _post('/routes/optimize', {
     'waypoints': [for (final point in waypoints) point.toJson()],
     'mode': mode?.name,
     'roundtrip': roundtrip,
     'source': startAtFirst ? 'first' : null,
     'destination': endAtLast ? 'last' : null,
+    'before': before == null
+        ? null
+        : [
+            for (final (first, then) in before) [first, then],
+          ],
   }, _one(OptimizeResult.fromJson));
 
   /// Shares stops between several drivers: who serves what, in which order,
