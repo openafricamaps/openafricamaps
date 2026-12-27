@@ -30,6 +30,19 @@ type Flat<T> = { [K in keyof T]: T[K] };
 /** `modeFallback` is moved from the result to `meta`. */
 type Served<T> = Flat<Omit<T, 'modeFallback'>>;
 
+/** Without the mark that `LngLat` carries in the types of the SDK only. */
+type Unmarked<T> = T extends readonly [number, number]
+  ? [number, number]
+  : T extends readonly (infer Item)[]
+    ? Unmarked<Item>[]
+    : T extends object
+      ? { [K in keyof T]: Unmarked<T[K]> }
+      : T;
+/** Whether TypeScript refuses these pairs where the latitude comes first. */
+type Refused<Pairs> = Pairs extends readonly Sdk.CoordinateInput[]
+  ? false
+  : true;
+
 /** Checked by the compiler; an outdated entry is an error on its line. */
 export const SAME_TYPES: {
   place: Same<Sdk.PlaceItem, PublicPlace>;
@@ -63,12 +76,15 @@ export const SAME_TYPES: {
     Flat<Omit<Sdk.MatrixResult, 'mode' | 'origins' | 'destinations'>>,
     Served<Operations.MatrixResult>
   >;
-  mapMatch: Same<Flat<Sdk.MapMatchResult>, Served<Operations.MapMatchResult>>;
+  mapMatch: Same<
+    Unmarked<Sdk.MapMatchResult>,
+    Unmarked<Served<Operations.MapMatchResult>>
+  >;
   optimizeStops: Same<
     Sdk.OptimizeResult['waypoints'],
     Operations.OptimizeResult['waypoints']
   >;
-  fleet: Same<Flat<Sdk.FleetResult>, Served<FleetResult>>;
+  fleet: Same<Unmarked<Sdk.FleetResult>, Unmarked<Served<FleetResult>>>;
   nearest: Same<Flat<Sdk.NearestResult>, Served<Operations.NearestResult>>;
   offlinePack: Same<
     Flat<Omit<Sdk.OfflinePack, 'downloadUrl' | 'searchUrl'>>,
@@ -83,6 +99,13 @@ export const SAME_TYPES: {
   geofence: Same<Sdk.GeofenceResult, GeofencePointResult>;
   timeZone: Same<Flat<Omit<Sdk.TimeZoneResult, 'country'>>, Flat<TimeZoneInfo>>;
   features: Same<Sdk.ApiFeature, keyof typeof PUBLIC_API_FEATURES>;
+  routePairs: Refused<Sdk.Route['geometry']['coordinates']>;
+  matchedPairs: Refused<Sdk.MapMatchResult['geometry']['coordinates']>;
+  tourPairs: Refused<NonNullable<Sdk.FleetTour['geometry']>['coordinates']>;
+  isochronePairs: Refused<
+    NonNullable<Sdk.IsochroneFeature['geometry']>['coordinates'][number]
+  >;
+  ownPairs: Same<Refused<Array<[number, number]>>, false>;
 } = {
   place: true,
   category: true,
@@ -108,6 +131,11 @@ export const SAME_TYPES: {
   geofence: true,
   timeZone: true,
   features: true,
+  routePairs: true,
+  matchedPairs: true,
+  tourPairs: true,
+  isochronePairs: true,
+  ownPairs: true,
 };
 
 describe('SDK types', () => {

@@ -1,11 +1,10 @@
 import { formatCoordinate } from '../client';
-import type { BoundingBox, CoordinateInput, LatLng } from '../types';
+import type { BoundingBox, CoordinateInput, LatLng, LngLat } from '../types';
+
+export type { LngLat };
 
 export const BRAND = '#C4502A';
 export const POSITION = '#2563EB';
-
-/** GeoJSON order: longitude first. */
-export type LngLat = [longitude: number, latitude: number];
 
 /** A GeoJSON line, such as `route.geometry`: longitude first. */
 export interface LineGeometry {
@@ -34,7 +33,10 @@ export interface OamMarker {
 /** A line on the map. */
 export interface OamLine {
   id: string;
-  /** Positions, latitude first, or a GeoJSON line such as `route.geometry`. */
+  /**
+   * Positions, latitude first, or a GeoJSON line such as `route.geometry`:
+   * give it whole, since its `coordinates` have the longitude first.
+   */
   points: readonly CoordinateInput[] | LineGeometry;
   /** Default `#C4502A`. */
   color?: string;

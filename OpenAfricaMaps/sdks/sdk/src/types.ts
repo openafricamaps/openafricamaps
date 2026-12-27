@@ -3,7 +3,23 @@ export interface LatLng {
   longitude: number;
 }
 
-export type CoordinateInput = LatLng | readonly [number, number] | string;
+/** `{ latitude, longitude }`, `[latitude, longitude]` or `'lat,lng'`. */
+export type CoordinateInput =
+  | LatLng
+  | (readonly [latitude: number, longitude: number] & {
+      readonly __order?: 'latitude first';
+    })
+  | string;
+
+/**
+ * GeoJSON order, longitude first, as in every `geometry` of the API.
+ *
+ * `__order` never exists at run time: it lets TypeScript refuse these pairs
+ * where a `CoordinateInput` is expected. A plain `[number, number]` fits both.
+ */
+export type LngLat = [longitude: number, latitude: number] & {
+  readonly __order?: 'longitude first';
+};
 
 export type TransportMode =
   'driving' | 'motorcycle' | 'tricycle' | 'truck' | 'walking' | 'cycling';
@@ -224,7 +240,7 @@ export interface GeofencePoint extends LatLng {
 /** An administrative area (id or slug), a GeoJSON polygon or a circle. */
 export type GeofenceZone = { id: string } & (
   | { area: string }
-  | { polygon: { type: 'Polygon'; coordinates: [number, number][][] } }
+  | { polygon: { type: 'Polygon'; coordinates: LngLat[][] } }
   | {
       center: CoordinateInput;
       /** 5,000 m when omitted; 50,000 at most. */
@@ -308,7 +324,7 @@ export interface FleetTour {
   travelSeconds: number;
   distanceMeters: number;
   /** GeoJSON, so [longitude, latitude]; null with `geometry: false`. */
-  geometry: { type: 'LineString'; coordinates: [number, number][] } | null;
+  geometry: { type: 'LineString'; coordinates: LngLat[] } | null;
 }
 
 export interface FleetResult {
@@ -416,8 +432,8 @@ export interface Locality {
   location: LatLng | null;
   /** Only with `geometry: true`. GeoJSON, so [longitude, latitude]. */
   boundary?:
-    | { type: 'Polygon'; coordinates: [number, number][][] }
-    | { type: 'MultiPolygon'; coordinates: [number, number][][][] }
+    | { type: 'Polygon'; coordinates: LngLat[][] }
+    | { type: 'MultiPolygon'; coordinates: LngLat[][][] }
     | null;
   /** True when the boundary is an estimate, not an official one. */
   boundaryIsApproximate?: boolean;
@@ -499,7 +515,7 @@ export interface RouteLeg {
 export interface Route {
   distanceMeters: number;
   durationSeconds: number;
-  geometry: { type: 'LineString'; coordinates: [number, number][] };
+  geometry: { type: 'LineString'; coordinates: LngLat[] };
   legs: RouteLeg[];
 }
 
@@ -539,13 +555,13 @@ export interface MapMatchResult {
     streetName: string | null;
     sourceIndex: number;
   }>;
-  geometry: { type: 'LineString'; coordinates: [number, number][] };
+  geometry: { type: 'LineString'; coordinates: LngLat[] };
   /**
    * One entry per continuous stretch: a GPS gap splits the track. `geometry`
    * joins them all, so draw `segments` to avoid a straight line over the gap.
    */
   segments: Array<{
-    geometry: { type: 'LineString'; coordinates: [number, number][] };
+    geometry: { type: 'LineString'; coordinates: LngLat[] };
     distanceMeters: number;
     confidence: number | null;
   }>;
@@ -582,7 +598,7 @@ export interface IsochroneFeature {
     mode: TransportMode;
     reachable: boolean;
   };
-  geometry: { type: 'Polygon'; coordinates: [number, number][][] } | null;
+  geometry: { type: 'Polygon'; coordinates: LngLat[][] } | null;
 }
 
 export interface IsochroneResult {

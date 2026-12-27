@@ -56,7 +56,7 @@ The first argument is a CSS selector or an element, which needs a height.
 | Method | |
 |---|---|
 | `setMarkers([{ id, point, label, color, radius }])` | Replaces the markers |
-| `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry` |
+| `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry`, whole: see [the order of the coordinates](#the-order-of-the-coordinates) |
 | `setZones([{ id, rings, color, opacity }])` | Replaces the zones; `rings` also takes the `geometry` of an isochrone or a `boundary` |
 | `setPosition(point)` | Where the user is; `null` removes it. The map does not read the GPS itself |
 | `moveTo(point, { zoom: 15, bearing: 0, tilt: 0, durationMs: 600 })` | |
@@ -95,6 +95,17 @@ export function ShopMap() {
   return <div ref={box} style={{ height: 400 }} />;
 }
 ```
+
+### The order of the coordinates
+
+A pair is always `[latitude, longitude]`. GeoJSON, in every `geometry` of the API, has the longitude first. So give the geometry whole, not its `coordinates`:
+
+```ts
+map.setLines([{ id: 'route', points: route.geometry }]); // yes
+map.setLines([{ id: 'route', points: route.geometry.coordinates }]); // no: drawn off Angola
+```
+
+TypeScript refuses the second line, here and wherever a position is expected. In JavaScript, or when the pairs went through JSON, the map writes a warning in the console when they are out of sight and would be in sight the other way round. `setZones` and `fit` do the same.
 
 ### Accessibility
 

@@ -95,6 +95,30 @@ describe('@openafricamaps/sdk', () => {
     });
   });
 
+  it('calls fetch as a browser wants it: never as a method of the client', async () => {
+    // A browser answers "Illegal invocation" otherwise; Node.js does not check.
+    const browserFetch = jest.fn(function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ data: { status: 'ok' } }),
+      });
+    }) as unknown as typeof fetch;
+    const own = globalThis.fetch;
+    globalThis.fetch = browserFetch;
+    try {
+      const baseUrl = 'https://maps.example.org';
+      for (const options of [{ baseUrl }, { baseUrl, fetch: browserFetch }]) {
+        const { data } = await new OamClient(options).health();
+        expect(data.status).toBe('ok');
+      }
+    } finally {
+      globalThis.fetch = own;
+    }
+  });
+
   it('throws typed OamApiError on non-retriable HTTP errors', async () => {
     const client = new OamClient({
       baseUrl: 'https://maps.example.org/v1',

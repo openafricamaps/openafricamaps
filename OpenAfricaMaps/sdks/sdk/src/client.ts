@@ -93,7 +93,10 @@ export class OamClient {
     this.apiKey = options.apiKey?.trim() || undefined;
     this.timeoutMs = options.timeoutMs ?? 15_000;
     this.maxRetries = options.maxRetries ?? 2;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    // A browser refuses its `fetch` as a method of another object: "Illegal
+    // invocation". Without `fetch`, only the methods that build a URL work.
+    const fetchImpl = options.fetch ?? globalThis.fetch;
+    this.fetchImpl = fetchImpl?.bind(globalThis);
   }
 
   // ── Geocoding & Search ────────────────────────────────────────────────────
