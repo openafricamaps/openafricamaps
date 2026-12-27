@@ -165,6 +165,7 @@ OamMap(
 `sdks/laravel` apporte toute l'API à une application Laravel, avec des réponses typées. Le composant `<x-oam-map>` affiche l'`OamMap` du SDK JavaScript, avec des repères, des lignes, des zones, une position et les crédits obligatoires. `Oam::fake()` remplace l'API dans vos tests.
 
 - La clé du serveur et la clé publique sont deux réglages séparés : seule la clé publique arrive dans la page.
+- Dans Docker ou sur un réseau privé, votre serveur et vos visiteurs n'utilisent pas la même adresse : `OAM_URL` pour les appels de PHP, `OAM_PUBLIC_URL` pour la page. Sans la seconde, la première sert aux deux.
 - Votre application sert elle-même le script de la carte : ni CDN, ni paquet npm à installer.
 - En JavaScript, `element.oamMap` donne la carte, et l'événement `oam-map:created` dit quand elle est prête à recevoir vos réglages.
 - La navigation GPS n'y est pas : elle se fait sur le téléphone.
