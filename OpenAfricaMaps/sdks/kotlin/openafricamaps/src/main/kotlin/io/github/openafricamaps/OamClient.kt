@@ -330,6 +330,7 @@ public class OamClient(
     /** Cities, villages and neighbourhoods. */
     public suspend fun localities(
         country: String? = null,
+        /** Exact names come first, then those that begin with it. */
         q: String? = null,
         /** One kind or several separated by commas, e.g. `QUARTER,SUBURB`. */
         kind: String? = null,
@@ -347,6 +348,13 @@ public class OamClient(
         "limit" to limit,
         "geometry" to geometry,
     )
+
+    /** One locality, by the id that [localities] or [reverse] gave. */
+    public suspend fun locality(
+        id: String,
+        /** Adds `boundary`, empty when none is known. */
+        geometry: Boolean? = null,
+    ): OamResponse<Locality> = get(url("regions/localities", id, query = listOf("geometry" to geometry)))
 
     // ── Routes ──────────────────────────────────────────────────────────────
 

@@ -386,7 +386,6 @@ export class OamClient {
     );
   }
 
-  /** Cities, villages and neighbourhoods. */
   /**
    * Zones that contain each point: administrative areas, polygons or circles.
    * Nothing is stored; send the zones with the points. Up to 100 points and
@@ -416,8 +415,10 @@ export class OamClient {
     });
   }
 
+  /** Cities, villages and neighbourhoods. */
   localities(params?: {
     country?: string;
+    /** Exact names come first, then those that begin with it. */
     q?: string;
     /** One kind or several separated by commas, e.g. `QUARTER,SUBURB`. */
     kind?: string;
@@ -435,6 +436,20 @@ export class OamClient {
       limit: params?.limit,
       geometry: params?.geometry,
     });
+  }
+
+  /** One locality, by the `id` that `localities()` or `reverse()` gave. */
+  locality(
+    id: string,
+    opts?: {
+      /** Adds `boundary`, `null` when none is known. */
+      geometry?: boolean;
+    },
+  ) {
+    return this.getJson<OamEnvelope<Locality>>(
+      `/regions/localities/${encodeURIComponent(id)}`,
+      { geometry: opts?.geometry },
+    );
   }
 
   // ── Routing & Navigation ──────────────────────────────────────────────────

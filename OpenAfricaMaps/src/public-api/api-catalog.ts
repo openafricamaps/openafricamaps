@@ -168,6 +168,7 @@ export const API_FAMILIES: readonly ApiFamily[] = [
           areas: '/v1/regions/countries/{iso2}/areas',
           area: '/v1/regions/areas/{id}',
           localities: '/v1/regions/localities',
+          locality: '/v1/regions/localities/{id}',
         },
       },
       {

@@ -48,6 +48,8 @@ class EndpointsTest {
         """/v1/regions/timezone?at=$here&time=2026-01-01T09:00:00Z&language=fr""" to { timeZone(bamako, nine, "fr") },
         """/v1/regions/localities?country=ml&q=a&kind=CITY,TOWN&area=1&limit=3&geometry=true""" to
             { localities("ml", "a", "CITY,TOWN", "1", 3, true) },
+        """/v1/regions/localities/l1?geometry=true""" to { locality("l1", true) },
+        """/v1/regions/localities/l1""" to { locality("l1") },
         """/v1/routes/directions?from=$here&to=$there&mode=motorcycle&alternatives=true&avoid=tolls,unpaved""" +
             """&departure_time=2026-01-01T09:00:00Z""" to {
                 directions(

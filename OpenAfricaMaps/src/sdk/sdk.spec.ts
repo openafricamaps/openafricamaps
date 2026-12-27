@@ -449,11 +449,16 @@ describe('@openafricamaps/sdk', () => {
     await client.areas('ml', { level: 2, parent: 'a1', q: 'kati' });
     await client.area('bamako adm2');
     await client.localities({ area: 'a1', geometry: true });
+    await client.locality('l 1', { geometry: true });
+    await client.locality('l1');
 
     expect(sent(0).search).toBe('?area=a1&bbox=-8.1%2C12.55%2C-7.9%2C12.7');
     expect(sent(1).search).toBe('?level=2&parent=a1&q=kati');
     expect(sent(2).pathname).toBe('/v1/regions/areas/bamako%20adm2');
     expect(sent(3).search).toBe('?area=a1&geometry=true');
+    expect(sent(4).pathname).toBe('/v1/regions/localities/l%201');
+    expect(sent(4).search).toBe('?geometry=true');
+    expect(sent(5).search).toBe('');
   });
 
   it('keeps the documentation link of an error', async () => {

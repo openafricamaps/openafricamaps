@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [1.0.0] - unreleased
 
 ### Added
+- **One locality by its id**: `GET /v1/regions/localities/{id}`, `locality(id)` in the six SDKs. With `geometry`, its outline comes along, or `null` when none is known; the list leaves such localities out.
 - **`OamMap` in the JavaScript SDK** (`@openafricamaps/sdk/map`): a map in a few lines, with markers, lines, zones, position, camera, themes, languages and events, under the names of the other SDKs. MapLibre is included, with its styles and worker: nothing else to install or configure. The main entry of the SDK does not load it. `createMapLibreOptions` and `createOamAttributionControl` keep working; the latter also takes `lang`.
 - **Lighter credits on the maps of the six SDKs**: "© OpenStreetMap" shows for five seconds or until the first gesture, then only the OpenAfricaMaps icon stays. It opens the `/legal` page of the server; on a map without network, the first tap shows the licence in the application.
 - **OpenAfricaMaps SDK for React Native** (`sdks/react-native`): a map, navigation and search hooks and components, and offline maps with resumable downloads, on top of the JavaScript SDK. Not tried on a phone yet.
@@ -34,6 +35,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - SDK: `navigation()` accepts `destinationName`, and manoeuvre types cover every field the API returns.
 
 ### Changed
+- `GET /v1/regions/localities?q=` gives exact names first, then those that begin with the text, contain it or look like it. The order was alphabetical: "Badalabougou" came 43rd in Mali. Without `q` it still is.
 - The SDKs moved from `packages/` to `sdks/`. An application that takes the Flutter SDK from Git must change its `path` to `sdks/flutter`.
 - The JavaScript SDK also runs where `URL` and `AbortSignal.timeout` are missing or partial, as on some versions of React Native. Its public API is unchanged.
 - The API is grouped in four families, **Maps**, **Routes**, **Places** and **Regions**, and each service has a product name (Places API, Directions API, Geocoding API…). Addresses follow: `/v1/directions` is now `/v1/routes/directions`, `/v1/geocode` is `/v1/places/geocode`, `/v1/search` is `/v1/places/search`, `/v1/countries` is `/v1/regions/countries`, `/v1/tiles` is `/v1/maps/tiles`, `/v1/offline` is `/v1/maps/offline`. **The former addresses keep working**, with a `Link` header that gives the new one. `GET /v1` lists the `families`. Both SDKs use the new addresses, so they need this version of the service.

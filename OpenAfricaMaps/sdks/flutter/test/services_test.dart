@@ -83,6 +83,23 @@ void main() {
     expect(answer.data.unassigned.single, (stop: 'a', reason: 'NO_ROOM'));
   });
 
+  test('asks for one locality, with its outline only when told to', () async {
+    final quarter = {
+      'id': 'l 1',
+      'name': 'Badalabougou',
+      'slug': 'badalabougou',
+      'kind': 'QUARTER',
+      'boundary': null,
+      'boundaryIsApproximate': false,
+    };
+    final answer = await answering(quarter).locality('l 1', withBoundary: true);
+    expect(sent.url.toString(), 'https://maps.test/v1/regions/localities/l%201?geometry=true');
+    expect(answer.data.name, 'Badalabougou');
+    expect(answer.data.boundary, isEmpty);
+    await answering(quarter).locality('l1');
+    expect(sent.url.hasQuery, isFalse);
+  });
+
   test('asks for a precise Plus Code only when told to', () async {
     final code = {
       'code': '7C4HJXQW+MV',

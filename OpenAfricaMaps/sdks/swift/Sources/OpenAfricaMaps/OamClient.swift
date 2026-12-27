@@ -264,6 +264,7 @@ public struct OamClient: Sendable {
   /// Cities, villages and neighbourhoods.
   ///
   /// - Parameters:
+  ///   - q: exact names come first, then those that begin with it.
   ///   - kind: one kind or several separated by commas, e.g. `QUARTER,SUBURB`.
   ///   - area: area id; the areas it contains are included.
   ///   - geometry: adds `boundary`, and leaves out localities without one.
@@ -278,6 +279,16 @@ public struct OamClient: Sendable {
         "country": country, "q": q, "kind": kind, "area": area, "limit": limit,
         "geometry": geometry,
       ])
+  }
+
+  /// One locality, by the id that `localities()` or `reverse()` gave.
+  ///
+  /// - Parameters:
+  ///   - geometry: adds `boundary`, nil when none is known.
+  public func locality(
+    _ id: String, geometry: Bool? = nil
+  ) async throws -> OamEnvelope<Locality> {
+    try await get("/regions/localities/\(escape(id))", ["geometry": geometry])
   }
 
   // ── Routes ────────────────────────────────────────────────────────────────

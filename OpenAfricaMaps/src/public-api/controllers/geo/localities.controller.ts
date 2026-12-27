@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicGeoService } from '../../public-geo.service';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
@@ -23,6 +23,8 @@ export class LocalitiesController {
   @Get()
   @ApiOperation({
     summary: 'Rechercher des localités (villes, villages, quartiers)',
+    description:
+      'Avec `q`, le nom exact vient en tête, puis les noms qui commencent par ce texte, ceux qui le contiennent et ceux qui lui ressemblent. Sans `q`, la liste est alphabétique.',
   })
   @ApiQuery({ name: 'country', required: false, example: 'ml' })
   @ApiQuery({ name: 'q', required: false, example: 'sogo' })
@@ -34,7 +36,7 @@ export class LocalitiesController {
     required: false,
     example: false,
     description:
-      'Joint le polygone en GeoJSON. Coûteux : à réserver à un affichage cartographique.',
+      'Joint le polygone en GeoJSON, et ne garde que les localités qui en ont un. Coûteux : à réserver à un affichage cartographique.',
   })
   async localities(@Query() query: Record<string, string>) {
     const withGeometry = query.geometry === 'true';
@@ -49,5 +51,25 @@ export class LocalitiesController {
       withGeometry,
     });
     return { data, meta: { count: data.length, limit } };
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Détail d’une localité, avec son contour s’il est demandé',
+    description:
+      'L’identifiant est celui que rendent la liste et le géocodage inverse. Un `slug` n’est pas accepté : il n’est unique que dans un pays.',
+  })
+  @ApiQuery({
+    name: 'geometry',
+    required: false,
+    example: false,
+    description:
+      'Joint le polygone en GeoJSON. `boundary` vaut `null` quand la localité n’a pas de contour connu.',
+  })
+  async locality(
+    @Param('id') id: string,
+    @Query('geometry') geometry?: string,
+  ) {
+    return { data: await this.geo.findLocality(id, geometry === 'true') };
   }
 }

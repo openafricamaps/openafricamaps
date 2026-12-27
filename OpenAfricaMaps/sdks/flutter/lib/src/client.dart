@@ -321,6 +321,8 @@ class OamClient {
   /// Cities, villages and neighbourhoods.
   Future<OamResponse<List<Locality>>> localities({
     String? country,
+
+    /// Exact names come first, then those that begin with it.
     String? query,
 
     /// One kind or several, e.g. `QUARTER`.
@@ -340,6 +342,16 @@ class OamClient {
     'limit': limit,
     'geometry': withBoundary,
   }, _list(Locality.fromJson));
+
+  /// One locality, by the id that [localities] or [reverse] gave.
+  Future<OamResponse<Locality>> locality(
+    String id, {
+
+    /// Adds `boundary`, empty when none is known.
+    bool? withBoundary,
+  }) => _get('/regions/localities/${Uri.encodeComponent(id)}', {
+    'geometry': withBoundary,
+  }, _one(Locality.fromJson));
 
   /// Zones that contain each point; [GeofenceResult.point] is its position in
   /// the list. Nothing is stored: send the zones with the points. Up to 100

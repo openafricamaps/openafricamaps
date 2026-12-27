@@ -192,7 +192,8 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `countries()`, `country(iso2)` | `GET /regions/countries`, `GET /regions/countries/{iso2}` | Countries served |
 | `areas(iso2, { level, parent, q, limit })` | `GET /regions/countries/{iso2}/areas` | Administrative areas |
 | `area(idOrSlug)` | `GET /regions/areas/{idOrSlug}` | One area and its `breadcrumb` |
-| `localities({ country, area, kind, q, limit, geometry })` | `GET /regions/localities` | Cities, villages, neighbourhoods |
+| `localities({ country, area, kind, q, limit, geometry })` | `GET /regions/localities` | Cities, villages, neighbourhoods. With `q`, exact names come first; with `geometry`, those without an outline are left out |
+| `locality(id, { geometry })` | `GET /regions/localities/{id}` | One locality; its `boundary` is `null` when none is known |
 | `geofence({ points, zones })` | `POST /regions/geofence` | Zones that contain each point, or the nearest one |
 | `timeZone(at, { time, lang })` | `GET /regions/timezone` | Time zone and local time |
 
