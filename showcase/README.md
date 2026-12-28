@@ -66,7 +66,7 @@ Fait le 26 décembre 2026, sur un serveur OAM local qui contient le Mali (donné
 | `places()` ne donne pas le nombre total de résultats | Utiliser `aggregatePlaces()` pour compter, `nextCursor` pour la suite |
 | Les catégories sont nommées en anglais | Traduire d'après `slug`, qui est stable |
 | Une clé publique n'a pas le droit `routing` par défaut | Demander les trajets depuis le serveur, ou donner ce droit à la clé |
-| React Native : la carte n'a jamais tourné sur un téléphone, d'après le SDK | À vérifier sur un appareil réel |
+| React Native : la carte n'a jamais tourné sur un téléphone, d'après le SDK | Vue dans OAM-Ride sur un Samsung Galaxy A16, jamais sur un iPhone |
 | Swift : `OpenAfricaMapsUI` est compilé en CI mais n'a jamais été affiché sur un appareil | À vérifier sur un Mac |
 
 Les défauts trouvés en construisant les applications sont réunis plus bas : [Défauts des SDK](#défauts-des-sdk).
@@ -185,9 +185,11 @@ Les images Docker des cinq projets ont aussi été lancées sur une base neuve, 
 
 OAM-Estate et OAM-Delivery, en version de développement, ont été ouvertes sur un Samsung Galaxy A16 sous Android 17 : la carte de Bamako et ses annonces dans la première, la liste des commerces dans la seconde. Rien de plus n'y a été essayé.
 
+OAM-Ride, en version autonome, y a été ouverte le 28 décembre 2026 : connexion, carte claire et sombre, trajet tracé sur la carte, prix, et temps d'arrivée de chauffeurs simulés. Une course y a été commandée, acceptée par un chauffeur simulé, puis annulée. Aucune n'y est allée jusqu'au bout.
+
 **Ce qui n'a pas été vérifié :**
 
-- **OAM-Ride n'a pas encore été ouverte sur un téléphone.** Pour les trois applications, un parcours complet, le GPS en mouvement, la voix et l'arrière-plan restent à voir en vrai.
+- Pour les trois applications sur téléphone, un parcours complet, le GPS en mouvement, la voix et l'arrière-plan restent à voir en vrai.
 - **Aucune application iOS n'a été compilée**, faute de Mac.
 - Les fichiers de CI n'ont jamais tourné sur GitHub. Leurs commandes ont été rejouées ici, sur des copies ne contenant que les fichiers versionnés. **GitHub ne lit que `.github/workflows/` à la racine d'un dépôt** : ces fichiers ne serviront qu'une fois chaque projet dans son propre dépôt.
 - OAM-Fleet n'a reçu aucun vrai boîtier GPS : ses positions viennent d'un simulateur, annoncé comme tel.

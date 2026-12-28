@@ -130,5 +130,6 @@ export function RideMap({
   );
 }
 
-// À gauche, le lumignon de la feuille les couvrirait : on les met à droite.
-const styles = StyleSheet.create({ credits: { left: undefined, right: 8, bottom: CREDITS_BOTTOM } });
+// À gauche, le lumignon de la feuille les couvrirait : on les met à droite. Le
+// SDK les pose avec `start` : sans `auto`, les deux côtés tirent et le cadre s'étire.
+const styles = StyleSheet.create({ credits: { start: 'auto', end: 8, bottom: CREDITS_BOTTOM } });

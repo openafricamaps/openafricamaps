@@ -80,7 +80,7 @@ Le détail est dans [les tests](wiki/12-testing.md).
 
 ## Ce qui n'est pas vérifié
 
-L'application mobile a été construite pour Android et testée dans un navigateur et avec Jest. **Elle n'a pas tourné sur un téléphone**, ni sur un iPhone. La carte native, le GPS, la voix, le stockage chiffré et la carte hors connexion ont donc été compilés, mais jamais vus à l'écran.
+L'application mobile a été testée dans un navigateur et avec Jest, puis ouverte sur un Samsung Galaxy A16 : connexion, carte native, trajet, prix, commande et annulation. **Aucune course n'est allée jusqu'au bout sur un téléphone.** Le GPS, la voix, une coupure du réseau et la carte hors connexion n'y ont pas été essayés. Rien n'a tourné sur un iPhone.
 
 Elle ne suit pas le chauffeur quand l'application est en arrière-plan, et n'envoie pas de notification. Voir [les limites](wiki/09-features.md#limites).
 

@@ -14,6 +14,7 @@ OpenAfricaMaps doit être à jour : le recalage des trajets avec deux positions 
 ### Corrigé
 
 - L'image Docker de l'API ne télécharge plus ses paquets deux fois : la dernière étape les prend dans le cache.
+- Sur un téléphone, les crédits de la carte s'étiraient sur toute la largeur et passaient sous le lumignon. Ils sont à droite, entiers.
 
 ## [1.0.0] - 2026-12-26
 
