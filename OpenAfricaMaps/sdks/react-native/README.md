@@ -88,7 +88,7 @@ Change the props to change what the map shows; use the controller to move the ca
 - The map takes the room left by its parent, which needs a height.
 - `zones` draws areas: it takes the `geometry` of an isochrone or of a boundary as it is.
 - The map does not read the GPS: pass the `position` your app gets.
-- The credits show "© OpenStreetMap" for five seconds or until the first gesture, then only the OpenAfricaMaps icon: a press opens the licences. The licence of the map data requires them. With `mapStyle`, for a map without a network, the first press shows the licence in the app. Move them with `creditsStyle`, for instance above the navigation bar of the phone, or set `showCredits={false}` and place `OamCredits` yourself, with `compact` once the user has touched the map.
+- The credits are the OpenAfricaMaps icon and an "i", always in sight: a press opens a window that names OpenStreetMap and the other sources, with their licences. It works without a network, in French or in English. The licence of the map data requires these credits. The guideline of the OpenStreetMap Foundation prefers its name in sight without a press: to follow it to the letter, also show "© OpenStreetMap" in your app, on its first screen for example. Move them with `creditsStyle`, for instance above the navigation bar of the phone, or set `showCredits={false}` and place `OamCredits` yourself.
 
 ## Searching and listing places
 

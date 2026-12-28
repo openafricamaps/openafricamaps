@@ -46,7 +46,7 @@ Rien d'autre à installer : ni feuille de style, ni moteur de carte. `OamMap` ex
 - Le conteneur doit avoir une hauteur.
 - Une paire s'écrit toujours `[latitude, longitude]`, alors que la `geometry` d'une réponse est du GeoJSON, longitude d'abord. Donnez-la entière : `points: route.geometry`, jamais `route.geometry.coordinates`. TypeScript refuse la seconde forme, et la carte la signale dans la console.
 - La clé se lit dans la page : utilisez une clé publique. Elle ne part que vers votre serveur OpenAfricaMaps.
-- Les crédits sont affichés, car la licence des données l'exige : « © OpenStreetMap » pendant cinq secondes ou jusqu'au premier geste, puis seulement l'icône OpenAfricaMaps. Elle ouvre la page `/legal` de votre serveur. C'est pareil dans les six SDK ; sur une carte sans réseau, le premier appui montre la licence dans l'application.
+- Les crédits sont toujours affichés, car la licence des données l'exige. Sur un site web : l'icône OpenAfricaMaps et « © OpenStreetMap ». Sur un téléphone : l'icône et un « i ». Un appui ouvre une fenêtre qui nomme OpenStreetMap et les autres sources, avec leurs licences, en français ou en anglais, même sans réseau. Sur un téléphone, le guide de la fondation OpenStreetMap préfère que son nom se voie sans appui : pour le suivre à la lettre, affichez aussi « © OpenStreetMap » dans votre application, par exemple sur son premier écran.
 - Avec Next.js, l'import marche côté serveur ; créez la carte dans `useEffect` et appelez `destroy()` en sortant.
 - Le clavier déplace la carte et zoome, mais n'atteint pas les marqueurs : si besoin, donnez aussi les lieux dans une liste.
 
