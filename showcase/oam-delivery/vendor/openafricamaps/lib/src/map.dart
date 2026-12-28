@@ -241,8 +241,9 @@ class OamMap extends StatefulWidget {
   final GeoPoint? position;
   final Color positionColor;
 
-  /// The licence of the map data requires its credits: "© OpenStreetMap" for
-  /// five seconds, then the OpenAfricaMaps icon. Set this to false only to show [OamCredits] elsewhere, clear of your own widgets.
+  /// The licence of the map data requires its credits: the OpenAfricaMaps icon,
+  /// which opens the list of the sources. Set this to false only to show
+  /// [OamCredits] elsewhere, clear of your own widgets.
   final bool showCredits;
   final ValueChanged<OamMapController>? onReady;
   final ValueChanged<GeoPoint>? onTap;
@@ -284,9 +285,6 @@ class _OamMapState extends State<OamMap> {
   /// False while a style loads: the drawings of the previous one are gone.
   bool _styleReady = false;
   bool _announced = false;
-
-  /// By the user: the credits leave them the room.
-  bool _touched = false;
 
   /// Changes with every style: a drawing started for another one stops.
   int _style = 0;
@@ -435,14 +433,9 @@ class _OamMapState extends State<OamMap> {
     }
   }
 
-  void _touch() {
-    if (!_touched && mounted) setState(() => _touched = true);
-  }
-
   void _onCreated(MapLibreMapController map) {
     _map = map;
     map.onFeatureTapped.add((_, _, id, layer, _) {
-      _touch();
       if (layer != _markers) return;
       for (final marker in widget.markers) {
         if (marker.id == id) return widget.onMarkerTap?.call(marker);
@@ -505,18 +498,10 @@ class _OamMapState extends State<OamMap> {
         ),
         onMapCreated: _onCreated,
         onStyleLoadedCallback: () => unawaited(_draw()),
-        onMapClick: (_, at) {
-          _touch();
-          widget.onTap?.call(at._point);
-        },
-        onMapLongClick: (_, at) {
-          _touch();
-          widget.onLongPress?.call(at._point);
-        },
+        onMapClick: (_, at) => widget.onTap?.call(at._point),
+        onMapLongClick: (_, at) => widget.onLongPress?.call(at._point),
         onCameraMoveStarted: (reason) {
-          if (reason != CameraMoveReason.gesture) return;
-          _touch();
-          widget.onUserMove?.call();
+          if (reason == CameraMoveReason.gesture) widget.onUserMove?.call();
         },
         annotationOrder: const [],
         compassEnabled: false,
@@ -531,8 +516,7 @@ class _OamMapState extends State<OamMap> {
             child: OamCredits(
               client: widget.client,
               dark: widget.theme.isDark,
-              compact: _touched,
-              offline: widget.style != null,
+              lang: widget.lang,
             ),
           ),
         ),

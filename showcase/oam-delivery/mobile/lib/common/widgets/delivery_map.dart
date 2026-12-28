@@ -86,7 +86,6 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
   OamMapController? _map;
   final _drawn = <String>{};
   bool _layered = false;
-  bool _touched = false;
   Object? _theme;
 
   late final _glide = AnimationController(vsync: this, duration: const Duration(milliseconds: 950))
@@ -266,16 +265,13 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
               onReady: (map) => unawaited(_ready(map)),
               onTap: widget.onPick,
               onMarkerTap: (mark) => widget.onMark?.call(mark.id),
-              onUserMove: () {
-                if (!_touched) setState(() => _touched = true);
-                widget.onUserMove?.call();
-              },
+              onUserMove: widget.onUserMove,
             ),
           ),
           Positioned(
             left: widget.creditsPadding.left,
             bottom: widget.creditsPadding.bottom,
-            child: OamCredits(client: client, dark: dark, compact: _touched),
+            child: OamCredits(client: client, dark: dark, lang: 'fr'),
           ),
         ],
       ),

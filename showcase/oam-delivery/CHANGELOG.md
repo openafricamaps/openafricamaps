@@ -9,6 +9,7 @@ OpenAfricaMaps doit être à jour : un serveur plus ancien ignore `before`, et l
 ### Modifié
 
 - Les SDK Flutter et JavaScript embarqués contiennent les corrections d'OpenAfricaMaps.
+- Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et un « i » sur un téléphone, l'icône et « © OpenStreetMap » dans la console. Un appui ouvre une fenêtre avec les sources et leurs licences, même sans réseau.
 - `optimize` reçoit l'ordre imposé entre un commerce et ses clients. Une tournée n'a donc plus la méthode `matrix`, seulement `optimize` ou `distance`.
 - L'option `fetch` ajoutée pour le navigateur est retirée de la console.
 

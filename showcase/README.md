@@ -92,7 +92,7 @@ Les défauts trouvés en construisant les applications sont réunis plus bas : [
 5. **Données de démonstration annoncées comme telles**, dans l'interface et dans le code.
 6. **Interfaces d'administration en Next.js**, jamais en React seul (sauf OAM-Fleet, en Laravel Flux).
 7. **Réalités du terrain** : adresse par quartier, repère et Plus Code ; moto par défaut ; réseau lent ou coupé ; montants en francs CFA, sans décimales.
-8. **Attribution visible** : les crédits de la carte restent affichés, la licence des données l'exige. OAM-Ride a la nouvelle version des crédits, avec sa fenêtre des sources ; les quatre autres projets ont encore la précédente.
+8. **Attribution visible** : les crédits de la carte restent affichés, la licence des données l'exige. OAM-Ride, OAM-Delivery et OAM-Estate ont la nouvelle version des crédits, avec sa fenêtre des sources ; OAM-Places et OAM-Fleet ont encore la précédente.
 
 ### Identités visuelles
 
