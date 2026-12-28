@@ -74,7 +74,7 @@ Ce sont des valeurs de départ, à régler dans la console.
 
 ## Limites
 
-- **Jamais essayée sur un téléphone.** L'application a été construite pour Android et vérifiée dans un navigateur et avec Jest.
+- **À peine essayée sur un téléphone.** La connexion, la carte, le trajet, le prix, la commande et l'annulation ont marché sur un Samsung Galaxy A16. Une course entière n'a été faite que dans un navigateur. Rien n'a tourné sur un iPhone.
 - **Pas de suivi en arrière-plan.** Le chauffeur doit garder l'application ouverte ; l'écran reste allumé pendant la course. Sinon les positions s'arrêtent, et il n'est plus appelé après 90 secondes.
 - **Pas de notification.** Une demande n'arrive que si l'application est ouverte.
 - **Pas de réinitialisation du mot de passe**, ni de vérification du numéro.
