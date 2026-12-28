@@ -23,6 +23,8 @@ void main() {
     ValueChanged<OamMarker>? onMarkerTap,
     bool showCredits = true,
     String? style,
+    String? lang,
+    VoidCallback? onUserMove,
   }) => tester.pumpWidget(
     MaterialApp(
       home: OamMap(
@@ -39,6 +41,8 @@ void main() {
         onMarkerTap: onMarkerTap,
         showCredits: showCredits,
         style: style,
+        lang: lang,
+        onUserMove: onUserMove,
       ),
     ),
   );
@@ -120,48 +124,82 @@ void main() {
     expect(map.cameraMoves, 2, reason: 'the map is closed');
   });
 
+  testWidgets('tells when the user moves the map, not the application', (tester) async {
+    var moves = 0;
+    await show(tester, onUserMove: () => moves++);
+    await tester.pump();
+    map.onCameraMoveStartedPlatform(CameraMoveReason.programmatic);
+    expect(moves, 0);
+    map.onCameraMoveStartedPlatform(CameraMoveReason.gesture);
+    expect(moves, 1);
+  });
+
   group('credits', () {
-    final text = find.textContaining('OpenStreetMap');
     final badge = find.byType(OamCredits);
     late FakeLauncher launcher;
     setUp(() => UrlLauncherPlatform.instance = launcher = FakeLauncher());
 
-    testWidgets('name OpenStreetMap for five seconds, then only the icon stays', (tester) async {
-      await show(tester);
-      await tester.pump(const Duration(milliseconds: 4900));
-      expect(text, findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(text, findsNothing);
-      expect(find.bySemanticsLabel('© OpenStreetMap · OpenAfricaMaps'), findsOneWidget);
+    testWidgets('are the icon only, and name OpenStreetMap in their window', (
+      tester,
+    ) async {
+      await show(tester, lang: 'fr');
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      // An app without the Material icons would show an empty box.
+      expect(find.byType(Icon), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          '© OpenStreetMap · OpenAfricaMaps — Données et licences',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(badge);
-      expect(launcher.opened, ['https://maps.test/legal']);
+      await tester.pumpAndSettle();
+      expect(find.text('Rues et lieux'), findsOneWidget);
+      await tester.tap(
+        find.textContaining('© OpenStreetMap contributors · ODbL'),
+      );
+      await tester.tap(find.textContaining('OCHA COD-AB'));
+      await tester.tap(find.text('Toutes les licences'));
+      expect(launcher.opened, [
+        'https://www.openstreetmap.org/copyright',
+        'https://data.humdata.org/dashboards/cod',
+        'https://maps.test/legal',
+      ]);
+      await tester.tap(find.text('Fermer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rues et lieux'), findsNothing);
       await show(tester, showCredits: false);
       expect(badge, findsNothing);
     });
 
-    testWidgets('keep the icon only once the user touches the map', (tester) async {
-      await show(tester);
-      await tester.pump();
-      map.onCameraMoveStartedPlatform(CameraMoveReason.programmatic);
-      await tester.pump();
-      expect(text, findsOneWidget);
-      map.onCameraMoveStartedPlatform(CameraMoveReason.gesture);
-      await tester.pump();
-      expect(text, findsNothing);
-      expect(badge, findsOneWidget);
+    testWidgets('close on a tap outside the card only', (tester) async {
+      // Without `lang`, the language of the app: English here.
+      await show(tester, theme: OamMapTheme.dark, style: '{}');
+      await tester.tap(badge);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Administrative borders'));
+      await tester.pumpAndSettle();
+      expect(find.text('Streets and places'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Streets and places'), findsNothing);
     });
 
-    testWidgets('show the licence in the app when the map works without a network', (tester) async {
-      await show(tester, style: '{}');
-      await tester.pump(const Duration(seconds: 5));
+    testWidgets('fit a small phone with large text', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 480)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await show(tester);
       await tester.tap(badge);
-      await tester.pump();
-      expect(find.textContaining('ODbL 1.0'), findsOneWidget);
-      expect(launcher.opened, isEmpty);
-      await tester.tap(badge);
-      expect(launcher.opened, ['https://maps.test/legal']);
-      await tester.pump(const Duration(seconds: 10));
-      expect(text, findsNothing);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Close'));
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Close'), findsNothing);
     });
   });
 }

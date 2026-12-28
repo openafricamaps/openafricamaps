@@ -161,7 +161,6 @@ Constatés le 26 décembre 2026 avec les versions 1.0.0, contre un serveur local
 
 - `distanceMeters` existe dans le SDK mais n'est pas exportée : nous avons la nôtre.
 - `OamPlacesList` écrit « 1.2 km », avec un point, et les catégories en anglais (« Pharmacy »).
-- Le crédit déplié de `OamCredits` est en anglais.
 - `matrix` refuse plus de 25 origines (`INVALID_PARAMETER`), ce que la documentation du code ne dit pas.
 - `Place` du SDK porte un nom très courant : nous l'importons avec `hide Place`.
 - `reverse` sur un lieu connu rend ce lieu comme repère : « À côté de Pharmacie Da » pour Pharmacie Da. Nous gardons alors le quartier.

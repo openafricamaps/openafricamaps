@@ -63,11 +63,11 @@
         {
           "name": "openafricamaps-android-1.0.0.aar",
           "url": "openafricamaps-android-1.0.0.aar",
-          "size": 169988,
-          "sha512": "6df62625b61b436ec37a39e7e4857d2c0809cfe854c64c7c087f0d2ad3815342ec4f44555b8cbb8740954633bc0a3d5dec8f059500040e8a45878759ad5819b0",
-          "sha256": "947967442a17e0001c2a46bac3957d4736249bd51eea12b06f89d3114133776a",
-          "sha1": "7e983f1ffe31fc383ad624d7941976c826cb5e7d",
-          "md5": "2c31f8a6618e9bb44a1695150072b84d"
+          "size": 177379,
+          "sha512": "8e371c17bd6652ee2c931e6d0fc2c68de5c945d0bce8241a5d666e1d849974fb052b43975ef9b1e328e72876cdd4fe56b7e9d724dc585139366ff7efbf731ac8",
+          "sha256": "3cfdb83e8afc4c5d3c35e75b464b0aabce6153837aa25a5c391de1ec9b0a4da2",
+          "sha1": "b8c7db173a23a88c7b90ac1ebf4f14608572b86c",
+          "md5": "d211a0865fa67bc9b3e80da442bdfc2f"
         }
       ]
     },
@@ -145,11 +145,11 @@
         {
           "name": "openafricamaps-android-1.0.0.aar",
           "url": "openafricamaps-android-1.0.0.aar",
-          "size": 169988,
-          "sha512": "6df62625b61b436ec37a39e7e4857d2c0809cfe854c64c7c087f0d2ad3815342ec4f44555b8cbb8740954633bc0a3d5dec8f059500040e8a45878759ad5819b0",
-          "sha256": "947967442a17e0001c2a46bac3957d4736249bd51eea12b06f89d3114133776a",
-          "sha1": "7e983f1ffe31fc383ad624d7941976c826cb5e7d",
-          "md5": "2c31f8a6618e9bb44a1695150072b84d"
+          "size": 177379,
+          "sha512": "8e371c17bd6652ee2c931e6d0fc2c68de5c945d0bce8241a5d666e1d849974fb052b43975ef9b1e328e72876cdd4fe56b7e9d724dc585139366ff7efbf731ac8",
+          "sha256": "3cfdb83e8afc4c5d3c35e75b464b0aabce6153837aa25a5c391de1ec9b0a4da2",
+          "sha1": "b8c7db173a23a88c7b90ac1ebf4f14608572b86c",
+          "md5": "d211a0865fa67bc9b3e80da442bdfc2f"
         }
       ]
     },
@@ -165,11 +165,11 @@
         {
           "name": "openafricamaps-android-1.0.0-sources.jar",
           "url": "openafricamaps-android-1.0.0-sources.jar",
-          "size": 23103,
-          "sha512": "565ee999ae21f1252e6b90828abf92d173b625bc46cee5fb16d9f65234d7d5080e37e97efc6a6f6e57aaeed6619e65c029feb1012469ff5c981a3a054e8c2ad3",
-          "sha256": "dad37ecec811b7addbc6e16a15f019d93586fc30dafbf5705587f2e4409d74b7",
-          "sha1": "ce12cc421c3775e366e1a389cad64760447fddc1",
-          "md5": "edba55b43a07a835bfe036776b21eafa"
+          "size": 23847,
+          "sha512": "1dd1bd73bbce4f111c87c37385b6e7f681d9b21730321f2a7eb3f805b5d1df7abc9af9286782b6eef5c8ce92b611d5798b906c3fe1bc6f5c036f332a3479c860",
+          "sha256": "497cd9bedea2fd5dcecc01737ff35a774b1efc1d1e094116cc05a76d6c73bd50",
+          "sha1": "38ba1e6a97f4c2bd4d489babc8444f5a306c9756",
+          "md5": "c5f6e1002c70f6ce98a20435e5f97d3e"
         }
       ]
     },
@@ -185,11 +185,11 @@
         {
           "name": "openafricamaps-android-1.0.0-javadoc.jar",
           "url": "openafricamaps-android-1.0.0-javadoc.jar",
-          "size": 482426,
-          "sha512": "444513493c62f06ae21272e30ffb04ddd92c25ff793c151c3e96954f7c14a01af3b0d1408af6e6d529ae3af744c8927c1e69fe7ffbb7d81d2e19cebad9ffc705",
-          "sha256": "baa906d7cea15f60fb2d034df7bc6df919ae3a131a183a9a4e1b9d6a4e02135b",
-          "sha1": "8ec84755dcf6c942338ea450b170b893e69c854a",
-          "md5": "0654e4ac6752f95237fb64d4e00b2fff"
+          "size": 482269,
+          "sha512": "80c3836f809d34aab7c8ce8fcae26afb7bee892d65ba55b89db58f7afe16820ca076a57d1ffb4e0a124fc184a25e23ee41749515d1610669124620b9aa8dbac6",
+          "sha256": "43e1fab0501eef80f522f1eb11a1c9dd376410a9f6c19bc2d35fd41f0ffedcbe",
+          "sha1": "b6bb74d133b60e39b08470916590172ee94089e1",
+          "md5": "6f12892b3faafec0c35a7dcf0f4edfe2"
         }
       ]
     }

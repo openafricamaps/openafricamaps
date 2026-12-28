@@ -9,6 +9,7 @@ OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son iden
 ### Modifié
 
 - Les SDK Kotlin, Swift et JavaScript embarqués contiennent les corrections d'OpenAfricaMaps.
+- Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et un « i » sur un téléphone, l'icône et « © OpenStreetMap » dans la console. Un appui ouvre une fenêtre avec les sources et leurs licences, même sans réseau.
 - Le contour d'un quartier se demande par son identifiant, au lieu de lire deux cents résultats de recherche.
 - L'option `fetch` ajoutée pour le navigateur est retirée de la console.
 

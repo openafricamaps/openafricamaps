@@ -4,10 +4,10 @@ Copiés ici sans modification, en attendant de pouvoir les installer depuis pub.
 
 | Paquet | Version | Où il sert | Origine |
 | :--- | :--- | :--- | :--- |
-| `openafricamaps/` | 1.0.0 | `mobile/`, en dépendance `path` | `sdks/flutter` du dépôt OpenAfricaMaps, commit `da2b0af`, sans `build/` ni `.dart_tool/` |
+| `openafricamaps/` | 1.0.0 | `mobile/`, en dépendance `path` | `sdks/flutter` du dépôt OpenAfricaMaps, commit `8e551f8`, sans `build/` ni `.dart_tool/` |
 | `openafricamaps-sdk-1.0.0.tgz` | 1.0.0 | `api/` et `console/` | paquet npm `@openafricamaps/sdk`, le même que dans OAM-Places et OAM-Ride |
 
-SHA-256 de l'archive : `95671586b8ace01cec6f224852b1b163eaea0aff61d86580d43ecd48c613921d`.
+SHA-256 de l'archive : `94822c16f8e020f7ce2b6a2cfd3487485b4bcb26f56cbd912121b4dbc6bc10cf`.
 
 **Ne modifiez rien ici.** Un défaut se signale à OpenAfricaMaps, et son contournement se note dans [la page d'intégration](../wiki/06-openafricamaps-integration.md).
 

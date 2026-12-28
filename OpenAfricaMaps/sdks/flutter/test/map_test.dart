@@ -144,6 +144,8 @@ void main() {
     ) async {
       await show(tester, lang: 'fr');
       expect(find.textContaining('OpenStreetMap'), findsNothing);
+      // An app without the Material icons would show an empty box.
+      expect(find.byType(Icon), findsNothing);
       expect(
         find.bySemanticsLabel(
           '© OpenStreetMap · OpenAfricaMaps — Données et licences',
