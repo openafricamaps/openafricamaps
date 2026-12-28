@@ -33,8 +33,6 @@
     let onLongPress: ((LatLng) -> Void)?
     let onMarkerTap: ((OamMarker) -> Void)?
     let onUserMove: (() -> Void)?
-    /// By the user: the credits leave them the room.
-    @State private var touched = false
 
     /// - Parameters:
     ///   - center: applies, like `zoom`, when the map opens; then use the
@@ -45,9 +43,9 @@
     ///     network. `theme` still chooses the colours of what is drawn over it.
     ///   - position: where the user is, drawn as a dot. The map does not read
     ///     the GPS itself.
-    ///   - showCredits: the licence of the map data requires its credits:
-    ///     "© OpenStreetMap" for five seconds, then the OpenAfricaMaps icon. Pass
-    ///     `false` only to show `OamCredits` elsewhere, clear of your own views.
+    ///   - showCredits: the licence of the map data requires its credits: the
+    ///     OpenAfricaMaps icon, which opens the list of the sources. Pass `false`
+    ///     only to show `OamCredits` elsewhere, clear of your own views.
     ///   - onUserMove: the user moved the map by hand: stop following their
     ///     position.
     public init(
@@ -91,11 +89,9 @@
     public var body: some View {
       ZStack(alignment: .bottomLeading) {
         // The map goes under the system bars; the credits stay clear of them.
-        MapCanvas(map: self, onTouch: { touched = true }).ignoresSafeArea()
+        MapCanvas(map: self).ignoresSafeArea()
         if showCredits {
-          OamCredits(
-            client: client, dark: theme.isDark, compact: touched, offline: style != nil
-          ).padding(8)
+          OamCredits(client: client, dark: theme.isDark, lang: lang).padding(8)
         }
       }
     }

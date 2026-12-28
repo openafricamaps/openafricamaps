@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,8 +48,8 @@ import io.github.openafricamaps.OamClient
  *   `OfflineArea.style()` for a map without a network. [theme] still chooses the colours of what
  *   is drawn over it.
  * @param position where the user is, drawn as a dot.
- * @param showCredits the licence of the map data requires its credits: "© OpenStreetMap" for five
- *   seconds, then the OpenAfricaMaps icon. Set this to false only to show [OamCredits] elsewhere,
+ * @param showCredits the licence of the map data requires its credits: the OpenAfricaMaps icon,
+ *   which opens the list of the sources. Set this to false only to show [OamCredits] elsewhere,
  *   clear of your own widgets.
  * @param onReady called once, when the first style is there.
  * @param onTap not called when [onMarkerTap] was.
@@ -79,7 +76,6 @@ public fun OamMap(
     onMarkerTap: ((OamMarker) -> Unit)? = null,
     onUserMove: () -> Unit = {},
 ) {
-    var touched by remember { mutableStateOf(false) }
     Box(modifier) {
         if (LocalInspectionMode.current) {
             // The preview of Android Studio cannot run the map engine.
@@ -96,7 +92,7 @@ public fun OamMap(
                 source,
                 // Copies: a list changed in place would look the same as before.
                 MapContent(markers.toList(), lines.toList(), zones.toList(), position, positionColor),
-                MapCallbacks(onReady, onTap, onLongPress, onMarkerTap, onUserMove, onTouch = { touched = true }),
+                MapCallbacks(onReady, onTap, onLongPress, onMarkerTap, onUserMove),
             )
         }
         if (showCredits) {
@@ -107,8 +103,7 @@ public fun OamMap(
                     .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                     .padding(8.dp),
                 dark = theme.isDark,
-                compact = touched,
-                offline = style != null,
+                lang = lang,
             )
         }
     }

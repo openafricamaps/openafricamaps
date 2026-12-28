@@ -218,54 +218,48 @@ it('moves the camera, until the map is closed', async () => {
 });
 
 describe('credits', () => {
-  const link = () => screen.getByRole('link', { name: /OpenStreetMap/ });
-  const text = () => screen.queryByText(/OpenStreetMap/);
-  const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+  const badge = () => screen.queryByRole('button', { name: /OpenStreetMap/ });
+  const press = (name: string | RegExp) =>
+    act(() => fireEvent.press(screen.getByText(name)));
+  const open = () => act(() => fireEvent.press(badge()!));
   let openURL: jest.SpyInstance;
 
   beforeEach(() => {
-    jest.useFakeTimers();
     openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   });
-  afterEach(() => {
-    jest.useRealTimers();
-    openURL.mockRestore();
-  });
+  afterEach(() => openURL.mockRestore());
 
-  it('name OpenStreetMap for five seconds, then only the icon stays', async () => {
-    const { rerender } = await render(map());
-    await wait(4999);
-    expect(text()).not.toBeNull();
-    await wait(1);
-    expect(text()).toBeNull();
-    await act(() => fireEvent.press(link()));
-    expect(openURL).toHaveBeenCalledWith('https://maps.test/legal');
+  it('are the icon only, and name OpenStreetMap in their window', async () => {
+    const { rerender } = await render(map({ lang: 'fr' }));
+    expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
+    await open();
+    expect(screen.getByText('Rues et lieux')).toBeTruthy();
+    await press(/© OpenStreetMap contributors · ODbL/);
+    await press(/OCHA COD-AB/);
+    await press('Toutes les licences');
+    expect(openURL.mock.calls.flat()).toEqual([
+      'https://www.openstreetmap.org/copyright',
+      'https://data.humdata.org/dashboards/cod',
+      'https://maps.test/legal',
+    ]);
+    await press('Fermer');
+    expect(screen.queryByText('Rues et lieux')).toBeNull();
     await rerender(map({ showCredits: false }));
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(badge()).toBeNull();
   });
 
-  it('keep the icon only once the user touches the map', async () => {
-    await render(map());
-    await act(() =>
-      fakeMap.send('onRegionWillChange', { userInteraction: false }),
-    );
-    expect(text()).not.toBeNull();
-    await act(() =>
-      fakeMap.send('onRegionWillChange', { userInteraction: true }),
-    );
-    expect(text()).toBeNull();
-    expect(link()).toBeTruthy();
-  });
-
-  it('show the licence in the app when the map works without a network', async () => {
-    await render(map({ mapStyle: '{}' }));
-    await act(() => fakeMap.send('onPress', { lngLat: [-8, 12.6] }));
-    await act(() => fireEvent.press(link()));
-    expect(screen.getByText(/ODbL 1\.0/)).toBeTruthy();
-    expect(openURL).not.toHaveBeenCalled();
-    await act(() => fireEvent.press(link()));
-    expect(openURL).toHaveBeenCalledWith('https://maps.test/legal');
-    await wait(10_000);
-    expect(text()).toBeNull();
+  it('close on a press outside, and stay when nothing opens a link', async () => {
+    openURL.mockRejectedValue(new Error('no browser'));
+    // Without `lang`, the language of the phone: English here.
+    await render(map({ mapStyle: '{}', theme: 'dark' }));
+    await open();
+    await press('All licences');
+    expect(screen.getByText('Streets and places')).toBeTruthy();
+    // Screen readers have the button instead.
+    const outside = screen.getByTestId('oam-credits-outside', {
+      includeHiddenElements: true,
+    });
+    await act(() => fireEvent.press(outside));
+    expect(screen.queryByText('Streets and places')).toBeNull();
   });
 });

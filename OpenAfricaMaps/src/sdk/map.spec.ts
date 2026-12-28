@@ -30,7 +30,7 @@ const ids = (inside: engine.Map, source: string) =>
   inside.sources[source].features.map(({ properties }) => properties.id);
 
 const credits = () =>
-  document.querySelector<HTMLAnchorElement>('.oam-attribution-ctrl a');
+  document.querySelector<HTMLButtonElement>('.oam-attribution-ctrl > button');
 
 beforeAll(() => {
   // Missing from jsdom.
@@ -403,89 +403,90 @@ describe('appearance', () => {
     expect(inside.styles).toHaveLength(1);
   });
 
-  it('shows the credits, unless told otherwise', () => {
-    const { map } = openReady();
-    expect(credits()?.textContent).toContain('© OpenStreetMap');
-    expect(credits()?.getAttribute('aria-label')).toContain('mentions légales');
-    map.setLang('en');
-    expect(credits()?.getAttribute('aria-label')).toContain('legal notices');
-    expect(credits()?.href).toBe('https://maps.example.org/legal');
-    expect(credits()?.target).toBe('_blank');
-    map.destroy();
-    openReady({ showCredits: false });
-    expect(credits()).toBeNull();
-  });
+  describe('credits', () => {
+    const creditsWindow = () => document.querySelector('dialog');
+    const link = (name: string) =>
+      [...document.querySelectorAll<HTMLAnchorElement>('dialog a')].find(
+        ({ textContent }) => textContent?.includes(name),
+      );
 
-  describe('text of the credits', () => {
-    const text = () => credits()!.lastElementChild as HTMLElement;
-    const shown = () => text().style.visibility !== 'hidden';
-
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => {
-      jest.useRealTimers();
-      Reflect.deleteProperty(globalThis, 'IntersectionObserver');
+    beforeAll(() => {
+      // Missing from jsdom.
+      HTMLDialogElement.prototype.showModal = function (
+        this: HTMLDialogElement,
+      ) {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+        this.open = false;
+        this.dispatchEvent(new Event('close'));
+      };
     });
 
-    it('goes away after five seconds, and the icon stays', () => {
-      const { map } = openReady();
-      jest.advanceTimersByTime(4999);
-      expect(shown()).toBe(true);
-      jest.advanceTimersByTime(1);
-      expect(shown()).toBe(false);
+    it('name OpenStreetMap at any time, unless told otherwise', () => {
+      jest.useFakeTimers();
+      const { map, inside } = openReady();
+      jest.advanceTimersByTime(60_000);
+      inside.fire('movestart', { originalEvent: {} });
+      jest.useRealTimers();
+      expect(credits()?.textContent).toBe('© OpenStreetMap');
       expect(credits()?.querySelector('svg')).not.toBeNull();
-      expect(credits()?.getAttribute('aria-label')).toContain('OpenStreetMap');
+      expect(credits()?.getAttribute('aria-label')).toContain('licences');
+      map.setLang('en');
+      expect(credits()?.getAttribute('aria-label')).toContain('Data and');
+      map.destroy();
+      openReady({ showCredits: false });
+      expect(credits()).toBeNull();
+    });
+
+    it('open a window with the sources, in the language of the map', () => {
+      const { map } = openReady();
+      expect(creditsWindow()).toBeNull();
+      credits()?.click();
+      expect(creditsWindow()?.open).toBe(true);
+      expect(creditsWindow()?.textContent).toContain('Rues et lieux');
+      expect(link('© OpenStreetMap contributors')?.href).toBe(
+        'https://www.openstreetmap.org/copyright',
+      );
+      expect(link('OCHA COD-AB')).toBeDefined();
+      expect(link('Toutes les licences')?.href).toBe(
+        'https://maps.example.org/legal',
+      );
+      expect(link('Toutes les licences')?.target).toBe('_blank');
+      document.querySelector<HTMLButtonElement>('dialog button')?.click();
+      expect(creditsWindow()).toBeNull();
+
       map.setTheme('dark');
       map.setLang('en');
-      expect(shown()).toBe(false);
+      credits()?.click();
+      expect(creditsWindow()?.textContent).toContain('Streets and places');
+      expect(creditsWindow()?.lang).toBe('en');
     });
 
-    it('goes away when the user touches the map, not the application', () => {
-      const { inside } = openReady();
-      inside.fire('movestart');
-      expect(shown()).toBe(true);
-      inside.fire('movestart', { originalEvent: {} });
-      expect(shown()).toBe(false);
-
-      document.body.innerHTML = '<div id="map"></div>';
-      openReady().inside.press('click', [-8, 12]);
-      expect(shown()).toBe(false);
+    it('close their window on a press outside, and with the map', () => {
+      const { map } = openReady();
+      credits()?.click();
+      link('OCHA')?.parentElement?.click();
+      expect(creditsWindow()).not.toBeNull();
+      creditsWindow()?.click();
+      expect(creditsWindow()).toBeNull();
+      credits()?.click();
+      map.destroy();
+      expect(creditsWindow()).toBeNull();
     });
 
-    it('waits until the map is seen', () => {
-      let see: (entries: Array<{ isIntersecting: boolean }>) => void;
-      const disconnect = jest.fn();
-      Object.assign(globalThis, {
-        IntersectionObserver: class {
-          constructor(callback: typeof see) {
-            see = callback;
-          }
-          observe = jest.fn();
-          disconnect = disconnect;
-        },
+    it('also work alone in a page, with another address', () => {
+      const badge = createOamAttributionControl(client, {
+        legalUrl: 'https://example.org/licences',
+        ariaLabel: 'Sources',
       });
-      openReady();
-      see!([{ isIntersecting: false }]);
-      jest.advanceTimersByTime(60_000);
-      expect(shown()).toBe(true);
-      see!([{ isIntersecting: true }]);
-      jest.advanceTimersByTime(5000);
-      expect(shown()).toBe(false);
-      expect(disconnect).toHaveBeenCalled();
-    });
-
-    it('leaves nothing behind once the map is closed', () => {
-      openReady().map.destroy();
-      expect(jest.getTimerCount()).toBe(0);
-    });
-
-    it('also works alone in a page, without a map', () => {
-      const badge = createOamAttributionControl(client);
       document.body.append(badge.onAdd());
-      expect(shown()).toBe(true);
-      jest.advanceTimersByTime(5000);
-      expect(shown()).toBe(false);
+      expect(credits()?.getAttribute('aria-label')).toBe('Sources');
+      credits()?.click();
+      expect(link('Toutes')?.href).toBe('https://example.org/licences');
       badge.onRemove();
       expect(credits()).toBeNull();
+      expect(creditsWindow()).toBeNull();
     });
   });
 

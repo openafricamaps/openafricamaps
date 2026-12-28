@@ -68,7 +68,7 @@ OamMap(
 
 Rebuild the widget to change what it shows; use the controller to move the camera. `controller.maplibre` gives access to everything else in [maplibre_gl](https://pub.dev/packages/maplibre_gl).
 
-The map does not read the GPS: pass the `position` your app gets, from `geolocator` for example. The credits show "© OpenStreetMap" for five seconds or until the first gesture, then only the OpenAfricaMaps icon: a tap opens the licences. The licence of the map data requires them. With `style`, for a map without a network, the first tap shows the licence in the app. If your widgets cover the credits, set `showCredits: false` and place `OamCredits` yourself, with `compact` once the user has touched the map.
+The map does not read the GPS: pass the `position` your app gets, from `geolocator` for example. The credits are the OpenAfricaMaps icon and an "i", always in sight: a tap opens a window that names OpenStreetMap and the other sources, with their licences. It works without a network, in French or in English. The licence of the map data requires these credits. The guideline of the OpenStreetMap Foundation prefers its name in sight without a tap: to follow it to the letter, also show "© OpenStreetMap" in your app, on its first screen for example. If your widgets cover the credits, set `showCredits: false` and place `OamCredits` yourself.
 
 On the web:
 

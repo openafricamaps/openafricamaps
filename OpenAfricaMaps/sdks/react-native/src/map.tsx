@@ -97,8 +97,9 @@ export interface OamMapProps {
   position?: CoordinateInput | null;
   positionColor?: string;
   /**
-   * The licence of the map data requires its credits: "© OpenStreetMap" for five
-   * seconds, then the OpenAfricaMaps icon. Set this to false only to show `OamCredits` elsewhere, clear of your own widgets.
+   * The licence of the map data requires its credits: the OpenAfricaMaps icon,
+   * which opens the list of the sources. Set this to false only to show
+   * `OamCredits` elsewhere, clear of your own widgets.
    */
   showCredits?: boolean;
   /** Moves the credits, for instance above the navigation bar of the phone. */
@@ -168,7 +169,6 @@ export function OamMap({
   // Frozen: a new object would move the camera back.
   const [opening] = useState(() => ({ center: toLngLat(center), zoom }));
   const announced = useRef(false);
-  const [touched, setTouched] = useState(false);
   useImperativeHandle(ref, () => controller, [controller]);
 
   const dark = isDark(theme);
@@ -196,18 +196,12 @@ export function OamMap({
           announced.current = true;
           onReady?.(controller);
         }}
-        onPress={({ nativeEvent }) => {
-          setTouched(true);
-          onPress?.(pointOf(nativeEvent.lngLat));
-        }}
-        onLongPress={({ nativeEvent }) => {
-          setTouched(true);
-          onLongPress?.(pointOf(nativeEvent.lngLat));
-        }}
+        onPress={({ nativeEvent }) => onPress?.(pointOf(nativeEvent.lngLat))}
+        onLongPress={({ nativeEvent }) =>
+          onLongPress?.(pointOf(nativeEvent.lngLat))
+        }
         onRegionWillChange={({ nativeEvent }) => {
-          if (!nativeEvent.userInteraction) return;
-          setTouched(true);
-          onUserMove?.();
+          if (nativeEvent.userInteraction) onUserMove?.();
         }}
       >
         <Camera ref={camera} initialViewState={opening} />
@@ -253,7 +247,6 @@ export function OamMap({
             onMarkerPress &&
             ((event) => {
               event.stopPropagation();
-              setTouched(true);
               const ids = event.nativeEvent.features.map(
                 (feature) => feature.properties?.id as unknown,
               );
@@ -318,8 +311,7 @@ export function OamMap({
         <OamCredits
           client={client}
           dark={dark}
-          compact={touched}
-          offline={mapStyle !== undefined}
+          lang={lang}
           style={[styles.credits, creditsStyle]}
         />
       )}

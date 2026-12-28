@@ -53,9 +53,9 @@ export interface OamMapOptions {
   /** Default `#2563EB`. */
   positionColor?: string;
   /**
-   * The licence of the map data requires its credits: "© OpenStreetMap" for five
-   * seconds, then the OpenAfricaMaps icon. Set this to false only to show
-   * `createOamAttributionControl()` elsewhere.
+   * The licence of the map data requires its credits: the OpenAfricaMaps icon
+   * and "© OpenStreetMap", which open the list of the sources. Set this to
+   * false only to show `createOamAttributionControl()` elsewhere.
    */
   showCredits?: boolean;
   /** Name of the map for screen readers: "Carte" in French, else "Map". */
