@@ -8,7 +8,7 @@ use App\Enums\Permission;
 use App\Fleet\Map\Places;
 use App\Fleet\Map\VehicleCard;
 use App\Fleet\Map\ZoneShape;
-use App\Fleet\Trips\DayBand;
+use App\Fleet\Trips\DayTotals;
 use App\Livewire\Concerns\AsksMaps;
 use App\Models\Alert;
 use App\Models\Vehicle;
@@ -34,11 +34,10 @@ final class Live extends Component
 
         return [
             'vehicles' => $vehicles->map(VehicleCard::of(...))->all(),
-            'bands' => (object) DayBand::of(Say::now()),
+            'today' => (object) DayTotals::of(Say::now()),
             'alerts' => Alert::query()->with('vehicle')->whereNull('acknowledged_at')->latest('occurred_at')->limit(50)->get()
                 ->map(static fn (Alert $alert): array => $alert->card())->all(),
             'open' => Alert::query()->whereNull('acknowledged_at')->count(),
-            'day' => DayBand::now(),
         ];
     }
 

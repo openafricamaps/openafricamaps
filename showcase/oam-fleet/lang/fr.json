@@ -3,5 +3,14 @@
     "to": "à",
     "of": "sur",
     "results": "lignes",
+    "Choose file": "Choisir un fichier",
+    "Choose files": "Choisir des fichiers",
+    "No file chosen": "Aucun fichier choisi",
+    "files": "fichiers",
+    "Clear input": "Effacer",
+    "Close modal": "Fermer",
+    "Copy to clipboard": "Copier",
+    "Toggle password visibility": "Montrer ou cacher le mot de passe",
+    "Toggle sidebar": "Ouvrir ou replier le menu",
     "Page Expired": "Page expirée"
 }

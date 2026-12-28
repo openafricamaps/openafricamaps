@@ -42,4 +42,27 @@ enum Presence: string
             self::None => 'Jamais vu',
         };
     }
+
+    /** La couleur Flux de l'état. La carte a les siennes, dans la même famille. */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Moving => 'green',
+            self::Idling => 'amber',
+            self::Silent => 'red',
+            self::Stopped, self::None => 'zinc',
+        };
+    }
+
+    /** L'icône dit l'état sans la couleur. */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Moving => 'play',
+            self::Idling => 'pause',
+            self::Stopped => 'stop',
+            self::Silent => 'signal-slash',
+            self::None => 'question-mark-circle',
+        };
+    }
 }

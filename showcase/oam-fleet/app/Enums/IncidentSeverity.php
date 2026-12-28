@@ -18,4 +18,22 @@ enum IncidentSeverity: string
             self::High => 'Grave',
         };
     }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Low => 'zinc',
+            self::Medium => 'amber',
+            self::High => 'red',
+        };
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Low => 'information-circle',
+            self::Medium => 'exclamation-triangle',
+            self::High => 'exclamation-circle',
+        };
+    }
 }

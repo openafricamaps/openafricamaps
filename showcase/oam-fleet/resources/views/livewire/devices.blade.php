@@ -1,29 +1,51 @@
 @php use App\Support\Say; @endphp
 <x-page title="Boîtiers GPS" lead="Chaque boîtier a son jeton, et n’écrit que pour son véhicule.">
     <x-slot:actions><flux:button variant="primary" icon="plus" wire:click="open">Installer un boîtier</flux:button></x-slot:actions>
-    <div class="sheet overflow-x-auto">
-        @if ($devices->isEmpty())<x-empty title="Aucun boîtier">Installez-en un pour voir un véhicule sur la carte. Tout appareil qui sait envoyer du JSON par HTTPS convient.</x-empty>
+    <flux:card>
+        @if ($devices->isEmpty())
+            <x-empty icon="signal" title="Aucun boîtier">Installez-en un pour voir un véhicule sur la carte. Tout appareil qui sait envoyer du JSON par HTTPS convient.</x-empty>
         @else
-            <table class="grid-table">
-                <thead><tr><th>Boîtier</th><th>Véhicule</th><th>Dernier envoi</th><th class="hidden sm:table-cell">Jeton</th><th><span class="sr-only">Actions</span></th></tr></thead>
-                <tbody>@foreach ($devices as $device)
-                    <tr wire:key="{{ $device->id }}"><td class="font-medium">{{ $device->name }} @if ($device->is_simulated)<span class="rounded-sm border border-line-strong px-1.5 text-xs font-normal text-soft">Simulation</span>@endif</td><td><a href="{{ route('vehicles.show', $device->vehicle) }}" wire:navigate class="underline-offset-4 hover:underline">{{ $device->vehicle->name }}</a></td><td>{{ $device->last_seen_at ? ucfirst(Say::ago($device->last_seen_at)) : 'Jamais' }}</td><td class="reading hidden text-soft sm:table-cell">…{{ $device->token_hint }}</td>
-                        <td class="text-end"><flux:dropdown align="end"><flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" aria-label="Actions sur {{ $device->name }}" /><flux:menu><flux:menu.item icon="arrow-path" wire:click="renew('{{ $device->id }}')" wire:confirm="L’ancien jeton cessera aussitôt de marcher. Continuer ?">Changer le jeton</flux:menu.item><flux:menu.item icon="no-symbol" variant="danger" wire:click="revoke('{{ $device->id }}')" wire:confirm="Couper ce boîtier ? Le véhicule n’enverra plus rien.">Couper</flux:menu.item></flux:menu></flux:dropdown></td></tr>@endforeach
-                </tbody>
-            </table>
+            <flux:table bleed class="relative">
+                <flux:table.columns>
+                    <flux:table.column>Boîtier</flux:table.column>
+                    <flux:table.column>Véhicule</flux:table.column>
+                    <flux:table.column class="hidden sm:table-cell">Dernier envoi</flux:table.column>
+                    <flux:table.column class="hidden sm:table-cell">Jeton</flux:table.column>
+                    <flux:table.column><span class="sr-only">Actions</span></flux:table.column>
+                </flux:table.columns>
+                <flux:table.rows>
+                    @foreach ($devices as $device)
+                        <flux:table.row :key="$device->id">
+                            <flux:table.cell variant="strong">{{ $device->name }} @if ($device->is_simulated)<flux:badge size="sm" inset="top bottom" class="max-sm:hidden">Simulation</flux:badge>@endif<flux:text class="sm:hidden">{{ $device->last_seen_at ? ucfirst(Say::ago($device->last_seen_at)) : 'Jamais' }}</flux:text></flux:table.cell>
+                            <flux:table.cell><flux:link :href="route('vehicles.show', $device->vehicle)" wire:navigate variant="subtle">{{ $device->vehicle->name }}</flux:link></flux:table.cell>
+                            <flux:table.cell class="hidden sm:table-cell">{{ $device->last_seen_at ? ucfirst(Say::ago($device->last_seen_at)) : 'Jamais' }}</flux:table.cell>
+                            <flux:table.cell class="hidden sm:table-cell">…{{ $device->token_hint }}</flux:table.cell>
+                            <flux:table.cell align="end">
+                                <flux:dropdown align="end">
+                                    <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" inset="top bottom" aria-label="Actions sur {{ $device->name }}" />
+                                    <flux:menu>
+                                        <flux:menu.item icon="arrow-path" wire:click="renew('{{ $device->id }}')" wire:confirm="L’ancien jeton cessera aussitôt de marcher. Continuer ?">Changer le jeton</flux:menu.item>
+                                        <flux:menu.item icon="no-symbol" variant="danger" wire:click="revoke('{{ $device->id }}')" wire:confirm="Couper ce boîtier ? Le véhicule n’enverra plus rien.">Couper</flux:menu.item>
+                                    </flux:menu>
+                                </flux:dropdown>
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
         @endif
-    </div>
+    </flux:card>
     <flux:modal name="device" class="w-full md:w-[38rem]" wire:close="forget">
         @if ($token)
             <div class="space-y-4" @if (! $heard) wire:poll.3s @endif>
                 <flux:heading size="lg">Le jeton du boîtier</flux:heading>
                 <flux:text>Copiez-le maintenant : il ne sera plus jamais montré. S’il se perd, changez-le.</flux:text>
                 <flux:input :value="$token" readonly copyable aria-label="Jeton" class="font-mono" />
-                <div><p class="mb-1.5 text-sm font-medium">Un premier envoi</p><pre class="overflow-x-auto rounded-md border border-line bg-sunk p-3 text-xs leading-relaxed"><code>curl -X POST {{ url('/api/v1/positions') }} \
+                <flux:textarea readonly label="Un premier envoi" rows="6" resize="none" class="font-mono text-xs!">curl -X POST {{ url('/api/v1/positions') }} \
   -H "Authorization: Bearer {{ $token }}" \
   -H "Content-Type: application/json" -H "Accept: application/json" \
-  -d '{"positions":[{"recorded_at":"{{ now()->toIso8601ZuluString() }}","latitude":12.6392,"longitude":-8.0028,"speed":32,"heading":90,"ignition":true,"accuracy":8}]}'</code></pre></div>
-                <p class="flex items-center gap-2 text-sm" role="status">@if ($heard)<i class="size-2 rounded-full bg-moving" aria-hidden="true"></i> Le boîtier a parlé {{ Say::ago($heard) }}.@else<i class="size-2 rounded-full bg-idling" aria-hidden="true"></i> En attente de son premier envoi…@endif</p>
+  -d '{"positions":[{"recorded_at":"{{ now()->toIso8601ZuluString() }}","latitude":12.6392,"longitude":-8.0028,"speed":32,"heading":90,"ignition":true,"accuracy":8}]}'</flux:textarea>
+                <div role="status">@if ($heard)<flux:callout variant="success" icon="check-circle">Le boîtier a parlé {{ Say::ago($heard) }}.</flux:callout>@else<flux:callout icon="clock">En attente de son premier envoi…</flux:callout>@endif</div>
                 <div class="flex justify-end"><flux:button variant="primary" wire:click="forget">J’ai copié le jeton</flux:button></div>
             </div>
         @else

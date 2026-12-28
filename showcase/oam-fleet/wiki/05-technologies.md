@@ -10,11 +10,11 @@ La carte vivante, elle, ne passe pas par Livewire : elle est dans une partie `wi
 
 ## Flux
 
-[Flux](https://fluxui.dev) est la bibliothèque d'interface de l'équipe de Livewire. Seuls ses composants gratuits sont utilisés. Champs, menus, fenêtres et messages y sont accessibles au clavier et aux lecteurs d'écran.
+[Flux](https://fluxui.dev) est la bibliothèque d'interface de l'équipe de Livewire. Toute l'interface en vient, sauf la carte : tables, cartes, listes, champs, états. Seuls ses composants gratuits sont utilisés. Champs, menus, fenêtres et messages y sont accessibles au clavier et aux lecteurs d'écran.
 
 **Sa licence n'est pas libre.** Le code d'OAM-Fleet est sous Apache-2.0, Flux garde ses propres conditions. Le dépôt n'en contient rien, Composer l'installe. Pour une version entièrement libre, il faudrait remplacer les balises `<flux:…>` par des composants Blade : le reste du code n'en dépend pas.
 
-Les graphiques et les tableaux avancés de Flux sont payants. Les barres des statistiques sont donc en HTML, dessinées par Blade.
+Les graphiques, les onglets et les curseurs de Flux sont payants. Les statistiques montrent donc une table, avec une barre `flux:progress` par jour. La règle et les remplacements sont dans [`design/DESIGN.md`](../design/DESIGN.md).
 
 ## Reverb
 

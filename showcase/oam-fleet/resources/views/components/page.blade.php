@@ -1,14 +1,18 @@
 @props(['title', 'lead' => null, 'back' => null, 'backLabel' => null])
-<div {{ $attributes->class('mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7') }}>
+<div {{ $attributes->class('mx-auto w-full max-w-7xl') }}>
     @if ($back)
-        <a href="{{ $back }}" wire:navigate class="-ms-1 mb-2 inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-sm text-soft hover:text-ink"><flux:icon.chevron-left class="size-4" /> {{ $backLabel }}</a>
+        <flux:breadcrumbs class="mb-3">
+            <flux:breadcrumbs.item :href="$back" wire:navigate>{{ $backLabel }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item>{{ $title }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
     @endif
-    <header class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
-            <h1 class="text-2xl font-semibold text-balance">{{ $title }}</h1>
-            @if ($lead)<p class="mt-0.5 text-soft">{{ $lead }}</p>@endif
+            <flux:heading size="xl" level="1">{{ $title }}</flux:heading>
+            @if ($lead)<flux:text class="mt-1">{{ $lead }}</flux:text>@endif
+            @isset($meta)<div class="mt-2 flex flex-wrap items-center gap-2">{{ $meta }}</div>@endisset
         </div>
         @isset($actions)<div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>@endisset
-    </header>
+    </div>
     {{ $slot }}
 </div>

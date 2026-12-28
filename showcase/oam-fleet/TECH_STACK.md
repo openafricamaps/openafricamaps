@@ -9,7 +9,7 @@ Versions installées, lues dans `composer.lock` et `pnpm-lock.yaml` le 27 décem
 | PHP | 8.3 ou plus, essayé avec 8.5.0 | `readonly`, énumérations, types stricts partout |
 | Laravel | 13.49.0 | File, tâches planifiées, sessions, validation, diffusion |
 | Livewire | 4.4.13 | Les pages, sans écrire une API pour soi-même |
-| Flux | 2.22.0, composants gratuits | Champs, menus et fenêtres accessibles. **Licence propre, pas un logiciel libre** |
+| Flux | 2.22.0, composants gratuits | Toute l'interface, sauf la carte. **Licence propre, pas un logiciel libre** |
 | Reverb | 1.15.0 | Temps réel, sans service extérieur |
 | `openafricamaps/laravel` | 1.0.0 | Carte, trajets, lieux, zones de trajet, distances |
 | PostgreSQL | 17 (17.5 dans l'image) | Tables partitionnées par mois |
@@ -23,10 +23,10 @@ Redis n'est pas nécessaire : file, cache et sessions sont dans PostgreSQL. L'im
 | :--- | :--- | :--- |
 | Alpine | fourni par Livewire | La carte vivante, le rejeu, le dessin des zones |
 | MapLibre GL JS | fourni par le SDK | Le moteur de carte de `<x-oam-map>` |
-| Tailwind CSS | 4.3.5 | Un seul fichier de couleurs, lu aussi par la carte |
+| Tailwind CSS | 4.3.5 | Placer les composants de Flux |
 | Vite | 8.4.6 | Construction |
 | `laravel-echo`, `pusher-js` | 2.6.5, 8.6.0 | Écouter Reverb |
-| Spline Sans, Spline Sans Mono | paquets 6.0.0 | Les mots et les relevés |
+| Spline Sans | paquet 6.0.0 | La police |
 
 ## Vérification
 

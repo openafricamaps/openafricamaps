@@ -14,10 +14,6 @@ Une entreprise de transport de Bamako ou de Kayes, avec huit ou cent véhicules 
 | Une adresse se dit avec un repère | « Missira, à 40 m au nord de Yossy et Frère », pas « 12.6392, -8.0029 » |
 | Une assurance expirée arrête un camion | Rappels trente jours avant, sept jours avant, et à l’échéance |
 
-## La bande
-
-Le chronotachygraphe d'un camion trace la journée sur un papier gradué de zéro à vingt-quatre heures. Cette bande est partout : dans la liste du direct, sur la fiche d'un véhicule, dans l'historique. On lit une journée d'un coup d'œil, et on compare deux véhicules en les regardant l'un sous l'autre.
-
 ## Les mots
 
 | Mot | Sens ici |

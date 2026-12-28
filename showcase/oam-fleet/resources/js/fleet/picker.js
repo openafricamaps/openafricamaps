@@ -14,6 +14,7 @@ export default ({ ask = 'suggest' } = {}) => {
             clearTimeout(timer);
             this.failed = false;
             const words = this.words.trim();
+            if (!words) return this.clear();
             if (words.length < 3) {
                 this.open = this.busy = false;
                 return;
@@ -46,9 +47,10 @@ export default ({ ask = 'suggest' } = {}) => {
         },
 
         clear() {
+            turn++;
             this.words = '';
             this.found = [];
-            this.open = false;
+            this.open = this.busy = false;
             this.$dispatch('place-cleared');
         },
     };

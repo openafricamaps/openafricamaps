@@ -78,16 +78,15 @@ test('un véhicule roule, entre dans une zone, et son trajet se rejoue', async (
     const half = Math.floor(trip.length / 2);
     await send(request, token, trip.slice(0, half));
     await expect(row).toContainText('45 km/h');
-    await expect(page.getByRole('tab', { name: 'Alertes' })).toHaveText('Alertes ');
+    await expect(page.getByRole('radio', { name: 'Alertes' })).toHaveText('Alertes ');
     await send(request, token, trip.slice(half));
-    await expect(page.getByRole('tab', { name: /Alertes 1/ })).toBeVisible();
-    await page.getByRole('tab', { name: /Alertes 1/ }).click();
-    await expect(page.getByRole('tabpanel').getByText('Entrée : Client Hippodrome')).toBeVisible();
+    await page.getByRole('radio', { name: /Alertes 1/ }).click();
+    await expect(page.getByRole('region', { name: 'Flotte' }).getByText('Entrée : Client Hippodrome')).toBeVisible();
     await page.screenshot({ path: 'e2e/results/direct.png' });
 
     // Garé six minutes : le trajet est fini, nommé et posé sur les routes.
     await send(request, token, park('sotuba-hippodrome', start + lasts(trip) + 30_000, 8));
-    await page.getByRole('tab', { name: 'Flotte' }).click();
+    await page.getByRole('radio', { name: 'Flotte' }).click();
     await expect(row).toContainText('Arrêté');
     await expect(async () => {
         await page.goto('/historique');
@@ -96,7 +95,7 @@ test('un véhicule roule, entre dans une zone, et son trajet se rejoue', async (
     }).toPass({ timeout: 60_000, intervals: [2000] });
     const hour = page.getByLabel('Heure de la journée');
     const before = Number(await hour.inputValue());
-    await page.getByRole('button', { name: '300×' }).click();
+    await page.getByRole('radio', { name: '300×' }).click();
     await page.getByRole('button', { name: 'Rejouer' }).click();
     await expect(async () => expect(Number(await hour.inputValue())).toBeGreaterThan(before + 200)).toPass({ timeout: 10_000 });
     await page.screenshot({ path: 'e2e/results/rejeu.png' });

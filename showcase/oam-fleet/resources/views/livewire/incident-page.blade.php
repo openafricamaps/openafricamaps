@@ -1,35 +1,63 @@
 @php use App\Enums\IncidentStatus; use App\Support\Say; @endphp
 <x-page :title="$incident->title" :back="route('incidents')" backLabel="Incidents">
-    <p class="-mt-3 mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-soft"><span>n° {{ $incident->number }}</span><span>{{ $incident->kind->label() }}</span><x-severity :severity="$incident->severity" />@if ($incident->is_demo)<x-demo />@endif</p>
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <section class="sheet order-2 lg:order-1" aria-labelledby="story">
-            <h2 id="story" class="border-b border-line px-4 py-3 font-semibold sm:px-5">Suivi</h2>
-            <ol class="px-4 sm:px-5">
-                <li class="border-b border-line py-4"><p class="text-sm text-soft">Déclaré {{ $incident->reporter ? "par {$incident->reporter->name}" : '' }}, {{ Say::moment($incident->created_at) }}</p>@if ($incident->description)<p class="mt-1 max-w-[70ch] whitespace-pre-line">{{ $incident->description }}</p>@endif</li>
-                @foreach ($notes as $note)<li class="border-b border-line py-4" wire:key="{{ $note->id }}"><p class="text-sm text-soft">{{ $note->user_name }}, {{ Say::moment($note->created_at) }}</p>@if ($note->status)<p class="mt-1 font-medium">Passe à « {{ IncidentStatus::from($note->status instanceof IncidentStatus ? $note->status->value : $note->status)->label() }} »</p>@endif @if ($note->body)<p class="mt-1 max-w-[70ch] whitespace-pre-line">{{ $note->body }}</p>@endif</li>@endforeach
-            </ol>
+    <x-slot:meta>
+        <flux:text>N° {{ $incident->number }}, {{ $incident->kind->label() }}</flux:text>
+        <x-severity :severity="$incident->severity" />
+        @if ($incident->is_demo)<x-demo />@endif
+    </x-slot:meta>
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <flux:card class="order-2 space-y-6 lg:order-1">
+            <flux:heading size="lg" level="2">Suivi</flux:heading>
+            <div>
+                <flux:heading>{{ $incident->reporter?->name ?? 'Déclaration' }}</flux:heading>
+                <flux:text size="sm">Déclaré {{ Say::moment($incident->created_at) }}</flux:text>
+                @if ($incident->description)<flux:text variant="strong" class="mt-2 whitespace-pre-line">{{ $incident->description }}</flux:text>@endif
+            </div>
+            @foreach ($notes as $note)
+                <flux:separator variant="subtle" />
+                <div wire:key="{{ $note->id }}">
+                    <flux:heading>{{ $note->user_name }}</flux:heading>
+                    <flux:text size="sm">{{ ucfirst(Say::moment($note->created_at)) }}</flux:text>
+                    @if ($note->status)
+                        @php $moved = $note->status instanceof IncidentStatus ? $note->status : IncidentStatus::from($note->status); @endphp
+                        <flux:badge size="sm" :color="$moved->color()" class="mt-2">Passe à « {{ $moved->label() }} »</flux:badge>
+                    @endif
+                    @if ($note->body)<flux:text variant="strong" class="mt-2 whitespace-pre-line">{{ $note->body }}</flux:text>@endif
+                </div>
+            @endforeach
             @can('manage-incidents')
-                <form wire:submit="note" class="space-y-4 px-4 py-4 sm:px-5"><flux:textarea wire:model="body" label="Ajouter une note" rows="3" placeholder="Le dépanneur arrive vers 16 h." /><x-files :files="$files" /><flux:button type="submit" variant="primary">Ajouter</flux:button></form>
+                <flux:separator />
+                <form wire:submit="note" class="space-y-6"><flux:textarea wire:model="body" label="Ajouter une note" rows="3" placeholder="Le dépanneur arrive vers 16 h." /><x-files :files="$files" /><flux:button type="submit" variant="primary">Ajouter</flux:button></form>
             @endcan
-        </section>
-        <div class="order-1 space-y-5 lg:order-2">
-            <section class="sheet px-4 py-4">
-                <h2 class="mb-3 font-semibold">État</h2>
-                <div class="grid grid-cols-3 gap-1.5">@foreach (IncidentStatus::cases() as $case)<button type="button" wire:click="move('{{ $case->value }}')" aria-pressed="{{ $incident->status === $case ? 'true' : 'false' }}" @cannot('manage-incidents') disabled @endcannot @class(['min-h-10 rounded-md border px-1 text-sm', 'border-petrol bg-petrol-soft font-medium' => $incident->status === $case, 'border-line-strong enabled:hover:bg-sunk disabled:opacity-60' => $incident->status !== $case])>{{ $case->label() }}</button>@endforeach</div>
-            </section>
-            <section class="sheet px-4 py-4">
-                <dl class="space-y-2.5 text-sm">
-                    <div><dt class="text-soft">Quand</dt><dd>{{ ucfirst(Say::moment($incident->occurred_at)) }}</dd></div>
-                    <div><dt class="text-soft">Véhicule</dt><dd><a href="{{ route('vehicles.show', $incident->vehicle_id) }}" wire:navigate class="underline underline-offset-4">{{ $incident->vehicle->name }}</a>, <span class="reading">{{ $incident->vehicle->plate }}</span></dd></div>
-                    <div><dt class="text-soft">Au volant</dt><dd>{{ $incident->driver?->name ?? 'Personne d’affecté' }}</dd></div>
-                    <div><dt class="text-soft">Où</dt><dd>{{ $incident->place ?? ($incident->location ? 'Lieu sans nom' : 'Lieu non noté') }}</dd></div>
-                </dl>
-                @if ($incident->location)<div class="mt-3 h-56 overflow-hidden rounded-md border border-line" wire:ignore><x-oam-map lang="fr" :center="$incident->location" :zoom="15" :markers="[['at' => $incident->location, 'label' => $incident->kind->label(), 'color' => '#b23a22', 'id' => 'incident']]" label="Lieu de l’incident : {{ $incident->place }}" /></div>@endif
-            </section>
-            <section class="sheet px-4 py-4">
-                <h2 class="mb-2 font-semibold">Fichiers</h2>
-                <ul class="space-y-2 text-sm">@forelse ($attachments as $file)<li><a href="{{ route('attachment', $file) }}" target="_blank" rel="noopener" class="flex items-center gap-2 underline-offset-4 hover:underline">@if (str_starts_with($file->mime, 'image/'))<img src="{{ route('attachment', $file) }}" alt="" loading="lazy" class="size-12 rounded-sm border border-line object-cover">@else<flux:icon.document-text class="size-6 text-soft" />@endif<span class="min-w-0 truncate">{{ $file->name }}</span></a></li>@empty<li class="text-soft">Aucun fichier.</li>@endforelse</ul>
-            </section>
+        </flux:card>
+        <div class="order-1 space-y-6 lg:order-2">
+            <x-section title="État">
+                <flux:radio.group variant="segmented" aria-label="État" x-on:change="$wire.move($el.value)" :disabled="auth()->user()->cannot('manage-incidents')">
+                    @foreach (IncidentStatus::cases() as $case)<flux:radio value="{{ $case->value }}" :checked="$incident->status === $case">{{ $case->label() }}</flux:radio>@endforeach
+                </flux:radio.group>
+            </x-section>
+            <x-section title="Détails">
+                <flux:item.group>
+                    <flux:item><flux:item.media><flux:icon.clock class="size-5 text-zinc-400" /></flux:item.media><flux:item.heading>{{ ucfirst(Say::moment($incident->occurred_at)) }}</flux:item.heading><flux:item.subheading>Quand</flux:item.subheading></flux:item>
+                    <flux:item><flux:item.media><flux:icon.truck class="size-5 text-zinc-400" /></flux:item.media><flux:item.heading><flux:link :href="route('vehicles.show', $incident->vehicle_id)" wire:navigate :accent="false">{{ $incident->vehicle->name }}</flux:link></flux:item.heading><flux:item.subheading>{{ $incident->vehicle->plate }}</flux:item.subheading></flux:item>
+                    <flux:item><flux:item.media><flux:icon.identification class="size-5 text-zinc-400" /></flux:item.media><flux:item.heading>{{ $incident->driver?->name ?? 'Personne d’affecté' }}</flux:item.heading><flux:item.subheading>Au volant</flux:item.subheading></flux:item>
+                    <flux:item><flux:item.media><flux:icon.map-pin class="size-5 text-zinc-400" /></flux:item.media><flux:item.heading>{{ $incident->place ?? ($incident->location ? 'Lieu sans nom' : 'Lieu non noté') }}</flux:item.heading><flux:item.subheading>Où</flux:item.subheading></flux:item>
+                </flux:item.group>
+                @if ($incident->location)<flux:card class="mt-3 h-56 overflow-hidden p-0!" wire:ignore><x-oam-map lang="fr" :center="$incident->location" :zoom="15" :markers="[['at' => $incident->location, 'label' => $incident->kind->label(), 'color' => '#b23a22', 'id' => 'incident']]" label="Lieu de l’incident : {{ $incident->place }}" /></flux:card>@endif
+            </x-section>
+            <x-section title="Fichiers">
+                @if ($attachments->isEmpty())<flux:card size="sm"><flux:text>Aucun fichier.</flux:text></flux:card>
+                @else
+                    <flux:item.group>
+                        @foreach ($attachments as $file)
+                            <flux:item wire:key="{{ $file->id }}">
+                                <flux:item.media>@if (str_starts_with($file->mime, 'image/'))<flux:avatar :src="route('attachment', $file)" alt="" loading="lazy" />@else<flux:avatar icon="document-text" icon:variant="outline" />@endif</flux:item.media>
+                                <flux:item.heading><flux:link :href="route('attachment', $file)" external rel="noopener" variant="ghost" :accent="false" class="break-all">{{ $file->name }}</flux:link></flux:item.heading>
+                            </flux:item>
+                        @endforeach
+                    </flux:item.group>
+                @endif
+            </x-section>
         </div>
     </div>
 </x-page>

@@ -8,10 +8,16 @@ OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son iden
 
 ### Modifié
 
+- Toute l'interface vient de Flux, sauf la carte : tables, cartes, listes, états, choix et messages. Du CSS maison, il ne reste que les couleurs de la carte.
+- La bande de vingt-quatre heures, le profil de vitesse et le graphique des kilomètres sont remplacés par des tables, des chiffres et des barres de Flux.
 - Le SDK Laravel embarqué contient les corrections d'OpenAfricaMaps.
 - Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et « © OpenStreetMap » restent affichés. Un appui ouvre une fenêtre avec les sources et leurs licences.
 - `OAM_PUBLIC_URL` est lue par le SDK (`openafricamaps.public_url`). La configuration `fleet.maps_url` disparaît.
 - Le contour d'un quartier se demande par son identifiant, sans refaire la recherche.
+
+### Corrigé
+
+- Dans l'historique, le tracé prend les couleurs du thème quand on passe en sombre ou en clair.
 
 ## [1.0.0] - 2026-12-27
 

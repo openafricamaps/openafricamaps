@@ -7,7 +7,7 @@ namespace App\Livewire;
 use App\Enums\Permission;
 use App\Enums\VehicleKind;
 use App\Fleet\Map\Presence;
-use App\Fleet\Trips\DayBand;
+use App\Fleet\Trips\DayTotals;
 use App\Livewire\Forms\VehicleForm;
 use App\Models\Vehicle;
 use App\Support\Say;
@@ -79,7 +79,7 @@ final class Vehicles extends Component
         return view('livewire.vehicles', [
             'vehicles' => $vehicles,
             'presences' => $vehicles->getCollection()->mapWithKeys(fn (Vehicle $vehicle): array => [$vehicle->id => Presence::of($vehicle->state, $silence)]),
-            'bands' => DayBand::of(Say::now(), $vehicles->getCollection()->modelKeys()),
+            'today' => DayTotals::of(Say::now(), $vehicles->getCollection()->modelKeys()),
         ]);
     }
 }

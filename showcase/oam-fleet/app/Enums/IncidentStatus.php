@@ -18,4 +18,13 @@ enum IncidentStatus: string
             self::Closed => 'Clos',
         };
     }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::Open => 'amber',
+            self::Working => 'blue',
+            self::Closed => 'zinc',
+        };
+    }
 }
