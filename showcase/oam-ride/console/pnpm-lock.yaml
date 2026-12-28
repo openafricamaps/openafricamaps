@@ -572,7 +572,7 @@ packages:
     engines: {node: '>=12.4.0'}
 
   '@openafricamaps/sdk@file:../vendor/openafricamaps-sdk-1.0.0.tgz':
-    resolution: {integrity: sha512-F1q47vjVUixvkoNmQuwBwopWMi13wRqcITbpkiE8TLzc3+HsAeOmDxXY8sd1C5sMYzcuvp/Ksujj4cI+lkN0jg==, tarball: file:../vendor/openafricamaps-sdk-1.0.0.tgz}
+    resolution: {integrity: sha512-PtjaysrZBDDPoMKRQGXkU137BxorHRkFz+lNB8nxd5Mx0+gPGnwfpNHCLbF4f7jRkM6Tw9qkSDWk5Mtifx6+IA==, tarball: file:../vendor/openafricamaps-sdk-1.0.0.tgz}
     version: 1.0.0
     engines: {node: '>=18'}
 

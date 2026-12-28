@@ -9,6 +9,7 @@ OpenAfricaMaps doit être à jour : le recalage des trajets avec deux positions 
 ### Modifié
 
 - Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
+- Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et un « i » sur un téléphone, l'icône et « © OpenStreetMap » dans un navigateur. Un appui ouvre une fenêtre avec les sources et leurs licences, même sans réseau.
 - Les heures des positions partent toujours avec la trace, et l'option `fetch` ajoutée pour le navigateur est retirée.
 
 ### Corrigé

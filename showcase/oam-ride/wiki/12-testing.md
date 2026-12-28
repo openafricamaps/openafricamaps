@@ -71,7 +71,7 @@ Le 27 décembre, `assembleRelease` a donné une version autonome de 42,6 Mo, ave
 
 ## Sur un téléphone
 
-Le 28 décembre 2026, cette version autonome a été ouverte sur un Samsung Galaxy A16 sous Android 17, branché en USB, sans donner accès à la position. Ont été vus : l'accueil, la connexion, la carte native en clair et en sombre, la position de démonstration, le trajet tracé, les prix, et le temps d'arrivée des chauffeurs de `pnpm simulate`. Une course a été commandée, acceptée en quatre secondes par un chauffeur simulé, puis annulée par le client. La session est restée ouverte après une mise à jour de l'application.
+Le 28 décembre 2026, cette version autonome a été ouverte sur un Samsung Galaxy A16 sous Android 17, branché en USB, sans donner accès à la position. Ont été vus : l'accueil, la connexion, la carte native en clair et en sombre, la position de démonstration, le trajet tracé, les prix, et le temps d'arrivée des chauffeurs de `pnpm simulate`. Une course a été commandée, acceptée en quatre secondes par un chauffeur simulé, puis annulée par le client. La session est restée ouverte après une mise à jour de l'application. L'icône des crédits ouvre la fenêtre des sources ; le bouton, un appui à côté et la touche Retour la ferment.
 
 ## Ce qu'aucun test ne couvre
 

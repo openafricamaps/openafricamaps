@@ -4,8 +4,8 @@ OAM-Ride utilise les paquets officiels, copiés sans modification dans `vendor/`
 
 | Paquet | Où | SHA-256 |
 | :--- | :--- | :--- |
-| `@openafricamaps/sdk` 1.0.0 | API, console, application | `95671586…921d` |
-| `@openafricamaps/react-native` 1.0.0 | Application | `82e6762a…d178` |
+| `@openafricamaps/sdk` 1.0.0 | API, console, application | `94822c16…10cf` |
+| `@openafricamaps/react-native` 1.0.0 | Application | `f0f65884…0fdc` |
 
 Le SDK React Native dépend du SDK JavaScript. Une ligne `overrides`, dans `mobile/pnpm-workspace.yaml`, lui donne notre copie. Aucune partie n'appelle l'API d'OpenAfricaMaps sans passer par un SDK.
 
