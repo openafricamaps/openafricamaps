@@ -9,6 +9,7 @@ OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son iden
 ### Modifié
 
 - Le SDK Laravel embarqué contient les corrections d'OpenAfricaMaps.
+- Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et « © OpenStreetMap » restent affichés. Un appui ouvre une fenêtre avec les sources et leurs licences.
 - `OAM_PUBLIC_URL` est lue par le SDK (`openafricamaps.public_url`). La configuration `fleet.maps_url` disparaît.
 - Le contour d'un quartier se demande par son identifiant, sans refaire la recherche.
 
