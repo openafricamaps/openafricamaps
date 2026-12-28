@@ -106,7 +106,10 @@ class OamCredits extends StatelessWidget {
                   spacing: 5,
                   children: [
                     _Icon(18, ink: _ink, dark: dark),
-                    Icon(Icons.info_outline, size: 17, color: _ink),
+                    CustomPaint(
+                      size: const Size.square(15),
+                      painter: _InfoPainter(_ink),
+                    ),
                   ],
                 ),
               ),
@@ -273,6 +276,34 @@ class _Link extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// An "i" in a circle. Drawn, since an app may not have the Material icons.
+class _InfoPainter extends CustomPainter {
+  const _InfoPainter(this.ink);
+
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const center = Offset(7.5, 7.5);
+    final line = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..scale(size.width / 15)
+      ..drawCircle(center, 6.85, line..strokeWidth = 1.3)
+      ..drawCircle(const Offset(7.5, 4.6), 0.9, Paint()..color = ink)
+      ..drawLine(
+        const Offset(7.5, 7.2),
+        const Offset(7.5, 10.8),
+        line..strokeWidth = 1.5,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_InfoPainter old) => old.ink != ink;
 }
 
 /// The OpenAfricaMaps icon.
