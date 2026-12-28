@@ -7,6 +7,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les 
 ### Modifié
 
 - Le SDK JavaScript embarqué contient les corrections d'OpenAfricaMaps.
+- Les crédits de la carte ne disparaissent plus : l'icône OpenAfricaMaps et « © OpenStreetMap » restent affichés. Un appui ouvre une fenêtre avec les sources et leurs licences.
 
 ### Corrigé
 
