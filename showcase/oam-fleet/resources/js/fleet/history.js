@@ -1,8 +1,6 @@
 import { color, collection, drawVehicles, showPoints, vehicleFeature, withMap } from './map';
 import { exactTime, time } from './say';
 
-const DAY = 86_400;
-
 /** Une journée rejouée. `track` : [secondes depuis minuit, longitude, latitude, km/h]. */
 export default (day) => {
     let map;
@@ -16,7 +14,8 @@ export default (day) => {
         at: 0,
         trip: null,
         playing: false,
-        rate: 60,
+        /** Le choix de Flux est un texte. */
+        rate: '60',
         mapFailed: false,
 
         init() {
@@ -29,7 +28,11 @@ export default (day) => {
                         this.draw();
                         this.frame(0);
                     },
-                    onDraw: (_, drawing) => drawVehicles(drawing, this.cursor()),
+                    onDraw: (_, drawing) => {
+                        drawVehicles(drawing, this.cursor());
+                        // Le tracé suit aussi les couleurs du thème.
+                        this.draw();
+                    },
                     onError: () => (this.mapFailed = true),
                 }),
                 this.$wire.$on('day-loaded', ({ day: next }) => {
@@ -54,33 +57,13 @@ export default (day) => {
             this.at = this.trips[0]?.from ?? this.track[0]?.[0] ?? 0;
         },
 
-        // ── La bande ───────────────────────────────────────────────
+        // ── L'heure ────────────────────────────────────────────────
 
-        share: (seconds) => `${(seconds / DAY) * 100}%`,
         clock(seconds) {
             return exactTime(this.midnight + seconds * 1000);
         },
         hour(seconds) {
             return time(this.midnight + seconds * 1000);
-        },
-
-        /** La vitesse la plus haute de chaque tranche de cinq minutes. */
-        get profile() {
-            const steps = new Array(288).fill(0);
-            for (const [at, , , speed] of this.track) {
-                const step = Math.min(287, Math.floor(at / 300));
-                steps[step] = Math.max(steps[step], speed);
-            }
-            return `M0 100 ${steps.map((speed, step) => `V${100 - Math.min(100, (speed / this.top) * 100)} H${(step + 1) * 5}`).join(' ')} V100 Z`;
-        },
-
-        get top() {
-            return Math.max(this.limit * 1.25, ...this.track.map(([, , , speed]) => speed));
-        },
-
-        seek(event) {
-            const box = event.currentTarget.getBoundingClientRect();
-            this.at = Math.round(Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * DAY);
         },
 
         choose(id) {
@@ -119,7 +102,7 @@ export default (day) => {
             last = performance.now();
             const step = (now) => {
                 if (!this.playing) return;
-                let next = this.at + ((now - last) / 1000) * this.rate;
+                let next = this.at + ((now - last) / 1000) * Number(this.rate);
                 last = now;
                 // Personne ne regarde un camion garé pendant six heures : on passe au trajet suivant.
                 if (!this.trip && !this.trips.some(({ from, to }) => next >= from && next <= to)) {

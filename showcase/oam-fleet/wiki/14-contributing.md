@@ -37,7 +37,7 @@ pnpm build && pnpm test:e2e
 
 ## L'interface
 
-En français, au « vous ». Les couleurs et les formes viennent de [`design/DESIGN.md`](../design/DESIGN.md). Un état n'est jamais dit par la couleur seule. La carte n'est jamais la seule source d'une information.
+En français, au « vous ». Tout composant vient de Flux, rien ne se dessine à la main : la règle est dans [`design/DESIGN.md`](../design/DESIGN.md). Un état n'est jamais dit par la couleur seule. La carte n'est jamais la seule source d'une information.
 
 ## Le SDK
 

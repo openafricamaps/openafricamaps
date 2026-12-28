@@ -1,18 +1,35 @@
 @php use App\Support\Say; @endphp
 <x-page title="Incidents" lead="Pannes, accidents, vols et contrôles.">
     <x-slot:actions>@can('manage-incidents')<flux:button variant="primary" icon="plus" wire:click="open">Déclarer un incident</flux:button>@endcan</x-slot:actions>
-    <flux:select wire:model.live="status" aria-label="État" class="mb-3 sm:w-52!"><flux:select.option value="current">En cours de suivi</flux:select.option><flux:select.option value="closed">Clos</flux:select.option><flux:select.option value="all">Tous</flux:select.option></flux:select>
-    <div class="sheet">
-        @forelse ($incidents as $incident)
-            <a href="{{ route('incidents.show', $incident) }}" wire:navigate wire:key="{{ $incident->id }}" class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-4 py-3 last:border-b-0 hover:bg-sunk">
-                <span class="w-12 text-soft">n° {{ $incident->number }}</span>
-                <span class="min-w-0 flex-1 basis-64"><span class="block font-medium">{{ $incident->title }} @if ($incident->is_demo)<x-demo />@endif</span><span class="block text-sm text-soft">{{ $incident->kind->label() }}, {{ $incident->vehicle->name }}{{ $incident->driver ? ", {$incident->driver->name}" : '' }}, {{ Say::moment($incident->occurred_at) }}</span></span>
-                <x-severity :severity="$incident->severity" />
-                <span class="w-20 text-sm text-soft">{{ $incident->status->label() }}</span>
-            </a>
-        @empty<x-empty :title="$status === 'current' ? 'Aucun incident en cours' : 'Aucun incident'">Un incident garde l’heure, le lieu, les photos et tout ce que l’équipe a fait.</x-empty>@endforelse
-    </div>
-    @if ($incidents->hasPages())<flux:pagination :paginator="$incidents" class="mt-4" />@endif
+    <flux:select wire:model.live="status" aria-label="État" class="mb-4 sm:w-52!"><flux:select.option value="current">En cours de suivi</flux:select.option><flux:select.option value="closed">Clos</flux:select.option><flux:select.option value="all">Tous</flux:select.option></flux:select>
+    <flux:card>
+        @if ($incidents->isEmpty())
+            <x-empty icon="exclamation-triangle" :title="$status === 'current' ? 'Aucun incident en cours' : 'Aucun incident'">Un incident garde l’heure, le lieu, les photos et tout ce que l’équipe a fait.</x-empty>
+        @else
+            <flux:table bleed :paginate="$incidents->hasPages() ? $incidents : null">
+                <flux:table.columns>
+                    <flux:table.column class="hidden sm:table-cell">N°</flux:table.column>
+                    <flux:table.column>Incident</flux:table.column>
+                    <flux:table.column class="hidden md:table-cell">Véhicule</flux:table.column>
+                    <flux:table.column class="hidden lg:table-cell">Quand</flux:table.column>
+                    <flux:table.column>Gravité</flux:table.column>
+                    <flux:table.column class="hidden sm:table-cell">État</flux:table.column>
+                </flux:table.columns>
+                <flux:table.rows>
+                    @foreach ($incidents as $incident)
+                        <flux:table.row :key="$incident->id">
+                            <flux:table.cell class="hidden sm:table-cell">{{ $incident->number }}</flux:table.cell>
+                            <flux:table.cell class="whitespace-normal"><flux:link :href="route('incidents.show', $incident)" wire:navigate variant="ghost" :accent="false">{{ $incident->title }}</flux:link> @if ($incident->is_demo)<x-demo />@endif<flux:text>{{ $incident->kind->label() }}</flux:text></flux:table.cell>
+                            <flux:table.cell class="hidden md:table-cell">{{ $incident->vehicle->name }}@if ($incident->driver)<flux:text>{{ $incident->driver->name }}</flux:text>@endif</flux:table.cell>
+                            <flux:table.cell class="hidden lg:table-cell">{{ ucfirst(Say::moment($incident->occurred_at)) }}</flux:table.cell>
+                            <flux:table.cell><x-severity :severity="$incident->severity" /></flux:table.cell>
+                            <flux:table.cell class="hidden sm:table-cell"><flux:badge size="sm" :color="$incident->status->color()" inset="top bottom">{{ $incident->status->label() }}</flux:badge></flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
+        @endif
+    </flux:card>
     @can('manage-incidents')
         <flux:modal name="incident" class="w-full md:w-[34rem]"><form wire:submit="save" class="space-y-5">
             <flux:heading size="lg">Déclarer un incident</flux:heading>

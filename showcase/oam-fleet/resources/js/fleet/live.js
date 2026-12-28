@@ -6,7 +6,7 @@ const GLIDE = 900;
 /** Sans temps réel, on redemande l'état assez souvent pour rester utile. */
 const POLL = { connected: 60_000, lost: 15_000 };
 
-export default ({ organization, silence, vehicles, bands, alerts, zones, day }) => {
+export default ({ organization, silence, vehicles, today, alerts, zones }) => {
     let map;
     let engine;
     let stops = [];
@@ -17,9 +17,8 @@ export default ({ organization, silence, vehicles, bands, alerts, zones, day }) 
 
     return {
         vehicles: Object.fromEntries(vehicles.map((one) => [one.id, one])),
-        bands,
+        today,
         alerts,
-        day,
         tab: 'fleet',
         query: '',
         only: 'all',
@@ -86,9 +85,8 @@ export default ({ organization, silence, vehicles, bands, alerts, zones, day }) 
         async refresh() {
             const fresh = await this.$wire.snapshot().catch(() => null);
             if (!fresh) return;
-            this.bands = fresh.bands;
+            this.today = fresh.today;
             this.alerts = fresh.alerts;
-            this.day = fresh.day;
             this.$store.open.alerts = fresh.open;
             fresh.vehicles.forEach((card) => this.moved(card));
         },
@@ -135,6 +133,12 @@ export default ({ organization, silence, vehicles, bands, alerts, zones, day }) 
                 idling: `Moteur allumé, immobile depuis ${since}`,
                 stopped: `Arrêté depuis ${since}`,
             }[sign];
+        },
+
+        /** La journée d'un véhicule en une ligne. */
+        day(id) {
+            const done = this.today[id];
+            return done ? `${done.trips} trajet${done.trips > 1 ? 's' : ''}, ${distance(done.meters)}, ${duration(done.seconds)} de conduite` : 'Aucun trajet';
         },
 
         ago: (at, now) => (now - at < 60_000 ? 'à l’instant' : `il y a ${duration((now - at) / 1000)}`),

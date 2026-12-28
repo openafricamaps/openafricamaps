@@ -1,26 +1,67 @@
 @php use App\Support\Say; $me = auth()->user(); @endphp
 <x-page title="Équipe" :lead="$members->count().' personne'.($members->count() > 1 ? 's' : '').' dans '.$me->organization->name">
     <x-slot:actions>@can('manage-team')<flux:button variant="primary" icon="plus" wire:click="open">Inviter une personne</flux:button>@endcan</x-slot:actions>
-    <div class="sheet"><ul>
-        @foreach ($members as $member)
-            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 last:border-b-0" wire:key="{{ $member->id }}">
-                <flux:avatar size="sm" :initials="Say::initials($member->name)" />
-                <div class="min-w-0 flex-1 basis-52"><p class="font-medium">{{ $member->name }} @if ($member->is($me))<span class="font-normal text-soft">(vous)</span>@endif @if ($member->suspended_at)<span class="text-sm font-normal text-lost">Suspendu</span>@endif</p><p class="truncate text-sm text-soft">{{ $member->email }}{{ $member->last_login_at ? ', vu '.Say::ago($member->last_login_at) : '' }}</p></div>
-                @if ($me->can('manage-team') && ! $member->is($me) && ($member->role->value !== 'owner' || $me->role->value === 'owner'))
-                    <flux:select x-on:change="$wire.change('{{ $member->id }}', $event.target.value)" aria-label="Rôle de {{ $member->name }}" size="sm" class="w-44!">@foreach ($roles as $case)<flux:select.option value="{{ $case->value }}" :selected="$member->role === $case">{{ $case->label() }}</flux:select.option>@endforeach</flux:select>
-                    <flux:button size="sm" variant="ghost" wire:click="suspend('{{ $member->id }}')">{{ $member->suspended_at ? 'Rétablir' : 'Suspendre' }}</flux:button>
-                @else<p class="text-sm text-soft">{{ $member->role->label() }}</p>@endif
-            </li>
-        @endforeach
-        @foreach ($invitations as $invitation)
-            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 last:border-b-0" wire:key="{{ $invitation->id }}"><span class="grid size-8 place-items-center rounded-md border border-dashed border-line-strong"><flux:icon.envelope variant="micro" class="text-soft" /></span><div class="min-w-0 flex-1 basis-52"><p class="font-medium">{{ $invitation->email }}</p><p class="text-sm text-soft">{{ $invitation->expires_at->isPast() ? 'Invitation expirée' : 'Invitation en attente' }}, {{ $invitation->role->label() }}</p></div><flux:button size="sm" variant="ghost" wire:click="cancel('{{ $invitation->id }}')">Annuler</flux:button></li>
-        @endforeach
-    </ul></div>
-    <section class="sheet mt-5 overflow-x-auto" aria-labelledby="roles">
-        <h2 id="roles" class="px-4 pt-4 pb-1 font-semibold">Ce que chaque rôle peut changer</h2>
-        <table class="grid-table"><thead><tr><th>Droit</th>@foreach (\App\Enums\Role::cases() as $case)<th class="text-center!">{{ $case->label() }}</th>@endforeach</tr></thead>
-            <tbody>@foreach (\App\Enums\Permission::cases() as $permission)<tr><td>{{ $permission->label() }}</td>@foreach (\App\Enums\Role::cases() as $case)<td class="text-center">@if ($case->allows($permission))<flux:icon.check variant="micro" class="mx-auto text-petrol" /><span class="sr-only">Oui</span>@else<span class="text-soft" aria-hidden="true">–</span><span class="sr-only">Non</span>@endif</td>@endforeach</tr>@endforeach</tbody></table>
-    </section>
+    <flux:card class="mb-6">
+        <flux:table bleed class="relative">
+            <flux:table.columns>
+                <flux:table.column>Personne</flux:table.column>
+                <flux:table.column class="hidden md:table-cell">Dernière visite</flux:table.column>
+                <flux:table.column>Rôle</flux:table.column>
+                <flux:table.column><span class="sr-only">Actions</span></flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @foreach ($members as $member)
+                    @php $mayChange = $me->can('manage-team') && ! $member->is($me) && ($member->role->value !== 'owner' || $me->role->value === 'owner'); @endphp
+                    <flux:table.row :key="$member->id">
+                        <flux:table.cell>
+                            <div class="flex items-center gap-3">
+                                <flux:avatar size="sm" :initials="Say::initials($member->name)" class="max-sm:hidden" />
+                                <div>
+                                    <div class="flex items-center gap-2"><flux:heading>{{ $member->name }}</flux:heading>@if ($member->is($me))<flux:badge size="sm" inset="top bottom">Vous</flux:badge>@endif @if ($member->suspended_at)<flux:badge size="sm" color="red" icon="no-symbol" inset="top bottom">Suspendu</flux:badge>@endif</div>
+                                    <flux:text>{{ $member->email }}</flux:text>
+                                </div>
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell class="hidden md:table-cell">{{ $member->last_login_at ? ucfirst(Say::ago($member->last_login_at)) : 'Jamais' }}</flux:table.cell>
+                        <flux:table.cell>
+                            @if ($mayChange)<flux:select x-on:change="$wire.change('{{ $member->id }}', $event.target.value)" aria-label="Rôle de {{ $member->name }}" size="sm" class="w-40! sm:w-44!">@foreach ($roles as $case)<flux:select.option value="{{ $case->value }}" :selected="$member->role === $case">{{ $case->label() }}</flux:select.option>@endforeach</flux:select>
+                            @else{{ $member->role->label() }}@endif
+                        </flux:table.cell>
+                        <flux:table.cell align="end">@if ($mayChange)<flux:button size="sm" variant="ghost" inset="top bottom" wire:click="suspend('{{ $member->id }}')">{{ $member->suspended_at ? 'Rétablir' : 'Suspendre' }}</flux:button>@endif</flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+                @foreach ($invitations as $invitation)
+                    <flux:table.row :key="$invitation->id">
+                        <flux:table.cell>
+                            <div class="flex items-center gap-3">
+                                <flux:avatar size="sm" icon="envelope" icon:variant="micro" class="max-sm:hidden" />
+                                <div><flux:heading>{{ $invitation->email }}</flux:heading><flux:text>{{ $invitation->expires_at->isPast() ? 'Invitation expirée' : 'Invitation en attente' }}</flux:text></div>
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell class="hidden md:table-cell">–</flux:table.cell>
+                        <flux:table.cell>{{ $invitation->role->label() }}</flux:table.cell>
+                        <flux:table.cell align="end"><flux:button size="sm" variant="ghost" inset="top bottom" wire:click="cancel('{{ $invitation->id }}')">Annuler</flux:button></flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
+    <flux:card>
+        <flux:heading size="lg" level="2" class="mb-2">Ce que chaque rôle peut changer</flux:heading>
+        <flux:table bleed class="relative">
+            <flux:table.columns><flux:table.column>Droit</flux:table.column>@foreach (\App\Enums\Role::cases() as $case)<flux:table.column align="center">{{ $case->label() }}</flux:table.column>@endforeach</flux:table.columns>
+            <flux:table.rows>
+                @foreach (\App\Enums\Permission::cases() as $permission)
+                    <flux:table.row :key="$permission->value">
+                        <flux:table.cell variant="strong">{{ $permission->label() }}</flux:table.cell>
+                        @foreach (\App\Enums\Role::cases() as $case)
+                            <flux:table.cell align="center">@if ($case->allows($permission))<flux:icon.check variant="mini" class="text-green-600 dark:text-green-400" /><span class="sr-only">Oui</span>@else<flux:icon.minus variant="mini" class="text-zinc-300 dark:text-zinc-500" /><span class="sr-only">Non</span>@endif</flux:table.cell>
+                        @endforeach
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+    </flux:card>
     @can('manage-team')
         <flux:modal name="invite" class="w-full md:w-[30rem]">
             @if ($link)

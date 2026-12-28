@@ -1,13 +1,13 @@
 <div>
     @if ($invitation === null)
-        <h1 class="text-2xl font-semibold">Cette invitation n’est plus valable</h1>
-        <p class="mt-2 text-soft">Elle a servi, elle a été annulée, ou ses sept jours sont passés. Demandez-en une autre à la personne qui vous a invité(e).</p>
-        <p class="mt-5"><a href="{{ route('login') }}" wire:navigate class="text-petrol underline underline-offset-4">Se connecter</a></p>
+        <flux:heading size="xl" level="1">Cette invitation n’est plus valable</flux:heading>
+        <flux:text class="mt-1">Elle a servi, elle a été annulée, ou ses sept jours sont passés. Demandez-en une autre à la personne qui vous a invité(e).</flux:text>
+        <flux:text class="mt-5"><flux:link :href="route('login')" wire:navigate>Se connecter</flux:link></flux:text>
     @else
-        <form wire:submit="accept" class="space-y-5">
+        <form wire:submit="accept" class="space-y-6">
             <div>
-                <h1 class="text-2xl font-semibold text-balance">Rejoindre {{ $invitation->organization->name }}</h1>
-                <p class="mt-1 text-soft">Votre rôle : {{ $invitation->role->label() }}. {{ $invitation->role->describe() }}.</p>
+                <flux:heading size="xl" level="1">Rejoindre {{ $invitation->organization->name }}</flux:heading>
+                <flux:text class="mt-1">Votre rôle : {{ $invitation->role->label() }}. {{ $invitation->role->describe() }}.</flux:text>
             </div>
             <flux:input value="{{ $invitation->email }}" label="Adresse e-mail" autocomplete="username" readonly />
             <flux:input wire:model="name" label="Votre nom" autocomplete="name" required autofocus />

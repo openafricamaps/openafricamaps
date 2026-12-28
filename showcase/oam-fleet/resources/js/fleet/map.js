@@ -55,7 +55,7 @@ export function withMap(root, { onOpen, onDraw, onError }) {
     return () => stops.splice(0).forEach((stop) => stop());
 }
 
-/** Les signes de `design/DESIGN.md`, en image : une forme et une couleur par état. */
+/** L'état d'un véhicule en image : une forme et une couleur. */
 const SIGNS = {
     moving(pen) {
         pen.moveTo(0, -17);

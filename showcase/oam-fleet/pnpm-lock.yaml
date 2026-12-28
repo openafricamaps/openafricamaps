@@ -11,9 +11,6 @@ importers:
       '@fontsource-variable/spline-sans':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource-variable/spline-sans-mono':
-        specifier: ^6.0.0
-        version: 6.0.0
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -37,9 +34,6 @@ importers:
         version: 8.4.6(jiti@2.7.0)
 
 packages:
-
-  '@fontsource-variable/spline-sans-mono@6.0.0':
-    resolution: {integrity: sha512-GQ1v6iYbDKQRM9Id0+q09VMWopFZUOI4lttgTf1CcVEcFN0iYlX5ammF1kjeEsgxZzX1iqWCvXKxIV1ocdHAnw==}
 
   '@fontsource-variable/spline-sans@6.0.0':
     resolution: {integrity: sha512-+oXbeiIWLuT/skWZBomt+CA/DPALHNsNxIIm3wO5WWnOxXGO2p6JfmhXscvF4RD/7pNiWvfSJIDDddHn5SaaUg==}
@@ -503,8 +497,6 @@ packages:
         optional: true
 
 snapshots:
-
-  '@fontsource-variable/spline-sans-mono@6.0.0': {}
 
   '@fontsource-variable/spline-sans@6.0.0': {}
 

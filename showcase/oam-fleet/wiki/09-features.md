@@ -12,13 +12,13 @@ La flotte sur la carte et dans la liste. Cinq états, chacun avec sa forme :
 | Sans nouvelles | cercle barré | rien depuis 15 minutes en route (réglable), ou 24 heures garé |
 | Jamais vu | rien sur la carte | aucun boîtier, ou aucun envoi |
 
-On cherche par nom, plaque, chauffeur ou quartier, et on filtre par état. « Suivre » garde un véhicule au centre. Chaque ligne porte la bande de sa journée.
+On cherche par nom, plaque, chauffeur ou quartier, et on filtre par état. « Suivre » garde un véhicule au centre. Le véhicule choisi montre sa journée : trajets, distance et conduite.
 
 **Au plus près** : cherchez une adresse ou touchez la carte, les véhicules se rangent par durée de trajet. Ceux qui sont sans nouvelles n'y sont pas.
 
 ## Historique
 
-Un véhicule, un jour. Les trajets, leurs lieux, leur distance, la conduite et les pauses, puis le rejeu à 30, 60 ou 300 fois la vitesse. La lecture saute les heures garées. La vitesse est dessinée au-dessus de la bande, et ce qui dépasse la limite est rouge, sur la carte aussi.
+Un véhicule, un jour. Les trajets, leurs lieux, leur distance, la conduite et les pauses, puis le rejeu à 30, 60 ou 300 fois la vitesse. La lecture saute les heures garées. La vitesse du moment est affichée. Ce qui dépasse la limite est rouge, sur la carte aussi.
 
 Le tracé suit les routes. S'il vient du GPS, la ligne le dit et donne la raison.
 
@@ -52,7 +52,7 @@ Panne, accident, vol, agression, contravention : un numéro, une gravité, un li
 
 ## Véhicules, chauffeurs, documents
 
-La fiche d'un véhicule montre quatorze jours de bandes, ses derniers trajets, son chauffeur, son boîtier, ses documents et ses alertes. Un véhicule se retire de la flotte sans perdre son passé. Affecter un chauffeur le libère de son ancien véhicule.
+La fiche d'un véhicule montre ses derniers trajets, ses quatorze derniers jours, son chauffeur, son boîtier, ses documents et ses alertes. Un véhicule se retire de la flotte sans perdre son passé. Affecter un chauffeur le libère de son ancien véhicule.
 
 ## Statistiques
 

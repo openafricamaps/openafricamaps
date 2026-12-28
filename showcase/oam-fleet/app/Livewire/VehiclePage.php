@@ -7,7 +7,6 @@ namespace App\Livewire;
 use App\Enums\Permission;
 use App\Fleet\AssignDriver;
 use App\Fleet\Map\Presence;
-use App\Fleet\Trips\DayBand;
 use App\Livewire\Forms\VehicleForm;
 use App\Models\Alert;
 use App\Models\Driver;
@@ -81,7 +80,7 @@ final class VehiclePage extends Component
         foreach (range(0, 13) as $ago) {
             $day = $today->subDays($ago);
             $of = $trips->filter(fn ($trip): bool => $trip->started_at >= $day && $trip->started_at < $day->addDay());
-            $days[] = ['day' => $day, 'band' => DayBand::of($day, [$this->vehicle->id])[$this->vehicle->id] ?? [], 'meters' => $of->sum(fn ($trip): int => $trip->distance())];
+            $days[] = ['day' => $day, 'trips' => $of->count(), 'seconds' => (int) $of->sum('moving_seconds'), 'meters' => $of->sum(fn ($trip): int => $trip->distance())];
         }
 
         return view('livewire.vehicle-page', [

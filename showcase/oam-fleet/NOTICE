@@ -13,9 +13,9 @@ Données cartographiques
 Moteur de carte
   MapLibre GL JS, licence BSD à trois clauses, fourni par le SDK
 
-Polices
-  Spline Sans et Spline Sans Mono, The Spline Sans Project Authors,
-  SIL Open Font License 1.1, par les paquets @fontsource-variable
+Police
+  Spline Sans, The Spline Sans Project Authors,
+  SIL Open Font License 1.1, par le paquet @fontsource-variable
 
 Interface
   Livewire, licence MIT
