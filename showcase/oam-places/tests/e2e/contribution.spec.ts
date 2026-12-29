@@ -41,7 +41,7 @@ test('corriger une fiche, la faire accepter, la voir changer', async ({ page }) 
   await signIn(page, 'awa');
   await page.goto('/carte?rubrique=hotels');
   const row = rows(page).nth(1);
-  const name = (await row.locator('span.font-semibold').first().innerText()).trim();
+  const name = (await row.locator('[data-slot=item-title] > span:first-child').first().innerText()).trim();
   const href = (await row.getByRole('link', { name: 'Ouvrir la fiche', includeHidden: true }).getAttribute('href'))!;
   await page.goto(href);
   await page.getByRole('link', { name: 'Corriger', exact: true }).click();

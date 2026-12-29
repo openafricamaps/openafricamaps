@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { LOCATE_TEXT, LocateFailure, locate } from '@/lib/locate';
 
 /** Demande la position au navigateur, puis ouvre la carte autour. */
-export function NearMeButton({ className }: { className?: string }) {
+export function NearMeButton() {
   const router = useRouter();
   return (
     <Button
-      look="quiet"
-      className={`px-3.5 ${className ?? ''}`}
+      look="outline"
       // Le bouton montre l'attente tant que la promesse n'a pas répondu.
       onClick={async () => {
         try {

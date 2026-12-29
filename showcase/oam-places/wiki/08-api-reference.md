@@ -87,6 +87,10 @@ Itinéraire : `from`, `to`, et `mode` (`motorcycle` par défaut, ou `driving`). 
 
 Lieux proches qui ressemblent à celui que l'on ajoute : `at`, `name`, `category`. Rend cinq lieux au plus, à moins de 150 m.
 
+## `GET /api/city-map`
+
+L'image de la ville pour l'accueil, en WebP. `theme` vaut `light` ou `dark`. Réponse vide avec le code 503 quand OpenAfricaMaps ne répond pas et que l'image n'est pas encore en mémoire. Le cadrage ne se choisit pas : l'adresse ne permet pas de faire dessiner autre chose.
+
 ## `GET /api/health`
 
 `{ "status": "ok" }` si la base répond, sinon 503. Cette route ne regarde pas OpenAfricaMaps : le guide fonctionne sans lui.

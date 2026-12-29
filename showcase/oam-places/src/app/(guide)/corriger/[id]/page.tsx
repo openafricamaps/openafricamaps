@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation';
 import { PlaceForm } from '@/components/forms/place-form';
 import { Footer } from '@/components/site/footer';
 import { Header } from '@/components/site/header';
+import { PageBanner } from '@/components/site/page-banner';
 import { ServiceDown } from '@/components/site/service-down';
+import { CategoryTile } from '@/components/ui/category-tile';
 import { placePath } from '@/domain/place';
 import { mapsConfig } from '@/server/maps';
 import { fieldsOf } from '@/server/contributions';
@@ -29,22 +31,26 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Header />
-      <main id="contenu" className="mx-auto max-w-3xl px-4 pt-10 pb-20 sm:px-6">
-        <p className="text-muted-foreground">
-          <Link href={placePath(place)} className="link">
-            {place.name}
-          </Link>
-        </p>
-        <h1 className="title mt-2 text-[clamp(2.25rem,5vw,3.5rem)]">Corriger la fiche</h1>
-        <p className="mt-3 mb-10 max-w-[56ch] text-lg text-muted-foreground">
+      <main id="contenu">
+        <PageBanner
+          title="Corriger la fiche"
+          above={
+            <Link href={placePath(place)} className="mb-3 flex w-fit items-center gap-2.5">
+              <CategoryTile category={place.category} size="sm" solid />
+              <span className="link">{place.name}</span>
+            </Link>
+          }
+        >
           Changez seulement ce qui est faux ou ce qui manque.
-        </p>
-        <PlaceForm
-          key={place.id}
-          maps={mapsConfig()}
-          center={place.position}
-          editing={{ id: place.id, fields: fieldsOf(place) }}
-        />
+        </PageBanner>
+        <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
+          <PlaceForm
+            key={place.id}
+            maps={mapsConfig()}
+            center={place.position}
+            editing={{ id: place.id, fields: fieldsOf(place) }}
+          />
+        </div>
       </main>
       <Footer />
     </>

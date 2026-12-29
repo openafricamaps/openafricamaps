@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Footer } from '@/components/site/footer';
 import { Header } from '@/components/site/header';
 import { LocalityIndex } from '@/components/site/locality-index';
+import { PageBanner } from '@/components/site/page-banner';
 import { ServiceDown } from '@/components/site/service-down';
 import { city } from '@/lib/env';
 import { localities } from '@/server/guide-index';
@@ -28,9 +29,13 @@ export default async function LocalitiesPage() {
   return (
     <>
       <Header />
-      <main id="contenu" className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-        <h1 className="title text-[clamp(2.25rem,5vw,3.75rem)]">Index des quartiers</h1>
-        <LocalityIndex entries={entries} />
+      <main id="contenu">
+        <PageBanner title="Index des quartiers" width="max-w-6xl">
+          {entries.length} quartiers de {city().name}, et le nombre de lieux que le guide y connaît.
+        </PageBanner>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <LocalityIndex entries={entries} />
+        </div>
       </main>
       <Footer />
     </>

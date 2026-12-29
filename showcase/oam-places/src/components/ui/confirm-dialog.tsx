@@ -38,8 +38,8 @@ export function ConfirmDialog({
       <AlertDialogBackdrop />
       <AlertDialogContent className="rounded-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle className="title text-2xl font-[750]">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-[0.9375rem]">{description}</AlertDialogDescription>
+          <AlertDialogTitle className="title text-lg">{title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-sm">{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>

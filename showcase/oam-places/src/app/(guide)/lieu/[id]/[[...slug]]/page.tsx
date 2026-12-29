@@ -1,25 +1,36 @@
-import { ExternalLink, PencilLine, Phone } from 'lucide-react';
+import { Clock, Compass, ExternalLink, MapPin, PencilLine, Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CopyButton } from '@/components/place/copy-button';
+import { Panel } from '@/components/place/panel';
 import { PlaceLayout } from '@/components/place/place-layout';
 import { ReportDialog } from '@/components/place/report-dialog';
 import { ShareMenu } from '@/components/place/share-menu';
+import { WeekHours } from '@/components/place/week-hours';
 import { OpenStatus } from '@/components/places/open-status';
 import { Footer } from '@/components/site/footer';
 import { Header } from '@/components/site/header';
 import { PlaceLink } from '@/components/site/pending-bar';
 import { ServiceDown } from '@/components/site/service-down';
+import { Weave } from '@/components/site/weave';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { buttonStyles, LinkButton } from '@/components/ui/button-styles';
+import { CategoryTile } from '@/components/ui/category-tile';
 import { DemoTag } from '@/components/ui/demo-tag';
-import { CategoryIcon } from '@/components/ui/icons';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { categoryName, sectionOf } from '@/domain/categories';
-import { DAY_NAMES, describeWeek, formatDay, localMoment, parseHours } from '@/domain/opening-hours';
+import { describeWeek, localMoment, parseHours } from '@/domain/opening-hours';
 import { placePath, type Place } from '@/domain/place';
+import { toneOf } from '@/domain/tones';
 import { city, env } from '@/lib/env';
 import { formatDate, formatDistance } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { mapsConfig } from '@/server/maps';
 import { findPlace, surroundings } from '@/server/place-page';
 import { shareImageSize } from '@/server/share-image';
@@ -82,46 +93,50 @@ export default async function PlacePage({ params }: Props) {
       />
       <PlaceLayout
         key={place.id}
-        place={{ id: place.id, name: place.name, position: place.position }}
-        neighbours={around.nearby.map((p) => ({ id: p.id, position: p.position }))}
+        place={{ id: place.id, name: place.name, position: place.position, category: place.category }}
+        neighbours={around.nearby.map((p) => ({ id: p.id, position: p.position, category: p.category }))}
         maps={mapsConfig()}
         modes={around.modes}
         head={
-          <>
-            <nav aria-label="Fil d’Ariane" className="text-[0.9375rem] text-muted-foreground">
-              <ol className="flex flex-wrap gap-x-2">
+          <div data-tone={toneOf(place.category)} className="relative overflow-hidden rounded-2xl border border-tone-line bg-tone-wash p-5 sm:p-6">
+            <Weave className="text-tone opacity-8 [mask-image:linear-gradient(to_left,black,transparent_75%)]" />
+            <Breadcrumb aria-label="Fil d’Ariane" className="relative">
+              <BreadcrumbList>
                 {section && (
-                  <li>
-                    <Link href={`/carte?rubrique=${section.slug}`} className="link inline-block py-1">
-                      {section.name}
-                    </Link>
-                  </li>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild className="py-1">
+                      <Link href={`/carte?rubrique=${section.slug}`}>{section.name}</Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
                 )}
+                {section && around.locality && <BreadcrumbSeparator />}
                 {around.locality && (
-                  <li className="flex gap-2">
-                    {section && <span aria-hidden className="py-1">/</span>}
-                    <Link
-                      href={`/carte?${new URLSearchParams({ ...(section && { rubrique: section.slug }), quartier: around.locality.id })}`}
-                      className="link inline-block py-1"
-                    >
-                      {around.locality.name}
-                    </Link>
-                  </li>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink asChild className="py-1">
+                      <Link
+                        href={`/carte?${new URLSearchParams({ ...(section && { rubrique: section.slug }), quartier: around.locality.id })}`}
+                      >
+                        {around.locality.name}
+                      </Link>
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
                 )}
-              </ol>
-            </nav>
-            <h1 className="title mt-4 text-[clamp(2.25rem,5vw,3.75rem)] [overflow-wrap:anywhere]">{place.name}</h1>
-            <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg">
-              <span className="inline-flex items-center gap-2">
-                <CategoryIcon category={place.category} className="size-5 text-muted-foreground" />
-                {categoryName(place.category)}
-              </span>
-              <OpenStatus place={place} timeZone={timeZone} showUnknown />
+              </BreadcrumbList>
+            </Breadcrumb>
+            <div className="relative mt-4 flex items-start gap-4">
+              <CategoryTile category={place.category} size="lg" solid />
+              <div className="min-w-0">
+                <h1 className="title text-2xl sm:text-3xl [overflow-wrap:anywhere]">{place.name}</h1>
+                <p className="mt-1">{categoryName(place.category)}</p>
+              </div>
+            </div>
+            <div className="relative mt-4 flex flex-wrap items-center gap-2">
+              <OpenStatus place={place} timeZone={timeZone} showUnknown pill />
               {place.isDemo && <DemoTag />}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            </div>
+            <div className="relative mt-5 flex flex-wrap gap-2.5">
               {place.phone && (
-                <a href={`tel:${place.phone.replace(/[^\d+]/g, '')}`} className={buttonStyles({ look: 'millet' })}>
+                <a href={`tel:${place.phone.replace(/[^\d+]/g, '')}`} className={buttonStyles()}>
                   <Phone aria-hidden />
                   Appeler
                 </a>
@@ -132,26 +147,23 @@ export default async function PlacePage({ params }: Props) {
                 Corriger
               </LinkButton>
             </div>
-          </>
+          </div>
         }
       >
-        <section aria-labelledby="titre-adresse" className="border-b py-9">
-          <h2 id="titre-adresse" className="title text-2xl">
-            Trouver l’endroit
-          </h2>
-          <p className="mt-4 max-w-[36ch] text-xl leading-snug font-semibold">{around.landmark ?? where}</p>
-          <p className="mt-1.5 text-muted-foreground">
+        <Panel id="adresse" title="Trouver l’endroit" icon={<MapPin />} tone="terre">
+          <p className="max-w-[40ch] font-medium">{around.landmark ?? where}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             {[around.street, around.locality?.name, around.area !== around.locality?.name && around.area, cityName]
               .filter((part, i, parts) => part && parts.indexOf(part) === i)
               .join(', ')}
           </p>
-          <dl className="mt-5 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1">
+          <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1 text-sm">
             {around.plusCode && (
               <>
                 <dt className="text-muted-foreground">Plus Code</dt>
                 <dd>
                   <CopyButton label="Copier le Plus Code" text={around.plusCode.global}>
-                    <strong className="font-semibold">{around.plusCode.local}</strong>
+                    <strong className="font-medium">{around.plusCode.local}</strong>
                   </CopyButton>
                 </dd>
               </>
@@ -191,38 +203,35 @@ export default async function PlacePage({ params }: Props) {
               </>
             )}
           </dl>
-        </section>
+        </Panel>
 
         <Hours place={place} timeZone={timeZone} />
 
         {around.nearby.length > 0 && (
-          <section aria-labelledby="titre-voisins" className="border-b py-9">
-            <h2 id="titre-voisins" className="title text-2xl">
-              À côté
-            </h2>
-            <ul className="mt-4">
+          <Panel id="voisins" title="À côté" icon={<Compass />} tone="nuit">
+            <ul className="-mx-2 grid gap-1 sm:grid-cols-2">
               {around.nearby.map((near) => (
                 <li key={near.id}>
-                  <PlaceLink
-                    href={placePath(near)}
-                    className="group -mx-3 flex min-h-12 items-baseline gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-accent"
-                  >
-                    <span className="min-w-0">
-                      <span className="font-semibold">{near.name}</span>{' '}
-                      <span className="text-[0.9375rem] text-muted-foreground">{categoryName(near.category)}</span>
-                    </span>
-                    <span aria-hidden className="leader" />
-                    <span className="figures shrink-0 text-[0.9375rem]">
-                      {formatDistance(near.distanceMeters ?? 0)}
-                    </span>
-                  </PlaceLink>
+                  <Item asChild size="sm" className="h-full flex-nowrap items-start gap-3 p-2">
+                    <PlaceLink href={placePath(near)}>
+                      <ItemMedia>
+                        <CategoryTile category={near.category} />
+                      </ItemMedia>
+                      <ItemContent className="min-w-0 gap-0">
+                        <ItemTitle>{near.name}</ItemTitle>
+                        <ItemDescription>
+                          {categoryName(near.category)}, à {formatDistance(near.distanceMeters ?? 0)}
+                        </ItemDescription>
+                      </ItemContent>
+                    </PlaceLink>
+                  </Item>
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
         )}
 
-        <section aria-label="Source" className="pt-9 text-[0.9375rem] text-muted-foreground">
+        <section aria-label="Source" className="px-1 pt-3 text-sm text-muted-foreground">
           <p className="max-w-[56ch]">
             {place.source === 'local' && !place.corrected
               ? `Lieu ajouté par une personne du quartier, relu le ${formatDate(place.updatedAt, timeZone)}.`
@@ -248,41 +257,26 @@ export default async function PlacePage({ params }: Props) {
 
 function Hours({ place, timeZone }: { place: Place; timeZone: string }) {
   const week = parseHours(place.openingHours);
-  const today = localMoment(new Date(), timeZone).day;
   const lines = week ? describeWeek(week) : [];
   return (
-    <section aria-labelledby="titre-horaires" className="border-b py-9">
-      <h2 id="titre-horaires" className="title text-2xl">
-        Horaires
-      </h2>
+    <Panel id="horaires" title="Horaires" icon={<Clock />} tone="feuille">
       {lines.length === 1 ? (
-        <p className="figures mt-3 text-lg">{lines[0]}</p>
+        <p className="figures">{lines[0]}</p>
       ) : week ? (
-        <table className="mt-4 w-full max-w-md">
-          <caption className="sr-only">Horaires de {place.name}</caption>
-          <tbody>
-            {week.map((intervals, day) => (
-              <tr key={DAY_NAMES[day]} className={cn(day === today && 'bg-millet-wash font-semibold')}>
-                <th scope="row" className="rounded-l-md py-1.5 pl-3 text-left font-[inherit] first-letter:uppercase">
-                  {DAY_NAMES[day]}
-                  {day === today && <span className="sr-only"> (aujourd’hui)</span>}
-                </th>
-                <td className="figures rounded-r-md py-1.5 pr-3 text-right">{formatDay(intervals)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="-mx-2">
+          <WeekHours week={week} name={place.name} now={localMoment(new Date(), timeZone)} />
+        </div>
       ) : place.openingHours ? (
-        <p className="mt-3">{place.openingHours}</p>
+        <p>{place.openingHours}</p>
       ) : (
-        <p className="mt-3 max-w-[48ch] text-muted-foreground">
+        <p className="max-w-[48ch] text-muted-foreground">
           Personne ne les a encore donnés.{' '}
           <Link href={`/corriger/${encodeURIComponent(place.id)}`} className="link text-foreground">
             Les écrire
           </Link>
         </p>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -291,8 +285,8 @@ function Hidden() {
     <>
       <Header />
       <main id="contenu" className="mx-auto max-w-2xl px-4 py-20 sm:px-6">
-        <h1 className="title text-4xl">Ce lieu n’est plus dans le guide</h1>
-        <p className="mt-4 max-w-[52ch] text-lg text-muted-foreground">
+        <h1 className="title text-2xl sm:text-3xl">Ce lieu n’est plus dans le guide</h1>
+        <p className="mt-4 max-w-[52ch] text-muted-foreground">
           Il a été retiré après un signalement : il a fermé, ou figurait deux fois.
         </p>
         <LinkButton href="/carte" className="mt-8">

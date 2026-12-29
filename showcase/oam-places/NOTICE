@@ -17,25 +17,24 @@ SDK JavaScript d'OpenAfricaMaps, version 1.0.0
   propres mentions (THIRD_PARTY_LICENSES.txt), dont MapLibre GL JS
   (BSD-3-Clause).
 
-Ojuju
-  Copyright 2024 The Ojuju Project Authors (https://github.com/jobosonchisa/ojuju)
-  Licence SIL Open Font License 1.1.
-  src/assets/ojuju-750.ttf est une instance fixe (graisse 750) tirée de la
-  police variable, pour dessiner les images de partage.
+shadcn/ui (https://ui.shadcn.com)
+  Composants d'interface, dans src/components/ui. Copyright (c) 2023 shadcn.
+  Licence MIT.
 
 Atkinson Hyperlegible Next
   Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
   (https://github.com/googlefonts/atkinson-hyperlegible-next)
   Licence SIL Open Font License 1.1.
   src/assets/atkinson-500.ttf est une instance fixe (graisse 500) tirée de la
-  police variable, pour le même usage.
+  police variable, pour dessiner les images de partage.
 
 ── Dépendances ──────────────────────────────────────────────────────────────
 
-MIT : Next.js, React, Better Auth, node-postgres, Zod, Tailwind CSS, cn.
-Apache-2.0 : Drizzle ORM, UI SDK.
+MIT : Next.js, React, Better Auth, node-postgres, Zod, Tailwind CSS, Radix UI, cn.
+Apache-2.0 : Drizzle ORM, UI SDK, class-variance-authority, sharp.
+LGPL-3.0-or-later : libvips, livrée avec sharp et utilisée sans modification.
 ISC : Lucide.
-SIL OFL 1.1 : les polices livrées par Fontsource.
+SIL OFL 1.1 : la police livrée par Fontsource.
 Les versions exactes sont dans pnpm-lock.yaml.
 
 ── Données ──────────────────────────────────────────────────────────────────

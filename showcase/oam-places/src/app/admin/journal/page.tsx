@@ -1,9 +1,14 @@
+import { Check, EyeOff, RotateCcw, UserCog, UserX, X } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EmptyList, PageTitle, Pagination, link, table, type SearchParams } from '@/components/admin/parts';
+import type { ReactNode } from 'react';
+import { EmptyList, PageTitle, Pagination, RowTitle, link, TableCard, type SearchParams } from '@/components/admin/parts';
+import { IconTile } from '@/components/ui/icon-tile';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { KIND_NAMES, type ContributionKind } from '@/domain/contribution';
 import { ROLE_NAMES, type Role } from '@/domain/roles';
 import { placePath } from '@/domain/place';
+import type { Tone } from '@/domain/tones';
 import { city } from '@/lib/env';
 import { formatMoment } from '@/lib/format';
 import { auditEntries } from '@/server/admin';
@@ -22,6 +27,16 @@ const ACTIONS: Record<string, string> = {
   'user.suspended': 'a suspendu',
   'user.restored': 'a rétabli',
 };
+
+/** Ce que la décision a fait : accordé, repris, ou réglé un compte. */
+function look(action: string): { icon: ReactNode; tone: Tone } {
+  if (action === 'contribution.accepted') return { icon: <Check />, tone: 'feuille' };
+  if (action === 'contribution.rejected') return { icon: <X />, tone: 'hibiscus' };
+  if (action === 'place.hidden') return { icon: <EyeOff />, tone: 'hibiscus' };
+  if (action === 'user.suspended') return { icon: <UserX />, tone: 'hibiscus' };
+  if (action.startsWith('user.')) return { icon: <UserCog />, tone: 'nuit' };
+  return { icon: <RotateCcw />, tone: 'fleuve' };
+}
 
 /** Les valeurs du journal, dites avec les mots de l'interface. */
 function sayDetail(detail: Record<string, string>): string {
@@ -54,23 +69,23 @@ export default async function LogPage({ searchParams }: { searchParams: SearchPa
       {rows.length === 0 ? (
         <EmptyList>Aucune décision pour l’instant.</EmptyList>
       ) : (
-        <div className={table.wrap}>
-          <table className={table.root}>
-            <thead className={table.head}>
-              <tr>
-                <th scope="col">Quand</th>
-                <th scope="col">Décision</th>
-                <th scope="col">Précisions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className={table.row}>
-                  <td className="figures whitespace-nowrap text-muted-foreground">
-                    {formatMoment(row.createdAt, timeZone)}
-                  </td>
-                  <td className="min-w-64">
-                    <span className="font-semibold">{row.actorName}</span> {ACTIONS[row.action] ?? row.action}{' '}
+        <TableCard>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Quand</TableHead>
+              <TableHead scope="col">Décision</TableHead>
+              <TableHead scope="col">Précisions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="figures whitespace-nowrap text-muted-foreground">
+                  {formatMoment(row.createdAt, timeZone)}
+                </TableCell>
+                <TableCell className="min-w-72 whitespace-normal">
+                  <RowTitle media={<IconTile tone={look(row.action).tone}>{look(row.action).icon}</IconTile>}>
+                    <span className="font-medium">{row.actorName}</span> {ACTIONS[row.action] ?? row.action}{' '}
                     {row.action.startsWith('contribution.') ? (
                       <Link href={`/admin/moderation/${row.subjectId}`} className="link">
                         {row.subject}
@@ -82,13 +97,13 @@ export default async function LogPage({ searchParams }: { searchParams: SearchPa
                     ) : (
                       row.subject
                     )}
-                  </td>
-                  <td className="min-w-52 text-muted-foreground">{sayDetail(row.detail)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </RowTitle>
+                </TableCell>
+                <TableCell className="min-w-52 whitespace-normal text-muted-foreground">{sayDetail(row.detail)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableCard>
       )}
       <Pagination page={page} size={PAGE_SIZE} total={total} href={(to) => link('/admin/journal', { page: to })} />
     </>

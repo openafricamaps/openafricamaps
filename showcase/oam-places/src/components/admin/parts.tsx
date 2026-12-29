@@ -1,14 +1,18 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonStyles } from '@/components/ui/button-styles';
+import { Card } from '@/components/ui/card';
+import { Empty, EmptyDescription } from '@/components/ui/empty';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Table } from '@/components/ui/table';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <h1 className="title text-[2rem]">{children}</h1>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <h1 className="title text-2xl">{children}</h1>
       {aside}
     </div>
   );
@@ -30,9 +34,9 @@ export function FilterLinks({
             <Link
               href={option.href}
               aria-current={option.active ? 'true' : undefined}
-              className={cn(
-                'flex h-10 items-center rounded-md px-3 font-semibold whitespace-nowrap transition-colors',
-                option.active ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
+              className={buttonStyles(
+                { look: 'quiet', size: 'sm' },
+                cn(option.active && 'bg-accent text-accent-foreground'),
               )}
             >
               {option.name}
@@ -66,7 +70,7 @@ export function Pagination({
     );
   return (
     <nav aria-label="Pages" className="mt-5 flex flex-wrap items-center justify-between gap-3">
-      <p className="figures text-muted-foreground">
+      <p className="figures text-sm text-muted-foreground">
         {formatNumber((page - 1) * size + 1)} à {formatNumber(Math.min(page * size, total))} sur {formatNumber(total)}
       </p>
       <div className="flex gap-2">
@@ -78,16 +82,34 @@ export function Pagination({
 }
 
 export function EmptyList({ children }: { children: ReactNode }) {
-  return <p className="border-y py-12 text-center text-muted-foreground">{children}</p>;
+  return (
+    <Empty className="border border-solid bg-card">
+      <IconTile className="size-12 rounded-xl [&_svg]:size-6">
+        <Inbox />
+      </IconTile>
+      <EmptyDescription>{children}</EmptyDescription>
+    </Empty>
+  );
 }
 
-/** Styles des tableaux : des filets, pas de cadre. */
-export const table = {
-  wrap: '-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0',
-  root: 'w-full border-collapse text-left',
-  head: 'border-b text-sm text-muted-foreground [&_th]:py-2.5 [&_th]:pr-4 [&_th]:font-semibold [&_th]:whitespace-nowrap',
-  row: 'border-b transition-colors hover:bg-accent/60 [&_td]:py-3 [&_td]:pr-4 [&_td]:align-top',
-};
+/** Un tableau dans sa carte. Trop large pour l'écran, il défile dans la carte, pas dans la page. */
+export function TableCard({ children }: { children: ReactNode }) {
+  return (
+    <Card className="gap-0 overflow-hidden py-0">
+      <Table className="[&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:text-muted-foreground [&_thead]:bg-secondary">{children}</Table>
+    </Card>
+  );
+}
+
+/** Le début d'une ligne : une image, puis le nom et ce qui le précise. */
+export function RowTitle({ media, children }: { media: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      {media}
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

@@ -9,8 +9,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => console.error(error), [error]);
   return (
     <main id="contenu" className="mx-auto max-w-2xl px-4 py-24 sm:px-6">
-      <h1 className="title text-[clamp(2.25rem,6vw,3.75rem)]">Cette page n’a pas pu s’afficher</h1>
-      <p className="mt-4 max-w-[48ch] text-lg text-muted-foreground">
+      <h1 className="title text-2xl sm:text-3xl">Cette page n’a pas pu s’afficher</h1>
+      <p className="mt-4 max-w-[48ch] text-muted-foreground">
         L’erreur vient du guide, pas de vous. Un nouvel essai suffit souvent.
         {error.digest && (
           <>

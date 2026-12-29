@@ -79,6 +79,10 @@ Une source en panne n'arrête pas les autres : la réponse porte l'état de chac
 
 L'accueil compte les lieux par rubrique et par quartier. Ces chiffres ne se demandent pas au service en une fois, alors l'index du guide (`guide_index`) les garde. Il est recalculé après une réponse, quand il a plus de 24 heures. En cas de panne, l'ancien index reste.
 
+## La carte de l'accueil
+
+L'accueil n'ouvre pas de carte animée : ce serait un mégaoctet de code pour une image. `src/server/city-map.ts` demande une fois le dessin de la ville à OpenAfricaMaps, retire les noms et en fait une image d'environ 100 Ko. Le cadrage vient des plus grands quartiers de l'index, puis la page pose leurs noms à leur place. Une autre ville donne donc une autre carte, sans rien régler.
+
 ## La mémoire
 
 | Donnée | Durée | Pendant une panne |
@@ -86,6 +90,8 @@ L'accueil compte les lieux par rubrique et par quartier. Ces chiffres ne se dema
 | Fiche d'un lieu | 5 min | Dernière réponse, jusqu'à 24 h |
 | Adresse d'un point, modes de transport | 1 h | Dernière réponse, jusqu'à 24 h |
 | Index du guide | 24 h, dans la base | Reste en place |
+| Image de la ville | Tant que le serveur tourne | Reste en place ; sans elle, un fond uni |
+| Lieux ouverts de l'accueil | 5 min | La liste disparaît de la page |
 
 Après un échec, le serveur attend 4 secondes avant de rappeler le service : une panne ne ralentit pas chaque page.
 
@@ -95,4 +101,4 @@ La page de la carte est rendue par le serveur avec sa première liste, puis `Exp
 
 Une fiche n'a pas d'écran d'attente. Le serveur doit savoir si le lieu existe avant d'écrire, pour répondre 404 quand il n'existe pas. Pendant ce temps, un trait en haut de l'écran dit que le clic est pris en compte.
 
-Le thème suit l'appareil, sauf si la personne en choisit un : le choix est dans un témoin de connexion, pour que la page arrive déjà dans la bonne couleur.
+Le thème est clair, sauf si la personne choisit le sombre : le choix est dans un témoin de connexion, pour que la page arrive déjà dans la bonne couleur.

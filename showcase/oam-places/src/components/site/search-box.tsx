@@ -120,7 +120,7 @@ export function SuggestionRow({ item }: { item: Suggestion }) {
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.9375rem] font-semibold">{item.name}</span>
+        <span className="block truncate text-sm font-medium">{item.name}</span>
         <span className="block truncate text-[0.8125rem] text-muted-foreground">
           {item.kind === 'section' ? 'Rubrique du guide' : (item.detail ?? '')}
         </span>
@@ -182,9 +182,7 @@ export function SearchBox({
         presentation="popover"
       >
         <AutocompleteControl
-          className={cn('[&>svg]:left-3.5', size === 'lg'
-              ? '[&>svg]:top-[1.125rem] [&>svg]:size-5 [&>svg]:text-[#4d5c79] has-[input:focus-visible]:[&>svg]:text-[#14203c]'
-              : '[&>svg]:top-3 [&>svg]:size-5')}
+          className={cn('[&>svg]:left-3.5', size === 'lg' ? '[&>svg]:top-4 [&>svg]:size-5' : '[&>svg]:top-3.5 [&>svg]:size-4 md:[&>svg]:top-3')}
         >
           <AutocompleteInput
             aria-label="Chercher un lieu, une adresse ou un quartier"
@@ -192,18 +190,15 @@ export function SearchBox({
             autoComplete="off"
             enterKeyHint="search"
             className={cn(
-              'rounded-md bg-card text-base placeholder:text-muted-foreground group-has-[>svg]/control:pl-11',
+              'rounded-md bg-card text-base placeholder:text-muted-foreground group-has-[>svg]/control:pl-10',
               '[--field-line:var(--input)] dark:[--field-line:var(--input)]',
-              // Sur la couverture indigo, le champ reste blanc dans les deux thèmes.
-              size === 'lg'
-                ? 'h-14 bg-white text-lg text-[#14203c] [--field-line:transparent] placeholder:text-[#4d5c79] dark:[--field-line:transparent]'
-                : 'h-11',
+              size === 'lg' ? 'h-13' : 'h-11 md:h-10 md:text-sm',
             )}
           />
           <Search aria-hidden />
           <AutocompleteClear
             aria-label="Effacer"
-            className={cn('size-9', size === 'lg' ? 'top-2.5 right-2.5 text-[#4d5c79] hover:text-[#14203c]' : 'top-1 right-1')}
+            className={cn('size-9', size === 'lg' ? 'top-2 right-2' : 'top-1 right-1 md:top-0.5')}
           />
         </AutocompleteControl>
         <AutocompleteContent className="min-w-[17rem] rounded-md">

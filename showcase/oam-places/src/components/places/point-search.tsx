@@ -41,12 +41,12 @@ export function PointSearch({
       status={waiting ? 'loading' : 'idle'}
       presentation="popover"
     >
-      <AutocompleteControl className="[&>svg]:top-3 [&>svg]:left-3.5 [&>svg]:size-5">
+      <AutocompleteControl className="[&>svg]:top-3.5 [&>svg]:left-3.5 [&>svg]:size-4 md:[&>svg]:top-3">
         <AutocompleteInput
           aria-label={label}
           placeholder={placeholder}
           autoComplete="off"
-          className="h-11 rounded-md bg-card text-base [--field-line:var(--input)] placeholder:text-muted-foreground group-has-[>svg]/control:pl-11 dark:[--field-line:var(--input)]"
+          className="h-11 rounded-md bg-card text-base md:h-10 md:text-sm [--field-line:var(--input)] placeholder:text-muted-foreground group-has-[>svg]/control:pl-10 dark:[--field-line:var(--input)]"
         />
         <Search aria-hidden />
       </AutocompleteControl>

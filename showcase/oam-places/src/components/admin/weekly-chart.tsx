@@ -1,6 +1,7 @@
 'use client';
 
 import { Chart } from '@/components/keyframery/chart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { KIND_NAMES } from '@/domain/contribution';
 import type { Statistics } from '@/server/admin';
 
@@ -30,30 +31,30 @@ export function WeeklyChart({ weeks }: { weeks: Statistics['weeks'] }) {
       />
       <details className="mt-3">
         <summary className="link w-fit cursor-pointer py-2 text-muted-foreground">Voir les chiffres</summary>
-        <table className="figures mt-2 w-full max-w-lg text-left">
-          <thead className="text-sm text-muted-foreground">
-            <tr className="border-b [&_th]:py-2 [&_th]:font-semibold">
-              <th scope="col">Semaine du</th>
+        <Table className="figures mt-1 max-w-lg">
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Semaine du</TableHead>
               {Object.values(CONFIG).map((series) => (
-                <th key={series.label} scope="col" className="text-right">
+                <TableHead key={series.label} scope="col" className="text-right">
                   {series.label}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {weeks.map((week) => (
-              <tr key={week.week} className="border-b [&_td]:py-1.5 [&_td]:text-right">
-                <th scope="row" className="font-normal">
+              <TableRow key={week.week}>
+                <TableHead scope="row" className="h-9 font-normal">
                   {day(week.week)}
-                </th>
-                <td>{week.new_place}</td>
-                <td>{week.edit}</td>
-                <td>{week.report}</td>
-              </tr>
+                </TableHead>
+                <TableCell className="text-right">{week.new_place}</TableCell>
+                <TableCell className="text-right">{week.edit}</TableCell>
+                <TableCell className="text-right">{week.report}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </details>
     </>
   );

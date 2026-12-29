@@ -20,6 +20,7 @@ Tout passe par `@openafricamaps/sdk` 1.0.0. Le projet ne fait aucun appel HTTP d
 | `reverse` | `geo.ts` | Adresse et Plus Code d'un point |
 | `directions` | `geo.ts` | Itinéraire |
 | `capabilities` | `geo.ts` | Modes de transport disponibles |
+| `GET /v1/maps/static` | `city-map.ts` | Dessin de la ville, pour l'accueil |
 
 De `OamMap`, le guide utilise `setMarkers`, `setLines`, `setPosition`, `setTheme`, `moveTo`, `fit`, `zoomBy`, `visibleBounds`, et les crédits, toujours visibles.
 

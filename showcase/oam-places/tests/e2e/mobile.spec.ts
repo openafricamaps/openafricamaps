@@ -1,4 +1,4 @@
-import { expect, mapReady, results, rows, test } from './helpers';
+import { expect, mapReady, results, rows, signIn, test } from './helpers';
 
 test('la feuille de résultats se tire et s’ouvre au clavier', async ({ page }) => {
   await page.goto('/carte?rubrique=restaurants');
@@ -39,4 +39,13 @@ test('rien ne déborde à 360 px', async ({ page }) => {
   await page.goto((await rows(page).first().getByRole('link', { name: 'Ouvrir la fiche', includeHidden: true }).getAttribute('href'))!);
   const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   expect(content).toBeLessThanOrEqual(screen!);
+});
+
+test('l’administration ne déborde pas à 360 px', async ({ page }) => {
+  await signIn(page, 'administration');
+  for (const path of ['/ajouter', '/mes-contributions', '/admin', '/admin/moderation', '/admin/lieux', '/admin/utilisateurs', '/admin/journal']) {
+    await page.goto(path);
+    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    expect(content, path).toBeLessThanOrEqual(screen!);
+  }
 });

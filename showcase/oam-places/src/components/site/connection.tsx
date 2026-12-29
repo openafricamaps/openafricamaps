@@ -25,7 +25,7 @@ export function Connection() {
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center">
       {!online && (
-        <p className="flex items-center gap-2 rounded-b-md bg-millet px-4 py-2 text-sm font-semibold text-millet-ink">
+        <p className="flex items-center gap-2 rounded-b-md bg-millet px-4 py-2 text-sm font-medium text-millet-ink">
           <WifiOff aria-hidden className="size-4" />
           Hors connexion. Ce qui est déjà affiché reste lisible.
         </p>

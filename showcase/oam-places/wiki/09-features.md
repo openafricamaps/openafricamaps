@@ -2,7 +2,9 @@
 
 ## Accueil
 
-Le sommaire compte les lieux par rubrique et par quartier. Les chiffres viennent de l'index du guide, calculé d'après OpenAfricaMaps. « Entrés récemment » montre les derniers lieux ajoutés ou corrigés.
+La carte de la ville porte les plus grands quartiers, à leur place, avec leur nombre de lieux. Un appui ouvre le quartier.
+
+Le sommaire compte les lieux par rubrique et par quartier. Les chiffres viennent de l'index du guide, calculé d'après OpenAfricaMaps. « Ouvert en ce moment » propose six lieux ouverts, de familles différentes. Chaque quartier a une barre qui montre la part de ses familles de lieux. « Entrés récemment » montre les derniers lieux ajoutés ou corrigés.
 
 ## Carte
 
@@ -27,7 +29,7 @@ Elle donne le nom, l'état d'ouverture, le téléphone, puis :
 
 - **Y aller** : trajet à moto ou en voiture, depuis sa position ou un lieu choisi, avec sa durée et sa distance. La durée ne tient pas compte de la circulation.
 - **Trouver l'endroit** : le repère, la rue, le Plus Code et les coordonnées, à copier. L'arrêt de transport le plus proche, s'il y en a un.
-- **Horaires**, en peu de lignes.
+- **Horaires** : une ligne par jour, avec une barre et l'heure qu'il est. Une seule ligne quand tous les jours se ressemblent.
 - **À côté** : six lieux proches.
 
 « Partager » ouvre le partage de l'appareil, ou copie le lien. La page porte des données structurées `schema.org` et une image de partage à son nom.

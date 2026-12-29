@@ -1,9 +1,18 @@
+import { Check, Clock, EyeOff, Inbox, PencilLine, Plus, Send } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FilterLinks, PageTitle, link, type SearchParams } from '@/components/admin/parts';
 import { WeeklyChart } from '@/components/admin/weekly-chart';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { IconTile } from '@/components/ui/icon-tile';
+import { CategoryIcon } from '@/components/ui/icons';
+import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
+import { PersonAvatar } from '@/components/ui/person-avatar';
+import { Progress } from '@/components/ui/progress';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categoryName } from '@/domain/categories';
+import { toneOf, type Tone } from '@/domain/tones';
 import { formatHours, formatNumber, plural } from '@/lib/format';
 import { STATISTICS_WEEKS, statistics } from '@/server/admin';
 import { requirePage } from '@/server/session';
@@ -40,9 +49,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         Vue d’ensemble
       </PageTitle>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-7 border-y py-6 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Figure
           name="En attente"
+          icon={<Inbox />}
+          tone="terre"
           value={formatNumber(stats.pending)}
           detail={
             stats.oldestPendingHours === null ? (
@@ -56,133 +67,168 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         />
         <Figure
           name="Reçues"
+          icon={<Send />}
+          tone="fleuve"
           value={formatNumber(stats.received)}
           detail={`de ${plural(stats.contributors, 'personne')}`}
         />
         <Figure
           name="Acceptées"
+          icon={<Check />}
+          tone="feuille"
           value={answered > 0 ? `${Math.round((stats.accepted / answered) * 100)} %` : '–'}
           detail={answered > 0 ? `${stats.accepted} sur ${plural(answered, 'réponse')}` : 'Aucune réponse'}
         />
         <Figure
           name="Délai de réponse"
+          icon={<Clock />}
+          tone="nuit"
           value={stats.medianReviewHours === null ? '–' : formatHours(stats.medianReviewHours)}
           detail="Une réponse sur deux est plus rapide"
         />
       </dl>
 
-      <section aria-labelledby="titre-semaines" className="mt-10">
-        <h2 id="titre-semaines" className="text-lg font-semibold">
-          Contributions reçues par semaine, depuis {STATISTICS_WEEKS} semaines
-        </h2>
-        <div className="mt-4">
-          <WeeklyChart weeks={stats.weeks} />
-        </div>
-      </section>
+      <Panel title={`Contributions reçues par semaine, depuis ${STATISTICS_WEEKS} semaines`} className="mt-4">
+        <WeeklyChart weeks={stats.weeks} />
+      </Panel>
 
-      <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Ranking
           title="Par catégorie"
-          rows={stats.categories.map((row) => ({ name: categoryName(row.category), value: row.total }))}
+          rows={stats.categories.map((row) => ({ name: categoryName(row.category), value: row.total, category: row.category }))}
         />
         <Ranking title="Par quartier" rows={stats.localities.map((row) => ({ name: row.name, value: row.total }))} />
-        <section aria-labelledby="titre-personnes">
-          <h2 id="titre-personnes" className="text-lg font-semibold">
-            Qui contribue
-          </h2>
+        <Panel title="Qui contribue">
           {stats.topContributors.length === 0 ? (
-            <p className="mt-3 text-muted-foreground">Personne sur cette période.</p>
+            <p className="text-muted-foreground">Personne sur cette période.</p>
           ) : (
-            <table className="mt-3 w-full text-left">
-              <thead className="border-b text-sm text-muted-foreground [&_th]:pb-2 [&_th]:font-semibold">
-                <tr>
-                  <th scope="col">Nom</th>
-                  <th scope="col" className="text-right">
+            <Table className="[&_td]:px-1.5 [&_th]:px-1.5">
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="pl-0!">
+                    Nom
+                  </TableHead>
+                  <TableHead scope="col" className="text-right">
                     Envoyées
-                  </th>
-                  <th scope="col" className="text-right">
+                  </TableHead>
+                  <TableHead scope="col" className="pr-0! text-right">
                     Acceptées
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="figures">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="figures">
                 {stats.topContributors.map((person, i) => (
-                  <tr key={i} className="border-b [&_td]:py-2 [&_td]:text-right">
-                    <th scope="row" className="font-normal">
-                      {person.name}
-                    </th>
-                    <td>{person.sent}</td>
-                    <td>{person.accepted}</td>
-                  </tr>
+                  <TableRow key={i}>
+                    <TableHead scope="row" className="pl-0! font-normal whitespace-normal">
+                      <span className="flex items-center gap-2.5">
+                        <PersonAvatar name={person.name} className="size-7" />
+                        {person.name}
+                      </span>
+                    </TableHead>
+                    <TableCell className="text-right">{person.sent}</TableCell>
+                    <TableCell className="pr-0! text-right">{person.accepted}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <section aria-labelledby="titre-guide" className="mt-12 border-t pt-6">
-        <h2 id="titre-guide" className="text-lg font-semibold">
-          Ce que le guide ajoute à OpenAfricaMaps, depuis le début
-        </h2>
-        <p className="mt-2">
-          {[
-            [stats.placesAdded, 'lieu ajouté', 'lieux ajoutés', 'ajoutes'],
-            [stats.placesCorrected, 'fiche corrigée', 'fiches corrigées', 'corriges'],
-            [stats.placesHidden, 'lieu retiré', 'lieux retirés', 'retires'],
-          ].map(([value, one, many, filter], i) => (
-            <span key={filter}>
-              {i > 0 && ', '}
-              <Link href={`/admin/lieux?etat=${filter}`} className="link">
-                {plural(Number(value), String(one), String(many))}
-              </Link>
-            </span>
+      <Panel title="Ce que le guide ajoute à OpenAfricaMaps, depuis le début" className="mt-4">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              [stats.placesAdded, 'lieu ajouté', 'lieux ajoutés', 'ajoutes', <Plus key="i" />, 'feuille'],
+              [stats.placesCorrected, 'fiche corrigée', 'fiches corrigées', 'corriges', <PencilLine key="i" />, 'or'],
+              [stats.placesHidden, 'lieu retiré', 'lieux retirés', 'retires', <EyeOff key="i" />, 'hibiscus'],
+            ] as const
+          ).map(([value, one, many, filter, icon, tone]) => (
+            <li key={filter}>
+              <Item asChild variant="outline" size="sm">
+                <Link href={`/admin/lieux?etat=${filter}`}>
+                  <ItemMedia>
+                    <IconTile tone={tone}>{icon}</IconTile>
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle className="figures">{plural(Number(value), one, many)}</ItemTitle>
+                  </ItemContent>
+                </Link>
+              </Item>
+            </li>
           ))}
-          .
-        </p>
-      </section>
+        </ul>
+      </Panel>
     </>
   );
 }
 
-function Figure({ name, value, detail }: { name: string; value: string; detail: ReactNode }) {
+function Figure({
+  name,
+  value,
+  detail,
+  icon,
+  tone,
+}: {
+  name: string;
+  value: string;
+  detail: ReactNode;
+  icon: ReactNode;
+  tone: Tone;
+}) {
   return (
-    <div>
-      <dt className="font-semibold text-muted-foreground">{name}</dt>
+    <Card className="gap-2 px-4 py-4 sm:px-5">
+      <dt className="flex items-center gap-2.5 text-sm text-muted-foreground">
+        <IconTile tone={tone}>{icon}</IconTile>
+        {name}
+      </dt>
       <dd>
-        <span className="title figures mt-1.5 block text-[2.5rem] leading-none">{value}</span>
-        <span className="mt-2 block text-sm text-muted-foreground">{detail}</span>
+        <span className="title figures block text-2xl">{value}</span>
+        <span className="mt-1 block text-sm text-muted-foreground">{detail}</span>
       </dd>
-    </div>
+    </Card>
   );
 }
 
-/** Un classement en barres : une seule teinte, la valeur écrite au bout. */
-function Ranking({ title, rows }: { title: string; rows: { name: string; value: number }[] }) {
+/** Un bloc de la page : son titre, puis son contenu. */
+function Panel({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className={className}>
+      <Card className="h-full gap-4 py-5">
+        <CardHeader className="px-5">
+          <CardTitle>
+            <h2 className="leading-snug">{title}</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-5">{children}</CardContent>
+      </Card>
+    </section>
+  );
+}
+
+/** Un classement en barres, la valeur écrite au bout ; une catégorie garde sa couleur. */
+function Ranking({ title, rows }: { title: string; rows: { name: string; value: number; category?: string }[] }) {
   const most = Math.max(1, ...rows.map((row) => row.value));
   return (
-    <section aria-label={title}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <Panel title={title}>
       {rows.length === 0 ? (
-        <p className="mt-3 text-muted-foreground">Rien sur cette période.</p>
+        <p className="text-muted-foreground">Rien sur cette période.</p>
       ) : (
-        <ul className="mt-3 space-y-2.5">
+        <ul className="space-y-3">
           {rows.map((row) => (
-            <li key={row.name}>
+            <li key={row.name} data-tone={toneOf(row.category)}>
               <span className="flex justify-between gap-3">
-                <span className="truncate">{row.name}</span>
-                <span className="figures font-semibold">{row.value}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {row.category && <CategoryIcon category={row.category} className="size-4 shrink-0 text-tone" />}
+                  <span className="truncate">{row.name}</span>
+                </span>
+                <span className="figures font-medium">{row.value}</span>
               </span>
-              <span aria-hidden className="mt-1 block h-1.5 rounded-r-[3px] bg-muted">
-                <span
-                  className="block h-full rounded-r-[3px] bg-[var(--chart-1)]"
-                  style={{ width: `${(row.value / most) * 100}%` }}
-                />
-              </span>
+              <Progress aria-hidden value={(row.value / most) * 100} className="mt-1.5 h-2 bg-tone-wash [&>[data-slot=progress-indicator]]:bg-tone" />
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }

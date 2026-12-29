@@ -45,7 +45,7 @@ export function DecisionPanel({
 
   return (
     <section aria-labelledby="titre-reponse" className="border-t pt-6">
-      <h2 id="titre-reponse" className="text-lg font-semibold">
+      <h2 id="titre-reponse" className="title text-base">
         Votre réponse
       </h2>
       <Field
@@ -60,14 +60,15 @@ export function DecisionPanel({
       </Field>
       <div className="mt-2.5 flex max-w-xl flex-wrap gap-2">
         {USUAL_REFUSALS[kind].map((text) => (
-          <button
+          <Button
             key={text}
-            type="button"
+            look="soft"
+            size="sm"
             onClick={() => setNote(text)}
-            className="min-h-8 cursor-pointer rounded-md bg-secondary px-2.5 py-1 text-left text-sm transition-colors hover:bg-accent"
+            className="h-auto min-h-9 py-1.5 text-left leading-snug font-normal whitespace-normal"
           >
             {text}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="mt-5 flex flex-wrap gap-2.5">

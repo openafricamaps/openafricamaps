@@ -2,14 +2,17 @@ import Link from 'next/link';
 import { city } from '@/lib/env';
 import { formatDate } from '@/lib/format';
 import { Mark } from './mark';
+import { Hem } from './weave';
 
 export function Footer({ indexedAt }: { indexedAt?: Date | null }) {
   const { name, timeZone } = city();
   return (
-    <footer className="mt-24 border-t">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-[0.9375rem] sm:px-6 md:grid-cols-[1fr_auto_auto] md:gap-16">
+    <footer className="mt-20">
+      <Hem />
+      <div className="border-t bg-card">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[1fr_auto_auto] md:gap-16">
         <div className="max-w-[46ch] text-muted-foreground">
-          <Mark className="mb-4 size-8 rounded-[6px] bg-cover p-1 text-cover-ink" />
+          <Mark className="mb-4" />
           <p>
             Lieux et carte : données © les contributeurs d’
             <a href="https://www.openstreetmap.org/copyright" className="link">
@@ -48,6 +51,7 @@ export function Footer({ indexedAt }: { indexedAt?: Date | null }) {
             </Link>
           </li>
         </ul>
+      </div>
       </div>
     </footer>
   );

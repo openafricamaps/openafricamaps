@@ -6,6 +6,7 @@ import { toast } from '@/components/keyframery/toast';
 import { MapView, type MapHandle, type MapMarker } from '@/components/map/map-view';
 import { PointSearch } from '@/components/places/point-search';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import type { Position } from '@/domain/place';
 import { ApiFailure, FAILURE_TEXT, at, getJson } from '@/lib/api';
 import { LOCATE_TEXT, LocateFailure, locate } from '@/lib/locate';
@@ -108,7 +109,7 @@ export function PointPicker({
           zoom={point ? 17 : 15}
           markers={markers}
           label="Carte pour placer le lieu. Déplacez-la avec les flèches, puis appuyez sur « Placer au centre »."
-          className="h-80 rounded-md sm:h-96"
+          className="h-80 rounded-lg border sm:h-96"
           onPick={onChange}
         />
         <Crosshair
@@ -117,7 +118,7 @@ export function PointPicker({
         />
         <Button
           // Sur un écran étroit, les crédits de la carte passent dessous.
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 max-sm:bottom-14 shadow-[0_3px_10px_rgb(10_18_40/0.25)]"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 max-sm:bottom-14 shadow-md"
           onClick={() => {
             const middle = map.current?.center();
             if (middle) onChange(middle);
@@ -127,19 +128,17 @@ export function PointPicker({
           Placer au centre
         </Button>
       </div>
-      <p role="status" className="mt-3 min-h-6 text-[0.9375rem]">
+      <p role="status" className="mt-3 min-h-6 text-sm">
         {!point ? (
           <span className="text-muted-foreground">Touchez l’endroit exact sur la carte.</span>
         ) : address?.for === point ? (
-          <span className={address.known ? 'font-semibold' : 'text-muted-foreground'}>{address.text}</span>
+          <span className={address.known ? 'font-medium' : 'text-muted-foreground'}>{address.text}</span>
         ) : (
           <span className="text-muted-foreground">Recherche de l’adresse…</span>
         )}
       </p>
       {error && (
-        <p role="alert" className="mt-1 text-[0.9375rem] font-semibold text-destructive">
-          {error}
-        </p>
+        <FieldError className="mt-1">{error}</FieldError>
       )}
     </div>
   );

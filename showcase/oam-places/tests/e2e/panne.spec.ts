@@ -15,6 +15,7 @@ test('OpenAfricaMaps en panne : le guide dit ce qu’il sait et repart', async (
   // Le sommaire vient de la base : il reste entier.
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Pharmacies/ }).first()).toContainText(/\d/);
+  await expect(page.getByRole('navigation', { name: 'Quartiers de Bamako sur la carte' }).getByRole('link').first()).toBeVisible();
 
   await page.goto('/carte');
   await expect(results(page).getByText('Le service de cartes ne répond pas')).toBeVisible();

@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EmptyList, FilterLinks, PageTitle, Pagination, link, table, type SearchParams } from '@/components/admin/parts';
+import { EmptyList, FilterLinks, PageTitle, Pagination, RowTitle, link, TableCard, type SearchParams } from '@/components/admin/parts';
 import { PlaceActions } from '@/components/admin/place-actions';
 import { SearchForm } from '@/components/admin/search-form';
+import { Badge } from '@/components/ui/badge';
+import { CategoryTile } from '@/components/ui/category-tile';
 import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categoryName } from '@/domain/categories';
 import { placePath } from '@/domain/place';
 import { city } from '@/lib/env';
@@ -53,46 +56,52 @@ export default async function PlacesPage({ searchParams }: { searchParams: Searc
       {rows.length === 0 ? (
         <EmptyList>{text ? `Aucun lieu nommé « ${text} ».` : 'Aucun lieu ici pour l’instant.'}</EmptyList>
       ) : (
-        <div className={table.wrap}>
-          <table className={table.root}>
-            <thead className={table.head}>
-              <tr>
-                <th scope="col">Lieu</th>
-                <th scope="col">Quartier</th>
-                <th scope="col">État</th>
-                <th scope="col">Changé le</th>
-                <th scope="col">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const id = row.oamId ?? row.id;
-                const hidden = row.status === 'hidden';
-                return (
-                  <tr key={row.id} className={table.row}>
-                    <td className="min-w-48">
-                      <Link href={placePath({ id, name: row.name })} className="link font-semibold">
+        <TableCard>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Lieu</TableHead>
+              <TableHead scope="col">Quartier</TableHead>
+              <TableHead scope="col">État</TableHead>
+              <TableHead scope="col">Changé le</TableHead>
+              <TableHead scope="col">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const id = row.oamId ?? row.id;
+              const hidden = row.status === 'hidden';
+              return (
+                <TableRow key={row.id}>
+                  <TableCell className="min-w-60 whitespace-normal">
+                    <RowTitle media={<CategoryTile category={row.category} />}>
+                      <Link href={placePath({ id, name: row.name })} className="link font-medium">
                         {row.name}
                       </Link>
                       {row.isDemo && <InlineDemoTag />}
                       <span className="block text-muted-foreground">{categoryName(row.category)}</span>
-                    </td>
-                    <td className="whitespace-nowrap">{row.localityName ?? 'Inconnu'}</td>
-                    <td className="whitespace-nowrap">
-                      {hidden ? <span className="font-semibold text-closed">Retiré</span> : row.oamId ? 'Corrigé' : 'Ajouté'}
-                    </td>
-                    <td className="figures whitespace-nowrap">{formatDate(row.updatedAt, timeZone)}</td>
-                    <td className="pr-0!">
-                      <PlaceActions id={id} name={row.name} hidden={hidden} corrected={row.oamId !== null} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </RowTitle>
+                  </TableCell>
+                  <TableCell>{row.localityName ?? 'Inconnu'}</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant="outline"
+                      data-tone={hidden ? 'hibiscus' : row.oamId ? 'or' : 'feuille'}
+                      className="border-tone-line bg-tone-wash text-tone"
+                    >
+                      {hidden ? 'Retiré' : row.oamId ? 'Corrigé' : 'Ajouté'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="figures">{formatDate(row.updatedAt, timeZone)}</TableCell>
+                  <TableCell>
+                    <PlaceActions id={id} name={row.name} hidden={hidden} corrected={row.oamId !== null} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </TableCard>
       )}
       <Pagination
         page={page}

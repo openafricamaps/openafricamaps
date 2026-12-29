@@ -25,7 +25,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <AdminNav items={items} person={{ name: person.name, role: ROLE_NAMES[person.role] }} />
-      <main id="contenu" className="min-w-0 flex-1 px-4 py-7 text-[0.9375rem] sm:px-8 lg:px-10 lg:py-9">
+      <main id="contenu" className="min-w-0 flex-1 px-4 py-7 text-sm sm:px-8 lg:px-10 lg:py-9">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>
