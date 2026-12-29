@@ -31,6 +31,7 @@ flowchart LR
 
 | Fichier | Parcours |
 | --- | --- |
+| `accueil` | Image de la ville, quartiers cliquables et sans recouvrement de 360 à 1920 px, lieux ouverts |
 | `recherche` | Recherche au clavier, carte et liste, filtres, quartier, position accordée ou refusée |
 | `fiche` | Copie, itinéraire et sa ligne sur la carte, partage, référencement, 404, en-têtes |
 | `contribution` | Compte, ajout, suivi, retrait, correction acceptée, signalement |

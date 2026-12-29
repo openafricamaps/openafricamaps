@@ -1,12 +1,18 @@
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CloudOff, ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { DecisionPanel } from '@/components/admin/decision-panel';
 import { ReviewMap } from '@/components/admin/review-map';
+import { Weave } from '@/components/site/weave';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CategoryTile } from '@/components/ui/category-tile';
 import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { StatusLabel } from '@/components/ui/status-label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categoryName } from '@/domain/categories';
 import {
   FIELD_NAMES,
@@ -18,6 +24,7 @@ import {
 } from '@/domain/contribution';
 import { describeWeek, parseHours } from '@/domain/opening-hours';
 import { distanceBetween, placePath } from '@/domain/place';
+import { toneOf } from '@/domain/tones';
 import { city } from '@/lib/env';
 import { formatDistance, formatMoment, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -51,25 +58,32 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         <ArrowLeft aria-hidden className="size-4" />
         File de modération
       </Link>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div>
-          <h1 className="title text-[2rem]">{row.placeName}</h1>
-          <p className="mt-1.5 text-muted-foreground">
-            {KIND_NAMES[row.kind]} de {row.authorName}, {formatMoment(row.createdAt, timeZone)}
-            {row.isDemo && <InlineDemoTag />}
-          </p>
+      <div
+        data-tone={toneOf(row.category)}
+        className="relative mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-xl border border-tone-line bg-tone-wash p-5"
+      >
+        <Weave className="text-tone opacity-8 [mask-image:linear-gradient(to_left,black,transparent_60%)]" />
+        <div className="relative flex min-w-0 items-center gap-4">
+          <CategoryTile category={row.category} size="lg" solid />
+          <div className="min-w-0">
+            <h1 className="title text-2xl [overflow-wrap:anywhere]">{row.placeName}</h1>
+            <p className="mt-1.5 text-muted-foreground">
+              {KIND_NAMES[row.kind]} de {row.authorName}, {formatMoment(row.createdAt, timeZone)}
+              {row.isDemo && <InlineDemoTag />}
+            </p>
+          </div>
         </div>
-        <StatusLabel status={row.status} className="text-base" />
+        <StatusLabel status={row.status} className="relative bg-card" />
       </div>
 
       <div className="mt-7 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div className="space-y-8">
           {row.kind === 'report' ? (
             <section aria-labelledby="titre-motif">
-              <h2 id="titre-motif" className="text-lg font-semibold">
+              <h2 id="titre-motif" className="title text-base">
                 Motif
               </h2>
-              <p className="mt-2 text-lg">{row.reason && REPORT_REASONS[row.reason]}</p>
+              <p className="mt-2">{row.reason && REPORT_REASONS[row.reason]}</p>
             </section>
           ) : (
             row.after && <Comparison before={row.kind === 'edit' ? before : null} after={row.after} />
@@ -77,36 +91,54 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
           {row.message && (
             <section aria-labelledby="titre-mot">
-              <h2 id="titre-mot" className="text-lg font-semibold">
+              <h2 id="titre-mot" className="title text-base">
                 Son explication
               </h2>
               <blockquote className="mt-2 max-w-[60ch] rounded-md bg-secondary px-4 py-3">{row.message}</blockquote>
             </section>
           )}
 
-          {currentState === 'hidden' && <p className="font-semibold">Ce lieu est déjà retiré du guide.</p>}
+          {currentState === 'hidden' && <p className="font-medium">Ce lieu est déjà retiré du guide.</p>}
           {currentState === 'down' && (
-            <p role="alert" className="rounded-md bg-millet-wash px-4 py-3 font-semibold">
-              OpenAfricaMaps ne répond pas : la fiche d’aujourd’hui ne peut pas être comparée.
-            </p>
+            <Alert>
+              <CloudOff aria-hidden />
+              <AlertDescription className="text-foreground">
+                OpenAfricaMaps ne répond pas : la fiche d’aujourd’hui ne peut pas être comparée.
+              </AlertDescription>
+            </Alert>
           )}
 
           {twins.places.length > 0 && (
-            <section aria-labelledby="titre-proches" className="rounded-md bg-millet-wash px-4 py-4">
-              <h2 id="titre-proches" className="text-lg font-semibold">
-                Peut-être déjà dans le guide
-              </h2>
-              <ul className="mt-1">
-                {twins.places.map((place) => (
-                  <li key={place.id}>
-                    <Link href={placePath(place)} target="_blank" className="link inline-flex min-h-9 items-center gap-1.5">
-                      {place.name}, {categoryName(place.category).toLowerCase()}, à{' '}
-                      {formatDistance(place.distanceMeters ?? 0)}
-                      <ExternalLink aria-hidden className="size-4" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            <section aria-labelledby="titre-proches">
+              <Card className="gap-2 py-4">
+                <CardHeader className="px-4">
+                  <CardTitle>
+                    <h2 id="titre-proches">Peut-être déjà dans le guide</h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-1">
+                  <ul>
+                    {twins.places.map((place) => (
+                      <li key={place.id}>
+                        <Item asChild size="sm" className="flex-nowrap px-3 py-2">
+                          <Link href={placePath(place)} target="_blank">
+                            <ItemMedia>
+                              <CategoryTile category={place.category} />
+                            </ItemMedia>
+                            <ItemContent className="gap-0">
+                              <ItemTitle>{place.name}</ItemTitle>
+                              <ItemDescription>
+                                {categoryName(place.category)}, à {formatDistance(place.distanceMeters ?? 0)}
+                              </ItemDescription>
+                            </ItemContent>
+                            <ExternalLink aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                          </Link>
+                        </Item>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
             </section>
           )}
 
@@ -119,7 +151,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             />
           ) : (
             <section aria-labelledby="titre-decision" className="border-t pt-6">
-              <h2 id="titre-decision" className="text-lg font-semibold">
+              <h2 id="titre-decision" className="title text-base">
                 Réponse
               </h2>
               <p className="mt-2">
@@ -139,8 +171,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             maps={mapsConfig()}
             point={position}
             name={row.placeName}
+            category={row.category}
             before={moved}
-            around={twins.places.map((place) => ({ id: place.id, name: place.name, position: place.position }))}
+            around={twins.places.map((place) => ({ id: place.id, name: place.name, position: place.position, category: place.category }))}
           />
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
             {moved && (
@@ -196,53 +229,49 @@ function Comparison({ before, after }: { before: PlaceFields | null; after: Plac
   const nothing = <span className="text-muted-foreground">Rien</span>;
   return (
     <section aria-labelledby="titre-comparaison">
-      <h2 id="titre-comparaison" className="text-lg font-semibold">
+      <h2 id="titre-comparaison" className="title text-base">
         {before ? 'Avant et après' : 'Le lieu proposé'}
       </h2>
-      <table className="mt-3 w-full table-fixed border-collapse text-left">
-        <thead className={cn('border-b text-sm text-muted-foreground [&_th]:pb-2 [&_th]:font-semibold', !before && 'sr-only')}>
-          <tr>
-            <th scope="col" className="w-24 sm:w-32">
-              Champ
-            </th>
-            {before && <th scope="col">Avant</th>}
-            <th scope="col">Après</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((name) => {
-            const isChanged = before !== null && changed.has(name);
-            return (
-              <tr
-                key={name}
-                className={cn(
-                  'border-b [&_td]:py-2.5 [&_td]:pr-3 [&_td]:align-top [&_td]:[overflow-wrap:anywhere]',
-                  before && !isChanged && 'text-muted-foreground',
-                )}
-              >
-                <th scope="row" className="py-2.5 pr-3 align-top font-semibold">
-                  {FIELD_NAMES[name]}
-                  {isChanged && <span className="sr-only"> (changé)</span>}
-                </th>
-                {before && (
-                  <td className={cn(isChanged && show(name, before) && 'text-closed line-through decoration-1')}>
-                    {show(name, before) || nothing}
-                  </td>
-                )}
-                <td>
-                  {isChanged ? (
-                    <span className="block rounded-sm bg-millet-wash px-2 py-0.5 font-semibold">
-                      {show(name, after) || 'Rien'}
-                    </span>
-                  ) : (
-                    (show(name, after) || nothing)
+      <Card className="mt-3 gap-0 overflow-hidden py-0">
+        <Table className="table-fixed [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-top [&_td]:[overflow-wrap:anywhere] [&_td]:whitespace-normal [&_th]:px-4">
+          <TableHeader className={cn(!before && 'sr-only')}>
+            <TableRow>
+              <TableHead scope="col" className="w-28 text-muted-foreground sm:w-36">
+                Champ
+              </TableHead>
+              {before && (
+                <TableHead scope="col" className="text-muted-foreground">
+                  Avant
+                </TableHead>
+              )}
+              <TableHead scope="col" className="text-muted-foreground">
+                Après
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((name) => {
+              const isChanged = before !== null && changed.has(name);
+              return (
+                <TableRow key={name} className={cn(before && !isChanged && 'text-muted-foreground')}>
+                  <TableHead scope="row" className="h-auto py-2.5 align-top text-inherit">
+                    {FIELD_NAMES[name]}
+                    {isChanged && <span className="sr-only"> (changé)</span>}
+                  </TableHead>
+                  {before && (
+                    <TableCell className={cn(isChanged && show(name, before) && 'text-closed line-through decoration-1')}>
+                      {show(name, before) || nothing}
+                    </TableCell>
                   )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  <TableCell className={cn(isChanged && 'bg-accent font-medium text-accent-foreground')}>
+                    {show(name, after) || (isChanged ? 'Rien' : nothing)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Card>
     </section>
   );
 }

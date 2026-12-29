@@ -20,7 +20,7 @@ test('de l’accueil à une fiche, au clavier', async ({ page }) => {
 test('la liste suit la carte, et la carte suit la liste', async ({ page }) => {
   await page.goto('/carte?rubrique=restaurants');
   await mapReady(page);
-  const names = () => rows(page).locator('span.font-semibold').allInnerTexts();
+  const names = () => rows(page).locator('[data-slot=item-title] > span:first-child').allInnerTexts();
   const before = await names();
   expect(before.length).toBeGreaterThan(5);
 

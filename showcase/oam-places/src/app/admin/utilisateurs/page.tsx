@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { EmptyList, PageTitle, Pagination, link, table, type SearchParams } from '@/components/admin/parts';
+import { EmptyList, PageTitle, Pagination, RowTitle, link, TableCard, type SearchParams } from '@/components/admin/parts';
 import { PersonActions } from '@/components/admin/person-actions';
 import { SearchForm } from '@/components/admin/search-form';
+import { Badge } from '@/components/ui/badge';
 import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { PersonAvatar } from '@/components/ui/person-avatar';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ROLE_NAMES } from '@/domain/roles';
 import { city } from '@/lib/env';
 import { formatDate } from '@/lib/format';
@@ -28,49 +31,53 @@ export default async function PeoplePage({ searchParams }: { searchParams: Searc
       {rows.length === 0 ? (
         <EmptyList>Personne ne correspond à « {text} ».</EmptyList>
       ) : (
-        <div className={table.wrap}>
-          <table className={table.root}>
-            <thead className={table.head}>
-              <tr>
-                <th scope="col">Personne</th>
-                <th scope="col">Inscrite le</th>
-                <th scope="col" className="text-right">
-                  Envois
-                </th>
-                <th scope="col" className="text-right">
-                  Acceptés
-                </th>
-                <th scope="col">
-                  <span className="sr-only">Rôle et suspension</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className={table.row}>
-                  <td className="min-w-52">
-                    <span className="font-semibold">{row.name}</span>
+        <TableCard>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Personne</TableHead>
+              <TableHead scope="col">Inscrite le</TableHead>
+              <TableHead scope="col" className="text-right">
+                Envois
+              </TableHead>
+              <TableHead scope="col" className="text-right">
+                Acceptés
+              </TableHead>
+              <TableHead scope="col">
+                <span className="sr-only">Rôle et suspension</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="min-w-60 whitespace-normal">
+                  <RowTitle media={<PersonAvatar name={row.name} />}>
+                    <span className="font-medium">{row.name}</span>
                     {row.isDemo && <InlineDemoTag />}
-                    {row.suspendedAt && <span className="ml-2 font-semibold text-closed">Suspendu</span>}
-                    <span className="block text-muted-foreground">{row.email}</span>
-                  </td>
-                  <td className="figures whitespace-nowrap">{formatDate(row.createdAt, timeZone)}</td>
-                  <td className="figures text-right">{row.sent}</td>
-                  <td className="figures text-right">{row.accepted}</td>
-                  <td className="pr-0!">
-                    {row.id === me.id ? (
-                      <p className="flex h-9 items-center justify-end text-muted-foreground">
-                        Vous, {ROLE_NAMES[row.role].toLowerCase()}
-                      </p>
-                    ) : (
-                      <PersonActions id={row.id} name={row.name} role={row.role} suspended={row.suspendedAt !== null} />
+                    {row.suspendedAt && (
+                      <Badge variant="outline" data-tone="hibiscus" className="ml-2 border-tone-line bg-tone-wash text-tone">
+                        Suspendu
+                      </Badge>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <span className="block text-muted-foreground">{row.email}</span>
+                  </RowTitle>
+                </TableCell>
+                <TableCell className="figures">{formatDate(row.createdAt, timeZone)}</TableCell>
+                <TableCell className="figures text-right">{row.sent}</TableCell>
+                <TableCell className="figures text-right">{row.accepted}</TableCell>
+                <TableCell>
+                  {row.id === me.id ? (
+                    <p className="flex h-9 items-center justify-end text-muted-foreground">
+                      Vous, {ROLE_NAMES[row.role].toLowerCase()}
+                    </p>
+                  ) : (
+                    <PersonActions id={row.id} name={row.name} role={row.role} suspended={row.suspendedAt !== null} />
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableCard>
       )}
       <Pagination
         page={page}

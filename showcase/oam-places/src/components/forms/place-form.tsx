@@ -1,16 +1,23 @@
 'use client';
 
-import { Check, ExternalLink } from 'lucide-react';
+import { Check, Clock, ExternalLink, MapPin, Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { sendEdit, sendNewPlace } from '@/app/actions/contributions';
 import { Switch } from '@/components/keyframery/switch';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { CategoryTile } from '@/components/ui/category-tile';
+import { FieldError, FieldLegend, FieldSet } from '@/components/ui/field';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
+import { Label } from '@/components/ui/label';
 import { LinkButton } from '@/components/ui/button-styles';
 import { CATEGORIES, CATEGORY_SLUGS, categoryName } from '@/domain/categories';
 import { FIELD_NAMES, changedFields, type PlaceFields } from '@/domain/contribution';
 import { parseHours, writeHours, type Week } from '@/domain/opening-hours';
 import { placePath, type Place, type Position } from '@/domain/place';
+import type { Tone } from '@/domain/tones';
 import { formatDistance } from '@/lib/format';
 import type { MapsConfig } from '@/server/maps';
 import { Field, Select, TextArea, TextInput } from './field';
@@ -93,10 +100,10 @@ export function PlaceForm({
     }
     const result = editing
       ? await sendEdit({
-          placeId: editing.id,
-          fields: Object.fromEntries(changed.map((name) => [name, fields[name]])),
-          message,
-        })
+        placeId: editing.id,
+        fields: Object.fromEntries(changed.map((name) => [name, fields[name]])),
+        message,
+      })
       : await sendNewPlace({ fields, message, confirmedNotDuplicate });
     if (!result.ok) {
       setTwins(null);
@@ -113,14 +120,14 @@ export function PlaceForm({
 
   if (sent) {
     return (
-      <div className="rise">
-        <span className="grid size-12 place-items-center rounded-md bg-millet text-millet-ink">
-          <Check aria-hidden className="size-6" />
-        </span>
-        <h2 ref={top} tabIndex={-1} className="title mt-5 text-3xl outline-none">
+      <div className="rise py-6">
+        <IconTile tone="feuille" className="size-14 rounded-full bg-tone text-tone-ink [&_svg]:size-7">
+          <Check />
+        </IconTile>
+        <h2 ref={top} tabIndex={-1} className="title mt-5 text-2xl outline-none">
           Merci, c’est envoyé
         </h2>
-        <p className="mt-3 max-w-[52ch] text-lg text-muted-foreground">
+        <p className="mt-3 max-w-[52ch] text-muted-foreground">
           {editing
             ? 'Une personne de l’équipe compare votre correction à la fiche, puis vous répond.'
             : 'Une personne de l’équipe vérifie le lieu. Il entre dans le guide dès qu’elle l’accepte.'}
@@ -154,12 +161,11 @@ export function PlaceForm({
     <form
       noValidate
       onSubmit={(event) => event.preventDefault()}
-      className="space-y-12"
+      className="space-y-4"
       aria-label={editing ? 'Correction de la fiche' : 'Nouveau lieu'}
     >
-      <fieldset>
-        <legend className="title text-2xl">{editing ? 'Sa place sur la carte' : 'Où est-ce ?'}</legend>
-        <div className="mt-4">
+      <Part icon={<MapPin />} tone="terre" title={editing ? 'Sa place sur la carte' : 'Où est-ce ?'}>
+        <div>
           <PointPicker
             maps={maps}
             center={center}
@@ -177,7 +183,6 @@ export function PlaceForm({
           optional
           help="Ce que vous diriez à un ami : « en face de la mairie », « derrière le marché »."
           error={errors.landmark}
-          className="mt-6"
         >
           {(control) => (
             <TextInput
@@ -188,11 +193,10 @@ export function PlaceForm({
             />
           )}
         </Field>
-      </fieldset>
+      </Part>
 
-      <fieldset>
-        <legend className="title text-2xl">Le lieu</legend>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+      <Part icon={<Store />} tone="fleuve" title="Le lieu">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Nom" error={errors.name}>
             {(control) => (
               <TextInput
@@ -210,24 +214,29 @@ export function PlaceForm({
           </Field>
           <Field label="Catégorie" error={errors.category}>
             {(control) => (
-              <Select
-                {...control}
-                required
-                value={draft.category}
-                onChange={(event) => set({ category: event.target.value })}
-              >
-                <option value="" disabled>
-                  Choisir
-                </option>
-                {draft.category && !(CATEGORY_SLUGS as string[]).includes(draft.category) && (
-                  <option value={draft.category}>{categoryName(draft.category)}</option>
-                )}
-                {CATEGORY_SLUGS.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {CATEGORIES[slug].one}
-                  </option>
-                ))}
-              </Select>
+              <div className="flex gap-2.5">
+                {draft.category && <CategoryTile category={draft.category} className="size-11 md:size-10" />}
+                <div className="min-w-0 flex-1 *:w-full">
+                  <Select
+                    {...control}
+                    required
+                    value={draft.category}
+                    onChange={(event) => set({ category: event.target.value })}
+                  >
+                    <option value="" disabled>
+                      Choisir
+                    </option>
+                    {draft.category && !(CATEGORY_SLUGS as string[]).includes(draft.category) && (
+                      <option value={draft.category}>{categoryName(draft.category)}</option>
+                    )}
+                    {CATEGORY_SLUGS.map((slug) => (
+                      <option key={slug} value={slug}>
+                        {CATEGORIES[slug].one}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
             )}
           </Field>
           <Field label="Téléphone" optional error={errors.phone}>
@@ -257,11 +266,10 @@ export function PlaceForm({
             )}
           </Field>
         </div>
-      </fieldset>
+      </Part>
 
-      <fieldset>
-        <legend className="title text-2xl">Horaires</legend>
-        <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-3 font-semibold">
+      <Part icon={<Clock />} tone="feuille" title="Horaires">
+        <Label className="min-h-11 w-fit cursor-pointer gap-3">
           <Switch
             checked={draft.week !== null}
             onCheckedChange={(known) =>
@@ -269,95 +277,114 @@ export function PlaceForm({
             }
           />
           Je connais les horaires
-        </label>
+        </Label>
         {unreadableHours && !draft.week && (
-          <p className="mt-2 text-[0.9375rem] text-muted-foreground">Aujourd’hui sur la fiche : {oldHours}</p>
+          <p className="text-sm text-muted-foreground">Aujourd’hui sur la fiche : {oldHours}</p>
         )}
         {errors.openingHours && (
-          <p role="alert" className="mt-2 font-semibold text-destructive">
-            {errors.openingHours}
-          </p>
+          <FieldError>{errors.openingHours}</FieldError>
         )}
         {draft.week && (
-          <div className="rise mt-3">
+          <div className="rise">
             <HoursEditor week={draft.week} onChange={(week) => set({ week })} />
           </div>
         )}
-      </fieldset>
+      </Part>
 
-      <Field
-        label="Un mot pour l’équipe"
-        optional
-        help="Comment vous le savez, ce qui a changé. Ce texte n’est pas publié."
-        error={errors.message}
-      >
-        {(control) => (
-          <TextArea
-            {...control}
-            rows={3}
-            maxLength={600}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-          />
-        )}
-      </Field>
+      <Card className="px-5 py-5 sm:px-6">
+        <Field
+          label="Un mot pour l’équipe"
+          optional
+          help="Comment vous le savez, ce qui a changé. Ce texte n’est pas publié."
+          error={errors.message}
+        >
+          {(control) => (
+            <TextArea
+              {...control}
+              rows={3}
+              maxLength={600}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+            />
+          )}
+        </Field>
+      </Card>
 
       {twins && (
-        <section aria-labelledby="titre-doublons" className="rise rounded-md bg-millet-wash px-5 py-5">
-          <h2 id="titre-doublons" ref={twinsTitle} tabIndex={-1} className="title text-2xl outline-none">
-            Est-ce l’un de ces lieux ?
-          </h2>
-          <ul className="mt-3">
-            {twins.map((place) => (
-              <li key={place.id}>
-                <a
-                  href={placePath(place)}
-                  target="_blank"
-                  rel="noopener"
-                  className="group flex min-h-12 items-center gap-3 border-b border-foreground/15 py-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold group-hover:underline">{place.name}</span>
-                    <span className="text-[0.9375rem]">
-                      {categoryName(place.category)}
-                      {place.distanceMeters !== null && `, à ${formatDistance(place.distanceMeters)} de votre point`}
-                    </span>
-                  </span>
-                  <ExternalLink aria-hidden className="size-4 shrink-0" />
-                  <span className="sr-only">(nouvel onglet)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 max-w-[52ch] text-[0.9375rem]">
-            Si oui, ouvrez sa fiche et corrigez-la. Sinon, envoyez le vôtre.
-          </p>
-          <Button className="mt-4" onClick={() => send(true)}>
-            Non, c’est un autre lieu
-          </Button>
+        <section aria-labelledby="titre-doublons" className="rise">
+          <Card className="gap-4">
+            <CardHeader>
+              <CardTitle>
+                <h2 id="titre-doublons" ref={twinsTitle} tabIndex={-1} className="title text-lg outline-none">
+                  Est-ce l’un de ces lieux ?
+                </h2>
+              </CardTitle>
+              <CardDescription>Si oui, ouvrez sa fiche et corrigez-la. Sinon, envoyez le vôtre.</CardDescription>
+            </CardHeader>
+            <CardContent className="px-3">
+              <ul>
+                {twins.map((place) => (
+                  <li key={place.id}>
+                    <Item asChild size="sm" className="flex-nowrap px-3">
+                      <a href={placePath(place)} target="_blank" rel="noopener">
+                        <ItemMedia>
+                          <CategoryTile category={place.category} />
+                        </ItemMedia>
+                        <ItemContent className="gap-0">
+                          <ItemTitle>{place.name}</ItemTitle>
+                          <ItemDescription>
+                            {categoryName(place.category)}
+                            {place.distanceMeters !== null && `, à ${formatDistance(place.distanceMeters)} de votre point`}
+                          </ItemDescription>
+                        </ItemContent>
+                        <ExternalLink aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="sr-only">(nouvel onglet)</span>
+                      </a>
+                    </Item>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={() => send(true)}>Non, c’est un autre lieu</Button>
+            </CardFooter>
+          </Card>
         </section>
       )}
 
       {!twins && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-6">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-3">
           <Button type="submit" disabled={!!editing && changed.length === 0} onClick={() => send()}>
             {editing ? 'Envoyer la correction' : 'Envoyer le lieu'}
           </Button>
           {editing && (
-            <p className="text-[0.9375rem] text-muted-foreground" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               {changed.length === 0
                 ? 'Rien n’a changé pour l’instant.'
                 : `Change : ${[...new Set(changed.map((name) => FIELD_NAMES[name]))].join(', ').toLowerCase()}`}
             </p>
           )}
           {problem && (
-            <p role="alert" className="w-full font-semibold text-destructive">
-              {problem.message}
-            </p>
+            <FieldError className="w-full">{problem.message}</FieldError>
           )}
         </div>
       )}
     </form>
+  );
+}
+
+/** Une partie du formulaire, dans sa carte. */
+function Part({ icon, tone, title, children }: { icon: ReactNode; tone: Tone; title: string; children: ReactNode }) {
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <FieldSet className="gap-4">
+        <FieldLegend className="title mb-4 flex items-center gap-3 data-[variant=legend]:text-lg">
+          <IconTile tone={tone}>{icon}</IconTile>
+          {title}
+        </FieldLegend>
+        {children}
+      </FieldSet>
+    </Card>
   );
 }
 

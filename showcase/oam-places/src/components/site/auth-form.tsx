@@ -1,10 +1,11 @@
 'use client';
 
-import { Eye, EyeOff } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Field, TextInput } from '@/components/forms/field';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth-client';
 
@@ -68,7 +69,7 @@ export function AuthForm({ mode, returnTo }: { mode: 'sign-in' | 'sign-up'; retu
   return (
     <form
       noValidate
-      className="mt-8 space-y-5"
+      className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -115,29 +116,31 @@ export function AuthForm({ mode, returnTo }: { mode: 'sign-in' | 'sign-up'; retu
               onChange={(event) => setPassword(event.target.value)}
               className="pr-12"
             />
-            <button
-              type="button"
+            <Button
+              look="quiet"
+              size="icon"
               aria-pressed={visible}
               aria-label="Montrer le mot de passe"
               onClick={() => setVisible((v) => !v)}
-              className="absolute top-0 right-0 grid size-11 cursor-pointer place-items-center rounded-md text-muted-foreground hover:text-foreground"
+              className="absolute top-0 right-0 text-muted-foreground"
             >
-              {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-            </button>
+              {visible ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            </Button>
           </div>
         )}
       </Field>
       {problem && !problem.field && (
-        <p role="alert" className="font-semibold text-destructive">
-          {problem.text}
-        </p>
+        <Alert variant="destructive">
+          <CircleAlert aria-hidden />
+          <AlertDescription>{problem.text}</AlertDescription>
+        </Alert>
       )}
       <Button type="submit" disabled={sending} className="w-full">
         {sending ? 'Un instant…' : joining ? 'Créer mon compte' : 'Se connecter'}
       </Button>
-      <p className="text-[0.9375rem] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {joining ? 'Déjà un compte ? ' : 'Pas encore de compte ? '}
-        <Link href={other} className="link font-semibold text-foreground">
+        <Link href={other} className="link font-medium text-foreground">
           {joining ? 'Se connecter' : 'En créer un'}
         </Link>
       </p>

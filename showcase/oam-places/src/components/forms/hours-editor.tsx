@@ -3,6 +3,7 @@
 import { Copy, Plus, X } from 'lucide-react';
 import { Switch } from '@/components/keyframery/switch';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { DAY_NAMES, type Interval, type Week } from '@/domain/opening-hours';
 import { TextInput } from './field';
 
@@ -30,15 +31,15 @@ export function HoursEditor({ week, onChange }: { week: Week; onChange: (week: W
       <ul className="divide-y border-y">
         {week.map((intervals, day) => (
           <li key={DAY_NAMES[day]} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-2.5">
-            <label className="flex h-11 w-36 cursor-pointer items-center gap-3">
+            <Label className="h-11 w-36 cursor-pointer gap-3 md:h-10">
               <Switch
                 checked={intervals.length > 0}
                 onCheckedChange={(open) => setDay(day, open ? [week[firstOpen]?.[0] ?? USUAL] : [])}
               />
-              <span className="font-semibold first-letter:uppercase">{DAY_NAMES[day]}</span>
-            </label>
+              <span className="first-letter:uppercase">{DAY_NAMES[day]}</span>
+            </Label>
             {intervals.length === 0 ? (
-              <span className="flex h-11 items-center text-muted-foreground">Fermé</span>
+              <span className="flex h-11 items-center text-sm text-muted-foreground md:h-10">Fermé</span>
             ) : (
               <div className="flex flex-col gap-2">
                 {intervals.map((hours, i) => {

@@ -11,14 +11,12 @@ import {
 } from '@/components/keyframery/menu';
 import { Switch } from '@/components/keyframery/switch';
 import { CategoryIcon } from '@/components/ui/icons';
+import { Toggle, toggleVariants } from '@/components/ui/toggle';
 import { MORE_SECTIONS, SECTIONS, findSection } from '@/domain/categories';
+import { toneOf } from '@/domain/tones';
 import { cn } from '@/lib/utils';
 
-const chip = (on: boolean) =>
-  cn(
-    'inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors [&_svg]:size-[1.125rem]',
-    on ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
-  );
+const chip = 'shrink-0 cursor-pointer px-3 hover:bg-accent hover:text-accent-foreground';
 
 export function FilterBar({
   section,
@@ -41,8 +39,8 @@ export function FilterBar({
   }, [section]);
 
   return (
-    <section aria-label="Filtres" className="flex h-14 shrink-0 items-center border-b">
-      <label className="flex h-full shrink-0 cursor-pointer items-center gap-2.5 border-r px-4 text-[0.9375rem] font-semibold sm:px-6">
+    <section aria-label="Filtres" className="flex h-14 shrink-0 items-center border-b bg-card">
+      <label className="flex h-full shrink-0 cursor-pointer items-center gap-2.5 border-r px-4 text-sm font-medium sm:px-6">
         <Switch checked={open} onCheckedChange={onOpen} />
         <span>
           Ouvert<span className="max-sm:sr-only"> maintenant</span>
@@ -54,27 +52,29 @@ export function FilterBar({
         aria-label="Rubrique"
         className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 [scrollbar-width:none]"
       >
-        <button type="button" aria-pressed={!section} onClick={() => onSection(undefined)} className={chip(!section)}>
+        <Toggle size="lg" pressed={!section} onPressedChange={() => onSection(undefined)} className={chip}>
           Tout
-        </button>
+        </Toggle>
         {SECTIONS.map((s) => (
-          <button
+          <Toggle
             key={s.slug}
-            type="button"
-            aria-pressed={section === s.slug}
-            onClick={() => onSection(section === s.slug ? undefined : s.slug)}
-            className={chip(section === s.slug)}
+            size="lg"
+            pressed={section === s.slug}
+            onPressedChange={(on) => onSection(on ? s.slug : undefined)}
+            data-tone={toneOf(s.categories[0])}
+            className={cn(chip, 'data-[state=on]:bg-tone-wash data-[state=on]:text-tone')}
           >
-            <CategoryIcon category={s.categories[0]} />
+            <CategoryIcon category={s.categories[0]} className="text-tone" />
             {s.name}
-          </button>
+          </Toggle>
         ))}
         <Menu onAction={(slug) => onSection(findSection(slug)?.slug)}>
           <MenuTrigger
             className={cn(
-              chip(!!other),
+              toggleVariants({ size: 'lg' }),
+              chip,
               'bg-none shadow-none! dark:bg-none dark:shadow-none!',
-              !other && 'bg-transparent dark:bg-transparent',
+              other ? 'bg-accent text-accent-foreground dark:bg-accent' : 'bg-transparent dark:bg-transparent',
             )}
           >
             {other?.name ?? 'Autres rubriques'}
@@ -82,9 +82,9 @@ export function FilterBar({
           </MenuTrigger>
           <MenuContent align="end" className="min-w-60 rounded-md">
             {MORE_SECTIONS.map((s) => (
-              <MenuItem key={s.slug} value={s.slug} className="min-h-10 text-[0.9375rem]">
-                <MenuItemIcon>
-                  <CategoryIcon category={s.categories[0]} />
+              <MenuItem key={s.slug} value={s.slug} className="min-h-10 text-sm">
+                <MenuItemIcon data-tone={toneOf(s.categories[0])}>
+                  <CategoryIcon category={s.categories[0]} className="text-tone" />
                 </MenuItemIcon>
                 {s.name}
               </MenuItem>

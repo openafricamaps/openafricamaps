@@ -80,7 +80,7 @@ export function Sheet({
       data-stop={stop}
       style={{ transform: `translateY(${offset === null ? HIDDEN[stop] : `${offset}px`})` }}
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 flex h-[92%] flex-col rounded-t-xl bg-background shadow-[0_-1px_0_var(--border),0_-10px_30px_rgb(10_18_40/0.16)]',
+        'absolute inset-x-0 bottom-0 z-20 flex h-[92%] flex-col rounded-t-xl bg-card shadow-[0_-1px_0_var(--border),0_-8px_24px_rgb(28_39_64/0.1)]',
         'md:static md:h-auto md:w-[25rem] md:shrink-0 md:transform-none! md:rounded-none md:border-r md:shadow-none lg:w-[27rem]',
         offset === null &&
           'transition-transform duration-[calc(460ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none',

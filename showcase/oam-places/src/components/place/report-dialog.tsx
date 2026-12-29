@@ -14,6 +14,8 @@ import {
 import { toast } from '@/components/keyframery/toast';
 import { Field, TextArea } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
+import { FieldError, FieldLabel } from '@/components/ui/field';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { REPORT_REASONS, type ReportReason } from '@/domain/contribution';
 
 /** « Signaler une erreur » : un motif, un mot facultatif. */
@@ -58,40 +60,36 @@ export function ReportDialog({
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="link cursor-pointer py-2">
+      <Button look="quiet" size="sm" onClick={() => setOpen(true)} className="link px-0 font-normal hover:bg-transparent">
         Signaler une erreur
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen} presentation="auto">
         <DialogBackdrop />
         <DialogContent className="rounded-lg">
-          <DialogTitle className="title text-2xl font-[750]">Qu’est-ce qui ne va pas ?</DialogTitle>
-          <DialogDescription className="text-[0.9375rem]">
+          <DialogTitle className="title text-lg">Qu’est-ce qui ne va pas ?</DialogTitle>
+          <DialogDescription className="text-sm">
             À propos de {placeName}. Pour un nom, un numéro ou un horaire, utilisez plutôt « Corriger ».
           </DialogDescription>
-          <fieldset className="mt-2">
-            <legend className="sr-only">Motif</legend>
-            {(Object.entries(REPORT_REASONS) as [ReportReason, string][]).map(([value, name]) => (
-              <label
-                key={value}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 hover:bg-accent has-checked:bg-millet-wash has-checked:font-semibold"
-              >
-                <input
-                  type="radio"
-                  name="motif"
-                  value={value}
-                  checked={reason === value}
-                  onChange={() => setReason(value)}
-                  className="size-5 accent-primary"
-                />
-                {name}
-              </label>
-            ))}
-            {problem?.fields?.reason && (
-              <p role="alert" className="mt-1 px-2 text-sm font-semibold text-destructive">
-                {problem.fields.reason}
-              </p>
-            )}
-          </fieldset>
+          <div className="mt-2">
+            <RadioGroup
+              aria-label="Motif"
+              value={reason ?? ''}
+              onValueChange={(value) => setReason(value as ReportReason)}
+              className="gap-1"
+            >
+              {(Object.entries(REPORT_REASONS) as [ReportReason, string][]).map(([value, name]) => (
+                <FieldLabel
+                  key={value}
+                  htmlFor={`motif-${value}`}
+                  className="min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2 font-normal hover:bg-accent md:min-h-10"
+                >
+                  <RadioGroupItem id={`motif-${value}`} value={value} />
+                  {name}
+                </FieldLabel>
+              ))}
+            </RadioGroup>
+            {problem?.fields?.reason && <FieldError className="mt-1 px-2">{problem.fields.reason}</FieldError>}
+          </div>
           <Field
             label="Précisez"
             optional={reason !== 'other'}
@@ -109,9 +107,7 @@ export function ReportDialog({
             )}
           </Field>
           {problem && !problem.fields && (
-            <p role="alert" className="font-semibold text-destructive">
-              {problem.message}
-            </p>
+            <FieldError>{problem.message}</FieldError>
           )}
           <div className="mt-2 flex justify-end gap-2.5">
             <Button look="quiet" onClick={() => setOpen(false)}>

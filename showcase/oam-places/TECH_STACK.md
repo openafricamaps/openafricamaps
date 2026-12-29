@@ -18,7 +18,9 @@ Les versions sont celles de `pnpm-lock.yaml`.
 | Next.js | 16.5.3 | Pages, API, actions | Pages rendues par le serveur : elles se lisent sur un réseau lent et par les moteurs de recherche |
 | React | 19.3.1 | Interface | Livré avec Next.js |
 | Tailwind CSS | 4.3.5 | Styles | Les couleurs et les polices du guide sont des variables CSS, dans `src/app/globals.css` |
-| shadcn/ui | registre | Convention des composants | Le code des composants est dans le dépôt, à notre main |
+| shadcn/ui | registre | Tableaux, cartes, champs, étiquettes, messages | Le code des composants est dans le dépôt, à notre main |
+| Radix UI | 1.10.1 | Comportement des composants shadcn/ui | Clavier et lecteurs d'écran déjà traités |
+| class-variance-authority | 0.7.1 | Variantes des composants | Demandé par les composants shadcn |
 | Keyframery | registre | Composants animés | Référence de mouvement du projet, ajoutée par le registre shadcn |
 | UI SDK (`@ui-sdk/core`, `@ui-sdk/react`) | 0.1.0-beta.24 | Comportement des composants Keyframery | Imposé par Keyframery, voir plus bas |
 | Lucide | 1.96.0 | Icônes | Une seule famille, en SVG |
@@ -26,6 +28,7 @@ Les versions sont celles de `pnpm-lock.yaml`.
 | Better Auth | 1.7.32 | Comptes et sessions | Sessions dans notre base, aucun service extérieur |
 | Drizzle ORM | 0.45.4 | Accès à la base | Proche du SQL, que PostGIS demande |
 | node-postgres | 8.23.1 | Pilote PostgreSQL | |
+| sharp | 0.35.6 | Image de la ville, sur l'accueil | Transforme le dessin d'OpenAfricaMaps en une image légère, une fois, côté serveur |
 | cn | 0.5.2 | Réunion de classes | Demandé par les composants shadcn |
 
 ## Cartographie
@@ -38,9 +41,9 @@ Les versions sont celles de `pnpm-lock.yaml`.
 
 Le SDK est dans `vendor/`, copié tel quel, pour que l'installation donne partout le même.
 
-## Polices
+## Police
 
-Ojuju pour les titres : une police dessinée au Nigeria, à la forte présence. Atkinson Hyperlegible Next pour le texte : faite pour être lue par des personnes qui voient mal, elle distingue bien `0` et `O`, ce qui sert aux Plus Codes. Les deux sont servies par l'application, sans appel à un tiers.
+Une seule famille, Atkinson Hyperlegible Next, pour les titres et le texte. Faite pour être lue par des personnes qui voient mal, elle distingue bien `0` et `O`, ce qui sert aux Plus Codes. Les titres se reconnaissent à leur taille, pas à leur graisse. L'application la sert elle-même, sans appel à un tiers.
 
 ## Outils de développement
 

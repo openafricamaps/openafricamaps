@@ -1,12 +1,11 @@
+import { Badge } from './badge';
+
 /** Marque une donnée fictive, créée par `pnpm db:seed`. */
 export function DemoTag() {
   return (
-    <span
-      title="Donnée fictive, pour la démonstration"
-      className="inline-block rounded-sm bg-millet-wash px-1.5 align-[0.12em] text-[0.8125rem] leading-5 font-semibold text-foreground"
-    >
+    <Badge variant="secondary" title="Donnée fictive, pour la démonstration" className="align-[0.1em] text-muted-foreground">
       Démo
-    </span>
+    </Badge>
   );
 }
 
@@ -14,7 +13,7 @@ export function DemoTag() {
 export function InlineDemoTag() {
   return (
     <>
-      <span className="text-xl leading-none"> </span>
+      <span className="text-lg leading-none"> </span>
       <DemoTag />
     </>
   );

@@ -1,51 +1,40 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/ojuju';
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 
-/* Thème : le choix de la personne (attribut posé par le serveur depuis un
-   cookie), sinon celui du système. */
-@custom-variant dark {
-  &:is([data-theme='dark'], [data-theme='dark'] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:is(html:not([data-theme]), html:not([data-theme]) *) {
-      @slot;
-    }
-  }
-}
+/* Le guide est clair. Le thème sombre reste un choix de la personne : le
+   serveur pose l'attribut depuis un cookie. */
+@custom-variant dark (&:is([data-theme='dark'], [data-theme='dark'] *));
 
 /* ── Couleurs ───────────────────────────────────────────────────────────────
-   Indigo : le bleu des cuves de teinture, du bain clair à la nuit.
-   Mil : le jaune du grain. Il marque ce qui est choisi, et rien d'autre. */
+   Des neutres à peine bleutés, un seul bleu pour agir.
+   Mil : le jaune du grain. Il marque le lieu choisi, et rien d'autre. */
 :root {
   color-scheme: light;
-  --background: #f4f6fa;
-  --foreground: #14203c;
+  --background: #f7f9fd;
+  --foreground: #1c2740;
   --card: #ffffff;
-  --card-foreground: #14203c;
+  --card-foreground: #1c2740;
   --popover: #ffffff;
-  --popover-foreground: #14203c;
-  --primary: #1d3363;
+  --popover-foreground: #1c2740;
+  --primary: #2d5cb4;
   --primary-foreground: #ffffff;
-  --secondary: #e6ebf4;
-  --secondary-foreground: #14203c;
-  --muted: #e6ebf4;
-  --muted-foreground: #4d5c79;
-  --accent: #dfe6f2;
-  --accent-foreground: #14203c;
+  --secondary: #eef2f9;
+  --secondary-foreground: #1c2740;
+  --muted: #f1f4f9;
+  --muted-foreground: #58667f;
+  --accent: #e8effb;
+  --accent-foreground: #23498f;
   --destructive: #ab2a1c;
-  --border: #ccd5e4;
+  --border: #e1e7f0;
   --input: #8292b0;
   --ring: #2d5cb4;
 
-  --cover: #1b2f5c;
-  --cover-deep: #14244a;
-  --cover-ink: #e3eaf7;
-  --cover-line: #3a5088;
+  /* Le fond du haut de l'accueil, et le bleu du signe. */
+  --wash: #eaf1fd;
+  --brand: #2d5cb4;
   --millet: #f2bd3c;
   --millet-ink: #2b2000;
-  --millet-wash: #fdf0c9;
+  --millet-wash: #fef6de;
   --open: #17694a;
   --closed: #94391f;
 
@@ -64,25 +53,20 @@
   --card-foreground: #e6ecf7;
   --popover: #18253f;
   --popover-foreground: #e6ecf7;
-  --primary: #f2bd3c;
-  --primary-foreground: #231a00;
+  --primary: #8fb1f0;
+  --primary-foreground: #0d1528;
   --secondary: #1e2c4a;
   --secondary-foreground: #e6ecf7;
   --muted: #1a2742;
   --muted-foreground: #a5b3cd;
   --accent: #24345a;
-  --accent-foreground: #f3f6fb;
+  --accent-foreground: #dbe6fb;
   --destructive: #ff9a86;
   --border: #2a3a5c;
   --input: #6d7fa5;
-  --ring: #f2bd3c;
+  --ring: #8fb1f0;
 
-  --cover: #14244a;
-  --cover-deep: #0f1c3a;
-  --cover-ink: #dbe4f5;
-  --cover-line: #324778;
-  --millet: #f2bd3c;
-  --millet-ink: #2b2000;
+  --wash: #111b32;
   --millet-wash: #3a3012;
   --open: #6fcfa3;
   --closed: #f0a084;
@@ -92,45 +76,86 @@
   --chart-3: #1ea688;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --background: #0d1528;
-    --foreground: #e6ecf7;
-    --card: #142038;
-    --card-foreground: #e6ecf7;
-    --popover: #18253f;
-    --popover-foreground: #e6ecf7;
-    --primary: #f2bd3c;
-    --primary-foreground: #231a00;
-    --secondary: #1e2c4a;
-    --secondary-foreground: #e6ecf7;
-    --muted: #1a2742;
-    --muted-foreground: #a5b3cd;
-    --accent: #24345a;
-    --accent-foreground: #f3f6fb;
-    --destructive: #ff9a86;
-    --border: #2a3a5c;
-    --input: #6d7fa5;
-    --ring: #f2bd3c;
-
-    --cover: #14244a;
-    --cover-deep: #0f1c3a;
-    --cover-ink: #dbe4f5;
-    --cover-line: #324778;
-    --millet: #f2bd3c;
-    --millet-ink: #2b2000;
-    --millet-wash: #3a3012;
-    --open: #6fcfa3;
-    --closed: #f0a084;
-
-    --chart-1: #6f9bea;
-    --chart-2: #c28a18;
-    --chart-3: #1ea688;
-  }
+/* ── Couleurs des lieux ─────────────────────────────────────────────────────
+   Une par famille, voir `src/domain/tones.ts`. `--tone` pour le texte, l'icône
+   et le repère ; `--tone-wash` pour le fond derrière. */
+:root {
+  --tone: var(--primary);
+  --tone-ink: #ffffff;
+}
+:root[data-theme='dark'] {
+  --tone-ink: #0d1528;
+}
+:root,
+[data-tone] {
+  --tone-wash: color-mix(in srgb, var(--tone) 12%, #ffffff);
+  --tone-line: color-mix(in srgb, var(--tone) 26%, #ffffff);
+}
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-tone] {
+  --tone-wash: color-mix(in srgb, var(--tone) 18%, #142038);
+  --tone-line: color-mix(in srgb, var(--tone) 34%, #142038);
+}
+[data-tone='terre'] {
+  --tone: #ad4410;
+}
+[data-tone='feuille'] {
+  --tone: #17734a;
+}
+[data-tone='hibiscus'] {
+  --tone: #b8284c;
+}
+[data-tone='or'] {
+  --tone: #8a5a00;
+}
+[data-tone='nuit'] {
+  --tone: #6b45bd;
+}
+[data-tone='lagune'] {
+  --tone: #0c6c78;
+}
+[data-tone='fleuve'] {
+  --tone: #2d5cb4;
+}
+[data-tone='karite'] {
+  --tone: #9c3185;
+}
+[data-tone='pierre'] {
+  --tone: #50608a;
+}
+:root[data-theme='dark'] [data-tone='terre'] {
+  --tone: #f0a26e;
+}
+:root[data-theme='dark'] [data-tone='feuille'] {
+  --tone: #6fcfa3;
+}
+:root[data-theme='dark'] [data-tone='hibiscus'] {
+  --tone: #f595a8;
+}
+:root[data-theme='dark'] [data-tone='or'] {
+  --tone: #e0b25a;
+}
+:root[data-theme='dark'] [data-tone='nuit'] {
+  --tone: #bba4f2;
+}
+:root[data-theme='dark'] [data-tone='lagune'] {
+  --tone: #6cc8d2;
+}
+:root[data-theme='dark'] [data-tone='fleuve'] {
+  --tone: #8fb1f0;
+}
+:root[data-theme='dark'] [data-tone='karite'] {
+  --tone: #ea9bd8;
+}
+:root[data-theme='dark'] [data-tone='pierre'] {
+  --tone: #aab8dd;
 }
 
 @theme inline {
+  --color-tone: var(--tone);
+  --color-tone-ink: var(--tone-ink);
+  --color-tone-wash: var(--tone-wash);
+  --color-tone-line: var(--tone-line);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -149,17 +174,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-cover: var(--cover);
-  --color-cover-deep: var(--cover-deep);
-  --color-cover-ink: var(--cover-ink);
-  --color-cover-line: var(--cover-line);
+  --color-wash: var(--wash);
+  --color-brand: var(--brand);
   --color-millet: var(--millet);
   --color-millet-ink: var(--millet-ink);
   --color-millet-wash: var(--millet-wash);
   --color-open: var(--open);
   --color-closed: var(--closed);
 
-  --font-display: 'Ojuju Variable', 'Trebuchet MS', sans-serif;
   --font-sans: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
 
   --default-transition-duration: calc(150ms * var(--kf-speed, 1));
@@ -195,17 +217,15 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--millet);
-    color: var(--millet-ink);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 }
 
-/* Titres : Ojuju, dessinée par Chisaokwu Joboson d'après les masques et les
-   enseignes d'Afrique de l'Ouest. Jamais sous 20 px. */
+/* Titres : la police du texte, à peine plus forte. La taille fait la hiérarchie. */
 @utility title {
-  font-family: var(--font-display);
-  font-weight: 750;
-  line-height: 1.02;
+  font-weight: 500;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -226,18 +246,6 @@
   }
 }
 
-/* Les points de conduite d'un sommaire, entre le nom et le nombre. */
-@utility leader {
-  flex: 1;
-  min-width: 1.5rem;
-  height: 0.7em;
-  background-image: radial-gradient(circle, currentColor 1px, transparent 1.4px);
-  background-size: 8px 8px;
-  background-position: left bottom;
-  background-repeat: repeat-x;
-  opacity: 0.45;
-}
-
 /* Crédits de la carte : au-dessus du coin arrondi de la feuille. */
 @media (width < 48rem) {
   [data-full-map] .maplibregl-ctrl-bottom-left,
@@ -252,7 +260,7 @@
   inset: 0 0 auto;
   z-index: 60;
   height: 3px;
-  background: var(--millet);
+  background: var(--primary);
   transform-origin: left;
   animation: pending 6s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms both;
 }

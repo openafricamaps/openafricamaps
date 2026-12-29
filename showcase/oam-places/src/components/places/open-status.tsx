@@ -10,32 +10,40 @@ export function OpenStatus({
   place,
   timeZone,
   showUnknown,
+  pill,
   className,
 }: {
   place: Pick<Place, 'openingHours' | 'isOpenNow'>;
   timeZone: string;
   showUnknown?: boolean;
+  /** Sur un fond coloré : en étiquette. */
+  pill?: boolean;
   className?: string;
 }) {
   const week = parseHours(place.openingHours);
-  if (week) {
-    const now = new Date();
-    const status = hoursStatus(week, now, timeZone);
-    return (
-      <span
-        suppressHydrationWarning
-        className={cn('font-semibold', status.open ? 'text-open' : 'text-closed', className)}
-      >
-        {describeStatus(status, localMoment(now, timeZone).day)}
-      </span>
-    );
-  }
-  if (place.isOpenNow !== null) {
-    return (
-      <span className={cn('font-semibold', place.isOpenNow ? 'text-open' : 'text-closed', className)}>
-        {place.isOpenNow ? 'Ouvert maintenant' : 'Fermé maintenant'}
-      </span>
-    );
-  }
-  return showUnknown ? <span className={cn('text-muted-foreground', className)}>Horaires inconnus</span> : null;
+  const now = new Date();
+  const status = week && hoursStatus(week, now, timeZone);
+  const open = status ? status.open : place.isOpenNow;
+  if (open === null && !showUnknown) return null;
+  const text = status
+    ? describeStatus(status, localMoment(now, timeZone).day)
+    : open === null
+      ? 'Horaires inconnus'
+      : open
+        ? 'Ouvert maintenant'
+        : 'Fermé maintenant';
+  return (
+    <span
+      suppressHydrationWarning
+      className={cn(
+        'flex w-fit items-center gap-1.5 font-medium',
+        open === null ? 'font-normal text-muted-foreground' : open ? 'text-open' : 'text-closed',
+        pill && 'rounded-full bg-card px-3 py-1 text-sm shadow-xs',
+        className,
+      )}
+    >
+      {open !== null && <span aria-hidden className="size-2 shrink-0 rounded-full bg-current" />}
+      {text}
+    </span>
+  );
 }

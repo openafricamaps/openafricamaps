@@ -1,14 +1,17 @@
 'use client';
 
-import { LocateFixed, Plus, RotateCw, Search, X } from 'lucide-react';
+import { CloudOff, LocateFixed, Plus, RotateCw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Skeleton } from '@/components/keyframery/skeleton';
 import { toast } from '@/components/keyframery/toast';
 import { MapView, type MapHandle, type MapMarker } from '@/components/map/map-view';
 import { boundsOf } from '@/components/map/viewport';
 import { useOnline } from '@/components/site/connection';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { LinkButton } from '@/components/ui/button-styles';
+import { CategoryTile } from '@/components/ui/category-tile';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { findSection } from '@/domain/categories';
 import { centerOf, type Bounds, type Place, type Position } from '@/domain/place';
 import { ApiFailure, FAILURE_TEXT, at, getJson, type Failure } from '@/lib/api';
@@ -77,7 +80,10 @@ export function Explorer({
   const map = useRef<MapHandle>(null);
   const stage = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
-  const [firstView] = useState<View>(() => initialView ?? { center: city.center, zoom: DEFAULT_ZOOM });
+  // Sans filtre, le centre-ville est plein : on part de plus près, sinon les repères s'entassent.
+  const [firstView] = useState<View>(
+    () => initialView ?? { center: city.center, zoom: filters.section || filters.text ? DEFAULT_ZOOM : DEFAULT_ZOOM + 2 },
+  );
   const view = useRef<View>(firstView);
   const online = useOnline();
   const section = findSection(filters.section);
@@ -182,6 +188,7 @@ export function Explorer({
         id: place.id,
         position: place.position,
         label: `${i + 1}. ${place.name}`,
+        category: place.category,
         state: place.id === chosen ? ('chosen' as const) : place.id === hovered ? ('hovered' as const) : undefined,
       })),
       ...(landmark ? [{ id: 'adresse', position: landmark.position, label: landmark.name, quiet: true }] : []),
@@ -208,14 +215,19 @@ export function Explorer({
           onStop={setStop}
           header={
             <div className="px-4 pb-3 md:px-6 md:pt-5">
-              <h1 className="title text-[1.625rem]">{title}</h1>
-              <p className="figures mt-1 text-[0.9375rem] text-muted-foreground" role="status">
-                {failure
-                  ? FAILURE_TEXT[failure]
-                  : status === 'loading'
-                    ? 'Recherche en cours…'
-                    : countText(results, !!filters.locality)}
-              </p>
+              <div className="flex items-center gap-3">
+                {section && <CategoryTile category={section.categories[0]} solid />}
+                <div className="min-w-0">
+                  <h1 className="title text-xl">{title}</h1>
+                  <p className="figures mt-0.5 text-sm text-muted-foreground" role="status">
+                    {failure
+                      ? FAILURE_TEXT[failure]
+                      : status === 'loading'
+                        ? 'Recherche en cours…'
+                        : countText(results, !!filters.locality)}
+                  </p>
+                </div>
+              </div>
               <ActiveFilters
                 filters={filters}
                 hasSection={!!section}
@@ -276,7 +288,7 @@ export function Explorer({
             </>
           ) : (
             !failure && (
-              <Empty
+              <NoResult
                 filters={filters}
                 onUnknownHours={() => search({ ...filters, open: undefined })}
                 onWiden={async () => {
@@ -320,7 +332,7 @@ export function Explorer({
           <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
             {moved && (
               <Button
-                className="rise pointer-events-auto shadow-[0_4px_14px_rgb(10_18_40/0.28)]"
+                className="rise pointer-events-auto shadow-md"
                 onClick={() => search({ ...filters, locality: undefined })}
               >
                 <Search aria-hidden />
@@ -386,15 +398,13 @@ function ActiveFilters({
     <ul data-no-drag className="mt-3 flex flex-wrap gap-2">
       {active.map((filter) => (
         <li key={filter.key}>
-          <button
-            type="button"
-            onClick={filter.remove}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-secondary pr-2 pl-3 text-sm font-semibold transition-colors hover:bg-accent"
-          >
-            <span className="sr-only">Retirer le filtre </span>
-            {filter.name}
-            <X aria-hidden className="size-4" />
-          </button>
+          <Button look="soft" size="sm" onClick={filter.remove}>
+            <span>
+              <span className="sr-only">Retirer le filtre </span>
+              {filter.name}
+            </span>
+            <X aria-hidden />
+          </Button>
         </li>
       ))}
     </ul>
@@ -403,16 +413,19 @@ function ActiveFilters({
 
 function Notice({ title, text, onRetry }: { title: string; text: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="mx-4 mb-4 rounded-md bg-millet-wash px-4 py-3 md:mx-6">
-      <p className="font-semibold">{title}</p>
-      <p className="mt-0.5 text-[0.9375rem]">{text}</p>
-      {onRetry && (
-        <Button look="outline" size="sm" className="mt-3" onClick={onRetry}>
-          <RotateCw aria-hidden />
-          Réessayer
-        </Button>
-      )}
-    </div>
+    <Alert className="mx-4 mb-4 w-auto md:mx-6">
+      <CloudOff aria-hidden />
+      <AlertTitle className="line-clamp-none">{title}</AlertTitle>
+      <AlertDescription>
+        <p>{text}</p>
+        {onRetry && (
+          <Button look="outline" size="sm" className="mt-2" onClick={onRetry}>
+            <RotateCw aria-hidden />
+            Réessayer
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -432,7 +445,7 @@ function LoadingRows() {
   );
 }
 
-function Empty({
+function NoResult({
   filters,
   onUnknownHours,
   onWiden,
@@ -442,16 +455,18 @@ function Empty({
   onWiden: () => Promise<void>;
 }) {
   return (
-    <div className="border-t px-4 py-8 md:px-6">
-      <p className="text-lg font-semibold">
-        {filters.open ? 'Aucun lieu que l’on sache ouvert ici.' : 'Rien ici pour cette recherche.'}
-      </p>
-      <p className="mt-1.5 max-w-[42ch] text-muted-foreground">
-        {filters.open
-          ? 'Peu de fiches ont leurs horaires. Un lieu absent de cette liste est peut-être ouvert.'
-          : 'Éloignez la carte, changez de rubrique, ou ajoutez le lieu que vous connaissez.'}
-      </p>
-      <div className="mt-5 flex flex-wrap gap-2.5">
+    <Empty className="border-t border-solid">
+      <EmptyHeader>
+        <EmptyTitle className="text-base">
+          {filters.open ? 'Aucun lieu que l’on sache ouvert ici.' : 'Rien ici pour cette recherche.'}
+        </EmptyTitle>
+        <EmptyDescription>
+          {filters.open
+            ? 'Peu de fiches ont leurs horaires. Un lieu absent de cette liste est peut-être ouvert.'
+            : 'Éloignez la carte, changez de rubrique, ou ajoutez le lieu que vous connaissez.'}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent className="flex-row flex-wrap justify-center gap-2.5">
         {filters.open && <Button onClick={onUnknownHours}>Voir aussi les horaires inconnus</Button>}
         <Button look="outline" onClick={onWiden}>
           Élargir la zone
@@ -462,7 +477,7 @@ function Empty({
             Ajouter un lieu
           </LinkButton>
         )}
-      </div>
-    </div>
+      </EmptyContent>
+    </Empty>
   );
 }

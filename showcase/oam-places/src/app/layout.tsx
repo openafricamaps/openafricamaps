@@ -26,17 +26,17 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#1b2f5c',
+  themeColor: '#ffffff',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const saved = (await cookies()).get(THEME_COOKIE)?.value;
   return (
-    <html lang="fr" data-motion="subtle" data-theme={isTheme(saved) ? saved : undefined}>
+    <html lang="fr" data-motion="subtle" data-theme={isTheme(saved) ? saved : 'light'}>
       <body>
         <a
           href="#contenu"
-          className="fixed top-2 left-2 z-[60] -translate-y-24 rounded-md bg-millet px-4 py-2.5 font-semibold text-millet-ink focus:translate-y-0"
+          className="fixed top-2 left-2 z-[60] -translate-y-24 rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground focus:translate-y-0"
         >
           Aller au contenu
         </a>

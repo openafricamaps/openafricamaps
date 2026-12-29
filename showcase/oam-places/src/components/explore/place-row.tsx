@@ -1,9 +1,11 @@
 'use client';
 
 import { OpenStatus } from '@/components/places/open-status';
-import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { CategoryTile } from '@/components/ui/category-tile';
+import { DemoTag } from '@/components/ui/demo-tag';
 import { PlaceLink } from '@/components/site/pending-bar';
 import { buttonStyles } from '@/components/ui/button-styles';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { categoryName } from '@/domain/categories';
 import { placePath, type Place } from '@/domain/place';
 import { formatDistance } from '@/lib/format';
@@ -34,41 +36,43 @@ export function PlaceRow({
       onPointerLeave={() => onHover(false)}
       className={cn(
         'scroll-my-24 border-b transition-colors',
-        chosen ? 'bg-millet-wash' : hovered && 'bg-accent/70',
+        chosen ? 'bg-millet-wash' : hovered && 'bg-accent/60',
       )}
     >
-      <button
-        type="button"
-        aria-expanded={chosen}
-        onClick={onChoose}
-        onFocus={() => onHover(true)}
-        onBlur={() => onHover(false)}
-        className="flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left focus-visible:-outline-offset-3 md:px-6"
-      >
-        <span
-          className={cn(
-            'title figures mt-px grid h-7 min-w-7 shrink-0 place-items-center rounded-sm px-1 text-base transition-colors',
-            chosen ? 'bg-millet text-millet-ink' : 'bg-secondary text-secondary-foreground',
-          )}
+      <Item asChild size="sm" className="w-full cursor-pointer flex-nowrap items-start gap-3 rounded-none border-0 text-left focus-visible:ring-inset md:px-6">
+        <button
+          type="button"
+          aria-expanded={chosen}
+          onClick={onChoose}
+          onFocus={() => onHover(true)}
+          onBlur={() => onHover(false)}
         >
-          {number}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block leading-snug font-semibold">
-            {place.name}
-            {place.isDemo && <InlineDemoTag />}
-          </span>
-          <span className="block text-[0.9375rem] text-muted-foreground">
-            {[categoryName(place.category), place.locality?.name].filter(Boolean).join(', ')}
-          </span>
-          <OpenStatus place={place} timeZone={timeZone} className="block text-[0.9375rem]" />
-        </span>
-        {place.distanceMeters !== null && (
-          <span className="figures shrink-0 pt-px text-[0.9375rem] text-muted-foreground">
-            {formatDistance(place.distanceMeters)}
-          </span>
-        )}
-      </button>
+          <ItemMedia className="relative">
+            <CategoryTile category={place.category} solid={chosen} className="transition-colors" />
+            <span
+              className={cn(
+                'figures absolute -bottom-1.5 -left-1.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-medium ring-2 ring-card',
+                chosen ? 'bg-millet text-millet-ink' : 'bg-foreground text-background',
+              )}
+            >
+              {number}
+            </span>
+          </ItemMedia>
+          <ItemContent className="min-w-0 gap-0">
+            <ItemTitle>
+              <span>{place.name}</span>
+              {place.isDemo && <DemoTag />}
+            </ItemTitle>
+            <ItemDescription>
+              {[categoryName(place.category), place.locality?.name].filter(Boolean).join(', ')}
+            </ItemDescription>
+            <OpenStatus place={place} timeZone={timeZone} className="mt-0.5 text-sm" />
+          </ItemContent>
+          {place.distanceMeters !== null && (
+            <span className="figures shrink-0 text-sm text-muted-foreground">{formatDistance(place.distanceMeters)}</span>
+          )}
+        </button>
+      </Item>
       <div
         className={cn(
           'grid transition-[grid-template-rows] duration-[calc(320ms*var(--kf-speed,1))] ease-house motion-reduce:transition-none',
@@ -76,7 +80,7 @@ export function PlaceRow({
         )}
       >
         <div className="overflow-hidden" inert={!chosen}>
-          <div className="flex gap-2 px-4 pb-4 pl-14 md:px-6 md:pl-16">
+          <div className="flex gap-2 px-4 pb-4 pl-17 md:px-6 md:pl-19">
             <PlaceLink href={placePath(place)} className={buttonStyles({ size: 'sm' })}>
               Ouvrir la fiche
             </PlaceLink>

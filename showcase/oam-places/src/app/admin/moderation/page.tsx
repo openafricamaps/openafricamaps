@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EmptyList, FilterLinks, PageTitle, Pagination, link, table, type SearchParams } from '@/components/admin/parts';
+import { EmptyList, FilterLinks, PageTitle, Pagination, RowTitle, link, TableCard, type SearchParams } from '@/components/admin/parts';
+import { CategoryTile } from '@/components/ui/category-tile';
 import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { KindLabel } from '@/components/ui/kind-label';
+import { PersonAvatar } from '@/components/ui/person-avatar';
 import { StatusLabel } from '@/components/ui/status-label';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { categoryName } from '@/domain/categories';
-import { KIND_NAMES, type ContributionKind, type ContributionStatus } from '@/domain/contribution';
+import { type ContributionKind, type ContributionStatus } from '@/domain/contribution';
 import { describeContribution } from '@/domain/contribution-text';
 import { city } from '@/lib/env';
 import { formatMoment } from '@/lib/format';
@@ -66,52 +70,57 @@ export default async function QueuePage({ searchParams }: { searchParams: Search
           {state === 'attente' ? 'Rien n’attend de réponse.' : 'Aucune contribution avec ces filtres.'}
         </EmptyList>
       ) : (
-        <div className={table.wrap}>
-          <table className={table.root}>
-            <thead className={table.head}>
-              <tr>
-                <th scope="col">Lieu</th>
-                <th scope="col">Demande</th>
-                <th scope="col">De</th>
-                <th scope="col">{state === 'attente' ? 'Reçue' : 'Réponse'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className={table.row}>
-                  <td className="min-w-48">
-                    <Link href={`/admin/moderation/${row.id}`} className="link font-semibold">
+        <TableCard>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Lieu</TableHead>
+              <TableHead scope="col">Demande</TableHead>
+              <TableHead scope="col">De</TableHead>
+              <TableHead scope="col">{state === 'attente' ? 'Reçue' : 'Réponse'}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="min-w-60 whitespace-normal">
+                  <RowTitle media={<CategoryTile category={row.category} />}>
+                    <Link href={`/admin/moderation/${row.id}`} className="link font-medium">
                       {row.placeName}
                     </Link>
                     {row.isDemo && <InlineDemoTag />}
                     <span className="block text-muted-foreground">
                       {[categoryName(row.category), row.localityName].filter(Boolean).join(', ')}
                     </span>
-                  </td>
-                  <td className="min-w-52">
-                    <span className="font-semibold">{KIND_NAMES[row.kind]}</span>
-                    {row.kind !== 'new_place' && (
-                      <span className="block text-muted-foreground">{describeContribution(row)}</span>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap">{row.authorName}</td>
-                  <td className="figures whitespace-nowrap">
-                    {state === 'attente' ? (
-                      formatMoment(row.createdAt, timeZone)
-                    ) : (
-                      <>
-                        <StatusLabel status={row.status} />
-                        <span className="block text-muted-foreground">
-                          {row.reviewedAt ? `${formatMoment(row.reviewedAt, timeZone)}, ${row.reviewerName ?? 'compte supprimé'}` : ''}
-                        </span>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </RowTitle>
+                </TableCell>
+                <TableCell className="min-w-52 whitespace-normal">
+                  <KindLabel kind={row.kind} />
+                  {row.kind !== 'new_place' && (
+                    <span className="block text-muted-foreground">{describeContribution(row)}</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <span className="flex items-center gap-2.5">
+                    <PersonAvatar name={row.authorName} className="size-7" />
+                    {row.authorName}
+                  </span>
+                </TableCell>
+                <TableCell className="figures">
+                  {state === 'attente' ? (
+                    formatMoment(row.createdAt, timeZone)
+                  ) : (
+                    <>
+                      <StatusLabel status={row.status} />
+                      <span className="block text-muted-foreground">
+                        {row.reviewedAt ? `${formatMoment(row.reviewedAt, timeZone)}, ${row.reviewerName ?? 'compte supprimé'}` : ''}
+                      </span>
+                    </>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </TableCard>
       )}
       <Pagination page={page} size={PAGE_SIZE} total={total} href={(to) => href({ page: to })} />
     </>

@@ -1,5 +1,6 @@
 import 'server-only';
-import { asc, max, sql } from 'drizzle-orm';
+import { asc, desc, inArray, max, sql } from 'drizzle-orm';
+import { cache } from 'react';
 import { db } from '@/db/client';
 import { guideIndex } from '@/db/schema';
 import { CATEGORY_SLUGS, SECTIONS } from '@/domain/categories';
@@ -125,7 +126,7 @@ export interface LocalityEntry {
   center: Position;
 }
 
-export async function localities(): Promise<LocalityEntry[]> {
+export const localities = cache(async (): Promise<LocalityEntry[]> => {
   const total = sql<number>`sum(${guideIndex.count})::int`;
   const rows = await db()
     .select({
@@ -139,6 +140,26 @@ export async function localities(): Promise<LocalityEntry[]> {
     .groupBy(guideIndex.localityId)
     .orderBy(asc(sql`min(${guideIndex.localityName})`));
   return rows.map(({ latitude, longitude, ...row }) => ({ ...row, center: { latitude, longitude } }));
+});
+
+export interface LocalityMix extends LocalityEntry {
+  /** Ses rubriques, de la plus fournie à la moins fournie. */
+  mix: { category: string; count: number }[];
+}
+
+/** Les quartiers où le guide connaît le plus de lieux, et ce qu'on y trouve. */
+export async function largestLocalities(limit: number): Promise<LocalityMix[]> {
+  const largest = [...(await localities())].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, limit);
+  if (largest.length === 0) return [];
+  const rows = await db()
+    .select({ id: guideIndex.localityId, category: guideIndex.category, count: guideIndex.count })
+    .from(guideIndex)
+    .where(inArray(guideIndex.localityId, largest.map((entry) => entry.id)))
+    .orderBy(desc(guideIndex.count), asc(guideIndex.category));
+  return largest.map((entry) => ({
+    ...entry,
+    mix: rows.filter((row) => row.id === entry.id).map(({ category, count }) => ({ category, count })),
+  }));
 }
 
 /** Un quartier de l'index, d'après son identifiant. */

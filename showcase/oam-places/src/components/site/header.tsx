@@ -12,45 +12,29 @@ const LINKS = [
   { href: '/quartiers', name: 'Quartiers' },
 ];
 
-/**
- * `cover` : posé sur la couverture indigo, sans recherche puisqu'elle est
- * dessous. `plain` : sur les autres pages.
- */
-export async function Header({ tone = 'plain', query }: { tone?: 'cover' | 'plain'; query?: string }) {
+const quiet = cn(buttonStyles({ look: 'quiet' }), 'px-3');
+
+/** `search={false}` : sur l'accueil, où la recherche est au milieu de la page. */
+export async function Header({ search = true, query }: { search?: boolean; query?: string }) {
   const person = await viewer();
-  const cover = tone === 'cover';
-  const onCover = cover && 'text-cover-ink hover:bg-cover-line/60 hover:text-white';
   return (
-    <header
-      className={cn(
-        'z-30 flex h-16 items-center gap-1 px-4 sm:px-6',
-        cover ? 'text-cover-ink' : 'border-b bg-background',
-      )}
-    >
-      <Link
-        href="/"
-        aria-label="OAM-Places, accueil"
-        className="mr-2 flex h-11 shrink-0 items-center gap-2.5 rounded-md"
-      >
-        <Mark className={cn('size-8', !cover && 'rounded-[6px] bg-cover p-1 text-cover-ink')} />
-        <span className={cn('title text-xl whitespace-nowrap', !cover && 'max-sm:hidden')}>OAM-Places</span>
+    <header className="z-30 flex h-16 items-center gap-1 border-b bg-card px-4 sm:px-6">
+      <Link href="/" aria-label="OAM-Places, accueil" className="mr-2 flex h-11 shrink-0 items-center gap-2.5 rounded-md">
+        <Mark />
+        <span className={cn('title whitespace-nowrap', search && 'max-sm:hidden')}>OAM-Places</span>
       </Link>
-      {!cover && <SearchBox key={query} initial={query} className="max-w-md flex-1 sm:ml-3" />}
+      {search && <SearchBox key={query} initial={query} className="max-w-md flex-1 sm:ml-3" />}
       <nav aria-label="Principale" className="ml-auto flex items-center">
         {LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(buttonStyles({ look: 'quiet' }), 'px-3.5 max-md:hidden', onCover)}
-          >
+          <Link key={link.href} href={link.href} className={cn(quiet, 'max-md:hidden')}>
             {link.name}
           </Link>
         ))}
-        <Link href="/ajouter" className={cn(buttonStyles({ look: 'quiet' }), 'px-3.5 max-sm:hidden', onCover)}>
+        <Link href="/ajouter" className={cn(buttonStyles({ look: 'soft' }), 'mx-2 max-sm:hidden')}>
           <Plus aria-hidden />
           Ajouter un lieu
         </Link>
-        {!cover && (
+        {search && (
           <Link
             href="/carte"
             aria-label="Carte"
@@ -59,10 +43,7 @@ export async function Header({ tone = 'plain', query }: { tone?: 'cover' | 'plai
             <MapIcon aria-hidden />
           </Link>
         )}
-        <AccountMenu
-          viewer={person && { name: person.name, role: person.role }}
-          className={cn(onCover)}
-        />
+        <AccountMenu viewer={person && { name: person.name, role: person.role }} />
       </nav>
     </header>
   );

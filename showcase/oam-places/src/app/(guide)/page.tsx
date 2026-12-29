@@ -1,191 +1,196 @@
-import { ArrowRight, Plus } from 'lucide-react';
+import { MapPin, Plus, Sparkles, UserCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { after } from 'next/server';
-import { NearMeButton } from '@/components/places/near-me-button';
+import { Suspense } from 'react';
+import { AreaCard } from '@/components/home/area-card';
+import { CityHero } from '@/components/home/city-hero';
+import { OpenNow, OpenNowWaiting } from '@/components/home/open-now';
 import { Footer } from '@/components/site/footer';
 import { PlaceLink } from '@/components/site/pending-bar';
 import { Header } from '@/components/site/header';
-import { DyeBand } from '@/components/site/mark';
-import { SearchBox } from '@/components/site/search-box';
-import { InlineDemoTag } from '@/components/ui/demo-tag';
+import { Weave } from '@/components/site/weave';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CategoryTile } from '@/components/ui/category-tile';
+import { DemoTag } from '@/components/ui/demo-tag';
 import { CategoryIcon } from '@/components/ui/icons';
-import { LinkButton, buttonStyles } from '@/components/ui/button-styles';
+import { LinkButton } from '@/components/ui/button-styles';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { MORE_SECTIONS, SECTIONS, categoryName } from '@/domain/categories';
 import { placePath } from '@/domain/place';
-import { at } from '@/lib/api';
+import { toneOf } from '@/domain/tones';
 import { city } from '@/lib/env';
 import { formatDate, formatNumber } from '@/lib/format';
-import { localities, refreshGuideIndexIfOld, sectionCounts, type LocalityEntry } from '@/server/guide-index';
+import { cityMap } from '@/server/city-map';
+import { largestLocalities, localities, refreshGuideIndexIfOld, sectionCounts } from '@/server/guide-index';
 import { recentPlaces } from '@/server/recent';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
+const STEPS = [
+  { icon: MapPin, text: 'Vous posez le lieu sur la carte' },
+  { icon: UserCheck, text: 'Une personne relit votre proposition' },
+  { icon: Sparkles, text: 'Il entre dans le guide, pour tout le monde' },
+];
+
 export default async function HomePage() {
   const { name, timeZone } = city();
-  const [{ sections, total, updatedAt }, areas, recent] = await Promise.all([
+  const [{ sections, total, updatedAt }, areas, largest, map, recent] = await Promise.all([
     sectionCounts(),
     localities(),
-    recentPlaces(5),
+    largestLocalities(9),
+    cityMap(),
+    recentPlaces(4),
   ]);
   after(refreshGuideIndexIfOld);
-  const largest = [...areas].sort((a, b) => b.count - a.count).slice(0, 18);
 
   return (
     <>
-      <div className="bg-cover">
-        <Header tone="cover" />
-      </div>
+      <Header search={false} />
       <main id="contenu">
-      <div className="bg-cover">
-        <div className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-20 sm:pb-20">
-          <h1 className="title rise text-[clamp(3.1rem,9vw,6.4rem)] text-millet">
-            {name},
-            <br />
-            quartier par quartier
-          </h1>
-          <div className="mt-9 max-w-2xl sm:mt-12">
-            <SearchBox size="lg" className="rise" />
-            <div className="rise mt-3 flex flex-wrap gap-x-1 gap-y-1 text-cover-ink">
-              <NearMeButton className="text-cover-ink hover:bg-cover-line/60 hover:text-white" />
-              <Link
-                href="/carte"
-                className={buttonStyles(
-                  { look: 'quiet' },
-                  'px-3.5 text-cover-ink hover:bg-cover-line/60 hover:text-white',
-                )}
-              >
-                Ouvrir la carte
-                <ArrowRight aria-hidden />
-              </Link>
-            </div>
-          </div>
-        </div>
-        <DyeBand />
-      </div>
+        <CityHero name={name} total={total} areas={areas.length} {...map} />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <section aria-labelledby="sommaire" className="pt-14 sm:pt-20">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-            <h2 id="sommaire" className="title text-[2.25rem] sm:text-5xl">
-              Sommaire
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <section aria-labelledby="sommaire" className="pt-12 sm:pt-16">
+            <h2 id="sommaire" className="title text-xl">
+              Que cherchez-vous ?
             </h2>
-            {total > 0 && (
-              <p className="figures text-muted-foreground">{formatNumber(total)} lieux dans le guide</p>
-            )}
-          </div>
-          <ol className="mt-6 grid gap-x-16 sm:mt-8 md:grid-cols-2 md:grid-rows-4 md:grid-flow-col">
-            {sections.map((section, i) => (
-              <li key={section.slug} className="border-b">
-                <Link
-                  href={`/carte?rubrique=${section.slug}`}
-                  className="group flex min-h-16 items-end gap-3 py-3.5 text-lg transition-[padding] hover:pl-2 focus-visible:pl-2 motion-reduce:transition-none sm:text-xl"
-                >
-                  <CategoryIcon
-                    category={SECTIONS[i]?.categories[0]}
-                    className="mb-[0.2em] size-5 shrink-0 text-muted-foreground group-hover:text-foreground"
-                  />
-                  <span className="font-semibold">{section.name}</span>
-                  <span aria-hidden className="leader mb-[0.3em]" />
-                  <span className="figures title text-2xl sm:text-[1.75rem]">
-                    {section.count > 0 ? formatNumber(section.count) : '–'}
-                    <span className="sr-only"> lieux</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 leading-8 text-muted-foreground">
-            Et aussi :{' '}
-            {MORE_SECTIONS.map((section, i) => (
-              <span key={section.slug}>
-                <Link href={`/carte?rubrique=${section.slug}`} className="link text-foreground">
-                  {section.name.toLowerCase()}
-                </Link>
-                {i < MORE_SECTIONS.length - 1 ? ', ' : '.'}
-              </span>
-            ))}
-          </p>
-        </section>
-
-        {largest.length > 0 && (
-          <section aria-labelledby="quartiers" className="pt-20 sm:pt-28">
-            <h2 id="quartiers" className="title text-[2.25rem] sm:text-5xl">
-              Choisir un quartier
-            </h2>
-            <ul className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 sm:mt-8 sm:gap-x-8 sm:gap-y-2">
-              {largest.map((area) => (
-                <li key={area.id}>
-                  <Link
-                    href={`/carte?quartier=${area.id}&centre=${at(area.center)}&zoom=14.5`}
-                    className={`title inline-block rounded-sm py-1.5 decoration-millet decoration-4 underline-offset-[0.18em] hover:underline ${sizeOf(area, largest)}`}
-                  >
-                    {area.name}
-                    <span className="figures ml-1.5 align-super font-sans text-sm font-normal tracking-normal text-muted-foreground">
-                      {area.count}
-                      <span className="sr-only"> lieux</span>
-                    </span>
-                  </Link>
+            <ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {sections.map((section, i) => {
+                const category = SECTIONS[i]?.categories[0];
+                return (
+                  <li key={section.slug}>
+                    <Link
+                      href={`/carte?rubrique=${section.slug}`}
+                      data-tone={toneOf(category)}
+                      className="group relative flex h-full min-h-32 flex-col justify-between gap-4 overflow-hidden rounded-xl border border-tone-line bg-tone-wash p-4 transition-shadow hover:shadow-md"
+                    >
+                      <CategoryIcon
+                        category={category}
+                        className="absolute -right-4 -bottom-5 size-24 text-tone opacity-12 transition-transform duration-300 group-hover:-translate-x-1 group-hover:-translate-y-1 motion-reduce:transform-none"
+                      />
+                      <CategoryTile category={category} solid />
+                      <span className="relative">
+                        <span className="block leading-snug font-medium">{section.name}</span>
+                        <span className="figures block text-sm text-muted-foreground">
+                          {section.count > 0 ? `${formatNumber(section.count)} lieux` : 'Pas encore compté'}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <ul aria-label="Autres rubriques" className="mt-4 flex flex-wrap gap-2">
+              {MORE_SECTIONS.map((section) => (
+                <li key={section.slug}>
+                  <Badge asChild variant="outline" className="h-10 gap-2 bg-card px-3.5 text-sm hover:shadow-sm">
+                    <Link href={`/carte?rubrique=${section.slug}`} data-tone={toneOf(section.categories[0])}>
+                      <CategoryIcon category={section.categories[0]} className="size-4! text-tone" />
+                      {section.name}
+                    </Link>
+                  </Badge>
                 </li>
               ))}
             </ul>
-            <LinkButton href="/quartiers" look="outline" className="mt-8">
-              Les {areas.length} quartiers, de A à Z
-            </LinkButton>
           </section>
-        )}
 
-        <section aria-labelledby="habitants" className="grid gap-x-16 gap-y-8 pt-20 sm:pt-28 md:grid-cols-[5fr_7fr]">
-          <div>
-            <h2 id="habitants" className="title text-[2.25rem] sm:text-5xl">
-              Il manque un lieu ?
-            </h2>
-            <p className="mt-4 max-w-[42ch] text-lg text-muted-foreground">
-              Posez-le sur la carte. Une personne relit chaque proposition avant qu’elle entre dans le guide.
-            </p>
-            <LinkButton href="/ajouter" className="mt-6">
-              <Plus aria-hidden />
-              Ajouter un lieu
-            </LinkButton>
-          </div>
-          {recent.length > 0 && (
-            <div>
-              <h3 className="text-[0.9375rem] font-semibold text-muted-foreground">Entrés récemment dans le guide</h3>
-              <ul className="mt-2">
-                {recent.map((place) => (
-                  <li key={place.id} className="border-b last:border-0">
-                    <PlaceLink href={placePath(place)} className="group flex items-start gap-3.5 py-4">
-                      <CategoryIcon category={place.category} className="mt-1 size-5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1">
-                        <span className="text-lg font-semibold group-hover:underline">{place.name}</span>
-                        {place.isDemo && <InlineDemoTag />}
-                        <span className="block text-muted-foreground">
-                          {[categoryName(place.category), place.localityName].filter(Boolean).join(', ')}
-                          {place.corrected && ' · fiche corrigée'}
-                        </span>
-                      </span>
-                      <span className="shrink-0 pt-1 text-sm text-muted-foreground max-sm:hidden">
-                        {formatDate(place.updatedAt, timeZone)}
-                      </span>
-                    </PlaceLink>
+          <Suspense fallback={<OpenNowWaiting />}>
+            <OpenNow />
+          </Suspense>
+
+          {largest.length > 0 && (
+            <section aria-labelledby="quartiers" className="pt-14 sm:pt-18">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <h2 id="quartiers" className="title text-xl">
+                  Les quartiers les plus fournis
+                </h2>
+                <Link href="/quartiers" className="link py-2 text-sm">
+                  Les {areas.length} quartiers, de A à Z
+                </Link>
+              </div>
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {largest.map((area) => (
+                  <li key={area.id} className="max-sm:nth-[n+6]:hidden">
+                    <AreaCard area={area} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
-        </section>
-      </div>
+
+          <section
+            aria-labelledby="habitants"
+            className="relative mt-14 overflow-hidden rounded-2xl bg-brand text-white sm:mt-20"
+          >
+            <Weave className="opacity-10" />
+            <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[6fr_7fr] md:gap-12">
+              <div>
+                <h2 id="habitants" className="title text-2xl">
+                  Il manque un lieu ?
+                </h2>
+                <p className="mt-3 max-w-[42ch]">
+                  Vous connaissez votre quartier mieux que personne. Le guide se complète avec vous.
+                </p>
+                <ol className="mt-6 space-y-3">
+                  {STEPS.map(({ icon: Icon, text }) => (
+                    <li key={text} className="flex items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15">
+                        <Icon aria-hidden className="size-4.5" />
+                      </span>
+                      {text}
+                    </li>
+                  ))}
+                </ol>
+                <LinkButton href="/ajouter" look="outline" className="mt-7 bg-white text-[#1c2740] ring-0 hover:bg-white/90">
+                  <Plus aria-hidden />
+                  Ajouter un lieu
+                </LinkButton>
+              </div>
+              {recent.length > 0 && (
+                <Card className="gap-2 border-0 py-5 text-card-foreground">
+                  <CardHeader className="px-5">
+                    <CardTitle>
+                      <h3>Entrés récemment dans le guide</h3>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-2">
+                    <ul>
+                      {recent.map((place) => (
+                        <li key={place.id}>
+                          <Item asChild size="sm" className="flex-nowrap gap-3 px-3 py-2.5">
+                            <PlaceLink href={placePath(place)}>
+                              <ItemMedia>
+                                <CategoryTile category={place.category} />
+                              </ItemMedia>
+                              <ItemContent className="min-w-0 gap-0">
+                                <ItemTitle>
+                                  {place.name}
+                                  {place.isDemo && <DemoTag />}
+                                </ItemTitle>
+                                <ItemDescription>
+                                  {[categoryName(place.category), place.localityName].filter(Boolean).join(', ')}
+                                </ItemDescription>
+                              </ItemContent>
+                              <span className="shrink-0 text-right text-sm text-muted-foreground max-sm:hidden">
+                                {place.corrected ? 'Corrigé' : 'Ajouté'}
+                                <br />
+                                {formatDate(place.updatedAt, timeZone).replace(/ \d{4}$/, '')}
+                              </span>
+                            </PlaceLink>
+                          </Item>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </section>
+        </div>
       </main>
       <Footer indexedAt={updatedAt} />
     </>
   );
-}
-
-/** Trois corps de texte, selon le nombre de lieux du quartier. */
-function sizeOf(area: LocalityEntry, all: LocalityEntry[]): string {
-  const most = all[0]?.count ?? 1;
-  const share = area.count / most;
-  if (share > 0.55) return 'text-3xl sm:text-5xl';
-  if (share > 0.38) return 'text-2xl sm:text-4xl';
-  return 'text-xl sm:text-2xl';
 }

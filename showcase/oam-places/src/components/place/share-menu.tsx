@@ -6,7 +6,7 @@ import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from '@/compon
 import { toast } from '@/components/keyframery/toast';
 import { buttonStyles } from '@/components/ui/button-styles';
 
-const row = 'min-h-10 text-[0.9375rem]';
+const row = 'min-h-10 text-sm';
 const never = () => () => {};
 
 export function ShareMenu({ title, text, url }: { title: string; text: string; url: string }) {
@@ -35,7 +35,7 @@ export function ShareMenu({ title, text, url }: { title: string; text: string; u
   return (
     <Menu onAction={act}>
       <MenuTrigger
-        className={buttonStyles({ look: 'outline' }, 'bg-none shadow-none! dark:bg-transparent dark:bg-none dark:shadow-none!')}
+        className={buttonStyles({ look: 'outline' }, 'bg-none shadow-none! dark:bg-card dark:bg-none dark:shadow-none!')}
       >
         <Share2 aria-hidden />
         Partager

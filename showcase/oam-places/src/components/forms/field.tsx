@@ -1,7 +1,10 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { FieldDescription, FieldError, FieldLabel, Field as FieldRoot } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
 interface Control {
@@ -29,44 +32,39 @@ export function Field({
   const id = useId();
   const described = [help && `${id}-aide`, error && `${id}-erreur`].filter(Boolean).join(' ');
   return (
-    <div className={className}>
-      <label htmlFor={id} className="font-semibold">
-        {label}
-        {optional && <span className="font-normal text-muted-foreground"> (facultatif)</span>}
-      </label>
+    <FieldRoot data-invalid={!!error} className={cn('gap-2', className)}>
+      <FieldLabel htmlFor={id}>
+        <span>
+          {label}
+          {optional && <span className="font-normal text-muted-foreground"> (facultatif)</span>}
+        </span>
+      </FieldLabel>
       {help && (
-        <p id={`${id}-aide`} className="mt-0.5 max-w-[56ch] text-[0.9375rem] text-muted-foreground">
+        <FieldDescription id={`${id}-aide`} className="mt-0! max-w-[60ch]">
           {help}
-        </p>
+        </FieldDescription>
       )}
-      <div className="mt-2">
-        {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': described || undefined })}
-      </div>
+      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': described || undefined })}
       {error && (
-        <p id={`${id}-erreur`} role="alert" className="mt-1.5 text-[0.9375rem] font-semibold text-destructive">
+        <FieldError id={`${id}-erreur`} className="font-medium">
           {error}
-        </p>
+        </FieldError>
       )}
-    </div>
+    </FieldRoot>
   );
 }
 
-const control =
-  'block w-full rounded-md bg-card px-3.5 text-base ring-1 ring-inset ring-input transition-shadow placeholder:text-muted-foreground hover:ring-foreground/50 aria-invalid:ring-2 aria-invalid:ring-destructive';
+/* Les champs de shadcn/ui, à la hauteur des boutons du guide. */
+const control = 'bg-card text-foreground shadow-none';
 
-export function TextInput({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(control, 'h-11', className)} {...props} />;
+export function TextInput({ className, ...props }: ComponentProps<typeof Input>) {
+  return <Input className={cn(control, 'h-11 md:h-10', className)} {...props} />;
 }
 
-export function TextArea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={cn(control, 'min-h-20 resize-y py-2.5 leading-normal', className)} {...props} />;
+export function TextArea({ className, ...props }: ComponentProps<typeof Textarea>) {
+  return <Textarea className={cn(control, 'min-h-20', className)} {...props} />;
 }
 
-export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return (
-    <span className="relative block">
-      <select className={cn(control, 'h-11 cursor-pointer appearance-none pr-9', className)} {...props} />
-      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
-    </span>
-  );
+export function Select({ className, ...props }: ComponentProps<typeof NativeSelect>) {
+  return <NativeSelect className={cn(control, 'h-11 cursor-pointer md:h-10', className)} {...props} />;
 }

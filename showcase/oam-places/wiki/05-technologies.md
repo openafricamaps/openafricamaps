@@ -39,6 +39,22 @@ node scripts/add-keyframery.mjs dialog
 
 Le mouvement est réglé dans `src/app/globals.css`, sobre et court. Il s'arrête quand l'appareil demande moins d'animations.
 
+## shadcn/ui
+
+Les tableaux, cartes, champs, étiquettes et messages viennent de [shadcn/ui](https://ui.shadcn.com), dans `src/components/ui`. Avant d'écrire un composant, on regarde s'il y existe :
+
+```bash
+pnpm dlx shadcn@latest add dialog
+```
+
+Les boutons, menus et dialogues restent ceux de Keyframery, pour leur mouvement.
+
 ## Style
 
-Les couleurs sont des variables CSS : l'indigo des teintures (`--cover`), le jaune du mil (`--millet`), et des neutres teintés. Chaque thème a les siennes, avec un contraste d'au moins 4,5:1 pour le texte. Les titres sont en Ojuju, le texte en Atkinson Hyperlegible Next.
+Les couleurs sont des variables CSS : des fonds clairs, un bleu pour toutes les actions (`--primary`), et le jaune du mil (`--millet`) pour le seul lieu choisi. Chaque thème a les siennes, avec un contraste d'au moins 4,5:1 pour le texte.
+
+Chaque famille de lieux a en plus sa couleur : terre pour les restaurants, feuille pour les pharmacies, hibiscus pour la santé… `src/domain/tones.ts` dit quelle catégorie prend laquelle. Un élément la reçoit par `data-tone`, puis se sert de `bg-tone`, `text-tone` ou `bg-tone-wash`. La carte lit les mêmes valeurs ; un test vérifie qu'elles restent identiques et lisibles.
+
+Le motif des bandeaux et la frise du pied de page (`src/components/site/weave.tsx`) reprennent les losanges du bogolan.
+
+Une seule police, Atkinson Hyperlegible Next. Les titres (`title`) se distinguent par leur taille, sans gras.
