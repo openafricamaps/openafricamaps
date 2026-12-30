@@ -2,7 +2,7 @@
 
 **Le marché de Bamako, porté jusqu'à la porte.** Un service de livraison complet : des repas et des courses, des colis d'un point à un autre, des marchandises qui demandent un tricycle ou un camion. Le client voit le prix avant de commander, le commerçant prépare, le livreur est guidé d'arrêt en arrêt, et chacun voit l'état changer en direct.
 
-Les cartes, la recherche, les trajets, les tournées et les zones de livraison viennent d'[OpenAfricaMaps](https://openafricamaps.com), avec ses SDK Flutter et JavaScript.
+Les cartes, la recherche, les trajets, les tournées et les zones de livraison viennent d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), avec ses SDK Flutter et JavaScript.
 
 | Dossier | Ce que c'est | Port |
 | :--- | :--- | :--- |

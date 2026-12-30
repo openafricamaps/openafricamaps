@@ -1,6 +1,6 @@
 # Introduction
 
-OAM-Ride est une application de courses pour Bamako : la moto-taxi, le taxi, et le central qui les suit. C'est un projet de démonstration d'[OpenAfricaMaps](https://openafricamaps.com), écrit comme un vrai produit : chaque écran parle à une vraie base, et chaque règle d'argent ou de sécurité est vérifiée par le serveur.
+OAM-Ride est une application de courses pour Bamako : la moto-taxi, le taxi, et le central qui les suit. C'est un projet de démonstration d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), écrit comme un vrai produit : chaque écran parle à une vraie base, et chaque règle d'argent ou de sécurité est vérifiée par le serveur.
 
 ## Pour qui
 

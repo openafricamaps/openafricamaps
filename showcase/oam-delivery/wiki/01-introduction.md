@@ -1,6 +1,6 @@
 # Introduction
 
-OAM-Delivery livre à Bamako des repas, des courses, des colis et des marchandises. Le projet montre comment construire un service complet de livraison avec [OpenAfricaMaps](https://openafricamaps.com) (OAM), son SDK Flutter et son SDK JavaScript.
+OAM-Delivery livre à Bamako des repas, des courses, des colis et des marchandises. Le projet montre comment construire un service complet de livraison avec [OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps) (OAM), son SDK Flutter et son SDK JavaScript.
 
 ## Pour qui
 

@@ -2,7 +2,7 @@
 
 **La journée d'une flotte, sur une carte et dans une liste.** Un poste de suivi pour les entreprises qui font rouler des camions, des camionnettes, des motos et des tricycles : où est chaque véhicule, d'où il vient, qui le conduit, s'il est entré dans une zone, et quand son assurance expire.
 
-Les cartes, les noms de lieux, le tracé des trajets sur les routes, les zones en minutes de trajet et le véhicule le plus proche viennent d'[OpenAfricaMaps](https://openafricamaps.com), avec son SDK Laravel.
+Les cartes, les noms de lieux, le tracé des trajets sur les routes, les zones en minutes de trajet et le véhicule le plus proche viennent d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), avec son SDK Laravel.
 
 ## Ce qu'il fait
 

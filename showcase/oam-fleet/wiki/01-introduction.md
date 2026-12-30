@@ -2,7 +2,7 @@
 
 OAM-Fleet est un poste de suivi de flotte. Une entreprise y voit ses véhicules en direct, rejoue une journée, dessine des zones et reçoit une alerte quand un véhicule y entre ou en sort. Elle y tient aussi ses chauffeurs, ses documents et ses incidents.
 
-C'est une des applications de démonstration d'[OpenAfricaMaps](https://openafricamaps.com). Elle utilise son SDK Laravel comme le ferait un développeur extérieur.
+C'est une des applications de démonstration d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps). Elle utilise son SDK Laravel comme le ferait un développeur extérieur.
 
 ## Pour qui
 

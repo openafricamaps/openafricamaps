@@ -2,7 +2,7 @@
 
 **Le taxi de Bamako, de nuit comme de jour.** Une application de courses en moto-taxi et en taxi : le client dit où il va et connaît le prix avant de partir, le chauffeur est guidé jusqu'à lui puis jusqu'à la destination, et le central suit tout en direct.
 
-Les cartes, la recherche, les itinéraires, les temps de trajet et la distance facturée viennent d'[OpenAfricaMaps](https://openafricamaps.com), avec ses SDK React Native et JavaScript.
+Les cartes, la recherche, les itinéraires, les temps de trajet et la distance facturée viennent d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), avec ses SDK React Native et JavaScript.
 
 | Dossier | Ce que c'est | Port |
 | :--- | :--- | :--- |

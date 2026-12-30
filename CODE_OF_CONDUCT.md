@@ -12,4 +12,4 @@ Examples of behavior that contributes to a positive environment:
 Unacceptable behavior includes harassment, trolling, insulting comments, personal or political attacks, and publishing others' private information without permission.
 
 ## Enforcement
-Instances of abusive or otherwise unacceptable behavior may be reported to `conduct@openafricamaps.org`. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive or otherwise unacceptable behavior may be reported privately to the maintainers with the [private report form](https://github.com/openafricamaps/openafricamaps/security/advisories/new) of the repository: begin the title with "Conduct". You can also [report a comment or a user to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam). All complaints will be reviewed and investigated promptly and fairly.

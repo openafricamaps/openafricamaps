@@ -2,7 +2,7 @@
 
 **Le guide de quartier.** Un annuaire de lieux pour Bamako : une carte et une liste qui se suivent, des fiches qui disent où c'est comme on le dit sur place, et des habitants qui ajoutent ce qui manque.
 
-L'application est construite avec le SDK JavaScript d'[OpenAfricaMaps](https://openafricamaps.com). Les lieux, les adresses, la carte et les itinéraires viennent du service ; les contributions vivent dans une base PostGIS propre au guide.
+L'application est construite avec le SDK JavaScript d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps). Les lieux, les adresses, la carte et les itinéraires viennent du service ; les contributions vivent dans une base PostGIS propre au guide.
 
 ## Ce qu'elle fait
 

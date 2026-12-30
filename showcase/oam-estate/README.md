@@ -2,7 +2,7 @@
 
 **Trouver un toit à Bamako, sur une carte.** Des appartements, des maisons, des terrains et des locaux, à louer ou à vendre. On cherche par quartier, par temps de trajet à moto ou en entourant une zone du doigt, puis on écrit ou on appelle l'annonceur. Deux applications natives, un serveur, et une console où chaque annonce est relue avant de paraître.
 
-Les cartes, les quartiers, les trajets et les zones viennent d'[OpenAfricaMaps](https://openafricamaps.com), avec ses SDK Kotlin, Swift et JavaScript.
+Les cartes, les quartiers, les trajets et les zones viennent d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), avec ses SDK Kotlin, Swift et JavaScript.
 
 | Dossier | Ce que c'est | Port |
 | :--- | :--- | :--- |

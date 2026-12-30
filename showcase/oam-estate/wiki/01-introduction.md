@@ -2,7 +2,7 @@
 
 OAM-Estate met en relation ceux qui cherchent un logement, un terrain ou un local, et ceux qui en proposent, au Mali. On cherche sur une carte, par quartier ou par temps de trajet, et on écrit ou on appelle directement l'annonceur.
 
-C'est l'un des cinq projets du Showcase d'[OpenAfricaMaps](https://openafricamaps.com). Il montre comment utiliser les SDK **Kotlin** et **Swift** dans deux applications natives et un serveur. Il est complet et indépendant : clonez ce dossier seul, il s'installe et se déploie sans les autres.
+C'est l'un des cinq projets du Showcase d'[OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps). Il montre comment utiliser les SDK **Kotlin** et **Swift** dans deux applications natives et un serveur. Il est complet et indépendant : clonez ce dossier seul, il s'installe et se déploie sans les autres.
 
 ## Ce qui est propre au terrain
 
