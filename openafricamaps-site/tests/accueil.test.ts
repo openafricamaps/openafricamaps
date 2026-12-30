@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { JOBS } from '../src/accueil/facts';
-import { homeTexts, linkIn } from '../src/accueil/texts';
+import { linkIn } from '../src/accueil/links';
+import { homeTexts } from '../src/accueil/texts';
 import { slugsIn } from '../src/docs/pages';
 import { LANGS } from '../src/langue';
 

@@ -5,13 +5,15 @@ import { useRef } from 'react';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/keyframery/menu';
 import { inLang, type Lang } from '@/langue';
 import { LanguageMenu } from '@/LanguageMenu';
+import { linkIn } from './links';
 import { Logo } from './Logo';
 import { ScrollTrigger, useGSAP } from './motion';
 import type { HomeTexts } from './texts';
 
-export function Header({ lang, t }: { lang: Lang; t: HomeTexts['header'] }) {
+/** `home`: the address of the home page, on the other pages. */
+export function Header({ lang, t, home = '' }: { lang: Lang; t: HomeTexts['header']; home?: string }) {
   const root = useRef<HTMLElement>(null);
-  const links = t.links.map(([href, label]) => ({ href: href.startsWith('/') ? inLang(lang, href) : href, label }));
+  const links = t.links.map(([href, label]) => ({ href: linkIn(lang, href, home), label }));
   useGSAP(() => {
     // The bar takes the colours of what is under it.
     for (const section of document.querySelectorAll<HTMLElement>('[data-tone]')) {
@@ -27,8 +29,8 @@ export function Header({ lang, t }: { lang: Lang; t: HomeTexts['header'] }) {
   });
   return (
     <header ref={root} className="bar is-top" data-over="night">
-      <a className="skip" href="#power">{t.skip}</a>
-      <a href="#content" className="brand" aria-label={t.brand}><Logo size={26} /><span>OpenAfricaMaps</span></a>
+      <a className="skip" href={home ? '#content' : '#power'}>{t.skip}</a>
+      <a href={home || '#content'} className="brand" aria-label={t.brand}><Logo size={26} /><span>OpenAfricaMaps</span></a>
       <nav aria-label={t.menu}>{links.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}</nav>
       <div className="bar-end">
         <LanguageMenu lang={lang} label={t.language} />

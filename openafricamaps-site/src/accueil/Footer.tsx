@@ -1,9 +1,11 @@
 import type { Lang } from '@/langue';
 import { Logo } from './Logo';
+import { linkIn } from './links';
 import { NameScene } from './NameScene';
-import { type HomeTexts, linkIn } from './texts';
+import type { HomeTexts } from './texts';
 
-export function Footer({ lang, t }: { lang: Lang; t: HomeTexts['footer'] }) {
+/** `home`: the address of the home page, on the other pages. */
+export function Footer({ lang, t, home = '' }: { lang: Lang; t: HomeTexts['footer']; home?: string }) {
   return (
     <footer className="footer" data-tone="night">
       <div className="footer-links">
@@ -11,7 +13,7 @@ export function Footer({ lang, t }: { lang: Lang; t: HomeTexts['footer'] }) {
         {t.columns.map(({ title, links }) => (
           <nav key={title} aria-label={title}>
             <h2>{title}</h2>
-            <ul>{links.map(([href, label]) => <li key={href}><a href={linkIn(lang, href)}>{label}</a></li>)}</ul>
+            <ul>{links.map(([href, label]) => <li key={href}><a href={linkIn(lang, href, home)}>{label}</a></li>)}</ul>
           </nav>
         ))}
       </div>
