@@ -484,8 +484,9 @@ class NavigationSession {
     } else {
       final previous = _lastFix;
       _lastFix = fix;
-      if (previous != null)
+      if (previous != null) {
         _travelled += distanceMeters(previous.point, fix.point);
+      }
       // After a real relocation nothing links the vehicle to its old progress.
       if (verdict == _Verdict.relocated) _missCount = _rejoinConfirmations;
       _advance(fix, previous);
@@ -914,8 +915,9 @@ class NavigationSession {
 
   bool _canReroute(int at) {
     final last = _lastAttemptAt;
-    if (last != null && at - last < options.rerouteCooldown.inMilliseconds)
+    if (last != null && at - last < options.rerouteCooldown.inMilliseconds) {
       return false;
+    }
     // One request at a time, but a lost one must not block the trip.
     return _pending.values.every(
       (sentAt) => at - sentAt >= options.rerouteTimeout.inMilliseconds,
@@ -1014,8 +1016,9 @@ class NavigationSession {
   NavigationState _snapshot() {
     final position = _lastFix?.point;
     final leg = _legs.elementAtOrNull(_legIndex);
-    if (leg == null)
+    if (leg == null) {
       return NavigationState(status: _status, position: position);
+    }
 
     final pace = _pace();
     final stopMeters = leg.total - _along;

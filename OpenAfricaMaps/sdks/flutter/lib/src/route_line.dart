@@ -145,8 +145,9 @@ class RouteLine {
         for (final from in previous) {
           if (from.along > along + 1) continue;
           final cost = from.cost + (along - from.along - announced).abs();
-          if (best == null || cost < best.cost)
+          if (best == null || cost < best.cost) {
             best = _Option(along, cost, from, index);
+          }
         }
         if (best != null) options.add(best);
       }
