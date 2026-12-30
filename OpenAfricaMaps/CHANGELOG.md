@@ -3,6 +3,11 @@
 All notable changes to OpenAfricaMaps are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+- `ws` 8.23.4, which fixes two denial-of-service flaws (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). It comes with other libraries: the code of the service opens no WebSocket.
+
 ## [1.0.0-rc.2] - 2026-12-30
 
 ### Added
