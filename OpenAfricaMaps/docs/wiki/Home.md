@@ -14,7 +14,7 @@ OpenAfricaMaps est un service de cartes que vous installez sur **votre** serveur
 
 L'API est rangée en quatre familles : **Maps**, **Routes**, **Places** et **Regions**. La liste est dans [API](API.md).
 
-Le dépôt contient seulement le service (le « backend »). Il n'y a ni site web ni écran d'administration : une application séparée peut les construire avec l'API.
+Ce wiki décrit le service (le « backend »), dans le dossier `OpenAfricaMaps/` du dépôt. Le site, avec l'application de cartes et l'administration, est à côté, dans [`openafricamaps-site/`](https://github.com/openafricamaps/openafricamaps/blob/main/openafricamaps-site/README.md).
 
 > Vous découvrez le projet ? La page `docs/comprendre.html` explique les notions et les choix sans vocabulaire technique. Ouvrez-la dans un navigateur.
 

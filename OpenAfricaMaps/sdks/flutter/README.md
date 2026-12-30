@@ -9,8 +9,16 @@ The whole API, a map widget, turn-by-turn navigation, offline maps, a search fie
 | Offline map and search | ✓ | ✓ | — | search only |
 | `OamSearchField`, `OamPlacesList` | ✓ | ✓ | ✓ | ✓ |
 
-```bash
-flutter pub add openafricamaps
+> **Not on pub.dev yet.** Until then, install it from GitHub:
+
+```yaml
+# pubspec.yaml
+dependencies:
+  openafricamaps:
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: OpenAfricaMaps/sdks/flutter
+      ref: v1.0.0-rc.2
 ```
 
 On Android, the map needs `minSdk = 24` and Java 21. Release builds refuse `http://` addresses: use `https`, or set `android:usesCleartextTraffic="true"` for a local test.
