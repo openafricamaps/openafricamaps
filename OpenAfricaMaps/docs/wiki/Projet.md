@@ -75,9 +75,20 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
 4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
 
+**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Il faut pour cela que le paquet existe déjà, donc la toute première version se publie à la main, depuis `OpenAfricaMaps/` :
+
+```bash
+pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
+pnpm --dir sdks/sdk pack --pack-destination /tmp
+pnpm --dir sdks/react-native pack --pack-destination /tmp
+npm publish /tmp/openafricamaps-sdk-1.0.0.tgz --access public
+npm publish /tmp/openafricamaps-react-native-1.0.0.tgz --access public
+```
+
+Pour un numéro d'essai, comme `1.0.0-rc.2`, ajoutez `--tag next`. Ensuite, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher », choisissez GitHub Actions : organisation `openafricamaps`, dépôt `openafricamaps`, fichier `release.yml`, et autorisez `npm publish`. Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours.
+
 | Secret du dépôt GitHub | Sert à |
 | :--- | :--- |
-| `NPM_TOKEN` | Publier les SDK JavaScript et React Native |
 | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Envoyer le SDK Kotlin |
 | `MAVEN_SIGNING_KEY`, `MAVEN_SIGNING_PASSWORD` | Le signer (clé GPG) |
 | `MIRROR_TOKEN` | Copier les SDK Swift et Laravel dans `openafricamaps-swift` et `openafricamaps-laravel` |

@@ -158,14 +158,13 @@ jobs:
           pnpm build:sdk
           pnpm --dir sdks/react-native build
 
-      - name: Publish to npm (when NPM_TOKEN is configured)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # No token: npm trusts this workflow, once each package names it as its
+      # trusted publisher. That needs npm 11.5.1, and Node 22 comes with npm 10.
+      - name: Install a version of npm that publishes without a token
+        run: npm install --global npm@11.21.3
+
+      - name: Publish to npm (when the packages exist there)
         run: |
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::warning::Skipping npm: the NPM_TOKEN secret is not configured."
-            exit 0
-          fi
           DIST_TAG="latest"
           if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
             DIST_TAG="next"
@@ -174,12 +173,17 @@ jobs:
           # pnpm packs: it turns "workspace:^" into a real version. The SDK for
           # JavaScript goes first, the other one depends on it.
           for name in sdk react-native; do
+            STATUS=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@openafricamaps%2F${name}")
+            if [ "${STATUS}" = "404" ]; then
+              echo "::warning::Skipping @openafricamaps/${name}: publish its first version by hand."
+              continue
+            fi
             if npm view "@openafricamaps/${name}@${VERSION}" version >/dev/null 2>&1; then
               echo "@openafricamaps/${name}@${VERSION} is already on npm."
               continue
             fi
             pnpm --dir "sdks/${name}" pack --pack-destination "${RUNNER_TEMP}"
-            npm publish "${RUNNER_TEMP}/openafricamaps-${name}-${VERSION}.tgz" --access public --provenance --tag "${DIST_TAG}"
+            npm publish "${RUNNER_TEMP}/openafricamaps-${name}-${VERSION}.tgz" --access public --tag "${DIST_TAG}"
           done
 
   maven:
