@@ -1,4 +1,4 @@
-import { inLang, type Lang, LOCALES } from '../langue';
+import { type Lang, LOCALES } from '../langue';
 import { FACTS } from './facts';
 import answers from './puissance.json';
 
@@ -142,7 +142,7 @@ const EN = () => {
     closing: { title: 'And you, what will you build?', text: 'Open the map, search, draw, plan. Then picture the same thing in your application.' },
     footer: {
       columns: [
-        { title: 'This page', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback']] },
+        { title: 'The project', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback'], ['/brand', 'Brand']] },
         { title: 'The map', links: [['/carte#/explorer', 'Search'], ['/carte#/trajet', 'Route'], ['/carte#/tournee', 'Round'], ['/carte#/zones', 'Zones'], ['/carte#/hors-ligne', 'Offline']] },
         { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/more-sdks', 'Other SDKs'], ['/docs/migrate', 'Move from Google Maps']] },
         { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
@@ -277,7 +277,7 @@ const FR = (): HomeTexts => {
     closing: { title: 'Et vous, qu’allez-vous construire ?', text: 'Ouvrez la carte, cherchez, tracez, organisez. Puis imaginez la même chose dans votre application.' },
     footer: {
       columns: [
-        { title: 'La page', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis']] },
+        { title: 'Le projet', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis'], ['/brand', 'La marque']] },
         { title: 'La carte', links: [['/fr/carte#/explorer', 'Chercher'], ['/fr/carte#/trajet', 'Trajet'], ['/fr/carte#/tournee', 'Tournée'], ['/fr/carte#/zones', 'Zones'], ['/fr/carte#/hors-ligne', 'Hors ligne']] },
         { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/autres-sdk', 'Autres SDK'], ['/docs/migrer', 'Venir de Google Maps']] },
         { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
@@ -291,5 +291,3 @@ const FR = (): HomeTexts => {
 
 export const homeTexts = (lang: Lang): HomeTexts => (lang === 'fr' ? FR() : EN());
 
-/** A link of the page, in its language: only the documentation has two addresses. */
-export const linkIn = (lang: Lang, href: string) => (href.startsWith('/docs') ? inLang(lang, href) : href);

@@ -66,14 +66,43 @@ Quatre mises à jour ne sont jamais proposées, car elles se font à la main :
 
 Les vérifications de GitHub ne construisent pas les images Docker : après un changement d'image, construisez-la et essayez-la.
 
+## Publier une version
+
+Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
+
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -nE '1\.0\.0-rc|@RC'` les trouve.
+2. Une fois la branche fusionnée, poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
+3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
+4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
+
+**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Il faut pour cela que le paquet existe déjà, donc la toute première version se publie à la main, depuis `OpenAfricaMaps/` :
+
+```bash
+pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
+pnpm --dir sdks/sdk pack --pack-destination /tmp
+pnpm --dir sdks/react-native pack --pack-destination /tmp
+npm publish /tmp/openafricamaps-sdk-1.0.0-rc.2.tgz --access public --tag next
+npm publish /tmp/openafricamaps-react-native-1.0.0-rc.2.tgz --access public --tag next
+```
+
+`--tag next` signale un numéro d'essai ; retirez-le pour une version définitive. Ensuite, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher », choisissez GitHub Actions : organisation `openafricamaps`, dépôt `openafricamaps`, fichier `release.yml`, et autorisez `npm publish`. Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours.
+
+| Secret du dépôt GitHub | Sert à |
+| :--- | :--- |
+| `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Envoyer le SDK Kotlin |
+| `MAVEN_SIGNING_KEY`, `MAVEN_SIGNING_PASSWORD` | Le signer (clé GPG) |
+| `MIRROR_TOKEN` | Copier les SDK Swift et Laravel dans `openafricamaps-swift` et `openafricamaps-laravel` |
+
+Sans son secret, une étape est passée avec un avertissement. Ces deux dépôts existent parce que Swift Package Manager et Packagist veulent le paquet à la racine : on n'y modifie rien à la main.
+
 ## Contribuer
 
-Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/CONTRIBUTING.md). En bref :
+Les règles sont dans [CONTRIBUTING](https://github.com/openafricamaps/openafricamaps/blob/main/CONTRIBUTING.md). En bref :
 
 - garder les calculs dans des fonctions simples, hors des contrôleurs ;
 - déclarer chaque nouvelle adresse dans `root-resources.ts` et `root-capabilities.ts` (un test le vérifie) ;
 - corriger ce wiki dans le même changement que le code ;
-- signaler une faille **en privé** : voir [SECURITY](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/SECURITY.md).
+- signaler une faille **en privé** : voir [SECURITY](https://github.com/openafricamaps/openafricamaps/blob/main/SECURITY.md).
 
 Une erreur sur la carte se corrige dans [OpenStreetMap](https://www.openstreetmap.org).
 

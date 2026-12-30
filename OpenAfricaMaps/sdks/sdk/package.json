@@ -1,6 +1,6 @@
 {
   "name": "@openafricamaps/sdk",
-  "version": "1.0.0",
+  "version": "1.0.0-rc.2",
   "description": "Official zero-dependency TypeScript SDK for OpenAfricaMaps: the whole API, a ready-made map, turn-by-turn navigation and Google Maps / Mapbox drop-in adapters.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",
@@ -37,7 +37,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/openafricamaps/openafricamaps.git",
+    "url": "git+https://github.com/openafricamaps/openafricamaps.git",
     "directory": "OpenAfricaMaps/sdks/sdk"
   },
   "homepage": "https://github.com/openafricamaps/openafricamaps#readme",

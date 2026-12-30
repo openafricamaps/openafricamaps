@@ -14,11 +14,13 @@ It needs Swift 6.2 (Xcode 26), and iOS 15.5 or macOS 12. MapLibre Native 7 asks 
 
 `OpenAfricaMaps` has no dependency. `OpenAfricaMapsUI` brings [MapLibre Native](https://github.com/maplibre/maplibre-native). `OpenAfricaMapsOffline` uses the SQLite and CryptoKit of Apple; on Linux, install `libsqlite3-dev`, and [swift-crypto](https://github.com/apple/swift-crypto) comes along.
 
-Not published yet. Point to the folder, in Xcode with *Add Package Dependencies › Add Local*, or in `Package.swift`:
+In Xcode, choose *Add Package Dependencies* and give `https://github.com/openafricamaps/openafricamaps-swift`, or in `Package.swift`:
 
 ```swift
-.package(name: "OpenAfricaMaps", path: "../OpenAfricaMaps/sdks/swift")
+.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2")
 ```
+
+That repository is a copy for Swift Package Manager. The code, the issues and the pull requests are in [openafricamaps](https://github.com/openafricamaps/openafricamaps).
 
 iOS refuses `http://` addresses: use `https`, or set `NSAllowsLocalNetworking` for a local test.
 
@@ -85,7 +87,7 @@ session.updatePosition(position, heading: heading, speed: speed)
 
 `updatePosition()` can be called from any thread. Call `stop()` when the screen closes. `RouteDrive` moves along a route without a GPS, to try all this at a desk.
 
-The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](../../docs/wiki/SDK.md).
+The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/docs/wiki/SDK.md).
 
 ## Showing a map
 

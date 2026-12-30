@@ -4,6 +4,10 @@
 
 ## Quick start
 
+```bash
+npm install @openafricamaps/sdk
+```
+
 ```ts
 import { OamClient } from '@openafricamaps/sdk';
 import { OamMap } from '@openafricamaps/sdk/map';

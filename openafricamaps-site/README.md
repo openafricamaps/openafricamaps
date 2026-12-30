@@ -3,10 +3,11 @@
 Le site d'OpenAfricaMaps, en Next.js :
 
 - `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako, et le nom en relief en bas de page ;
+- `/brand` : la marque, avec les logos à télécharger, les couleurs et les polices ;
 - `/docs` : la documentation des développeurs ;
 - `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration).
 
-Tout est en anglais par défaut, et en français sous `/fr`, `/fr/docs` et `/fr/carte`. Changer de langue garde la même page ; dans la carte, le choix est dans les réglages.
+Tout est en anglais par défaut, et en français sous `/fr`, `/fr/brand`, `/fr/docs` et `/fr/carte`. Changer de langue garde la même page ; dans la carte, le choix est dans les réglages.
 
 ## Démarrer
 
@@ -38,13 +39,14 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 
 | Dossier | Contenu |
 | --- | --- |
-| `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/fr` |
+| `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/brand`, dans chaque langue |
 | `src/app/(docs)`, `(docs-fr)` | La documentation, dans chaque langue |
 | `src/app/(carte)`, `src/app/(carte-fr)` | Les pages `/carte` et `/fr/carte` |
 | `src/app/oam-server` | Le relais vers l'administration du service |
 | `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
 | `src/accueil` | Les sections de la présentation et leurs animations |
 | `src/accueil/texts.ts` | Tous les textes de la présentation, en anglais et en français |
+| `src/marque` | La page de la marque et ses textes ; ses logos, dans `public/marque`, viennent du dépôt [brand](https://github.com/openafricamaps/brand) |
 | `src/docs` | La documentation : `apis.ts` (anglais), `apis.fr.ts` (traduction), `guides/en`, `guides/fr`, la recherche, les consignes pour les agents (`agents.ts`), le thème clair ou sombre (`theme.ts`, couleurs dans `docs.css`) |
 | `src/components/keyframery` | Composants animés Keyframery, copiés tels quels : ne pas les modifier |
 | `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |

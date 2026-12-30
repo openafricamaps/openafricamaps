@@ -24,10 +24,10 @@ La réponse contient toujours `data` (le résultat), `meta` (les compléments), 
 
 ## Avec JavaScript
 
-Le SDK marche dans un navigateur et avec Node.js 18 ou plus. Il n’est pas encore sur npm : construisez-le dans `sdks/sdk` avec `pnpm build:sdk`, puis installez le dossier.
+Le SDK marche dans un navigateur et avec Node.js 18 ou plus.
 
 ```bash
-pnpm add ../OpenAfricaMaps/sdks/sdk
+npm install @openafricamaps/sdk
 ```
 
 ```ts
@@ -43,12 +43,8 @@ const { data } = await oam.geocode({ q: 'Badalabougou', country: 'ml' });
 
 ## Avec Flutter
 
-Le SDK n’est pas encore sur pub.dev : indiquez son dossier dans `pubspec.yaml`.
-
-```yaml
-dependencies:
-  openafricamaps:
-    path: ../OpenAfricaMaps/sdks/flutter
+```bash
+flutter pub add openafricamaps
 ```
 
 ```dart

@@ -67,7 +67,7 @@ data, API reference, search, routing, maps, operations, SDK and glossary.
 
 - SDKs: [JavaScript](sdks/sdk/README.md), [React Native](sdks/react-native/README.md), [Flutter](sdks/flutter/README.md), [Kotlin](sdks/kotlin/README.md), [Swift](sdks/swift/README.md) and [Laravel](sdks/laravel/README.md)
 - [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 
 ## Licences
 

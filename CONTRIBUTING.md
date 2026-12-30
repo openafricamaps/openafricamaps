@@ -4,7 +4,10 @@ Thank you for helping build an open, sovereign geospatial stack for Africa.
 
 ## Development Setup
 
+The service and the SDKs are in `OpenAfricaMaps/`: every command and path below starts there.
+
 ```bash
+cd OpenAfricaMaps
 pnpm install
 cp .env.example .env
 docker compose up -d postgres redis

@@ -2,19 +2,12 @@
 
 The whole API, a map, turn-by-turn navigation, offline maps, a search field and adapters for apps written for Google Maps or Mapbox. For Android and iOS.
 
-It adds the mobile parts to [`@openafricamaps/sdk`](../sdk) and exports all of it, so one import is enough.
+It adds the mobile parts to [`@openafricamaps/sdk`](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/sdk) and exports all of it, so one import is enough.
 
 ## Installing
 
-Not published on npm yet. Build both packages from this repository, then add them to your app:
-
 ```bash
-pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
-```
-
-```bash
-npm install ../OpenAfricaMaps/sdks/sdk ../OpenAfricaMaps/sdks/react-native
-npm install @maplibre/maplibre-react-native
+npm install @openafricamaps/react-native @maplibre/maplibre-react-native
 
 # Only for offline maps
 npm install react-native-blob-util @op-engineering/op-sqlite
@@ -59,7 +52,7 @@ try {
 }
 ```
 
-Every method is described in the [wiki](../../docs/wiki/SDK.md). A request stops after 15 seconds with a `TimeoutError`; 429 and 503 are tried again twice. Without a network, `fetch` throws a `TypeError`.
+Every method is described in the [wiki](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/docs/wiki/SDK.md). A request stops after 15 seconds with a `TimeoutError`; 429 and 503 are tried again twice. Without a network, `fetch` throws a `TypeError`.
 
 The key ends up in the app, where anyone can read it: give it only the rights the app needs.
 
@@ -118,7 +111,7 @@ await start({ from: [12.6392, -8.0028], destination: [12.65, -7.98], mode: 'moto
 updatePosition(latitude, longitude, heading, speed);
 ```
 
-`state` holds the distances, the next manoeuvre and the arrival time. Guidance stops when the screen closes. To keep it across screens, use `NavigationSession` directly; its rules are in the [wiki](../../docs/wiki/SDK.md). `RouteDrive` moves along a route without a GPS, to try all this at a desk.
+`state` holds the distances, the next manoeuvre and the arrival time. Guidance stops when the screen closes. To keep it across screens, use `NavigationSession` directly; its rules are in the [wiki](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/docs/wiki/SDK.md). `RouteDrive` moves along a route without a GPS, to try all this at a desk.
 
 ## Working without a network
 
@@ -149,7 +142,7 @@ await area.nearby(position, { category: 'pharmacie' });
 
 ## Coming from Google Maps or Mapbox
 
-`GoogleMapsAdapter` and `MapboxAdapter` answer with the JSON of their web services, so the code that reads it does not change. See the [SDK for JavaScript](../sdk).
+`GoogleMapsAdapter` and `MapboxAdapter` answer with the JSON of their web services, so the code that reads it does not change. See the [SDK for JavaScript](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/sdk).
 
 ## Working on this package
 
@@ -161,9 +154,9 @@ pnpm build && pnpm bundle:example
 OAM_URL=http://localhost:3005 pnpm test live   # reads a running service that has an offline pack
 ```
 
-[`example/App.tsx`](example/App.tsx) shows everything on one screen.
+[`example/App.tsx`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/react-native/example/App.tsx) shows everything on one screen.
 
-What was checked for 1.0.0, all on a computer:
+What was checked for 1.0.0-rc.2, all on a computer:
 
 - the components and hooks, with the native map replaced by a fake one;
 - downloads, with the JavaScript of `react-native-blob-util` and its native side replaced by Node.js files, and a real pack of Bamako;

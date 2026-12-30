@@ -15,15 +15,10 @@ These four SDKs cover the whole API, with the method names of the [SDK for JavaS
 
 ## React Native
 
-Build the two packages in the project folder, then add them to your app. With Expo, use a development build: Expo Go lacks the map engine.
+With Expo, use a development build: Expo Go lacks the map engine.
 
 ```bash
-pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
-```
-
-```bash
-npm install ../OpenAfricaMaps/sdks/sdk ../OpenAfricaMaps/sdks/react-native
-npm install @maplibre/maplibre-react-native
+npm install @openafricamaps/react-native @maplibre/maplibre-react-native
 ```
 
 ```ts
@@ -35,15 +30,10 @@ const places = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028
 
 ## Kotlin
 
-Put the libraries on your computer, then add `mavenLocal()` to the repositories of your app.
-
-```bash
-cd sdks/kotlin
-./gradlew publishToMavenLocal
-```
+The libraries are on Maven Central.
 
 ```kotlin
-// implementation("io.github.openafricamaps:openafricamaps-android:1.0.0")
+// implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2")
 val oam = OamClient("https://maps.example.org", apiKey = "your-public-key")
 val places = oam.places(category = "pharmacie", near = GeoPoint(12.6392, -8.0028))
 ```
@@ -52,7 +42,7 @@ On a server, `openafricamaps` alone is enough.
 
 ## Swift
 
-In Xcode, choose **Add Package Dependencies**, then **Add Local**, and give the folder `sdks/swift`.
+In Xcode, choose **Add Package Dependencies**, and give `https://github.com/openafricamaps/openafricamaps-swift`.
 
 ```swift
 import OpenAfricaMaps
@@ -65,22 +55,8 @@ let places = try await oam.places(category: "pharmacie", near: LatLng(12.6392, -
 
 ## Laravel
 
-Give the folder to Composer, in `composer.json`:
-
-```json
-{
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../OpenAfricaMaps/sdks/laravel",
-      "options": { "versions": { "openafricamaps/laravel": "1.0.0" } }
-    }
-  ]
-}
-```
-
 ```bash
-composer require openafricamaps/laravel:^1.0
+composer require "openafricamaps/laravel:^1.0@RC"
 ```
 
 ```php

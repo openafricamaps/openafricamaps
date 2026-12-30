@@ -15,12 +15,8 @@ La carte ne s’affiche pas dans une application Windows, Mac ou Linux : le mote
 
 ## Installer
 
-Le SDK n’est pas encore sur pub.dev.
-
-```yaml
-dependencies:
-  openafricamaps:
-    path: ../OpenAfricaMaps/sdks/flutter
+```bash
+flutter pub add openafricamaps
 ```
 
 Sur Android, la carte demande `minSdk = 24` et Java 21. Une application publiée refuse les adresses en `http://` : utilisez `https`, ou `android:usesCleartextTraffic="true"` pour un essai local.
