@@ -17,6 +17,7 @@ packageExtensions:
       react-native-worklets: { optional: true }
 allowBuilds:
   '@op-engineering/op-sqlite': false
+  '@parcel/watcher': false
   esbuild: false
   unrs-resolver: false
 minimumReleaseAgeExclude:
