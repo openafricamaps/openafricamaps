@@ -1,6 +1,6 @@
 # SDK officiels d'OpenAfricaMaps
 
-Copiés ici sans modification, en attendant de pouvoir les installer depuis pub.dev et npm.
+Copiés ici sans modification quand l'application a été construite, avant leur publication.
 
 | Paquet | Version | Où il sert | Origine |
 | :--- | :--- | :--- | :--- |
@@ -13,7 +13,7 @@ SHA-256 de l'archive : `94822c16f8e020f7ce2b6a2cfd3487485b4bcb26f56cbd912121b4db
 
 ## Passer aux paquets publiés
 
-Quand le SDK Flutter sera sur pub.dev, remplacez dans `mobile/pubspec.yaml` :
+Le SDK JavaScript est déjà [sur npm](https://www.npmjs.com/package/@openafricamaps/sdk), en version d'essai. Quand la version 1.0.0 y sera, et le SDK Flutter sur pub.dev, remplacez dans `mobile/pubspec.yaml` :
 
 ```yaml
 openafricamaps: ^1.0.0        # au lieu de path: ../vendor/openafricamaps

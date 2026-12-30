@@ -23,17 +23,20 @@ const oam = new OamClient({
 
 A position is written `[latitude, longitude]`, `{ latitude, longitude }` or `'latitude,longitude'`. Each method answers `{ data, meta, attribution, requestId }`.
 
-## All the methods
+## Call the API
 
-| Family | Methods |
-| :--- | :--- |
-| Maps | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
-| Routes | `directions`, `eta`, `navigation`, `matrix`, `optimize`, `optimizeFleet`, `isochrone`, `mapMatching`, `nearest` |
-| Places | `places`, `place`, `categories`, `search`, `autocomplete`, `placesAlongRoute`, `aggregatePlaces`, `geocode`, `geocodeBatch`, `reverse`, `reverseBatch`, `encodePlusCode`, `decodePlusCode`, `validateAddress` |
-| Regions | `countries`, `country`, `areas`, `area`, `localities`, `geofence`, `timeZone` |
-| Service | `capabilities`, `health`, `legalUrl` |
+```ts
+import { OamApiError } from '@openafricamaps/sdk';
 
-Each method has its example in the page of its API.
+try {
+  const { data } = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028] });
+  console.log(data[0].name);
+} catch (error) {
+  if (error instanceof OamApiError) console.log(error.code, error.requestId);
+}
+```
+
+See [the methods](/docs/sdks#the-methods). Each one has its example in the page of its API.
 
 ## Display the map
 
@@ -79,7 +82,7 @@ await map.fit(route);
 
 ## Credits on the map
 
-The map shows “© OpenStreetMap” for five seconds or until the first gesture. Then only the OpenAfricaMaps icon stays: it opens the legal page of your server. The licenses of the data require it: do not remove it.
+The map always shows the OpenAfricaMaps icon and “© OpenStreetMap”. A click opens a window with the sources and their licenses. The licenses of the data require it: do not remove it.
 
 ## Use your own MapLibre
 

@@ -44,7 +44,7 @@ for (const app of ['/fr/carte', '/carte']) test(`téléphone : chaque écran tie
 test('téléphone : le menu de la documentation s’ouvre, et se ferme après un choix', async ({ page }) => {
   await page.goto('/docs/places');
   const menu = page.getByRole('navigation', { name: 'Documentation menu' });
-  const link = menu.getByRole('link', { name: 'SDK for Flutter', includeHidden: true });
+  const link = menu.getByRole('link', { name: 'SDKs', exact: true, includeHidden: true });
   await expect(link).not.toBeInViewport();
   // The first tap can come before the page is ready to answer it.
   await expect(async () => {
@@ -52,7 +52,7 @@ test('téléphone : le menu de la documentation s’ouvre, et se ferme après un
     await expect(link).toBeInViewport({ timeout: 1000 });
   }).toPass();
   await link.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('OpenAfricaMaps SDK for Flutter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The OpenAfricaMaps SDKs');
   await expect(link).not.toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

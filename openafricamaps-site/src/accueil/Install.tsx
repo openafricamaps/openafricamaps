@@ -1,17 +1,19 @@
 import Link from 'next/link';
+import { REPOSITORY } from '@/docs/addresses';
 import { AgentButtons } from '@/docs/AgentButtons';
 import { DOCS } from '@/docs/texts';
+import { GitHubMark } from '@/GitHubMark';
 import { inLang, type Lang } from '@/langue';
 import { Reveal } from './Reveal';
 import type { HomeTexts } from './texts';
 
-export function Install({ lang, t }: { lang: Lang; t: HomeTexts['install'] }) {
+export function Install({ lang, t, code }: { lang: Lang; t: HomeTexts['install']; code: string }) {
   return (
     <section id="install" className="section install" data-tone="night">
       <Reveal className="install-text">
         <h2 data-in>{t.title}</h2>
         {t.texts.map((text) => <p key={text} data-in>{text}</p>)}
-        <p data-in className="actions"><Link href={inLang(lang, '/docs')} className="button">{t.docs}</Link></p>
+        <p data-in className="actions"><Link href={inLang(lang, '/docs')} className="button">{t.docs}</Link><a href={REPOSITORY} className="button button-quiet button-code"><GitHubMark />{code}</a></p>
       </Reveal>
       <Reveal className="terminal">
         <pre tabIndex={0} aria-label={t.example}>

@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react';
 import type { Lang } from '@/langue';
 import { PageMenu } from './AgentButtons';
 import { type Api, COSTS, type Endpoint, type Param } from './apis';
 import { Code } from './Code';
 import { Examples } from './Examples';
 import { docsHref } from './pages';
+import { type Language, LANGUAGES } from './languages';
 import { Rich } from './Rich';
-import { answerOf, curl, triedUrl } from './source';
+import { answerOf, examplesOf, triedUrl } from './source';
 import { DOCS } from './texts';
 
 function Params({ lang, params, title }: { lang: Lang; params: Param[]; title: string }) {
@@ -25,8 +27,9 @@ function Params({ lang, params, title }: { lang: Lang; params: Param[]; title: s
 }
 
 function EndpointSection({ lang, endpoint }: { lang: Lang; endpoint: Endpoint }) {
-  const { id, title, method, path, text, params = [], body, fields, js, dart, file } = endpoint;
+  const { id, title, method, path, text, params = [], body, fields, file } = endpoint;
   const t = DOCS[lang].api;
+  const codes = examplesOf(lang, endpoint);
   return (
     <section id={id} className="endpoint">
       <div className="about">
@@ -46,9 +49,7 @@ function EndpointSection({ lang, endpoint }: { lang: Lang; endpoint: Endpoint })
       <div className="shown">
         <Examples
           label={t.languages}
-          js={<Code lang={lang} code={js} label={t.example('JavaScript')} />}
-          dart={<Code lang={lang} code={dart} label={t.example('Dart')} />}
-          curl={<Code lang={lang} code={curl(lang, endpoint)} label="curl" />}
+          panels={Object.fromEntries(LANGUAGES.map(({ id: language, label }) => [language, <Code key={language} lang={lang} code={codes[language]} label={t.example(label)} />])) as Record<Language, ReactNode>}
         />
         <h3>{t.answer}</h3>
         {file === 'image' && (

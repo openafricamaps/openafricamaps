@@ -22,7 +22,9 @@ everywhere, and commercial maps APIs are expensive. OpenAfricaMaps answers with:
   your server.
 
 All 54 African countries are in the catalogue. Mali is the one tested end to
-end so far. This repository is the backend only: it has no web console.
+end so far. This folder is the backend only: the website, with the map
+application and the administration, is in
+[`openafricamaps-site/`](../openafricamaps-site/README.md).
 
 ## What it serves
 
@@ -49,7 +51,9 @@ cd openafricamaps/OpenAfricaMaps
 ```
 
 The script writes random secrets to `.env`, starts the services and imports the
-country. Then:
+country. It builds the Docker images on your machine; to download the published
+ones instead, see [the wiki](docs/wiki/Installation.md#utiliser-les-images-publiées).
+Then:
 
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
@@ -65,7 +69,8 @@ refuses requests. Set `OAM_AUTH_MODE=open` only if you want a public API.
 Everything is in the **[wiki](docs/wiki/Home.md)** (in French): installation,
 data, API reference, search, routing, maps, operations, SDK and glossary.
 
-- SDKs: [JavaScript](sdks/sdk/README.md), [React Native](sdks/react-native/README.md), [Flutter](sdks/flutter/README.md), [Kotlin](sdks/kotlin/README.md), [Swift](sdks/swift/README.md) and [Laravel](sdks/laravel/README.md)
+- SDKs on npm: [JavaScript](sdks/sdk/README.md) and [React Native](sdks/react-native/README.md)
+- SDKs to install from this repository for now: [Flutter](sdks/flutter/README.md), [Kotlin](sdks/kotlin/README.md), [Swift](sdks/swift/README.md) and [Laravel](sdks/laravel/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 

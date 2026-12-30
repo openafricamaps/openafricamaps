@@ -15,8 +15,16 @@ The map does not show in a Windows, Mac or Linux app: the engine it uses does no
 
 ## Install
 
-```bash
-flutter pub add openafricamaps
+The SDK is not on pub.dev yet. Until then, install it from GitHub:
+
+```yaml
+# pubspec.yaml
+dependencies:
+  openafricamaps:
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: OpenAfricaMaps/sdks/flutter
+      ref: v1.0.0-rc.2
 ```
 
 On Android, the map needs `minSdk = 24` and Java 21. A published app refuses `http://` addresses: use `https`, or `android:usesCleartextTraffic="true"` for a local test.
@@ -30,7 +38,18 @@ final oam = OamClient(
 );
 ```
 
-The methods have the same names as in the [SDK for JavaScript](/docs/javascript). A request stops after 15 seconds. Without a network, you get the exceptions of the `http` package: `ClientException` or `TimeoutException`.
+## Call the API
+
+```dart
+try {
+  final places = await oam.places(category: 'pharmacie', near: const GeoPoint(12.6392, -8.0028));
+  print(places.data.first.name);
+} on OamApiException catch (error) {
+  print('${error.code} ${error.requestId}');
+}
+```
+
+See [the methods](/docs/sdks#the-methods). Each one has its example in the page of its API. A request stops after 15 seconds. Without a network, you get the exceptions of the `http` package: `ClientException` or `TimeoutException`.
 
 ## Display the map
 
@@ -52,7 +71,7 @@ OamMap(
 
 To change what it shows, rebuild the widget. To move it, use the controller: `moveTo`, `fit`. The map does not read the GPS: give it the `position` your app obtained, with `geolocator` for example.
 
-The sources must stay visible: “© OpenStreetMap” for five seconds or until the first gesture, then the icon alone. If your buttons hide them, set `showCredits: false` and place `OamCredits` yourself.
+The credits must stay visible: a tap on them opens a window with the sources and their licenses. If your buttons hide them, set `showCredits: false` and place `OamCredits` yourself.
 
 ## Add a search field
 
@@ -105,6 +124,10 @@ await session.start(const GeoPoint(12.6392, -8.0028));
 For each GPS position, call `session.updatePosition(position, heading: heading, speed: speed)`, with the heading in degrees and the speed in meters per second. Call `dispose()` when the screen closes. The rules are those of the [SDK for JavaScript](/docs/javascript#guide-a-driver): a test replays 46 trips on both and compares each event.
 
 `RouteDrive` moves along a route without a GPS, to try everything at your desk.
+
+## Work without a network
+
+`OfflineMaps` downloads a whole city, then displays it and searches in it. See [the guide](/docs/offline#in-a-flutter-app).
 
 ## On the web
 

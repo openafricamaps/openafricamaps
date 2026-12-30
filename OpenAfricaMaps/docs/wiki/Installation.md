@@ -14,13 +14,22 @@ cd openafricamaps/OpenAfricaMaps
 ./scripts/install.sh ml sn
 ```
 
-Le script crée `.env` avec cinq secrets tirés au hasard (PostgreSQL, Redis, administration, métriques, première clé d'API), démarre les services, puis importe les pays demandés (`ml` si vous n'en donnez aucun). Il utilise les images déjà construites si elles existent, sinon il les construit ; `OAM_BUILD_LOCAL=true` force la construction.
+Le script crée `.env` avec cinq secrets tirés au hasard (PostgreSQL, Redis, administration, métriques, première clé d'API), démarre les services, puis importe les pays demandés (`ml` si vous n'en donnez aucun). Il télécharge les images de la version demandée si elles existent, sinon il les construit ; `OAM_BUILD_LOCAL=true` force la construction.
 
 Votre clé se trouve dans `.env`, à la ligne `OAM_API_KEYS` :
 
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
 curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/regions/countries"
+```
+
+### Utiliser les images publiées
+
+Chaque version est publiée avec ses deux images, `api` et `worker`, que tout le monde peut télécharger. La plus récente est la version d'essai `1.0.0-rc.2`. Une version d'essai ne devient jamais `latest` : sans numéro, le script ne trouve donc rien et construit les images sur place.
+
+```bash
+OAM_VERSION=1.0.0-rc.2 ./scripts/install.sh ml
+echo 'OAM_VERSION=1.0.0-rc.2' >> .env        # après l'installation, pour les prochains démarrages
 ```
 
 ## À la main
@@ -156,7 +165,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
 | `OAM_DOMAIN`, `OAM_TLS_EMAIL` | `localhost`, `admin@example.org` | En production : domaine servi par Caddy ; adresse donnée pour le certificat HTTPS |
-| `OAM_VERSION` | `latest` | Version des images de l'API et du worker |
+| `OAM_VERSION` | `latest` | Version des images de l'API et du worker. À remplir tant qu'il n'y a que des versions d'essai : voir [les images publiées](#utiliser-les-images-publiées) |
 | `OAM_API_IMAGE`, `OAM_WORKER_IMAGE` | images du projet | Autres images pour l'API et le worker |
 | `OAM_BUILD_LOCAL` | `false` | Devant la commande `install.sh`, pas dans `.env` : `true` construit les images sur place |
 

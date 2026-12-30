@@ -7,15 +7,16 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Logo } from '@/accueil/Logo';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/keyframery/collapsible';
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from '@/components/keyframery/sidebar';
+import { GitHubMark } from '@/GitHubMark';
 import { inLang, type Lang } from '@/langue';
 import { LanguageMenu } from '@/LanguageMenu';
-import { docsHref } from './addresses';
+import { docsHref, REPOSITORY } from './addresses';
 import type { IconName, MenuGroup } from './pages';
 import { SearchDialog } from './SearchDialog';
 import type { DocsTexts } from './texts';
 import { ThemeMenu } from './ThemeMenu';
 
-type Texts = Pick<DocsTexts, 'brand' | 'nav' | 'tryMap' | 'banner' | 'bannerLink' | 'menu' | 'search' | 'language' | 'theme'>;
+type Texts = Pick<DocsTexts, 'brand' | 'nav' | 'tryMap' | 'banner' | 'bannerLink' | 'menu' | 'search' | 'language' | 'theme' | 'sdks'>;
 
 export const ICONS: Record<IconName, typeof MapPin> = { guides: BookOpen, maps: Layers, routes: Route, places: MapPin, regions: Shapes };
 
@@ -43,10 +44,11 @@ export function Frame({ lang, menu, t, home, children }: { lang: Lang; menu: Men
         <nav className="top-links" aria-label={t.nav.label}>
           <Link href={docsHref(lang)}>{t.nav.docs}</Link>
           <Link href={docsHref(lang, lang === 'en' ? 'get-started' : 'demarrer')}>{t.nav.guides}</Link>
-          <Link href={docsHref(lang, 'javascript')}>{t.nav.sdks}</Link>
+          <Link href={docsHref(lang, 'sdks')}>{t.nav.sdks}</Link>
         </nav>
         <SearchDialog lang={lang} t={t.search} />
         <LanguageMenu lang={lang} label={t.language} />
+        <a href={REPOSITORY} className="top-code" aria-label={t.sdks.links.code} title={t.sdks.links.code}><GitHubMark /></a>
         <ThemeMenu t={t.theme} />
         <a href={inLang(lang, '/carte')} className="button">{t.tryMap}</a>
       </header>
@@ -92,7 +94,7 @@ function DocsMenu({ lang, menu, t }: { lang: Lang; menu: MenuGroup[]; t: DocsTex
               <CollapsibleTrigger className="menu-title"><Icon size={16} aria-hidden />{title}</CollapsibleTrigger>
               <CollapsiblePanel>
                 <SidebarMenu className="menu-items">
-                  {entries.map(({ href, name }) => <SidebarMenuItem key={href}><MenuLink href={href} path={path}>{name}</MenuLink></SidebarMenuItem>)}
+                  {entries.map(({ href, name, tabs }) => <SidebarMenuItem key={href}><MenuLink href={href} path={path} active={tabs?.some((tab) => tab.href === path)}>{name}</MenuLink></SidebarMenuItem>)}
                 </SidebarMenu>
               </CollapsiblePanel>
             </Collapsible>
@@ -103,6 +105,6 @@ function DocsMenu({ lang, menu, t }: { lang: Lang; menu: MenuGroup[]; t: DocsTex
   );
 }
 
-const MenuLink = ({ href, path, children }: { href: string; path: string; children: React.ReactNode }) => (
-  <SidebarMenuButton href={href} isActive={href === path} render={<Link href={href} />}>{children}</SidebarMenuButton>
+const MenuLink = ({ href, path, active = false, children }: { href: string; path: string; active?: boolean; children: React.ReactNode }) => (
+  <SidebarMenuButton href={href} isActive={active || href === path} render={<Link href={href} />}>{children}</SidebarMenuButton>
 );

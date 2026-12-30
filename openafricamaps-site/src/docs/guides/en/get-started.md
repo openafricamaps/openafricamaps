@@ -7,9 +7,11 @@
 - **The address of the service.** OpenAfricaMaps runs on your own server. On your computer, it is `http://localhost:3005` or the port you chose. In these pages, the example is `https://maps.example.org`.
 - **An access key.** Whoever runs the server creates it in the administration. In development, with no key configured, the service is open.
 
-No service yet? In the project folder, one command installs a country, prepares the map, the search and the routes, then checks that everything answers. You need Docker and 8 GB of memory.
+No service yet? One command installs a country, prepares the map, the search and the routes, then checks that everything answers. You need Docker and 8 GB of memory.
 
 ```bash
+git clone https://github.com/openafricamaps/openafricamaps.git
+cd openafricamaps/OpenAfricaMaps
 ./scripts/install.sh ml
 ```
 
@@ -43,8 +45,16 @@ const { data } = await oam.geocode({ q: 'Badalabougou', country: 'ml' });
 
 ## With Flutter
 
-```bash
-flutter pub add openafricamaps
+The SDK is not on pub.dev yet. Until then, install it from GitHub:
+
+```yaml
+# pubspec.yaml
+dependencies:
+  openafricamaps:
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: OpenAfricaMaps/sdks/flutter
+      ref: v1.0.0-rc.2
 ```
 
 ```dart
@@ -81,6 +91,5 @@ if (data.features.isochrone) console.log('Travel time areas are available.');
 ## What next
 
 - [Keys, errors and limits](/docs/keys-errors-limits): to read before you go live.
-- [SDK for JavaScript](/docs/javascript) or [SDK for Flutter](/docs/flutter): the map, the search field, the guidance.
-- [React Native, Kotlin, Swift and Laravel](/docs/more-sdks): the same methods, in the language of your project.
+- [The SDKs](/docs/sdks): the map, the search field and the guidance, in JavaScript, React Native, Flutter, Kotlin, Swift and Laravel.
 - [Move from Google Maps or Mapbox](/docs/migrate): keep almost all of your code.

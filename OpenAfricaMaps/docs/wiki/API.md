@@ -2,7 +2,7 @@
 
 Toutes les adresses commencent par `/v1`, sauf `/health*`, `/metrics`, `/legal` et les polices et icônes de `/static/maps/`. Un changement qui casserait les applications donnera un `/v2`.
 
-> Le site du projet a une documentation complète pour les développeurs, à `/docs` : chaque service avec ses paramètres, des exemples en JavaScript, Flutter et curl, et de vraies réponses. Cette page-ci sert à celui qui installe et fait évoluer le service.
+> Le site du projet a une documentation complète pour les développeurs, à `/docs` : chaque service avec ses paramètres, des exemples pour les six SDK et curl, et de vraies réponses. Cette page-ci sert à celui qui installe et fait évoluer le service.
 
 La documentation interactive est à `/v1/docs` : ouverte en développement, fermée en production sauf avec `OAM_SWAGGER_ENABLED=true`.
 

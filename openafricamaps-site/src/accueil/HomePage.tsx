@@ -61,10 +61,10 @@ export function HomePage({ lang }: { lang: Lang }) {
         <Here t={t.here} />
         <Languages lang={lang} t={t.languages} />
         <Vision t={t.vision} />
-        <Install lang={lang} t={t.install} />
+        <Install lang={lang} t={t.install} code={t.header.code} />
         <State t={t.state} />
         <Feedback t={t.feedback} jobs={t.jobs.list} countries={nextCountries(lang)} />
-        <Closing lang={lang} t={t.closing} tryMap={t.header.try} />
+        <Closing lang={lang} t={t.closing} tryMap={t.header.try} code={t.header.code} />
       </main>
       <Footer lang={lang} t={t.footer} />
     </>

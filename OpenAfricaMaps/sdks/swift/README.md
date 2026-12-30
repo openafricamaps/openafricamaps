@@ -14,13 +14,13 @@ It needs Swift 6.2 (Xcode 26), and iOS 15.5 or macOS 12. MapLibre Native 7 asks 
 
 `OpenAfricaMaps` has no dependency. `OpenAfricaMapsUI` brings [MapLibre Native](https://github.com/maplibre/maplibre-native). `OpenAfricaMapsOffline` uses the SQLite and CryptoKit of Apple; on Linux, install `libsqlite3-dev`, and [swift-crypto](https://github.com/apple/swift-crypto) comes along.
 
-In Xcode, choose *Add Package Dependencies* and give `https://github.com/openafricamaps/openafricamaps-swift`, or in `Package.swift`:
+> **Not on Swift Package Manager yet.** Until then, clone the repository. In Xcode, choose *Add Package Dependencies*, then *Add Local…* and its folder `OpenAfricaMaps/sdks/swift`, or in `Package.swift`:
+>
+> ```swift
+> .package(path: "../openafricamaps/OpenAfricaMaps/sdks/swift") // its name is then "swift"
+> ```
 
-```swift
-.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2")
-```
-
-That repository is a copy for Swift Package Manager. The code, the issues and the pull requests are in [openafricamaps](https://github.com/openafricamaps/openafricamaps).
+The code, the issues and the pull requests are in [openafricamaps](https://github.com/openafricamaps/openafricamaps).
 
 iOS refuses `http://` addresses: use `https`, or set `NSAllowsLocalNetworking` for a local test.
 

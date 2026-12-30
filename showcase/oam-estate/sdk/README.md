@@ -1,6 +1,6 @@
 # Les SDK d'OpenAfricaMaps
 
-Aucun SDK n'est encore publié sur Maven Central, npm ou un dépôt SwiftPM. Ce dossier contient donc les paquets officiels, version 1.0.0, **sans modification** :
+Quand cette application a été construite, aucun SDK n'était publié. Celui pour JavaScript est maintenant [sur npm](https://www.npmjs.com/package/@openafricamaps/sdk) ; ceux pour Kotlin et Swift ne sont pas encore dans un registre. Ce dossier contient donc les paquets officiels, version 1.0.0, **sans modification** :
 
 | Dossier | Paquet | Utilisé par |
 | :--- | :--- | :--- |

@@ -23,17 +23,20 @@ const oam = new OamClient({
 
 Une position s’écrit `[latitude, longitude]`, `{ latitude, longitude }` ou `'latitude,longitude'`. Chaque méthode répond `{ data, meta, attribution, requestId }`.
 
-## Toutes les méthodes
+## Appeler l’API
 
-| Famille | Méthodes |
-| :--- | :--- |
-| Maps | `mapStyles`, `mapMetadata`, `styleUrl`, `staticMapUrl`, `pmtilesUrl`, `offlinePacks`, `offlinePackDownloadUrl`, `offlinePackSearchUrl` |
-| Routes | `directions`, `eta`, `navigation`, `matrix`, `optimize`, `optimizeFleet`, `isochrone`, `mapMatching`, `nearest` |
-| Places | `places`, `place`, `categories`, `search`, `autocomplete`, `placesAlongRoute`, `aggregatePlaces`, `geocode`, `geocodeBatch`, `reverse`, `reverseBatch`, `encodePlusCode`, `decodePlusCode`, `validateAddress` |
-| Regions | `countries`, `country`, `areas`, `area`, `localities`, `geofence`, `timeZone` |
-| Service | `capabilities`, `health`, `legalUrl` |
+```ts
+import { OamApiError } from '@openafricamaps/sdk';
 
-Chaque méthode a son exemple dans la page de son API.
+try {
+  const { data } = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028] });
+  console.log(data[0].name);
+} catch (error) {
+  if (error instanceof OamApiError) console.log(error.code, error.requestId);
+}
+```
+
+Voir [les méthodes](/docs/sdks#les-methodes). Chacune a son exemple dans la page de son API.
 
 ## Afficher la carte
 
@@ -79,7 +82,7 @@ await map.fit(route);
 
 ## Les crédits sur la carte
 
-La carte affiche « © OpenStreetMap » pendant cinq secondes ou jusqu’au premier geste. Ensuite, seule l’icône OpenAfricaMaps reste : elle ouvre la page des mentions de votre serveur. Les licences des données l’exigent : ne la retirez pas.
+La carte montre toujours l’icône OpenAfricaMaps et « © OpenStreetMap ». Un clic ouvre une fenêtre avec les sources et leurs licences. Les licences des données l’exigent : ne les retirez pas.
 
 ## Utiliser votre propre MapLibre
 

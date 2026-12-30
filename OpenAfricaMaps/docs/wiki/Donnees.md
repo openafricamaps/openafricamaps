@@ -41,7 +41,7 @@ Tous les pays d'Afrique sont décrits dans `src/geo-ops/catalog/africa-countries
 
 - Le Sénégal et la Gambie partagent le même extrait.
 - **14 pays roulent à gauche** : `BW`, `KE`, `LS`, `MU`, `MW`, `MZ`, `NA`, `SC`, `SZ`, `TZ`, `UG`, `ZA`, `ZM`, `ZW`. Les trajets en tiennent compte quand *tous* les pays importés roulent à gauche.
-- Seul le Mali a été vérifié en entier jusqu'ici.
+- Seul le Mali a été vérifié en entier jusqu'ici. Le Sénégal a été installé avec la `1.0.0-rc.1` et essayé à Dakar : recherche, carte et trajets.
 
 ### Choisir ce qu'on importe
 

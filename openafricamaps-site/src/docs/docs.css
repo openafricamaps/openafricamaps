@@ -87,6 +87,9 @@
 .top :is(.language, .theme) { height: 34px; padding-inline: 10px; box-shadow: none; background: none; color: var(--soft); }
 .top :is(.language, .theme):is(:hover, [data-open]) { background: var(--over); color: var(--ink); }
 .top .theme { width: 36px; padding: 0; }
+.top-code { display: grid; place-items: center; flex: none; width: 36px; height: 34px; border-radius: 8px; color: var(--soft); }
+.top-code:hover { background: var(--over); color: var(--ink); }
+.top-code svg { width: 18px; height: 18px; }
 .dark .theme-sun, :root:not(.dark) .theme-moon { display: none; }
 .button { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 9px; background: var(--button); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .button:hover { background: var(--button-over); }
@@ -178,6 +181,7 @@ h2 > a:hover { text-decoration: underline; }
 .shown h3 { margin: 16px 0 6px; }
 .shown > img { width: 100%; height: auto; border-radius: 10px; }
 .shown .code pre { max-height: 380px; }
+.languages { --tabs-padding: 8px; overflow-x: auto; scrollbar-width: none; border-radius: 12px; }
 .examples [role='tabpanel'] { margin-top: 8px; }
 
 .code { position: relative; border-radius: 10px; background: var(--code-face); color: #e9e0dd; }
@@ -208,6 +212,19 @@ th { text-align: left; font-weight: 600; }
 th, td { padding: 8px 18px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td:has(> code:first-child:last-child) { min-width: 130px; }
 .is-right { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── SDKs ───────────────────────────────────────────────────────────────── */
+.sdk-tabs { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%; padding: 4px; border-radius: 12px; background: var(--over); }
+.sdk-tabs a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 9px; color: var(--ink-3); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.sdk-tabs a:hover { color: var(--ink); }
+.sdk-tabs [aria-current] { background: var(--page); color: var(--laterite-dark); box-shadow: 0 0 0 1px var(--line); }
+.guide .sdk-tabs { margin: 10px 0 24px; }
+.guide article > .sdk-links { display: flex; flex-wrap: wrap; gap: 8px; max-width: none; margin-top: 18px; }
+.guide article > .sdk-links > li { margin: 0; padding: 0; }
+.guide article > .sdk-links > li::before { content: none; }
+.sdk-links a { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink-2); font-size: 13.5px; text-decoration: none; }
+.sdk-links a:hover { border-color: var(--line-strong); background: var(--pale); color: var(--ink); }
+.sdk-links svg { flex: none; color: var(--laterite); }
 
 /* ── First page ─────────────────────────────────────────────────────────── */
 .docs-home { max-width: 760px; margin: 0 auto; }
@@ -265,7 +282,7 @@ td:has(> code:first-child:last-child) { min-width: 130px; }
 @media (max-width: 639px) {
   :root { --edge: 14px; }
   .top { gap: 6px; }
-  .top .button { display: none; }
+  .top :is(.button, .top-code) { display: none; }
   .search-button { min-width: 0; }
   .search-button > :last-child { display: none; }
   .cards, .around { grid-template-columns: minmax(0, 1fr); }
@@ -279,6 +296,7 @@ td:has(> code:first-child:last-child) { min-width: 130px; }
 @media (pointer: coarse) {
   .copy { width: 44px; height: 44px; }
   .agents button { height: 44px; }
+  .sdk-tabs a, .sdk-links a { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

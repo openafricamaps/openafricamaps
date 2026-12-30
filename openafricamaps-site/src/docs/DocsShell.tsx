@@ -27,13 +27,13 @@ export const viewport: Viewport = { colorScheme: 'light dark' };
 const REMEMBER = "try{if(localStorage.getItem('oam.docs.menu')==='closed')document.documentElement.dataset.menu='closed'}catch{}";
 
 export function DocsShell({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  const { skip, brand, nav, tryMap, banner, bannerLink, menu, search, language, theme } = DOCS[lang];
+  const { skip, brand, nav, tryMap, banner, bannerLink, menu, search, language, theme, sdks } = DOCS[lang];
   return (
     <html lang={lang} data-motion="subtle" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: FIRST_THEME + REMEMBER }} />
         <a className="skip" href="#content">{skip}</a>
-        <Frame lang={lang} menu={menuIn(lang)} t={{ brand, nav, tryMap, banner, bannerLink, menu, search, language, theme }} home={inLang(lang, '/')}>
+        <Frame lang={lang} menu={menuIn(lang)} t={{ brand, nav, tryMap, banner, bannerLink, menu, search, language, theme, sdks }} home={inLang(lang, '/')}>
           <main id="content" tabIndex={-1}>{children}</main>
           <Footer lang={lang} />
         </Frame>

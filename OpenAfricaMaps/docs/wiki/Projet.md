@@ -77,17 +77,14 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
 4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
 
-**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Il faut pour cela que le paquet existe déjà, donc la toute première version se publie à la main, depuis `OpenAfricaMaps/` :
+**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Les deux paquets existent (la `1.0.0-rc.2` a été publiée à la main). Il reste à l'autoriser, une fois par paquet, dans ses réglages sur npmjs.com, section « Trusted Publisher » :
 
-```bash
-pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
-pnpm --dir sdks/sdk pack --pack-destination /tmp
-pnpm --dir sdks/react-native pack --pack-destination /tmp
-npm publish /tmp/openafricamaps-sdk-1.0.0-rc.2.tgz --access public --tag next
-npm publish /tmp/openafricamaps-react-native-1.0.0-rc.2.tgz --access public --tag next
-```
+- choisissez GitHub Actions, avec l'organisation `openafricamaps`, le dépôt `openafricamaps` et le fichier `release.yml` ; laissez l'environnement vide ;
+- cochez seulement `Allow npm publish`.
 
-`--tag next` signale un numéro d'essai ; retirez-le pour une version définitive. Ensuite, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher », choisissez GitHub Actions : organisation `openafricamaps`, dépôt `openafricamaps`, fichier `release.yml`, et autorisez `npm publish`. Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours.
+Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours. Sans ce réglage, l'étape npm échoue et la page de la version n'est pas créée.
+
+**La première publication d'un autre SDK** demande en plus d'enlever les notes qui disent qu'il n'est pas encore dans son registre, et de remettre la commande normale. `git grep -niE "not on (pub|maven|packagist|swift)|pas encore sur (pub|maven|packagist|swift)|(their|leurs) (public )?registr"` les trouve, dans les README, ce wiki et le site.
 
 | Secret du dépôt GitHub | Sert à |
 | :--- | :--- |
