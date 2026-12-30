@@ -1,5 +1,11 @@
 # L'API s'installe seule.
 packages: []
+overrides:
+  # drizzle-kit déclare encore ce paquet abandonné, sans jamais le charger. Sa
+  # dernière version réclame un vieil esbuild qui a une alerte de sécurité.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
+  # L'outil de Nest réclame une version précise, qui a une alerte de sécurité.
+  '@nestjs/cli>minimatch': ^11.0.25
 allowBuilds:
   '@swc/core': false
   esbuild: false

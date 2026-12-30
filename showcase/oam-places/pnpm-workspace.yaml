@@ -1,5 +1,9 @@
 # Ce projet s'installe seul, même s'il est rangé dans un dépôt plus grand.
 packages: []
+overrides:
+  # drizzle-kit déclare encore ce paquet abandonné, sans jamais le charger. Sa
+  # dernière version réclame un vieil esbuild qui a une alerte de sécurité.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
 allowBuilds:
   esbuild: false
   sharp: false
