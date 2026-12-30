@@ -61,7 +61,7 @@ Et `pnpm test:e2e` si un écran a changé. Voir [les tests](12-testing.md).
 
 ## L'intégration continue
 
-[`ci.yml`](../.github/workflows/ci.yml) vérifie les trois parties, compile un APK et construit les images. GitHub ne lit ce dossier qu'à la racine d'un dépôt : il servira quand OAM-Delivery aura le sien. **Elle n'a donc encore jamais tourné.** L'intégration et les parcours demandent une variable `OAM_URL`, l'adresse d'un serveur OpenAfricaMaps.
+[`ci.yml`](../.github/workflows/ci.yml) vérifie les trois parties, compile un APK et construit les images. GitHub ne lit ce dossier qu'à la racine d'un dépôt : il servira quand OAM-Delivery aura le sien. À la racine du dépôt OpenAfricaMaps, `.github/workflows/showcase-delivery.yml` reprend ces vérifications, sans les parcours. L'intégration et les parcours demandent une variable `OAM_URL`, l'adresse d'un serveur OpenAfricaMaps.
 
 ## Mettre à jour un SDK
 

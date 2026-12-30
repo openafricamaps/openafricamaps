@@ -1,0 +1,76 @@
+# The journeys of showcase/oam-fleet/.github/workflows/ci.yml are not here: they need a server with data.
+name: Showcase OAM-Fleet
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'showcase/oam-fleet/**'
+      - '.github/workflows/showcase-fleet.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Style, analysis & tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: showcase/oam-fleet
+    env:
+      DB_PORT: 5432
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: oam_fleet
+          POSTGRES_PASSWORD: oam_fleet
+          POSTGRES_DB: oam_fleet
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U oam_fleet -h 127.0.0.1"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          coverage: none
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: showcase/oam-fleet/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: showcase/oam-fleet/pnpm-lock.yaml
+
+      - run: composer install --no-interaction --prefer-dist
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: composer check
+      - run: php artisan test --exclude-testsuite=Live
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: showcase/oam-fleet
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - run: docker build --file Dockerfile .

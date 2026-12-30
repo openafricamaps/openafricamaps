@@ -47,7 +47,7 @@ Numéro de requête → clé, droits et limite (`ApiKeyGuard`) → contrôle des
 | `pnpm lint` | Style |
 | `pnpm build`, `pnpm build:ops`, `pnpm build:sdk` | Constructions : service, outils, SDK |
 
-Les SDK React Native, Kotlin, Swift et Laravel ont leurs propres tests, décrits dans leur README, et chacun son fichier `.github/workflows/sdk-….yml`. Quand une méthode s'ajoute au SDK JavaScript, les tests de Kotlin, Swift et Laravel échouent tant qu'elle y manque.
+Les SDK Flutter, React Native, Kotlin, Swift et Laravel ont leurs propres tests, et chacun son fichier `.github/workflows/sdk-….yml`. Le site (`site.yml`), l'application mobile (`mobile-app.yml`) et chaque application du showcase (`showcase-….yml`) ont aussi le leur. GitHub ne lance que ceux des dossiers modifiés ; les commandes sont dans `CONTRIBUTING.md`. Quand une méthode s'ajoute au SDK JavaScript, les tests de Kotlin, Swift et Laravel échouent tant qu'elle y manque.
 
 Ces tests ne remplacent pas un essai sur de vraies données. Après un changement de la carte ou des trajets, essayez-le sur un pays importé.
 
@@ -64,7 +64,7 @@ Quatre mises à jour ne sont jamais proposées, car elles se font à la main :
 | **NestJS** (version majeure) | Toute la famille change ensemble |
 | **TypeScript** (version majeure) | La configuration du projet est à adapter |
 
-Les vérifications de GitHub ne construisent pas les images Docker : après un changement d'image, construisez-la et essayez-la.
+GitHub construit les images Docker quand un `Dockerfile` ou les dépendances changent (`docker.yml`), mais ne les lance pas : après un changement d'image, essayez-la.
 
 ## Publier une version
 
