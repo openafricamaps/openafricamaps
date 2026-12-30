@@ -26,7 +26,8 @@ defaults:
 jobs:
   verify:
     name: Analyze & test
-    runs-on: ubuntu-latest
+    # The screenshots in test/goldens were made on Windows: text is drawn differently elsewhere.
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

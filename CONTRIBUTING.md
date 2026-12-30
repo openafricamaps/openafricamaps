@@ -51,7 +51,7 @@ Paths start at the root of the repository. GitHub runs these checks when a pull 
 | `OpenAfricaMaps/sdks/react-native` | Node 22, pnpm | `pnpm --dir ../sdk build`, then `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` |
 | `OpenAfricaMaps/sdks/swift` | Swift 6.4 (a Mac for the map) | `swift test` |
 | `openafricamaps-site` | Node 22, pnpm | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` |
-| `openafricamaps-flutter-essai` | Flutter 3.47 | `flutter analyze`, `flutter test` |
+| `openafricamaps-flutter-essai` | Flutter 3.47 | `flutter analyze`, `flutter test` (the screenshots only match on Windows; elsewhere, leave out `test/screen_matrix_test.dart`) |
 | `showcase/*` | See its README | See its `CONTRIBUTING.md` |
 
 A method added to the JavaScript SDK must be added to the Kotlin, Swift and Laravel SDKs too: their tests fail until it is.
