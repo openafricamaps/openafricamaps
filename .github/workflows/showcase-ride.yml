@@ -1,0 +1,69 @@
+# The journeys of showcase/oam-ride/.github/workflows/ci.yml are not here: they need a server with data.
+name: Showcase OAM-Ride
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'showcase/oam-ride/**'
+      - '.github/workflows/showcase-ride.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: api, test: pnpm test, build: pnpm build }
+          - { part: console, test: 'true', build: pnpm build }
+          - { part: mobile, test: pnpm test, build: pnpm build:web }
+    defaults:
+      run:
+        working-directory: showcase/oam-ride/${{ matrix.part }}
+    env:
+      EXPO_NO_TELEMETRY: 1
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: showcase/oam-ride/${{ matrix.part }}/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: showcase/oam-ride/${{ matrix.part }}/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: ${{ matrix.test }}
+      - run: ${{ matrix.build }}
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: showcase/oam-ride
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - run: docker build --file api/Dockerfile .
+      - run: docker build --file console/Dockerfile .

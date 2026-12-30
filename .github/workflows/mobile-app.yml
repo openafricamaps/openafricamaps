@@ -1,0 +1,61 @@
+name: Mobile app
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'openafricamaps-flutter-essai/**'
+      # The app uses the SDK from this folder.
+      - 'OpenAfricaMaps/sdks/flutter/**'
+      - '.github/actions/setup-flutter/**'
+      - '.github/workflows/mobile-app.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: openafricamaps-flutter-essai
+
+jobs:
+  verify:
+    name: Analyze & test
+    # The screenshots in test/goldens were made on Windows: text is drawn differently elsewhere.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+  android:
+    name: Build for Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Build a debug APK
+        run: flutter build apk --debug

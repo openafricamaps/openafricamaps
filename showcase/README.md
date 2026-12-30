@@ -191,7 +191,7 @@ OAM-Ride, en version autonome, y a été ouverte le 28 décembre 2026 : connexio
 
 - Pour les trois applications sur téléphone, un parcours complet, le GPS en mouvement, la voix et l'arrière-plan restent à voir en vrai.
 - **Aucune application iOS n'a été compilée**, faute de Mac.
-- Les fichiers de CI n'ont jamais tourné sur GitHub. Leurs commandes ont été rejouées ici, sur des copies ne contenant que les fichiers versionnés. **GitHub ne lit que `.github/workflows/` à la racine d'un dépôt** : ces fichiers ne serviront qu'une fois chaque projet dans son propre dépôt.
+- **GitHub ne lit que `.github/workflows/` à la racine d'un dépôt.** Le `ci.yml` de chaque projet ne servira donc qu'une fois ce projet dans son propre dépôt. Ici, les fichiers `showcase-….yml` de la racine reprennent ses vérifications, sans les parcours, qui demandent un serveur : un changement dans l'un se reporte dans l'autre.
 - OAM-Fleet n'a reçu aucun vrai boîtier GPS : ses positions viennent d'un simulateur, annoncé comme tel.
 - Aucun SMS ni paiement réel. Les applications ne prennent aucun paiement en ligne.
 

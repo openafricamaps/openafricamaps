@@ -63,7 +63,7 @@ E2E_PORT=4120 pnpm test:e2e contribution administration --output test-results/b
 
 `.github/workflows/ci.yml` a deux tâches : `verifier` (règles, types, tests unitaires et d'intégration, construction) et `parcours`, qui ne se lance que si la variable `OAM_URL` du dépôt donne un serveur OpenAfricaMaps joignable.
 
-GitHub ne lit que les workflows placés à la racine d'un dépôt. Tant que ce projet est un dossier d'un dépôt plus grand, copiez ce fichier dans `.github/workflows/` à la racine et ajoutez-lui `defaults.run.working-directory`.
+GitHub ne lit que les workflows placés à la racine d'un dépôt. Tant que ce projet est un dossier d'un dépôt plus grand, il lui en faut un à la racine, avec `defaults.run.working-directory`. À la racine du dépôt OpenAfricaMaps, `.github/workflows/showcase-places.yml` reprend ces vérifications, sans les parcours.
 
 ## Ce qui n'est pas testé
 

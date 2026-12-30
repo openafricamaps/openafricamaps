@@ -47,7 +47,7 @@ Un test de navigateur importe `test` depuis `e2e/world.ts` : les fenêtres naiss
 
 ## L'intégration continue
 
-`.github/workflows/ci.yml` vérifie les trois parties et construit les images. GitHub ne lit ce dossier qu'à la racine d'un dépôt : il sert quand OAM-Ride a le sien. L'intégration et les parcours ne tournent que si la variable `OAM_URL` du dépôt donne un serveur OpenAfricaMaps.
+`.github/workflows/ci.yml` vérifie les trois parties et construit les images. GitHub ne lit ce dossier qu'à la racine d'un dépôt : il sert quand OAM-Ride a le sien. À la racine du dépôt OpenAfricaMaps, `.github/workflows/showcase-ride.yml` reprend ces vérifications, sans les parcours. L'intégration et les parcours ne tournent que si la variable `OAM_URL` du dépôt donne un serveur OpenAfricaMaps.
 
 ## Mettre à jour le SDK
 

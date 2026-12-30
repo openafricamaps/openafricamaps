@@ -1,0 +1,137 @@
+# The journeys of showcase/oam-estate/.github/workflows/ci.yml are not here: they need a server with data.
+name: Showcase OAM-Estate
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'showcase/oam-estate/**'
+      - '.github/workflows/showcase-estate.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  server:
+    name: server
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: showcase/oam-estate
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: 'showcase/oam-estate/server/**/*.gradle*'
+
+      - run: docker compose up -d --wait db
+      - run: ./gradlew build
+        working-directory: showcase/oam-estate/server
+
+  console:
+    name: console
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: showcase/oam-estate/console
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: showcase/oam-estate/console/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: showcase/oam-estate/console/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: showcase/oam-estate/android
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: 'showcase/oam-estate/android/**/*.gradle*'
+
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+      # Apart: lint and packaging sometimes block each other when run together.
+      - run: ./gradlew :app:assembleDebug
+      - run: ./gradlew :app:assembleRelease
+
+  # What does not depend on the screen is tested on Linux.
+  estatekit:
+    name: EstateKit
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: showcase/oam-estate/ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The SDK keeps its answers in SQLite.
+      - run: apt-get update && apt-get install -y libsqlite3-dev
+      - run: swift format lint --strict --recursive App EstateKit/Sources EstateKit/Tests
+      - run: swift test --force-resolved-versions
+        working-directory: showcase/oam-estate/ios/EstateKit
+
+  ios:
+    name: ios
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: showcase/oam-estate/ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - run: brew install xcodegen && xcodegen
+      - run: >
+          xcodebuild build -project OAMEstate.xcodeproj -scheme OAMEstate
+          -destination 'generic/platform=iOS' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: showcase/oam-estate
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - run: docker build --file server/Dockerfile .
+      - run: docker build --file console/Dockerfile .

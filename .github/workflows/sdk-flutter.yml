@@ -1,0 +1,41 @@
+name: SDK for Flutter
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'OpenAfricaMaps/sdks/flutter/**'
+      - '.github/actions/setup-flutter/**'
+      - '.github/workflows/sdk-flutter.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OpenAfricaMaps/sdks/flutter
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/setup-flutter
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      # The tests tagged "live" skip themselves without a server.
+      - name: Tests
+        run: flutter test
