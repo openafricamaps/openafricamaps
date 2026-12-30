@@ -16,9 +16,9 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 | JavaScript | `npm install @openafricamaps/sdk` |
 | React Native | `npm install @openafricamaps/react-native @maplibre/maplibre-react-native` |
 | Flutter | `flutter pub add openafricamaps` |
-| Kotlin | `io.github.openafricamaps:openafricamaps-android:1.0.0`, ou `:openafricamaps:1.0.0` sur un serveur |
+| Kotlin | `io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2`, ou `:openafricamaps:1.0.0-rc.2` sur un serveur |
 | Swift | `https://github.com/openafricamaps/openafricamaps-swift` dans Xcode |
-| Laravel | `composer require openafricamaps/laravel` |
+| Laravel | `composer require "openafricamaps/laravel:^1.0@RC"` |
 
 ## Afficher une carte
 

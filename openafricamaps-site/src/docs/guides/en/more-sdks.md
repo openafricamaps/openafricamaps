@@ -33,7 +33,7 @@ const places = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028
 The libraries are on Maven Central.
 
 ```kotlin
-// implementation("io.github.openafricamaps:openafricamaps-android:1.0.0")
+// implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2")
 val oam = OamClient("https://maps.example.org", apiKey = "your-public-key")
 val places = oam.places(category = "pharmacie", near = GeoPoint(12.6392, -8.0028))
 ```
@@ -56,7 +56,7 @@ let places = try await oam.places(category: "pharmacie", near: LatLng(12.6392, -
 ## Laravel
 
 ```bash
-composer require openafricamaps/laravel
+composer require "openafricamaps/laravel:^1.0@RC"
 ```
 
 ```php

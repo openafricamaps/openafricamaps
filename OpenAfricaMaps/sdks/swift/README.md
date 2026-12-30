@@ -17,7 +17,7 @@ It needs Swift 6.2 (Xcode 26), and iOS 15.5 or macOS 12. MapLibre Native 7 asks 
 In Xcode, choose *Add Package Dependencies* and give `https://github.com/openafricamaps/openafricamaps-swift`, or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0")
+.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2")
 ```
 
 That repository is a copy for Swift Package Manager. The code, the issues and the pull requests are in [openafricamaps](https://github.com/openafricamaps/openafricamaps).

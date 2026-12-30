@@ -70,7 +70,7 @@ Les vérifications de GitHub ne construisent pas les images Docker : après un c
 
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
-1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag.
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -nE '1\.0\.0-rc|@RC'` les trouve.
 2. Une fois la branche fusionnée, poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
 4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
@@ -81,11 +81,11 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
 pnpm --dir sdks/sdk pack --pack-destination /tmp
 pnpm --dir sdks/react-native pack --pack-destination /tmp
-npm publish /tmp/openafricamaps-sdk-1.0.0.tgz --access public
-npm publish /tmp/openafricamaps-react-native-1.0.0.tgz --access public
+npm publish /tmp/openafricamaps-sdk-1.0.0-rc.2.tgz --access public --tag next
+npm publish /tmp/openafricamaps-react-native-1.0.0-rc.2.tgz --access public --tag next
 ```
 
-Pour un numéro d'essai, comme `1.0.0-rc.2`, ajoutez `--tag next`. Ensuite, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher », choisissez GitHub Actions : organisation `openafricamaps`, dépôt `openafricamaps`, fichier `release.yml`, et autorisez `npm publish`. Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours.
+`--tag next` signale un numéro d'essai ; retirez-le pour une version définitive. Ensuite, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher », choisissez GitHub Actions : organisation `openafricamaps`, dépôt `openafricamaps`, fichier `release.yml`, et autorisez `npm publish`. Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours.
 
 | Secret du dépôt GitHub | Sert à |
 | :--- | :--- |

@@ -20,7 +20,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts of a module
 dependencies {
-    implementation("io.github.openafricamaps:openafricamaps-android:1.0.0") // or :openafricamaps:1.0.0
+    implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2") // or :openafricamaps:1.0.0-rc.2
 }
 ```
 

@@ -3,7 +3,7 @@
 All notable changes to OpenAfricaMaps are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0-rc.2] - unreleased
 
 ### Added
 - **A tour can pick up before it delivers**: `before` on `/v1/routes/optimize`, in the six SDKs. `[[1, 2]]` passes by waypoint 1 before waypoint 2; the fastest order that respects it is given. Without it nothing changes: a delivery could come before its pickup. The answer to an impossible order is a 400 that says why.

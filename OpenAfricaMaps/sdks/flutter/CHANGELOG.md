@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0-rc.2
 
-First release.
+First release, as a trial before 1.0.0.
 
 - `OamClient`: the whole API, with typed answers.
 - `OamMap` for Android, iOS and the web: markers, lines, zones, position, themes and the credits the data requires.
