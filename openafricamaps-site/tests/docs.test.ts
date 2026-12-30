@@ -6,9 +6,11 @@ import { APIS, FAMILIES } from '../src/docs/apis';
 import { SAME, SENTENCES, sentences } from '../src/docs/apis.fr';
 import { look } from '../src/docs/look';
 import { anchor, parseMarkdown } from '../src/docs/markdown';
-import { apisIn, GUIDES, slugsIn, twin } from '../src/docs/pages';
+import { LANGUAGES } from '../src/docs/languages';
+import { EXAMPLES } from '../src/docs/more-examples';
+import { apisIn, GUIDES, SDKS, sdkLinks, slugsIn, twin, WRITTEN } from '../src/docs/pages';
 import saved from '../src/docs/reponses.json';
-import { llmsIndex, pageMarkdown, searchIndex } from '../src/docs/source';
+import { examplesOf, llmsIndex, pageMarkdown, searchIndex } from '../src/docs/source';
 
 const endpoints = APIS.flatMap(({ endpoints }) => endpoints);
 const declared = saved.declared as Record<string, { api: string; params: string[] }>;
@@ -36,7 +38,7 @@ describe('documentation', () => {
   });
 
   it.each(LANGS)('has only links that lead somewhere, in %s', (lang) => {
-    const guides = GUIDES.map(({ slug }) => slug[lang]);
+    const guides = WRITTEN.map(({ slug }) => slug[lang]);
     expect(readdirSync(`src/docs/guides/${lang}`).sort()).toEqual(guides.map((slug) => `${slug}.md`).sort());
     const read = (slug: string) => readFileSync(`src/docs/guides/${lang}/${slug}.md`, 'utf8');
     const anchors = new Map<string, string[]>([
@@ -62,6 +64,41 @@ describe('documentation', () => {
     // A sentence that is not used any more goes away.
     const used = new Set(sentences(FAMILIES));
     expect(Object.keys(SENTENCES).filter((text) => !used.has(text))).toEqual([]);
+  });
+
+  it('shows each endpoint with the six SDKs, in both languages', () => {
+    const endpoints = apisIn('en').flatMap((api) => api.endpoints);
+    expect(Object.keys(EXAMPLES).sort()).toEqual(endpoints.map(({ id }) => id).sort());
+    const client = (path: string) => readFileSync(`../OpenAfricaMaps/sdks/${path}`, 'utf8');
+    const sources = {
+      kotlin: client('kotlin/openafricamaps/src/main/kotlin/io/github/openafricamaps/OamClient.kt'),
+      swift: client('swift/Sources/OpenAfricaMaps/OamClient.swift'),
+      php: client('laravel/src/OamClient.php'),
+    };
+    for (const endpoint of endpoints) {
+      const codes = examplesOf('en', endpoint);
+      for (const { id } of LANGUAGES) expect(codes[id], `${endpoint.id} ${id}`).toBeTruthy();
+      // The methods that the examples call are those of the SDK.
+      for (const [id, source] of Object.entries(sources)) {
+        for (const [, name] of codes[id as keyof typeof sources].matchAll(/\b(?:oam\.|Oam::)(\w+)\(/g)) expect(source, `${endpoint.id} ${id}`).toMatch(new RegExp(`\\bfunc?(?:tion)? ${name}\\(|\\bfun ${name}\\(`));
+      }
+    }
+    // Nothing in English is left in the French examples.
+    for (const endpoint of apisIn('fr').flatMap((api) => api.endpoints)) {
+      for (const code of Object.values(examplesOf('fr', endpoint))) expect(code, endpoint.id).not.toMatch(/lang(?:: |=| = )["']en|In (?:a|the) |Did you|customer|fastest|contains/);
+    }
+  });
+
+  it('gives each SDK a tab, its links, and the same parts in both languages', () => {
+    expect(GUIDES.some(({ slug }) => SDKS.some((item) => item.slug.en === slug.en))).toBe(false);
+    for (const { slug: { en }, folder, npm, example, app } of SDKS) {
+      for (const path of [`../OpenAfricaMaps/sdks/${folder}/README.md`, ...(example ? [`../OpenAfricaMaps/sdks/${folder}/${example}`] : []), `../showcase/${app}`]) expect(existsSync(path), path).toBe(true);
+      if (npm) expect(JSON.parse(readFileSync(`../OpenAfricaMaps/sdks/${folder}/package.json`, 'utf8')).name).toBe(npm);
+      expect(sdkLinks(en).some(({ kind }) => kind === 'package')).toBe(!!npm);
+      for (const { href } of sdkLinks(en)) expect(pageMarkdown('en', en, '')).toContain(`](${href})`);
+      const shape = (lang: 'en' | 'fr') => parseMarkdown(readFileSync(`src/docs/guides/${lang}/${en}.md`, 'utf8')).map(({ kind }) => kind);
+      expect(shape('fr'), en).toEqual(shape('en'));
+    }
   });
 
   it('finds the same page in the other language', () => {

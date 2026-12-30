@@ -8,7 +8,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // The browser talks to the service directly, so its address is in the pages.
   env: { NEXT_PUBLIC_OAM_URL: (process.env.OAM_URL ?? 'http://localhost:3005').replace(/\/+$/, '') },
-  redirects: async () => MOVED.map((page) => ({ source: `/docs/${page}`, destination: `/fr/docs/${page}`, permanent: true })),
+  redirects: async () => [
+    ...MOVED.map((page) => ({ source: `/docs/${page}`, destination: `/fr/docs/${page}`, permanent: true })),
+    // The page of the four other SDKs, before each one had its own.
+    { source: '/docs/more-sdks', destination: '/docs/sdks', permanent: true },
+    { source: '/fr/docs/autres-sdk', destination: '/fr/docs/sdks', permanent: true },
+  ],
   // Each page of the documentation, as Markdown: /docs/geocoding.md
   rewrites: async () => ({
     beforeFiles: [

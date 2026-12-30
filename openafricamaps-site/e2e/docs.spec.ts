@@ -27,13 +27,20 @@ test('documentation : chercher partout, changer de langage, garder ce choix', as
   await expect(fleet.getByRole('tabpanel')).toContainText('oam.optimizeFleet({');
 
   await fleet.getByRole('tab', { name: 'JavaScript' }).press('ArrowRight');
-  await expect(fleet.getByRole('tab', { name: 'Flutter' })).toBeFocused();
-  await expect(fleet.getByRole('tabpanel')).toContainText('FleetVehicle(');
+  await expect(fleet.getByRole('tab', { name: 'React Native' })).toBeFocused();
+  await fleet.getByRole('tab', { name: 'Laravel' }).click();
+  // The name written on the moving key covers the name of the tab.
+  const [tab, copy] = await fleet.getByRole('tablist').evaluate((list) => {
+    const written = [...list.querySelectorAll('[role="tab"], [aria-hidden] span')].filter((one) => one.textContent === 'Laravel' && !one.children.length);
+    return written.map((one) => Math.round(one.getBoundingClientRect().left));
+  });
+  expect(Math.abs(tab - copy)).toBeLessThanOrEqual(1);
+  await expect(fleet.getByRole('tabpanel')).toContainText('Oam::optimizeFleet(');
   await fleet.getByRole('button', { name: 'Copy' }).first().click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('oam.optimizeFleet(');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Oam::optimizeFleet(');
 
   await page.goto('/docs/time-zone');
-  await expect(page.getByRole('tabpanel')).toContainText('const GeoPoint');
+  await expect(page.getByRole('tabpanel')).toContainText('Oam::timeZone(');
   expect(errors).toEqual([]);
 });
 
@@ -49,6 +56,7 @@ test('documentation : la recherche au clavier, sans résultat, puis refermée', 
   await page.getByRole('combobox').press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await search(page, 'Places API');
+  await expect(page.getByRole('option').first()).toContainText('Places API');
   await page.getByRole('combobox').press('Enter');
   await expect(page).toHaveURL(/\/fr\/docs\/places$/);
 });
@@ -69,6 +77,20 @@ test('documentation : le menu se ferme, reste fermé, et se rouvre', async ({ pa
   // A group folds away.
   await menu.getByRole('button', { name: 'Guides' }).click();
   await expect(menu.getByRole('link', { name: 'Get started' })).toBeHidden();
+});
+
+test('documentation : un onglet par SDK, sous une seule entrée du menu', async ({ page }) => {
+  await page.goto('/docs/more-sdks');
+  await expect(page).toHaveURL(/\/docs\/sdks$/);
+  const tabs = page.getByRole('main').getByRole('navigation', { name: 'SDKs' });
+  await expect(tabs.getByRole('link')).toHaveCount(7);
+  await tabs.getByRole('link', { name: 'Kotlin' }).click();
+  await expect(page).toHaveURL(/\/docs\/kotlin$/);
+  await expect(tabs.getByRole('link', { name: 'Kotlin' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Kotlin');
+  await expect(page.getByRole('navigation', { name: 'Documentation menu' }).locator('[data-active]')).toHaveText('SDKs');
+  await tabs.getByRole('link', { name: 'JavaScript' }).click();
+  await expect(page.getByRole('link', { name: 'Package on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@openafricamaps/sdk');
 });
 
 test('documentation : changer de langue garde la page', async ({ page }) => {
@@ -115,7 +137,7 @@ test('documentation : une demande essayée depuis la page répond', async ({ pag
 });
 
 test('documentation : chaque page tient dans la largeur', async ({ page }) => {
-  for (const [width, path] of [[360, '/docs'], [360, '/fr/docs/route-optimization'], [768, '/docs/places'], [1024, '/docs/flutter'], [1280, '/docs/places'], [1920, '/fr/docs']] as const) {
+  for (const [width, path] of [[360, '/docs'], [360, '/fr/docs/route-optimization'], [768, '/docs/places'], [1024, '/docs/flutter'], [360, '/docs/kotlin'], [360, '/fr/docs/sdks'], [1280, '/docs/places'], [1920, '/fr/docs']] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path}, ${width} px`).toBeLessThanOrEqual(0);

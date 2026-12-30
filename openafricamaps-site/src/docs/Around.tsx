@@ -4,9 +4,9 @@ import type { Lang } from '@/langue';
 import { docsHref, menuIn } from './pages';
 import { DOCS } from './texts';
 
-/** The pages before and after this one, in the order of the menu. */
+/** The pages before and after this one, in the order of the menu and of the tabs. */
 export function Around({ lang, slug }: { lang: Lang; slug: string }) {
-  const pages = menuIn(lang).flatMap(({ entries }) => entries);
+  const pages = menuIn(lang).flatMap(({ entries }) => entries.flatMap(({ tabs = [], ...entry }) => [entry, ...tabs]));
   const at = pages.findIndex(({ href }) => href === docsHref(lang, slug));
   const { previous, next } = DOCS[lang].footer;
   const [before, after] = [pages[at - 1], pages[at + 1]];

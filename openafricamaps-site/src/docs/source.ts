@@ -3,9 +3,12 @@ import { join } from 'node:path';
 import type { Lang } from '../langue';
 import { inLang } from '../langue';
 import { COSTS, type Endpoint, exampleUrl, type Param } from './apis';
+import { inFrench } from './apis.fr';
+import { EXAMPLES } from './more-examples';
+import { type Language, LANGUAGES } from './languages';
 import type { Found, Kind } from './look';
 import { parseMarkdown } from './markdown';
-import { apisIn, docsHref, familiesIn, GUIDES } from './pages';
+import { apisIn, docsHref, familiesIn, isSdkPage, sdkLinks, WRITTEN } from './pages';
 import saved from './reponses.json';
 import { DOCS } from './texts';
 
@@ -32,22 +35,33 @@ export function curl(lang: Lang, endpoint: Endpoint): string {
 /** Links that work outside the site, in the right language. */
 const absolute = (lang: Lang, site: string, text: string) => text.replace(/\]\((\/[^)]*)\)/g, (_, path: string) => `](${site}${path.startsWith('/docs') ? inLang(lang, path) : path})`);
 
+/** The code of this endpoint in each language. React Native takes the JavaScript one, unless it has its own. */
+export function examplesOf(lang: Lang, endpoint: Endpoint): Record<Language, string> {
+  const { id, js, dart } = endpoint;
+  const more = lang === 'fr' ? inFrench(EXAMPLES[id]) : EXAMPLES[id];
+  return { native: js, ...more, js, dart, curl: curl(lang, endpoint) };
+}
+
 function endpointMarkdown(lang: Lang, endpoint: Endpoint): string {
-  const { id, title, method, path, text, params = [], body, fields, js, dart, file } = endpoint;
+  const { id, title, method, path, text, params = [], body, fields, file } = endpoint;
   const t = DOCS[lang].api;
+  const codes = examplesOf(lang, endpoint);
   const list = (name: string, items: Param[]) => (items.length ? [`### ${name}`, items.map((item) => `- \`${item.name}\` (${item.type}${item.required ? `, ${t.required}` : ''}): ${item.text}`).join('\n')] : []);
   return [
     `## ${title}`, `\`${method} ${path}\``, text, `${t.cost(COSTS[id] ?? 1)}.`,
     ...list(t.params, params), ...list(t.body, body ?? []),
     ...(fields ? [`### ${t.fields}`, fields.map(([name, what]) => `- \`${name}\`: ${what}`).join('\n')] : []),
-    `### ${t.example('JavaScript')}`, `\`\`\`ts\n${js}\n\`\`\``, `### ${t.example('Dart')}`, `\`\`\`dart\n${dart}\n\`\`\``, '### curl', `\`\`\`bash\n${curl(lang, endpoint)}\n\`\`\``,
+    ...LANGUAGES.filter(({ id: language }) => language !== 'native' || codes.native !== codes.js).flatMap(({ id: language, label, fence }) => [`### ${t.example(language === 'js' && codes.native === codes.js ? 'JavaScript, React Native' : label)}`, `\`\`\`${fence}\n${codes[language]}\n\`\`\``]),
     `### ${t.answer}`, file === 'image' ? t.picture : (file ?? `\`\`\`json\n${answerOf(lang, id)}\n\`\`\``),
   ].join('\n\n');
 }
 
+/** The links of an SDK are not in its Markdown file: they come after its first sentence. */
+const withLinks = (lang: Lang, slug: string) => guideSource(lang, slug).replace(/^> .+$/m, (lead) => `${lead}\n\n${sdkLinks(slug).map(({ kind, href }) => `- [${DOCS[lang].sdks.links[kind]}](${href})`).join('\n')}`);
+
 /** A page of the documentation as Markdown, or null when there is none. */
 export function pageMarkdown(lang: Lang, slug: string, site: string): string | null {
-  if (GUIDES.some((guide) => guide.slug[lang] === slug)) return absolute(lang, site, guideSource(lang, slug));
+  if (WRITTEN.some((guide) => guide.slug[lang] === slug)) return absolute(lang, site, isSdkPage(slug) ? withLinks(lang, slug) : guideSource(lang, slug));
   const api = apisIn(lang).find((item) => item.slug === slug);
   if (!api) return null;
   const parts = [`# OpenAfricaMaps ${api.name}`, `> ${api.lead}`, api.uses.map((use) => `- ${use}`).join('\n'), DOCS[lang].api.right(api.right), ...(api.notes ?? []), ...api.endpoints.map((endpoint) => endpointMarkdown(lang, endpoint))];
@@ -60,12 +74,12 @@ export function llmsIndex(lang: Lang, site: string): string {
   const line = (slug: string, name: string, text: string) => `- [${name}](${site}${docsHref(lang, slug)}.md): ${text}`;
   return [
     '# OpenAfricaMaps', `> ${home.lead}`,
-    '## Guides', GUIDES.map(({ slug, name, text }) => line(slug[lang], name[lang], text[lang])).join('\n'),
+    '## Guides', WRITTEN.map(({ slug, name, text }) => line(slug[lang], name[lang], text[lang])).join('\n'),
     ...familiesIn(lang).flatMap(({ name, apis }) => [`## ${name}`, apis.map((api) => line(api.slug, api.name, api.lead)).join('\n')]),
   ].join('\n\n') + '\n';
 }
 
-export const llmsFull = (lang: Lang, site: string) => [...GUIDES.map(({ slug }) => slug[lang]), ...apisIn(lang).map(({ slug }) => slug)].map((slug) => pageMarkdown(lang, slug, site)).join('\n---\n\n');
+export const llmsFull = (lang: Lang, site: string) => [...WRITTEN.map(({ slug }) => slug[lang]), ...apisIn(lang).map(({ slug }) => slug)].map((slug) => pageMarkdown(lang, slug, site)).join('\n---\n\n');
 
 /** Everything the search knows: the pages, the endpoints, their fields, the guides, the errors, the map. */
 export function searchIndex(lang: Lang): Found[] {
@@ -73,7 +87,7 @@ export function searchIndex(lang: Lang): Found[] {
   const found: Found[] = [];
   const add = (kind: Kind, href: string, title: string, page: string, text: string) => found.push({ kind, href, title: plain(title), page, text: plain(text) });
 
-  for (const { slug, name, text } of GUIDES) add('page', docsHref(lang, slug[lang]), name[lang], 'Guides', text[lang]);
+  for (const { slug, name, text } of WRITTEN) add('page', docsHref(lang, slug[lang]), name[lang], 'Guides', text[lang]);
   for (const { name, apis } of familiesIn(lang)) {
     for (const api of apis) {
       const page = docsHref(lang, api.slug);
@@ -85,7 +99,7 @@ export function searchIndex(lang: Lang): Found[] {
       }
     }
   }
-  for (const { slug, name } of GUIDES) {
+  for (const { slug, name } of WRITTEN) {
     let at = { id: '', title: '' };
     const texts = new Map<string, { title: string; words: string[] }>();
     for (const block of parseMarkdown(guideSource(lang, slug[lang]))) {

@@ -1,5 +1,7 @@
 'use client';
 
+import { REPOSITORY } from '@/docs/addresses';
+import { GitHubMark } from '@/GitHubMark';
 import { inLang, type Lang } from '@/langue';
 import { useRef } from 'react';
 import { POINT } from './Logo';
@@ -7,7 +9,7 @@ import { gsap, MOVES, useGSAP } from './motion';
 import type { HomeTexts } from './texts';
 
 /** The logo again, drawn as a neighbourhood closing around the point. */
-export function Closing({ lang, t, tryMap }: { lang: Lang; t: HomeTexts['closing']; tryMap: string }) {
+export function Closing({ lang, t, tryMap, code }: { lang: Lang; t: HomeTexts['closing']; tryMap: string; code: string }) {
   const root = useRef<HTMLElement>(null);
   useGSAP(
     () => {
@@ -29,7 +31,10 @@ export function Closing({ lang, t, tryMap }: { lang: Lang; t: HomeTexts['closing
       <div className="closing-text">
         <h2>{t.title}</h2>
         <p>{t.text}</p>
-        <a href={inLang(lang, '/carte')} className="button">{tryMap}</a>
+        <div className="actions">
+          <a href={inLang(lang, '/carte')} className="button">{tryMap}</a>
+          <a href={REPOSITORY} className="button button-quiet button-code"><GitHubMark />{code}</a>
+        </div>
       </div>
     </section>
   );

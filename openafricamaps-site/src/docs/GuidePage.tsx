@@ -1,13 +1,15 @@
+import { Fragment } from 'react';
 import type { Lang } from '@/langue';
 import { PageMenu } from './AgentButtons';
 import { Code } from './Code';
 import { type Block, parseMarkdown } from './markdown';
-import { docsHref } from './pages';
+import { docsHref, isSdkPage } from './pages';
 import { Rich } from './Rich';
+import { SdkLinks, SdkTabs } from './Sdks';
 import { guideSource } from './source';
 import { DOCS } from './texts';
 
-const NAMES: Record<string, string> = { ts: 'JavaScript', dart: 'Dart', json: 'JSON', yaml: 'YAML' };
+const NAMES: Record<string, string> = { ts: 'JavaScript', tsx: 'JavaScript', dart: 'Dart', kotlin: 'Kotlin', swift: 'Swift', php: 'PHP', blade: 'Blade', html: 'HTML', xml: 'XML', json: 'JSON', yaml: 'YAML', dotenv: '.env' };
 
 function Piece({ lang, block }: { lang: Lang; block: Block }) {
   const rich = (text: string) => <Rich lang={lang}>{text}</Rich>;
@@ -36,14 +38,16 @@ function Piece({ lang, block }: { lang: Lang; block: Block }) {
 }
 
 export function GuidePage({ lang, slug }: { lang: Lang; slug: string }) {
-  const { api, agents } = DOCS[lang];
+  const { api, agents, sdks } = DOCS[lang];
+  const sdk = isSdkPage(slug);
   const blocks = parseMarkdown(guideSource(lang, slug));
   const headings = blocks.filter((block) => block.kind === 'heading');
   return (
     <div className="guide">
       <article>
-        <div className="page-top"><p className="family">Guides</p><PageMenu lang={lang} t={agents} href={docsHref(lang, slug)} /></div>
-        {blocks.map((block, i) => <Piece key={i} lang={lang} block={block} />)}
+        <div className="page-top"><p className="family">{sdk ? sdks.title : 'Guides'}</p><PageMenu lang={lang} t={agents} href={docsHref(lang, slug)} /></div>
+        {sdk && <SdkTabs lang={lang} slug={slug} />}
+        {blocks.map((block, i) => <Fragment key={i}><Piece lang={lang} block={block} />{sdk && block.kind === 'lead' && <SdkLinks lang={lang} slug={slug} />}</Fragment>)}
       </article>
       <nav aria-label={api.onPage}><p>{api.onPage}</p><ul>{headings.map(({ id, text }) => <li key={id}><a href={`#${id}`}>{text}</a></li>)}</ul></nav>
     </div>

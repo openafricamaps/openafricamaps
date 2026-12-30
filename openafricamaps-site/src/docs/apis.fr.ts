@@ -301,6 +301,13 @@ export const IN_CODE: Array<[english: string, french: string]> = [
   ['Did you mean ', 'Vouliez-vous dire '],
   ['customer-', 'client-'],
   ["lang: 'en'", "lang: 'fr'"],
+  ['lang: "en"', 'lang: "fr"'],
+  ['lang = "en"', 'lang = "fr"'],
+  ['lang="en"', 'lang="fr"'],
+  ['In a Blade page:', 'Dans une page Blade :'],
+  ['In the interface:', 'Dans l’interface :'],
+  ['or a Carbon date', 'ou une date Carbon'],
+  ['(suggestedAddress)?', '(suggestedAddress) ?'],
   ["language: 'en'", "language: 'fr'"],
   ['suggestedAddress}?', 'suggestedAddress} ?'],
 ];

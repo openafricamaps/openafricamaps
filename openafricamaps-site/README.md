@@ -55,7 +55,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
 | `src/avis.ts`, `src/app/avis` | Recevoir et garder les avis des visiteurs |
 | `scripts` | Refaire ces données (`afrique.mjs`, `bamako.py`, `nom.py` pour les lettres du nom), les réponses de la page (`puissance.mjs`) et de la documentation (`docs.mjs`) et les captures d'écran (`ecrans.mjs`) |
-| `vendor` | Le SDK OpenAfricaMaps, pas encore publié |
+| `vendor` | Le SDK for JavaScript 1.0.0, copié avant sa publication sur [npm](https://www.npmjs.com/package/@openafricamaps/sdk) |
 
 Les choix de couleurs, de polices et de mouvement sont dans [design.md](design.md).
 

@@ -33,7 +33,7 @@ OpenAfricaMaps is a map platform for Africa that runs on our own server: maps, r
 2. Look in the project for the address of the service and the key. If they are missing, ask me. Read them from the environment (OAM_URL, OAM_KEY) and never write a secret key in the code.
 3. Take care of what is easy to get wrong:
    - A position is written latitude, longitude. Only GeoJSON and MapLibre want longitude first.
-   - The SDKs are not in a public registry yet: install them from the OpenAfricaMaps folder, in sdks/ (sdk for JavaScript, react-native, flutter, kotlin, swift, laravel).
+   - @openafricamaps/sdk (JavaScript) and @openafricamaps/react-native are on npm. The SDKs for Flutter, Kotlin, Swift and Laravel are not in their public registries yet: install them from https://github.com/openafricamaps/openafricamaps, as the documentation says.
    - A public key cannot compute routes, unless it was given the \`routing\` right. Keep secret keys on the server.
    - Every answer is { data, meta, attribution, requestId }. Test error.code, not the message.
    - Display maps with OamMap, which exists in every SDK, and keep its OpenStreetMap credit.
@@ -48,7 +48,7 @@ OpenAfricaMaps est une plateforme de cartes de l’Afrique qui tourne sur notre 
 2. Cherche dans le projet l’adresse du service et la clé. Si elles manquent, demande-les-moi. Lis-les dans l’environnement (OAM_URL, OAM_KEY) et n’écris jamais une clé secrète dans le code.
 3. Fais attention à ce qui trompe souvent :
    - Une position s’écrit latitude, longitude. Seuls GeoJSON et MapLibre veulent la longitude d’abord.
-   - Les SDK ne sont pas encore dans un registre public : installe-les depuis le dossier OpenAfricaMaps, dans sdks/ (sdk pour JavaScript, react-native, flutter, kotlin, swift, laravel).
+   - @openafricamaps/sdk (JavaScript) et @openafricamaps/react-native sont sur npm. Les SDK pour Flutter, Kotlin, Swift et Laravel ne sont pas encore dans leurs registres publics : installe-les depuis https://github.com/openafricamaps/openafricamaps, comme l’explique la documentation.
    - Une clé publique ne calcule pas de trajets, sauf si elle a reçu le droit \`routing\`. Garde les clés secrètes sur le serveur.
    - Chaque réponse est { data, meta, attribution, requestId }. Teste error.code, pas le message.
    - Affiche les cartes avec OamMap, qui existe dans tous les SDK, et garde ses crédits OpenStreetMap.

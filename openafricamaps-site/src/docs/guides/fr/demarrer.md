@@ -10,6 +10,8 @@
 Pas encore de service ? Dans le dossier du projet, une commande installe un pays, prépare la carte, la recherche et les trajets, puis vérifie que tout répond. Prévoyez Docker et 8 Go de mémoire.
 
 ```bash
+git clone https://github.com/openafricamaps/openafricamaps.git
+cd openafricamaps/OpenAfricaMaps
 ./scripts/install.sh ml
 ```
 
@@ -43,8 +45,16 @@ const { data } = await oam.geocode({ q: 'Badalabougou', country: 'ml' });
 
 ## Avec Flutter
 
-```bash
-flutter pub add openafricamaps
+Le SDK n’est pas encore sur pub.dev. En attendant, installez-le depuis GitHub :
+
+```yaml
+# pubspec.yaml
+dependencies:
+  openafricamaps:
+    git:
+      url: https://github.com/openafricamaps/openafricamaps.git
+      path: OpenAfricaMaps/sdks/flutter
+      ref: v1.0.0-rc.2
 ```
 
 ```dart
@@ -81,6 +91,5 @@ if (data.features.isochrone) console.log('Les zones de temps de trajet sont disp
 ## Et ensuite
 
 - [Clés, erreurs et limites](/docs/cles-erreurs-limites) : à lire avant de mettre en ligne.
-- [SDK for JavaScript](/docs/javascript) ou [SDK for Flutter](/docs/flutter) : la carte, le champ de recherche, le guidage.
-- [React Native, Kotlin, Swift et Laravel](/docs/autres-sdk) : les mêmes méthodes, dans le langage de votre projet.
+- [Les SDK](/docs/sdks) : la carte, le champ de recherche et le guidage, en JavaScript, React Native, Flutter, Kotlin, Swift et Laravel.
 - [Venir de Google Maps ou de Mapbox](/docs/migrer) : garder presque tout votre code.

@@ -4,6 +4,7 @@ import type { Lang } from '@/langue';
 import { AgentButtons } from './AgentButtons';
 import { Code } from './Code';
 import { docsHref, familiesIn, GUIDES } from './pages';
+import { SdkTabs } from './Sdks';
 import { DOCS } from './texts';
 
 const ICONS: Record<string, typeof MapPin> = { maps: Layers, routes: Route, places: MapPin, regions: Shapes };
@@ -13,7 +14,7 @@ const FIRST: Record<Lang, string> = {
 };
 
 export function DocsHome({ lang }: { lang: Lang }) {
-  const { home: t, agents } = DOCS[lang];
+  const { home: t, agents, sdks } = DOCS[lang];
   const guide = ({ slug, name, text }: (typeof GUIDES)[number]) => (
     <li key={slug.en}><Link href={docsHref(lang, slug[lang])}><span><strong>{name[lang]}</strong><small>{text[lang]}</small></span><ArrowUpRight size={16} aria-hidden /></Link></li>
   );
@@ -26,7 +27,12 @@ export function DocsHome({ lang }: { lang: Lang }) {
 
       <section>
         <h2>{t.start}</h2>
-        <ul className="rows">{GUIDES.slice(0, 4).map(guide)}</ul>
+        <ul className="rows">{GUIDES.slice(0, 3).map(guide)}</ul>
+      </section>
+
+      <section>
+        <h2>{sdks.title}</h2>
+        <SdkTabs lang={lang} />
       </section>
 
       <section id="agents">
@@ -59,7 +65,7 @@ export function DocsHome({ lang }: { lang: Lang }) {
 
       <section>
         <h2><BookOpen size={17} aria-hidden />{t.more}</h2>
-        <ul className="rows">{GUIDES.slice(4).map(guide)}</ul>
+        <ul className="rows">{GUIDES.slice(3).map(guide)}</ul>
       </section>
     </div>
   );

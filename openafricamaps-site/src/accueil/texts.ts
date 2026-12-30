@@ -28,7 +28,7 @@ const EN = () => {
     title: 'OpenAfricaMaps | The map platform for Africa',
     description: 'Search, find your way, guide, plan a round: everything you need to build your applications, on your own server.',
     header: {
-      skip: 'Skip the animation', brand: 'OpenAfricaMaps, top of the page', menu: 'Menu', open: 'Open the menu', language: 'Language', try: 'Try the map',
+      skip: 'Skip the animation', brand: 'OpenAfricaMaps, top of the page', menu: 'Menu', open: 'Open the menu', language: 'Language', try: 'Try the map', code: 'Code on GitHub',
       links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#status', 'Status'], ['/docs', 'Docs']],
     },
     stage: {
@@ -36,7 +36,7 @@ const EN = () => {
       title: 'The map platform for Africa.',
       note: 'No account, right in your browser.', agent: 'Build with your agent',
       captions: [
-        { title: [`Built for ${FACTS.countries} countries.`, 'Mali is ready.'], text: `${n.places} places and ${n.localities} cities, villages and neighborhoods are already in. The other countries install the same way, and still have to be tried.` },
+        { title: [`Built for ${FACTS.countries} countries.`, 'Mali is ready.'], text: `${n.places} places and ${n.localities} cities, villages and neighborhoods are already in. The other countries install the same way: Senegal has been tried, the others still have to be.` },
         { title: ['It knows the city, street by street.'], text: 'Find a place, count a neighborhood, see what you can reach in ten minutes: it all starts from OpenStreetMap, the map anyone can complete.' },
         { title: ['It goes down to the street.'], text: 'A place name, an address, a GPS point, a short code or a landmark: people say where they are in their own way.' },
         { title: ['And it takes you there.'], trips: [`${n.motorcycle} by motorcycle`, `${n.car} by car`], text: 'The route, the arrival time, the voice that guides you, and the best order when there are several stops.' },
@@ -123,13 +123,15 @@ const EN = () => {
     state: {
       title: 'Where we are, plainly.', works: 'It works', missing: 'Not yet',
       working: [
-        'Mali, tried from start to finish', 'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces',
-        'Search in Bamako without a connection, and its map in the browser', 'The SDKs for JavaScript, Flutter and Laravel, with the whole API',
+        'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes',
+        'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces', 'Search in Bamako without a connection, and its map in the browser',
+        'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, as a trial version',
+        'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
-        `The ${FACTS.countries - 1} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'The downloaded map on a real phone: built, not tried yet', 'The maps of the SDKs for React Native, Kotlin and Swift on a real phone', 'The SDKs in the public registries: they are installed from the project folder',
-        'Official neighborhood boundaries: many are estimated', 'The code in public access: it will be open under the Apache 2.0 license', 'The first users: your feedback counts double',
+        `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
+        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map', 'Flutter, Kotlin, Swift and Laravel in their public registries: for now, they are installed from GitHub',
+        'The final version 1.0.0: the one published, 1.0.0-rc.2, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
     },
     feedback: {
@@ -144,7 +146,7 @@ const EN = () => {
       columns: [
         { title: 'The project', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback'], ['/brand', 'Brand']] },
         { title: 'The map', links: [['/carte#/explorer', 'Search'], ['/carte#/trajet', 'Route'], ['/carte#/tournee', 'Round'], ['/carte#/zones', 'Zones'], ['/carte#/hors-ligne', 'Offline']] },
-        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/more-sdks', 'Other SDKs'], ['/docs/migrate', 'Move from Google Maps']] },
+        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/sdks', 'The six SDKs'], ['/docs/migrate', 'Move from Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Code on GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Packages on npm']] },
         { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
       ],
       scene: 'The name OpenAfricaMaps standing over the streets of Bamako, and a trip that passes in front of it',
@@ -163,7 +165,7 @@ const FR = (): HomeTexts => {
     title: 'OpenAfricaMaps | La plateforme de cartes de l’Afrique',
     description: 'Chercher, se repérer, guider, organiser une tournée : tout ce qu’il faut pour construire vos applications, sur votre propre serveur.',
     header: {
-      skip: 'Passer l’animation', brand: 'OpenAfricaMaps, haut de la page', menu: 'Menu', open: 'Ouvrir le menu', language: 'Langue', try: 'Essayer la carte',
+      skip: 'Passer l’animation', brand: 'OpenAfricaMaps, haut de la page', menu: 'Menu', open: 'Ouvrir le menu', language: 'Langue', try: 'Essayer la carte', code: 'Code sur GitHub',
       links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#status', 'Où on en est'], ['/docs', 'Docs']],
     },
     stage: {
@@ -171,7 +173,7 @@ const FR = (): HomeTexts => {
       title: 'La plateforme de cartes de l’Afrique.',
       note: 'Sans compte, dans le navigateur.', agent: 'Avec votre agent',
       captions: [
-        { title: [`Prévue pour ${FACTS.countries} pays.`, 'Le Mali est prêt.'], text: `${n.places} lieux et ${n.localities} villes, villages et quartiers y sont déjà rangés. Les autres pays s’installent de la même façon, et restent à essayer.` },
+        { title: [`Prévue pour ${FACTS.countries} pays.`, 'Le Mali est prêt.'], text: `${n.places} lieux et ${n.localities} villes, villages et quartiers y sont déjà rangés. Les autres pays s’installent de la même façon : le Sénégal a été essayé, les autres restent à essayer.` },
         { title: ['Elle connaît la ville, rue par rue.'], text: 'Chercher un lieu, compter un quartier, voir ce qu’on atteint en dix minutes : tout part d’OpenStreetMap, la carte que chacun peut compléter.' },
         { title: ['Elle descend jusqu’à la rue.'], text: 'Un nom de lieu, une adresse, un point GPS, un code court ou un repère : chacun dit où il est, à sa façon.' },
         { title: ['Et elle vous y emmène.'], trips: [`${n.motorcycle} à moto`, `${n.car} en voiture`], text: 'Le trajet, l’heure d’arrivée, la voix qui guide, et le meilleur ordre quand il y a plusieurs arrêts.' },
@@ -258,13 +260,15 @@ const FR = (): HomeTexts => {
     state: {
       title: 'Où on en est, sans embellir.', works: 'Ça marche', missing: 'Pas encore',
       working: [
-        'Le Mali, essayé du début à la fin', 'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS',
-        'La recherche dans Bamako sans connexion, et sa carte dans le navigateur', 'Les SDK for JavaScript, for Flutter et for Laravel, avec toute l’API',
+        'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets',
+        'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS', 'La recherche dans Bamako sans connexion, et sa carte dans le navigateur',
+        'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, en version d’essai',
+        'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [
-        `Les ${FACTS.countries - 1} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'La carte téléchargée sur un vrai téléphone : construite, pas encore essayée', 'Les cartes des SDK for React Native, for Kotlin et for Swift sur un vrai téléphone', 'Les SDK dans les registres publics : on les installe depuis le dossier du projet',
-        'Des limites de quartiers officielles : beaucoup sont estimées', 'Le code en accès public : il sera ouvert sous licence Apache 2.0', 'Les premiers utilisateurs : votre avis compte double',
+        `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
+        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée', 'Flutter, Kotlin, Swift et Laravel dans leurs registres publics : pour l’instant, on les installe depuis GitHub',
+        'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.2, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
     feedback: {
@@ -279,7 +283,7 @@ const FR = (): HomeTexts => {
       columns: [
         { title: 'Le projet', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis'], ['/brand', 'La marque']] },
         { title: 'La carte', links: [['/fr/carte#/explorer', 'Chercher'], ['/fr/carte#/trajet', 'Trajet'], ['/fr/carte#/tournee', 'Tournée'], ['/fr/carte#/zones', 'Zones'], ['/fr/carte#/hors-ligne', 'Hors ligne']] },
-        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/javascript', 'SDK for JavaScript'], ['/docs/flutter', 'SDK for Flutter'], ['/docs/autres-sdk', 'Autres SDK'], ['/docs/migrer', 'Venir de Google Maps']] },
+        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/sdks', 'Les six SDK'], ['/docs/migrer', 'Venir de Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Le code sur GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Les paquets sur npm']] },
         { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
       ],
       scene: 'Le nom OpenAfricaMaps dressé sur les rues de Bamako, et un trajet qui passe devant',
