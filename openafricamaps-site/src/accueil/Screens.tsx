@@ -25,7 +25,7 @@ export function Screens({ lang, t }: { lang: Lang; t: HomeTexts['screens'] }) {
               <Image src={small} alt={t.list[i].alt} sizes="80vw" className="screen-inline" />
               <h3>{t.list[i].title}</h3>
               <p>{t.list[i].text}</p>
-              <a href={`${inLang(lang, '/carte')}#/${screen}`}>{t.try}</a>
+              <a href={`${inLang(lang, `/carte/${screen}`)}`}>{t.try}</a>
             </li>
           ))}
         </ol>

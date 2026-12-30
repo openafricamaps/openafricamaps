@@ -80,4 +80,4 @@ const map = await fetch(oam.offlinePackDownloadUrl(data[0].id));
 const search = await fetch(oam.offlinePackSearchUrl(data[0].id));
 ```
 
-The demonstration map of this site already does it: open [Offline](/carte#/hors-ligne).
+The demonstration map of this site already does it: open [Offline](/carte/hors-ligne).

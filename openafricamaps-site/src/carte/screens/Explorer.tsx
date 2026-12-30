@@ -9,7 +9,7 @@ import { number, plural } from '../lib/format';
 import { categoryIcon, categoryLabel } from '../lib/labels';
 import { addressScope, countryFilter, errorText, oam } from '../lib/oam';
 import { openedPack } from '../lib/offline';
-import { go, useRoute } from '../lib/route';
+import { go, pointPath, useRoute } from '../lib/route';
 import { mainGroup, nearestFirst } from '../lib/nearest';
 import { fromAddress, fromOffline, fromPlace, LOOKUP_LIMIT, type Found } from '../lib/search';
 import { byGroup, type Mark } from '../lib/marks';
@@ -29,7 +29,7 @@ interface Results {
 }
 
 export function Explorer() {
-  const { parts } = useRoute();
+  const { parts, detail } = useRoute();
   const [results, setResults] = useState<Results | null>(null);
   const [name, setName] = useState('');
   const [, view, value] = parts;
@@ -37,11 +37,11 @@ export function Explorer() {
   const open = (found: Found) => {
     setName(found.title);
     if (found.placeId && !openedPack.get()) go(`/explorer/lieu/${encodeURIComponent(found.placeId)}`);
-    else go(`/explorer/point/${found.point.latitude},${found.point.longitude}`);
+    else go(pointPath(found.point.latitude, found.point.longitude));
   };
   useMapClick((point) => {
     setName('');
-    go(`/explorer/point/${point.latitude.toFixed(6)},${point.longitude.toFixed(6)}`);
+    go(pointPath(point.latitude.toFixed(6), point.longitude.toFixed(6)));
   });
   useOverlay(
     'results',
@@ -57,8 +57,8 @@ export function Explorer() {
 
   const back = () => go('/explorer');
   if (view === 'lieu' && value) return <Place key={value} id={value} back={back} />;
-  const point = view === 'point' && value ? parseCoordinates(value) : null;
-  if (point) return <Point key={value} point={point} name={name} back={back} />;
+  const point = view === 'point' ? parseCoordinates(detail) : null;
+  if (point) return <Point key={detail} point={point} name={name} back={back} />;
   return <Finder results={results} setResults={setResults} open={open} />;
 }
 

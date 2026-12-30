@@ -13,12 +13,13 @@ import { ServiceSettings } from './ServiceSettings';
 import { Summary } from './Summary';
 import { Traffic } from './Traffic';
 import { tr } from '../../lib/i18n';
+import { screenLabel } from '../../lib/labels';
 
 const TABS: Array<{ id: string; label: string; screen: ComponentType }> = [
-  { id: 'resume', label: tr('Summary', 'Résumé'), screen: Summary }, { id: 'pays', label: tr('Countries', 'Pays'), screen: Countries },
-  { id: 'travaux', label: tr('Jobs', 'Travaux'), screen: Jobs }, { id: 'lieux', label: tr('My places', 'Mes lieux'), screen: OwnPlaces },
-  { id: 'cles', label: tr('Keys', 'Clés'), screen: Keys }, { id: 'vitesses', label: tr('Speeds', 'Vitesses'), screen: Traffic },
-  { id: 'fonctions', label: tr('Features', 'Fonctions'), screen: Functions }, { id: 'reglages', label: tr('Settings', 'Réglages'), screen: ServiceSettings },
+  { id: 'resume', label: screenLabel('admin/resume'), screen: Summary }, { id: 'pays', label: screenLabel('admin/pays'), screen: Countries },
+  { id: 'travaux', label: screenLabel('admin/travaux'), screen: Jobs }, { id: 'lieux', label: screenLabel('admin/lieux'), screen: OwnPlaces },
+  { id: 'cles', label: screenLabel('admin/cles'), screen: Keys }, { id: 'vitesses', label: screenLabel('admin/vitesses'), screen: Traffic },
+  { id: 'fonctions', label: screenLabel('admin/fonctions'), screen: Functions }, { id: 'reglages', label: screenLabel('admin/reglages'), screen: ServiceSettings },
 ];
 
 export function Admin() {

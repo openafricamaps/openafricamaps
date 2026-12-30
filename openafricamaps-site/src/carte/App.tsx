@@ -4,17 +4,20 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { ScreenGuard } from './components/ScreenGuard';
+import { ScreenLink } from './components/ScreenLink';
 import { Toast } from './components/toast';
 import { IconButton, Loading, Notice, Page } from './components/ui';
 import { keepOffline } from './lib/keep-offline';
 import { openedPack } from './lib/offline';
-import { useRoute } from './lib/route';
+import { screenLabel } from './lib/labels';
+import { followOldAddresses, useRoute } from './lib/route';
 import { loadService, screenIsOn, service } from './lib/service';
 import { useDark, useThemeOnPage } from './lib/theme';
 import { MapView } from './map/MapView';
 import { Marks } from './map/Marks';
 import { Explorer } from './screens/Explorer';
-import { tr } from './lib/i18n';
+import { LANG, tr } from './lib/i18n';
+import { screenOf, titleOf, type ScreenPath } from './pages';
 
 const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(async () => ({ default: (await load())[name] }));
@@ -43,8 +46,7 @@ const Preferences = screen(LOAD.Preferences, 'Preferences');
 const More = screen(LOAD.More, 'More');
 
 interface Entry {
-  id: string;
-  label: string;
+  id: ScreenPath;
   icon: LucideIcon;
   screen: ComponentType;
   /** Shown in the bottom bar of a phone. */
@@ -52,22 +54,34 @@ interface Entry {
 }
 
 export const ENTRIES: Entry[] = [
-  { id: 'explorer', label: tr('Explore', 'Explorer'), icon: MapPinned, screen: Explorer, phone: true },
-  { id: 'trajet', label: tr('Route', 'Trajet'), icon: Route, screen: Trip, phone: true },
-  { id: 'tournee', label: tr('Round', 'Tournée'), icon: Waypoints, screen: Tour, phone: true },
-  { id: 'zones', label: 'Zones', icon: Hexagon, screen: Zones, phone: true },
-  { id: 'territoire', label: tr('Territory', 'Territoire'), icon: LibraryBig, screen: Territory },
-  { id: 'outils', label: tr('Tools', 'Outils'), icon: Wrench, screen: Tools },
-  { id: 'hors-ligne', label: tr('Offline', 'Hors ligne'), icon: CloudDownload, screen: Offline },
-  { id: 'admin', label: 'Administration', icon: ShieldCheck, screen: Admin },
-  { id: 'reglages', label: tr('Settings', 'Réglages'), icon: Settings2, screen: Preferences },
+  { id: 'explorer', icon: MapPinned, screen: Explorer, phone: true },
+  { id: 'trajet', icon: Route, screen: Trip, phone: true },
+  { id: 'tournee', icon: Waypoints, screen: Tour, phone: true },
+  { id: 'zones', icon: Hexagon, screen: Zones, phone: true },
+  { id: 'territoire', icon: LibraryBig, screen: Territory },
+  { id: 'outils', icon: Wrench, screen: Tools },
+  { id: 'hors-ligne', icon: CloudDownload, screen: Offline },
+  { id: 'admin', icon: ShieldCheck, screen: Admin },
+  { id: 'reglages', icon: Settings2, screen: Preferences },
 ];
+
+function Unknown() {
+  return (
+    <Page title={tr('Page not found', 'Page introuvable')}>
+      <Notice>{tr('This screen does not exist.', 'Cet écran n\'existe pas.')} <ScreenLink className="link" to="/explorer">{tr('Back to the map', 'Revenir à la carte')}</ScreenLink></Notice>
+    </Page>
+  );
+}
 
 export function App() {
   const { parts } = useRoute();
+  const path = screenOf(parts);
   const [mapReady, setMapReady] = useState(false);
   const [sheet, setSheet] = useState<'half' | 'full' | 'low'>('half');
   useThemeOnPage(useDark());
+  useEffect(followOldAddresses, []);
+  // The server gives the title of the first page only.
+  useEffect(() => { if (path) document.title = titleOf(path, LANG); }, [path]);
 
   const current = service.use();
   const packOpened = openedPack.use() !== null;
@@ -98,16 +112,16 @@ export function App() {
       <nav className="rail" aria-label={tr('Main menu', 'Navigation principale')}>
         <img src="/symbole.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-light" />
         <img src="/symbole-sombre.svg" alt="OpenAfricaMaps" width={40} height={40} className="logo logo-dark" />
-        {ENTRIES.filter((item) => isOn(item.id)).map(({ id: target, label, icon: Icon, phone }) => (
-          <a key={target} href={`#/${target}`} aria-current={target === id ? 'page' : undefined} className={phone ? '' : 'desktop-only'}>
+        {ENTRIES.filter((item) => isOn(item.id)).map(({ id: target, icon: Icon, phone }) => (
+          <ScreenLink key={target} to={`/${target}`} aria-current={target === id ? 'page' : undefined} className={phone ? '' : 'desktop-only'}>
             <Icon size={22} aria-hidden />
-            <span>{label}</span>
-          </a>
+            <span>{screenLabel(target)}</span>
+          </ScreenLink>
         ))}
-        <a href="#/plus" aria-current={onPhoneBar ? undefined : 'page'} className="phone-only">
+        <ScreenLink to="/plus" aria-current={onPhoneBar ? undefined : 'page'} className="phone-only">
           <Ellipsis size={22} aria-hidden />
-          <span>{tr('More', 'Plus')}</span>
-        </a>
+          <span>{screenLabel('plus')}</span>
+        </ScreenLink>
       </nav>
       <main className="panel" id="panel" tabIndex={-1}>
         {!guiding && (
@@ -123,7 +137,7 @@ export function App() {
         {mapReady && (
           <ScreenGuard key={id}>
             <Suspense fallback={<Loading />}>
-              {isOn(id) ? <Screen /> : <Page title={entry?.label ?? 'Navigation'}><Notice>{tr('This feature is turned off on this service.', 'Cette fonction est éteinte sur ce service.')}</Notice></Page>}
+              {!path ? <Unknown /> : isOn(id) ? <Screen /> : <Page title={screenLabel(path)}><Notice>{tr('This feature is turned off on this service.', 'Cette fonction est éteinte sur ce service.')}</Notice></Page>}
             </Suspense>
           </ScreenGuard>
         )}

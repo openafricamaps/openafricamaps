@@ -15,7 +15,7 @@ export function Preferences() {
     <Page title={tr('Settings', 'Réglages')}>
       <Section title={tr('Display', 'Affichage')}>
         <div className="tabs" role="group" aria-label={tr('Language', 'Langue')}>
-          {LANGS.map((id) => <a key={id} href={`${pageIn(id)}#/reglages`} lang={id} hrefLang={id} aria-current={id === LANG ? 'true' : undefined}>{LANG_NAMES[id]}</a>)}
+          {LANGS.map((id) => <a key={id} href={`${pageIn(id)}/reglages`} lang={id} hrefLang={id} aria-current={id === LANG ? 'true' : undefined}>{LANG_NAMES[id]}</a>)}
         </div>
         <Tabs<Settings['theme']> label={tr('Theme', 'Thème')} value={current.theme} onChange={(theme) => change({ theme })} options={[{ id: 'auto', label: tr('Automatic', 'Automatique') }, { id: 'light', label: tr('Light', 'Clair') }, { id: 'dark', label: tr('Dark', 'Sombre') }]} />
         <Field label={tr('Language of the map and of the voice', 'Langue de la carte et de la voix')}>

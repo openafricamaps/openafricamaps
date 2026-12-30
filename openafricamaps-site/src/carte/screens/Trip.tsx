@@ -13,7 +13,7 @@ import { distance, duration, time } from '../lib/format';
 import { categoryLabel, maneuverText, MODES } from '../lib/labels';
 import { dataLang, oam } from '../lib/oam';
 import { openedPack } from '../lib/offline';
-import { go, useRoute } from '../lib/route';
+import { addressOf, go, useRoute } from '../lib/route';
 import { fromPlace } from '../lib/search';
 import { has, modesOf, service } from '../lib/service';
 import { MAX_STOPS, newStop, travelMode, trip, tripOptions, type Stop } from '../lib/state';
@@ -88,7 +88,7 @@ export function Trip() {
 
   const share = () => {
     const path = stops.map((stop) => `${stop.point!.latitude.toFixed(6)},${stop.point!.longitude.toFixed(6)}`).join(';');
-    void copy(`${window.location.origin}${window.location.pathname}#/trajet?par=${path}&mode=${mode}`, tr('Link of the route copied', 'Lien du trajet copié'));
+    void copy(`${window.location.origin}${addressOf(`/trajet#par=${path}&mode=${mode}`)}`, tr('Link of the route copied', 'Lien du trajet copié'));
   };
 
   return (
@@ -181,9 +181,10 @@ async function nameStop(id: string, point: LatLng): Promise<void> {
   }
 }
 
-/** Opens a trip from a shared link: "#/trajet?par=lat,lng;lat,lng&mode=driving". */
+/** Opens a trip from a shared link: "/carte/trajet#par=lat,lng;lat,lng&mode=driving". */
 function useSharedTrip(): void {
-  const { query } = useRoute();
+  const { detail } = useRoute();
+  const query = new URLSearchParams(detail);
   const path = query.get('par');
   const mode = MODES.find((item) => item.id === query.get('mode'))?.id;
   useEffect(() => {
@@ -194,7 +195,7 @@ function useSharedTrip(): void {
     trip.set(stops);
     if (mode && modesOf(service.get()).some((item) => item.id === mode)) travelMode.set({ mode });
     stops.forEach((stop) => void nameStop(stop.id, stop.point!));
-    history.replaceState(null, '', '#/trajet');
+    go('/trajet', { replace: true });
   }, [path, mode]);
 }
 

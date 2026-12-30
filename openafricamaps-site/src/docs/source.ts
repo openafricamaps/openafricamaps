@@ -128,13 +128,13 @@ export function searchIndex(lang: Lang): Found[] {
 /** What is outside the documentation: the screens of the map and the home page. */
 const ELSEWHERE: Record<Lang, Array<[href: string, title: string, text: string]>> = {
   en: [
-    ['/carte#/explorer', 'Search on the map', 'Find a place, a neighborhood, a landmark'], ['/carte#/trajet', 'Draw a route on the map', 'Directions by motorcycle or car, with guidance'],
-    ['/carte#/tournee', 'Organize a round on the map', 'Best order for several stops'], ['/carte#/zones', 'Reachable areas on the map', 'Isochrone in 5, 10 or 15 minutes'],
-    ['/carte#/hors-ligne', 'Offline map', 'Download a city'], ['/#status', 'Where things stand', 'What works, what is missing'], ['/#feedback', 'Give your opinion', 'Report a problem, ask for a country'],
+    ['/carte', 'Search on the map', 'Find a place, a neighborhood, a landmark'], ['/carte/trajet', 'Draw a route on the map', 'Directions by motorcycle or car, with guidance'],
+    ['/carte/tournee', 'Organize a round on the map', 'Best order for several stops'], ['/carte/zones', 'Reachable areas on the map', 'Isochrone in 5, 10 or 15 minutes'],
+    ['/carte/hors-ligne', 'Offline map', 'Download a city'], ['/#status', 'Where things stand', 'What works, what is missing'], ['/#feedback', 'Give your opinion', 'Report a problem, ask for a country'],
   ],
   fr: [
-    ['/fr/carte#/explorer', 'Chercher sur la carte', 'Un lieu, un quartier, un repère'], ['/fr/carte#/trajet', 'Tracer un trajet sur la carte', 'À moto ou en voiture, avec le guidage'],
-    ['/fr/carte#/tournee', 'Organiser une tournée sur la carte', 'Le meilleur ordre pour plusieurs arrêts'], ['/fr/carte#/zones', 'Zones atteignables sur la carte', 'En 5, 10 ou 15 minutes'],
-    ['/fr/carte#/hors-ligne', 'Carte hors ligne', 'Télécharger une ville'], ['/fr#status', 'Où on en est', 'Ce qui marche, ce qui manque'], ['/fr#feedback', 'Donner votre avis', 'Signaler un problème, demander un pays'],
+    ['/fr/carte', 'Chercher sur la carte', 'Un lieu, un quartier, un repère'], ['/fr/carte/trajet', 'Tracer un trajet sur la carte', 'À moto ou en voiture, avec le guidage'],
+    ['/fr/carte/tournee', 'Organiser une tournée sur la carte', 'Le meilleur ordre pour plusieurs arrêts'], ['/fr/carte/zones', 'Zones atteignables sur la carte', 'En 5, 10 ou 15 minutes'],
+    ['/fr/carte/hors-ligne', 'Carte hors ligne', 'Télécharger une ville'], ['/fr#status', 'Où on en est', 'Ce qui marche, ce qui manque'], ['/fr#feedback', 'Donner votre avis', 'Signaler un problème, demander un pays'],
   ],
 };

@@ -44,7 +44,7 @@ test('explorer : code Plus et coordonnées', async ({ page }) => {
   await open(page, '/explorer');
   await pick(page, 'Rechercher', '7C4HJXQW+MV');
   await expect(page.getByText(/Bolibana/).first()).toBeVisible();
-  await page.goto('/fr/carte#/explorer');
+  await page.goto('/fr/carte/explorer');
   await pick(page, 'Rechercher', '12.6392, -8.0028');
   await expect(page.getByText('À côté de BNDA', { exact: false }).first()).toBeVisible();
 });
@@ -71,7 +71,7 @@ test('trajet : calcul, étape, sur le chemin et lien', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
   await page.getByRole('button', { name: 'Lien' }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toContain('/carte#/trajet?par=');
+  expect(link).toContain('/carte/trajet#par=');
   await page.goto('about:blank');
   await page.goto(link);
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
@@ -82,7 +82,7 @@ test('trajet : calcul, étape, sur le chemin et lien', async ({ page }) => {
 test('navigation : simulation, mauvaise route et arrivée', async ({ page }) => {
   // The simulated drive alone lasts about 25 seconds.
   test.setTimeout(90_000);
-  const errors = await open(page, '/trajet?par=12.6392,-8.0028;12.65,-7.99&mode=motorcycle');
+  const errors = await open(page, '/trajet#par=12.6392,-8.0028;12.65,-7.99&mode=motorcycle');
   await page.getByRole('button', { name: 'Démarrer' }).click();
   await page.getByRole('button', { name: 'Simuler le trajet' }).click();
   await expect(page.locator('.guide-turn')).toBeVisible();
@@ -98,7 +98,7 @@ test('navigation : simulation, mauvaise route et arrivée', async ({ page }) => 
 });
 
 test('navigation : position réelle du téléphone', async ({ page, context }) => {
-  await open(page, '/trajet?par=12.6392,-8.0028;12.65,-7.99&mode=driving');
+  await open(page, '/trajet#par=12.6392,-8.0028;12.65,-7.99&mode=driving');
   await page.getByRole('button', { name: 'Démarrer' }).click();
   await page.getByRole('button', { name: 'Partir de ma position' }).click();
   await expect(page.locator('.guide-turn')).toBeVisible();
@@ -202,7 +202,7 @@ test('outils : image, développeurs et état', async ({ page }) => {
     await expect(page.getByAltText("Aperçu de l'image de carte")).toBeVisible();
   }
   await shot(page, 'image');
-  await page.goto('/fr/carte#/outils/developpeurs');
+  await page.goto('/fr/carte/outils/developpeurs');
   for (const [kit, count] of [['Google Maps', 9], ['Mapbox', 6]] as const) {
     await page.getByRole('button', { name: kit, exact: true }).click();
     const list = page.getByRole('combobox', { name: 'Fonction' });
@@ -215,7 +215,7 @@ test('outils : image, développeurs et état', async ({ page }) => {
   }
   await page.getByLabel("Champ d'adresse du SDK").pressSequentially('Missira');
   await page.locator('ul[role=listbox] li').first().click();
-  await page.goto('/fr/carte#/outils/etat');
+  await page.goto('/fr/carte/outils/etat');
   await expect(page.getByText('Base de données')).toBeVisible();
   await page.getByRole('button', { name: 'Afficher' }).click();
   await expect(page.locator('pre')).toContainText('oam_http_requests_total');
@@ -250,10 +250,10 @@ test('préremplir : tournée, trajet et adresses en un clic', async ({ page }) =
   await expect(page.locator('.stop')).toHaveCount(5);
   await page.getByRole('button', { name: 'Trouver le meilleur ordre' }).click();
   await expect(page.getByRole('heading', { name: 'Ordre conseillé' })).toBeVisible();
-  await page.goto('/fr/carte#/trajet');
+  await page.goto('/fr/carte/trajet');
   await page.getByRole('button', { name: 'Préremplir' }).click();
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
-  await page.goto('/fr/carte#/outils/adresses');
+  await page.goto('/fr/carte/outils/adresses');
   await page.getByRole('button', { name: 'Préremplir' }).click();
   await page.getByRole('button', { name: /Chercher/ }).click();
   await expect(page.getByRole('heading', { name: '6 lignes trouvées' })).toBeVisible();
@@ -275,20 +275,22 @@ test('options : éviter, partir plus tard, ouvert, ici, tous les pays, image du 
   await page.getByRole('button', { name: 'Pharmacies' }).click();
   await page.getByText('Ouvert maintenant').click();
   await expect(page.getByText(/Touchez un lieu|Rien à moins/)).toBeVisible();
-  await page.goto('/fr/carte#/outils/image');
+  // By the menu: the trip is forgotten when the page is loaded again.
+  await page.locator('.rail').getByRole('link', { name: 'Outils' }).click();
+  await page.getByRole('link', { name: 'Image de carte' }).click();
   await page.getByText('Dessiner mon trajet').click();
   await expect.poll(async () => page.getByAltText("Aperçu de l'image de carte").count()).toBe(1);
   await shot(page, 'image-trajet');
-  await page.goto('/fr/carte#/reglages');
+  await page.goto('/fr/carte/reglages');
   await page.getByLabel('Pays').selectOption({ label: 'Tous les pays installés' });
-  await page.goto('/fr/carte#/explorer');
+  await page.goto('/fr/carte/explorer');
   await page.getByRole('button', { name: 'Ouvert maintenant' }).click();
   await expect(page.locator('.list .found').first()).toBeVisible();
   await page.getByRole('button', { name: 'Chercher ici' }).click();
   await expect(page.locator('.list .found').first()).toBeVisible();
   await pick(page, 'Rechercher', 'Hamdallaye');
   await expect(page.getByRole('button', { name: 'Y aller' })).toBeVisible();
-  await page.goto('/fr/carte#/outils/developpeurs');
+  await page.goto('/fr/carte/outils/developpeurs');
   await expect(page.getByText(/tuiles, du zoom/)).toBeVisible();
   expect(errors).toEqual([]);
 });

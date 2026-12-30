@@ -7,7 +7,7 @@ import { boundsOf, boundsOfPoints, feature, toLngLat } from '../lib/geo';
 import { countryName, date } from '../lib/format';
 import { kindLabel, KINDS } from '../lib/labels';
 import { oam } from '../lib/oam';
-import { go } from '../lib/route';
+import { go, pointPath } from '../lib/route';
 import { useAsync, useDebounced } from '../lib/useAsync';
 import { showBounds, showPoint, useOverlay } from '../map/map';
 import { tr } from '../lib/i18n';
@@ -151,7 +151,7 @@ function LocalityPage({ locality, back }: { locality: Locality; back: () => void
     <Page title={locality.name} back={back}>
       <p className="hint">{kindLabel(locality.kind)}{locality.boundaryIsApproximate && tr(', estimated boundary', ', limite estimée')}</p>
       {locality.location && (
-        <Button onClick={() => go(`/explorer/point/${locality.location!.latitude},${locality.location!.longitude}`)}>{tr('Address and route', 'Adresse et trajet')}</Button>
+        <Button onClick={() => go(pointPath(locality.location!.latitude, locality.location!.longitude))}>{tr('Address and route', 'Adresse et trajet')}</Button>
       )}
       <PlacesIn within={{ locality: locality.id }} />
     </Page>
