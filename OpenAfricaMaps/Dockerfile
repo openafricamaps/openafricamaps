@@ -29,6 +29,9 @@ RUN apk add --no-cache font-noto font-noto-arabic font-noto-ethiopic \
 FROM node:22-alpine AS runner
 WORKDIR /app
 
+# The base image can be some days behind the security fixes of Alpine.
+RUN apk upgrade --no-cache
+
 # Without fontconfig and a font, every letter of a PNG or WebP map is a box.
 RUN apk add --no-cache fontconfig
 COPY --from=fonts /fonts /usr/share/fonts/noto
