@@ -21,6 +21,12 @@ updates:
       # NestJS 12: the whole family moves together, by hand.
       - dependency-name: '@nestjs/*'
         update-types: ['version-update:semver-major']
+      # Prisma 8 is another tool: queries, schema and migrations are to be rewritten.
+      # Prisma 7 is supported until 22 June 2028.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
       # TypeScript 6 needs changes to the project configuration.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
