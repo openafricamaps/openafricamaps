@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.0.0
+
+First release.
+
+- `OamClient`: the whole API, with typed answers.
+- `OamMap` for Android, iOS and the web: markers, lines, zones, position, themes and the credits the data requires.
+- `NavigationSession`: turn-by-turn navigation, voice announcements, rerouting and intermediate stops.
+- `package:openafricamaps/offline.dart`: maps and search without a network.
+- `OamSearchField` and `OamPlacesList`.
+- Adapters for code written for Google Maps or Mapbox.
+
+The changes of the whole project are in its [changelog](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/CHANGELOG.md).

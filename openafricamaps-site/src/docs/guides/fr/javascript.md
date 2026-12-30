@@ -4,7 +4,11 @@
 
 ## Installer
 
-Navigateur ou Node.js 18 et plus. Le SDK n’est pas encore sur npm : construisez-le dans `sdks/sdk` avec `pnpm build:sdk`, puis installez le dossier.
+Navigateur ou Node.js 18 et plus.
+
+```bash
+npm install @openafricamaps/sdk
+```
 
 ```ts
 import { OamClient } from '@openafricamaps/sdk';

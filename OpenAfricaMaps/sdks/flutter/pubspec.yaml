@@ -1,7 +1,13 @@
 name: openafricamaps
 description: OpenAfricaMaps for Flutter - search, places, routes, turn-by-turn navigation and map.
 version: 1.0.0
-publish_to: none
+repository: https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/flutter
+issue_tracker: https://github.com/openafricamaps/openafricamaps/issues
+topics:
+  - maps
+  - geocoding
+  - navigation
+  - openstreetmap
 
 environment:
   sdk: ^3.12.0

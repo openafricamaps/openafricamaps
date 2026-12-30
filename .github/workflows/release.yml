@@ -1,4 +1,4 @@
-name: Release Images & SDK
+name: Release Images & SDKs
 
 on:
   push:
@@ -8,8 +8,20 @@ on:
 permissions: {}
 
 jobs:
+  versions:
+    name: Same version everywhere
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Compare the packages with the tag
+        run: ./OpenAfricaMaps/scripts/check-versions.sh "${GITHUB_REF_NAME#v}"
+
   docker:
     runs-on: ubuntu-latest
+    needs: [versions]
     permissions:
       contents: read
       packages: write
@@ -116,8 +128,8 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
-  sdk:
-    name: Build & Publish @openafricamaps/sdk
+  npm:
+    name: JavaScript and React Native SDKs (npm)
     runs-on: ubuntu-latest
     needs: [docker]
     permissions:
@@ -140,29 +152,106 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: OpenAfricaMaps/pnpm-lock.yaml
 
-      - name: Install & build SDK
+      - name: Install & build the SDKs
         run: |
           pnpm install --frozen-lockfile
           pnpm build:sdk
+          pnpm --dir sdks/react-native build
 
-      - name: Publish @openafricamaps/sdk to npm (when NPM_TOKEN is configured)
+      - name: Publish to npm (when NPM_TOKEN is configured)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "Skipping npm publish: NPM_TOKEN secret is not configured."
+            echo "::warning::Skipping npm: the NPM_TOKEN secret is not configured."
             exit 0
           fi
           DIST_TAG="latest"
           if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
             DIST_TAG="next"
           fi
-          (cd sdks/sdk && npm publish --access public --provenance --tag "${DIST_TAG}")
+          VERSION="${GITHUB_REF_NAME#v}"
+          # pnpm packs: it turns "workspace:^" into a real version. The SDK for
+          # JavaScript goes first, the other one depends on it.
+          for name in sdk react-native; do
+            if npm view "@openafricamaps/${name}@${VERSION}" version >/dev/null 2>&1; then
+              echo "@openafricamaps/${name}@${VERSION} is already on npm."
+              continue
+            fi
+            pnpm --dir "sdks/${name}" pack --pack-destination "${RUNNER_TEMP}"
+            npm publish "${RUNNER_TEMP}/openafricamaps-${name}-${VERSION}.tgz" --access public --provenance --tag "${DIST_TAG}"
+          done
+
+  maven:
+    name: Kotlin SDK (Maven Central)
+    runs-on: ubuntu-latest
+    needs: [docker]
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: OpenAfricaMaps/sdks/kotlin
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Uploaded only: a person then releases it on central.sonatype.com.
+      - name: Upload to Maven Central (when its secrets are configured)
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "${ORG_GRADLE_PROJECT_mavenCentralUsername:-}" ] || [ -z "${ORG_GRADLE_PROJECT_signingInMemoryKey:-}" ]; then
+            echo "::warning::Skipping Maven Central: its secrets are not configured."
+            exit 0
+          fi
+          ./gradlew publishToMavenCentral --no-configuration-cache
+
+  # Swift Package Manager and Packagist want the package at the root of a
+  # repository: each of these SDKs is copied, with its history, to its own.
+  mirrors:
+    name: ${{ matrix.sdk }} SDK (own repository)
+    runs-on: ubuntu-latest
+    needs: [docker]
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [swift, laravel]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push the folder and its tag (when MIRROR_TOKEN is configured)
+        env:
+          MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          SDK: ${{ matrix.sdk }}
+        run: |
+          if [ -z "${MIRROR_TOKEN:-}" ]; then
+            echo "::warning::Skipping the ${SDK} repository: the MIRROR_TOKEN secret is not configured."
+            exit 0
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          COMMIT=$(git subtree split --quiet --prefix="OpenAfricaMaps/sdks/${SDK}")
+          AUTH=$(printf 'x-access-token:%s' "${MIRROR_TOKEN}" | base64 -w0)
+          echo "::add-mask::${AUTH}"
+          git -c "http.extraheader=AUTHORIZATION: basic ${AUTH}" push \
+            "https://github.com/${GITHUB_REPOSITORY_OWNER}/openafricamaps-${SDK}.git" \
+            "${COMMIT}:refs/heads/main" "${COMMIT}:refs/tags/${VERSION}"
 
   github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [docker, sdk]
+    needs: [docker, npm, maven, mirrors]
     permissions:
       contents: write
     steps:

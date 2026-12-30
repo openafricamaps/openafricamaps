@@ -7,12 +7,7 @@ Two libraries:
 | `openafricamaps` | Android, or a server (Java 11) | the whole API, turn-by-turn navigation, adapters for code written for Google Maps or Mapbox |
 | `openafricamaps-android` | Android 6 (API 23) and later, Jetpack Compose | the first one, plus a map, a search field, a list of places and offline maps |
 
-Not published on Maven Central yet. Build them on your machine:
-
-```bash
-cd sdks/kotlin
-./gradlew publishToMavenLocal
-```
+Both are on Maven Central:
 
 ```kotlin
 // settings.gradle.kts of your app
@@ -20,7 +15,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        mavenLocal { content { includeGroup("io.github.openafricamaps") } }
     }
 }
 
@@ -188,7 +182,7 @@ session.updatePosition(position, heading = heading, speed = speed)
 
 Call `stop()` to give up the trip. `RouteDrive` moves along a route without a GPS, to try all this at a desk.
 
-The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](../../docs/wiki/SDK.md).
+The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/docs/wiki/SDK.md).
 
 ## Working on this package
 

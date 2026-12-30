@@ -15,15 +15,10 @@ Ces quatre SDK couvrent toute l’API, avec les noms de méthodes du [SDK for Ja
 
 ## React Native
 
-Construisez les deux paquets dans le dossier du projet, puis ajoutez-les à votre application. Avec Expo, utilisez un « development build » : Expo Go n’a pas le moteur de carte.
+Avec Expo, utilisez un « development build » : Expo Go n’a pas le moteur de carte.
 
 ```bash
-pnpm install && pnpm build:sdk && pnpm --dir sdks/react-native build
-```
-
-```bash
-npm install ../OpenAfricaMaps/sdks/sdk ../OpenAfricaMaps/sdks/react-native
-npm install @maplibre/maplibre-react-native
+npm install @openafricamaps/react-native @maplibre/maplibre-react-native
 ```
 
 ```ts
@@ -35,12 +30,7 @@ const places = await oam.places({ category: 'pharmacie', near: [12.6392, -8.0028
 
 ## Kotlin
 
-Installez les bibliothèques sur votre ordinateur, puis ajoutez `mavenLocal()` aux dépôts de votre application.
-
-```bash
-cd sdks/kotlin
-./gradlew publishToMavenLocal
-```
+Les bibliothèques sont sur Maven Central.
 
 ```kotlin
 // implementation("io.github.openafricamaps:openafricamaps-android:1.0.0")
@@ -52,7 +42,7 @@ Sur un serveur, `openafricamaps` suffit.
 
 ## Swift
 
-Dans Xcode, choisissez **Add Package Dependencies**, puis **Add Local**, et donnez le dossier `sdks/swift`.
+Dans Xcode, choisissez **Add Package Dependencies**, et donnez `https://github.com/openafricamaps/openafricamaps-swift`.
 
 ```swift
 import OpenAfricaMaps
@@ -65,22 +55,8 @@ let places = try await oam.places(category: "pharmacie", near: LatLng(12.6392, -
 
 ## Laravel
 
-Indiquez le dossier à Composer, dans `composer.json` :
-
-```json
-{
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../OpenAfricaMaps/sdks/laravel",
-      "options": { "versions": { "openafricamaps/laravel": "1.0.0" } }
-    }
-  ]
-}
-```
-
 ```bash
-composer require openafricamaps/laravel:^1.0
+composer require openafricamaps/laravel
 ```
 
 ```php

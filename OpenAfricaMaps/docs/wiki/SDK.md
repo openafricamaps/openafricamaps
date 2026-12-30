@@ -11,7 +11,14 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 | **OpenAfricaMaps SDK for Swift** | iOS 15.5 ou plus, macOS, et serveur Linux | [`sdks/swift`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/swift/README.md) |
 | **OpenAfricaMaps SDK for Laravel** | Laravel 12 et 13, avec PHP 8.2 ou plus | [`sdks/laravel`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/laravel/README.md) |
 
-Aucune n'est encore publiée (npm, pub.dev, Maven Central, Packagist…) : chaque README dit comment l'installer depuis son dossier. Celle de JavaScript se construit avec `pnpm build:sdk`.
+| | Installer |
+| :--- | :--- |
+| JavaScript | `npm install @openafricamaps/sdk` |
+| React Native | `npm install @openafricamaps/react-native @maplibre/maplibre-react-native` |
+| Flutter | `flutter pub add openafricamaps` |
+| Kotlin | `io.github.openafricamaps:openafricamaps-android:1.0.0`, ou `:openafricamaps:1.0.0` sur un serveur |
+| Swift | `https://github.com/openafricamaps/openafricamaps-swift` dans Xcode |
+| Laravel | `composer require openafricamaps/laravel` |
 
 ## Afficher une carte
 
@@ -149,7 +156,6 @@ OamMap(
 
 `sdks/kotlin` contient deux bibliothèques : `openafricamaps` (toute l'API, la navigation et les adaptateurs, sur Android comme sur un serveur) et `openafricamaps-android` (carte, champ de recherche, liste de lieux et cartes sans réseau pour Jetpack Compose).
 
-- `./gradlew publishToMavenLocal` les installe sur votre machine.
 - La navigation est comparée au SDK TypeScript sur les mêmes parcours que Flutter.
 - La carte n'a pas encore été essayée sur un appareil.
 
