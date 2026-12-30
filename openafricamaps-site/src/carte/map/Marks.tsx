@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { feature, toLngLat } from '../lib/geo';
 import { openedPack } from '../lib/offline';
-import { go, useRoute } from '../lib/route';
+import { go, pointPath, useRoute } from '../lib/route';
 import { loadSharedPlaces, sharedPlaces } from '../lib/shared-places';
 import { favorites, hiddenMarks, markKey } from '../lib/state';
 import { settings } from '../lib/oam';
@@ -61,7 +61,7 @@ export function Marks() {
       if (!exploring && touchMap(mark.location)) return;
       const placeId = 'id' in mark ? mark.id : mark.placeId;
       if (placeId && !offline) go(`/explorer/lieu/${encodeURIComponent(placeId)}`);
-      else go(`/explorer/point/${mark.location.latitude},${mark.location.longitude}`);
+      else go(pointPath(mark.location.latitude, mark.location.longitude));
     },
   );
   return null;

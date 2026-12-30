@@ -41,7 +41,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | --- | --- |
 | `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/brand`, dans chaque langue |
 | `src/app/(docs)`, `(docs-fr)` | La documentation, dans chaque langue |
-| `src/app/(carte)`, `src/app/(carte-fr)` | Les pages `/carte` et `/fr/carte` |
+| `src/app/(carte)`, `src/app/(carte-fr)` | Les pages de la carte : une par écran (`/carte/trajet`, `/fr/carte/trajet`…), avec son titre. La carte est dans leur `layout.tsx` : elle reste en place d'un écran à l'autre |
 | `src/app/oam-server` | Le relais vers l'administration du service |
 | `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
 | `src/accueil` | Les sections de la présentation et leurs animations |
@@ -51,6 +51,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 | `src/components/keyframery` | Composants animés Keyframery, copiés tels quels : ne pas les modifier |
 | `src/accueil/facts.ts` | Tous les chiffres affichés, avec leur source |
 | `src/accueil/scene` | Les scènes 3D (three.js) : `scene.ts` en haut, `name.ts` en bas |
+| `src/carte/pages.ts` | La liste des écrans de la carte, leurs adresses et leurs noms. Un nouvel écran s'ajoute ici et dans les deux dossiers `src/app` |
 | `src/carte` | L'application de cartes ; chaque texte s'écrit `tr('anglais', 'français')` (`src/carte/lib/i18n.ts`) |
 | `public/donnees` | Les formes de l'Afrique et les rues de Bamako, pour la 3D |
 | `src/avis.ts`, `src/app/avis` | Recevoir et garder les avis des visiteurs |

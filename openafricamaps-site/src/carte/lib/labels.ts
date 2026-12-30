@@ -6,6 +6,10 @@ import {
 } from 'lucide-react';
 import { distance } from './format';
 import { LANG, tr } from './i18n';
+import { SCREENS, type ScreenPath } from '../pages';
+
+/** The name of a screen, in its menu and in its links. */
+export const screenLabel = (screen: ScreenPath): string => SCREENS[screen][LANG];
 
 export const MODES: Array<{ id: TransportMode; label: string; icon: LucideIcon }> = [
   { id: 'motorcycle', label: tr('Motorcycle', 'Moto'), icon: Motorbike },

@@ -52,7 +52,7 @@ const [lang, only] = ['en', 'fr'].includes(process.argv[2]) ? process.argv.slice
 const PAGES = { en: ['/carte', (en) => en], fr: ['/fr/carte', (_, fr) => fr] };
 const wanted = Object.entries(PAGES).filter(([id]) => !lang || id === lang).flatMap(([id, [page, t]]) =>
   Object.entries(screensIn(t)).flatMap(([name, [path, act]]) =>
-    SIZES.map(({ suffix, ...size }) => ({ name: name + suffix, file: `${id}/${name}${suffix}`, address: `${page}#${path}`, act, size }))));
+    SIZES.map(({ suffix, ...size }) => ({ name: name + suffix, file: `${id}/${name}${suffix}`, address: `${page}${path}`, act, size }))));
 await Promise.all(wanted.filter(({ name }) => !only || name === only).map(async ({ file, address, act, size }) => {
   const page = await browser.newPage({ ...size, colorScheme: 'light' });
   // The label of the development server has nothing to do on the pictures.

@@ -50,7 +50,27 @@ test('version construite : les deux langues restent disponibles sans connexion',
   }
   await context.setOffline(true);
   for (const app of APPS) {
-    await page.goto(`${app}#/hors-ligne`);
+    await page.goto(`${app}/hors-ligne`);
     await expect(page.getByRole('heading', { name: WORDS[app].page })).toBeVisible();
   }
+});
+
+for (const app of APPS) test(`version construite, ${app} : un écran jamais ouvert s'ouvre sans connexion`, async ({ page, context }) => {
+  await open(page, '', app);
+  await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path, { ignoreVary: true })), app), { timeout: 25_000 }).toBe(true);
+  await context.setOffline(true);
+  const title = page.getByRole('heading', { level: 1 });
+  const trip = app === '/carte' ? 'Route' : 'Trajet';
+  await page.goto(`${app}/trajet`);
+  await expect(title).toHaveText(trip);
+  await page.locator('.rail').getByRole('link', { name: WORDS[app].page }).click();
+  await expect(title).toHaveText(WORDS[app].page);
+  await page.reload();
+  await expect(title).toHaveText(WORDS[app].page);
+  await page.goBack();
+  await expect(title).toHaveText(trip);
+  // An address shared before each screen had its page.
+  await page.goto(`${app}#/zones`);
+  await expect(title).toHaveText('Zones');
+  await expect(page).toHaveURL(new RegExp(`${app}/zones$`));
 });

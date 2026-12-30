@@ -74,7 +74,7 @@ test('repères : les lieux ajoutés sont sur la carte de tous, par groupe', asyn
   await shot(page, 'reperes-menu');
   await page.getByRole('switch', { name: 'Dépôts' }).uncheck();
   await tapMap(page);
-  await expect(page).toHaveURL(/explorer\/point\//);
+  await expect(page).toHaveURL(/explorer\/point#/);
   await page.getByRole('switch', { name: 'Dépôts' }).check();
   await tapMap(page);
   await expect(page).toHaveURL(/explorer\/lieu\/custom/);
@@ -87,16 +87,16 @@ test('repères : dans un trajet, toucher un dépôt le choisit au lieu de quitte
   await withPlaces(page);
   await open(page, '/zones');
   await tapMap(page);
-  await expect(page).toHaveURL(/#\/zones/);
+  await expect(page).toHaveURL(/carte\/zones$/);
 });
 
 test('partager : le lien ouvre la carte sur le point, même loin', async ({ page, context }) => {
-  await open(page, '/explorer/point/14.4974,-4.1984');
+  await open(page, '/explorer/point#14.4974,-4.1984');
   await page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
   await page.getByRole('button', { name: 'Partager' }).click();
   await expect(page.getByText('Lien copié')).toBeVisible();
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/\/carte#\/explorer\/point\/14\.4974,-4\.1984$/);
+  expect(link).toMatch(/\/carte\/explorer\/point#14\.4974,-4\.1984$/);
   const other = await context.newPage();
   await other.goto(link);
   await expect(other.getByRole('heading', { level: 1, name: 'Point choisi' })).toBeVisible();

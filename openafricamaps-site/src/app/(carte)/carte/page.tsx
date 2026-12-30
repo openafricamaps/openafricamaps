@@ -1,5 +1,8 @@
-import { MapInEnglish } from '@/carte/MapApplication';
+import { screenMetadata } from '@/carte/pages';
 
+export const metadata = screenMetadata('en', 'explorer');
+
+/** The map, in the layout, draws the screen of the address. */
 export default function CartePage() {
-  return <MapInEnglish />;
+  return null;
 }

@@ -32,7 +32,7 @@ describe('the map application in two languages', () => {
   it('has no French text without its English', () => {
     // An address such as "/admin/lieux" or an id such as "hors-ligne" is not a text.
     const left = files.flatMap((file) => textsOf(file)
-      .filter(({ text, side }) => side === 'alone' && FRENCH.test(text) && !NAMES.test(text) && !/^#?\/?[a-z]+([/-][a-z]*)*(\?[a-z]+=)?$/.test(text))
+      .filter(({ text, side }) => side === 'alone' && FRENCH.test(text) && !NAMES.test(text) && !/^#?\/?[a-z]+([/-][a-z]*)*(\?[a-z]+=|#([a-z]+=)?)?$/.test(text))
       .map(({ text }) => `${file}: ${text.slice(0, 80)}`));
     expect(left).toEqual([]);
   });

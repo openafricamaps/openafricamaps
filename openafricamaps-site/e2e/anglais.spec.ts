@@ -15,7 +15,7 @@ test('chaque écran est en anglais, sans mot français oublié', async ({ page }
   await expect(page).toHaveTitle('The map | OpenAfricaMaps');
   const left: string[] = [];
   for (const screen of SCREENS) {
-    await page.goto(`/carte#/${screen}`);
+    await page.goto(`/carte/${screen}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('.loading')).toHaveCount(0);
     const texts = await page.locator('.app').evaluate((app) => {
@@ -75,7 +75,7 @@ test('l’administration est en anglais aussi', async ({ page }) => {
   await page.getByLabel('Administration code').fill('made-up');
   await page.getByRole('button', { name: 'Enter' }).click();
   const visit = async (path: string, seen: string | RegExp) => {
-    await page.goto(`/carte#/admin/${path}`);
+    await page.goto(`/carte/admin/${path}`);
     await expect(page.getByText(seen).first()).toBeVisible();
     await expect(page.locator('.loading')).toHaveCount(0);
     expect.soft((await page.locator('.panel').innerText()).split('\n').filter((line) => FRENCH.test(line)), path).toEqual([]);
@@ -100,24 +100,24 @@ test('changer de langue garde l’écran, et chaque langue parle la sienne', asy
   await open(page, '/reglages', '/carte');
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
   await page.getByRole('link', { name: 'Français' }).click();
-  await expect(page).toHaveURL(/\/fr\/carte#\/reglages$/);
+  await expect(page).toHaveURL(/\/fr\/carte\/reglages$/);
   await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await page.getByRole('link', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/carte#\/reglages$/);
+  await expect(page).toHaveURL(/\/carte\/reglages$/);
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });
 
 test('une adresse et un trajet se lisent en anglais', async ({ page }) => {
-  const errors = await open(page, '/explorer/point/12.6392,-8.0028', '/carte');
+  const errors = await open(page, '/explorer/point#12.6392,-8.0028', '/carte');
   await expect(page.getByText(/^Next to |^\d+ m (north|south|east|west)/).first()).toBeVisible();
-  await page.goto('/carte#/trajet');
+  await page.goto('/carte/trajet');
   await pick(page, 'Start', 'Hamdallaye');
   await pick(page, 'Destination', 'Missira');
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await page.getByText('Steps of the route').click();
   await expect(page.getByText(/^(Turn|Head|Continue|Set off|Bear|At the roundabout)/).first()).toBeVisible();
-  await page.goto('/carte#/outils/adresses');
+  await page.goto('/carte/outils/adresses');
   await page.getByText('Position → address').click();
   await page.getByRole('button', { name: 'Fill in an example' }).click();
   await page.getByRole('button', { name: /^Search 4 lines/ }).click();

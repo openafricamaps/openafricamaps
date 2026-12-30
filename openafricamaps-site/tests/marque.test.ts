@@ -23,5 +23,5 @@ it('leads back to the home page from another page', () => {
   expect(linkIn('en', '#power', inLang('en', '/'))).toBe('/#power');
   expect(linkIn('fr', '#power', inLang('fr', '/'))).toBe('/fr#power');
   expect(linkIn('fr', '/brand')).toBe('/fr/brand');
-  expect(linkIn('fr', '/fr/carte#/zones', '/fr')).toBe('/fr/carte#/zones');
+  expect(linkIn('fr', '/fr/carte/zones', '/fr')).toBe('/fr/carte/zones');
 });

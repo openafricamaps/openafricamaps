@@ -6,7 +6,7 @@ import { date, distance, duration, openingHours, time } from '../lib/format';
 import { categoryLabel, DIRECTIONS, modeLabel } from '../lib/labels';
 import { oam, useDataLang } from '../lib/oam';
 import { openedPack } from '../lib/offline';
-import { go } from '../lib/route';
+import { addressOf, go, pointPath } from '../lib/route';
 import { has, service } from '../lib/service';
 import { FAVORITE_MARK, isMarkTag } from '../lib/marks';
 import { addToTour, favorites, goTo, leaveFrom, position, sameSpot, travelMode } from '../lib/state';
@@ -37,8 +37,8 @@ export function PointActions({ target, placeId }: { target: NamedPoint; placeId?
   const byRoad = has('routing', current);
   const { latitude, longitude } = target.location;
   const share = async () => {
-    const path = placeId ? `/explorer/lieu/${encodeURIComponent(placeId)}` : `/explorer/point/${latitude},${longitude}`;
-    const url = `${window.location.origin}${window.location.pathname}#${path}`;
+    const path = placeId ? `/explorer/lieu/${encodeURIComponent(placeId)}` : pointPath(latitude, longitude);
+    const url = `${window.location.origin}${addressOf(path)}`;
     if (navigator.share) await navigator.share({ title: target.name, url }).catch(() => undefined);
     else await copy(url, tr('Link copied', 'Lien copié'));
   };

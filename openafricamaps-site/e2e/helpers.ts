@@ -11,7 +11,7 @@ export async function open(page: Page, path: string, app = '/fr/carte'): Promise
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto(`${app}#${path}`);
+  await page.goto(`${app}${path}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   return errors;
 }
