@@ -6,6 +6,11 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et les 
 
 OpenAfricaMaps doit être à jour : le contour d'un quartier se lit par son identifiant.
 
+### Sécurité
+
+- Livewire 4.4.14 corrige une faille critique : un inconnu pouvait exécuter du code sur le serveur (GHSA-cj62-77f8-5j8p). Si votre installation était ouverte à d'autres, changez aussi `APP_KEY` et les mots de passe de la configuration.
+- `egulias/email-validator` 4.0.7 et `league/commonmark` 2.13.1 corrigent trois autres failles.
+
 ### Modifié
 
 - Toute l'interface vient de Flux, sauf la carte : tables, cartes, listes, états, choix et messages. Du CSS maison, il ne reste que les couleurs de la carte.
