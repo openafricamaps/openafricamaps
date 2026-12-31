@@ -1,3 +1,4 @@
+import { numberSetting } from '../../settings/number-settings';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { AvoidFeature, RoutePoint, TransportMode } from './routing.types';
 
@@ -16,8 +17,6 @@ export const AVOID_FEATURES: readonly AvoidFeature[] = [
   'highways',
   'unpaved',
 ];
-
-export const MAX_WAYPOINTS = 25;
 
 function asPrimitiveText(raw: unknown): string {
   if (
@@ -84,10 +83,11 @@ export function parseWaypoints(raw: unknown): RoutePoint[] {
       'waypoints',
     );
   }
-  if (raw.length > MAX_WAYPOINTS) {
+  const max = numberSetting('OAM_MAX_WAYPOINTS');
+  if (raw.length > max) {
     throw PublicApiError.badRequest(
       PublicErrorCode.INVALID_PARAMETER,
-      `\`waypoints\` is limited to ${MAX_WAYPOINTS} points.`,
+      `\`waypoints\` is limited to ${max} points.`,
       'waypoints',
     );
   }

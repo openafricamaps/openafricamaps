@@ -11,6 +11,10 @@ export interface MatrixRequest {
   origins: RoutePoint[];
   destinations: RoutePoint[];
   mode: TransportMode;
+  /** Now when omitted. */
+  departureTime?: Date;
+  /** Lengthening at rush hour, set by `RoutingService`. */
+  congestion?: number;
 }
 
 export interface MatrixResult {
@@ -91,6 +95,10 @@ export interface IsochroneRequest {
    */
   contourMinutes: number[];
   mode: TransportMode;
+  /** Now when omitted. */
+  departureTime?: Date;
+  /** Lengthening at rush hour, set by `RoutingService`. */
+  congestion?: number;
 }
 
 export interface IsochroneContour {
@@ -124,6 +132,10 @@ export interface OptimizeRequest {
   destination?: 'any' | 'last';
   /** Pairs of indices of `waypoints`: `[1, 2]` puts 1 before 2. */
   before?: Array<[number, number]>;
+  /** Now when omitted. */
+  departureTime?: Date;
+  /** Lengthening at rush hour, set by `RoutingService`. */
+  congestion?: number;
 }
 
 export interface OptimizedWaypoint {

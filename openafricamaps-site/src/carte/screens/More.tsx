@@ -1,4 +1,4 @@
-import { CloudDownload, LibraryBig, Settings2, ShieldCheck, Wrench, type LucideIcon } from 'lucide-react';
+import { CloudDownload, LibraryBig, Settings2, Wrench, type LucideIcon } from 'lucide-react';
 import { Page } from '../components/ui';
 import { screenIsOn, service } from '../lib/service';
 import { tr } from '../lib/i18n';
@@ -12,7 +12,6 @@ const LINKS: ScreenLinks = [
   { to: 'territoire', text: tr('Regions, cercles, cities and neighborhoods', 'Régions, cercles, villes et quartiers'), icon: LibraryBig },
   { to: 'outils', text: tr('Addresses in bulk, GPS traces, map images', 'Adresses en lot, traces GPS, images de carte'), icon: Wrench },
   { to: 'hors-ligne', text: tr('Download a map to this device', 'Télécharger une carte sur cet appareil'), icon: CloudDownload },
-  { to: 'admin', text: tr('Countries, keys, jobs and places of the service', 'Pays, clés, travaux et lieux du service'), icon: ShieldCheck },
   { to: 'reglages', text: tr('Theme, language and access key', 'Thème, langue et clé d\'accès'), icon: Settings2 },
 ];
 

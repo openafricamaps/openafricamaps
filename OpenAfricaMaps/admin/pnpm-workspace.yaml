@@ -1,0 +1,4 @@
+# A project of its own: its dependencies never reach the API image.
+packages: []
+allowBuilds:
+  esbuild: false

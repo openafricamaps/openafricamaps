@@ -1,3 +1,4 @@
+import { NUMBER_SETTINGS } from '../../../settings/number-settings';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { API } from '../../api-catalog';
@@ -5,11 +6,7 @@ import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { Feature } from '../../decorators/feature.decorator';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
-import {
-  MAX_FLEET_STOPS,
-  MAX_FLEET_VEHICLES,
-  OptimizeFleetDto,
-} from '../../dto/optimize-fleet.dto';
+import { OptimizeFleetDto } from '../../dto/optimize-fleet.dto';
 import { FleetService } from '../../routing/fleet/fleet.service';
 import { parseMode } from './routing-params';
 
@@ -28,7 +25,7 @@ export class PublicOptimizeFleetController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Share stops between several drivers',
-    description: `Up to ${MAX_FLEET_VEHICLES} vehicles and ${MAX_FLEET_STOPS} stops. Decides who serves what and in which order, within the capacity of each vehicle, its working hours and the hours of each stop. A stop that fits nowhere is listed in \`unassigned\` with the reason. Travel times do not include live traffic.`,
+    description: `Up to ${NUMBER_SETTINGS.OAM_MAX_FLEET_VEHICLES.fallback} vehicles and ${NUMBER_SETTINGS.OAM_MAX_FLEET_STOPS.fallback} stops. Decides who serves what and in which order, within the capacity of each vehicle, its working hours and the hours of each stop. A stop that fits nowhere is listed in \`unassigned\` with the reason. Travel times do not include live traffic; when the operator turned the rush hours on, each leg that starts within them is longer.`,
   })
   @ApiBody({
     schema: {
@@ -37,7 +34,6 @@ export class PublicOptimizeFleetController {
       properties: {
         vehicles: {
           type: 'array',
-          maxItems: MAX_FLEET_VEHICLES,
           items: { type: 'object' },
           example: [
             { id: 'awa', start: DEPOT, capacity: 10 },
@@ -46,7 +42,6 @@ export class PublicOptimizeFleetController {
         },
         stops: {
           type: 'array',
-          maxItems: MAX_FLEET_STOPS,
           items: { type: 'object' },
           example: [
             {

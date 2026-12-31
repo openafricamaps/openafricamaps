@@ -6,6 +6,7 @@ import {
   type LineGeometry,
   type ZoneGeometry,
 } from './geo';
+import { IMAGE_SIZE, imageId, type MarkerIcon } from './marker-icons';
 
 /** A point on the map. */
 export interface OamMarker {
@@ -15,7 +16,14 @@ export interface OamMarker {
   /** Written under the point. */
   label?: string;
   color?: string;
+  /** 8 by default, 14 with a ready-made icon. */
   radius?: number;
+  /**
+   * A ready-made icon inside the dot, such as `'motorcycle'` or `'shop'`, or
+   * your own picture in its place: `{ source: require('./logo.png') }`. The dot
+   * shows until the picture is there, and if it does not load.
+   */
+  icon?: MarkerIcon;
 }
 
 /** A line on the map. */
@@ -42,7 +50,11 @@ export interface OamZone {
 type Shape = GeoJSON.Point | GeoJSON.LineString | GeoJSON.Polygon;
 type Shapes = GeoJSON.FeatureCollection<Shape | GeoJSON.MultiPolygon>;
 
-export function markerShapes(markers: readonly OamMarker[]): Shapes {
+/** `sides`: the longest side of each picture, once it is known. */
+export function markerShapes(
+  markers: readonly OamMarker[],
+  sides: Record<string, number> = {},
+): Shapes {
   return collection(
     markers.map((marker) =>
       feature(
@@ -50,12 +62,32 @@ export function markerShapes(markers: readonly OamMarker[]): Shapes {
         { type: 'Point', coordinates: toLngLat(marker.point) },
         {
           color: marker.color ?? BRAND,
-          radius: marker.radius ?? 8,
           label: marker.label ?? '',
+          ...markerSize(marker, sides),
         },
       ),
     ),
   );
+}
+
+function markerSize(
+  { icon, radius }: OamMarker,
+  sides: Record<string, number>,
+): Record<string, string | number> {
+  const image = imageId(icon);
+  if (!image) return { radius: radius ?? 8 };
+  if (typeof icon === 'string') {
+    // The icon fills six tenths of the dot.
+    const size = radius ?? 14;
+    return { radius: size, icon: image, scale: size / 20 };
+  }
+  if (!sides[image]) return { radius: radius ?? 8 };
+  const size = icon?.size ?? IMAGE_SIZE;
+  return {
+    radius: size / 2,
+    picture: image,
+    scale: size / sides[image],
+  };
 }
 
 export function lineShapes(lines: readonly OamLine[]): Shapes {

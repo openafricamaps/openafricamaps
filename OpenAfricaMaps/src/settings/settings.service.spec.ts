@@ -57,6 +57,7 @@ describe('SettingsService', () => {
       value: 'oam',
       source: 'admin',
       initial: 'protomaps',
+      rule: { type: 'choice', choices: ['oam', 'protomaps'] },
     });
     expect(configuredProvider()).toBe('oam');
 

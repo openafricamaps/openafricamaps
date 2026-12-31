@@ -23,7 +23,7 @@
 
 ## What we do not have
 
-- **Live traffic.** It takes millions of phones sending their position. The service can use the speeds of your own fleet.
+- **Live traffic.** It takes millions of phones sending their position. The service can apply average rush hours.
 - **Street View**, photos and reviews of places.
 - **Elevation**, air quality, solar potential.
 - **The whole world.** You install the countries you need. Mali is tested from end to end, and Senegal was tried in Dakar; the 52 others are in the catalog, not tested yet.

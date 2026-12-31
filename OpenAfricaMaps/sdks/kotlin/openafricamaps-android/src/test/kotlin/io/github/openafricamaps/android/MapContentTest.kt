@@ -1,6 +1,10 @@
 package io.github.openafricamaps.android
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.colorspace.ColorSpace
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import io.github.openafricamaps.GeoPoint
 import io.github.openafricamaps.GeoPolygon
 import kotlin.test.assertEquals
@@ -20,8 +24,26 @@ class MapContentTest {
         """{"type":"FeatureCollection","features":[{"type":"Feature",
           "geometry":{"type":"Point","coordinates":[-8.0,12.5]},
           "properties":{"id":"a","color":"#0a0b0c","radius":8.0,"label":"L'\"école\""}}]}""",
-        markersGeoJson(listOf(OamMarker("a", a, "L'\"école\"", Color(0x800A0B0C)))),
+        markersGeoJson(listOf(OamMarker("a", a, "L'\"école\"", Color(0x800A0B0C)))) { error("no icon") },
     )
+
+    @Test
+    fun `writes icons and pictures`() = assertJson(
+        """{"type":"FeatureCollection","features":[
+          {"type":"Feature","geometry":{"type":"Point","coordinates":[-8.0,12.5]},
+           "properties":{"id":"a","color":"#c4502a","label":"","radius":14.0,"icon":"shop","scale":0.7,"ink":"#FFFFFF"}},
+          {"type":"Feature","geometry":{"type":"Point","coordinates":[-8.0,12.5]},
+           "properties":{"id":"b","color":"#ffff00","label":"","radius":30.0,"picture":"logo","scale":1}}]}""",
+        markersGeoJson(
+            listOf(
+                OamMarker("a", a, icon = OamIcon.Shop),
+                OamMarker("b", a, color = Color.Yellow, icon = OamIcon.Picture(NoBitmap, 60f)),
+            ),
+        ) { (it as? OamIcon.Ready)?.name ?: "logo" },
+    )
+
+    @Test
+    fun `has every icon`() = assertEquals(OamIcon.entries, markerIcons.keys.map { OamIcon.Ready(it) })
 
     @Test
     fun `writes lines, without those too short to draw`() = assertJson(
@@ -71,4 +93,25 @@ class MapContentTest {
         listOf("0 m", "80 m", "990 m", "1.0 km", "1.2 km", "10 km", "34 km"),
         listOf(3.0, 84.0, 994.0, 995.0, 1234.0, 9950.0, 34_400.0).map(::formatDistance),
     )
+}
+
+/** Android does not draw outside a phone. */
+private object NoBitmap : ImageBitmap {
+    override val width = 1
+    override val height = 1
+    override val colorSpace: ColorSpace = ColorSpaces.Srgb
+    override val hasAlpha = true
+    override val config = ImageBitmapConfig.Argb8888
+
+    override fun readPixels(
+        buffer: IntArray,
+        startX: Int,
+        startY: Int,
+        width: Int,
+        height: Int,
+        bufferOffset: Int,
+        stride: Int,
+    ) = Unit
+
+    override fun prepareToDraw() = Unit
 }

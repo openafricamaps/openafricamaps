@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <dl class="notions">
 <div><dt>Une API</dt><dd><p>Des adresses web qu'un programme appelle pour obtenir une réponse. Ici, « donne-moi les pharmacies autour de ce point » devient <code>/v1/places?category=pharmacie&amp;near=…</code>.</p><p class="why"><b>Pourquoi <code>/v1</code> ?</b> Si un jour une réponse doit changer de forme, elle sortira en <code>/v2</code>. Les applications déjà installées continueront de marcher.</p></dd></div>
 <div><dt>Quatre familles</dt><dd><p>Les services sont rangés comme chez Google. <b>Maps</b> montre la carte. <b>Routes</b> va d'un endroit à un autre. <b>Places</b> trouve un lieu ou une adresse. <b>Regions</b> connaît le territoire. On dit par exemple « OpenAfricaMaps Places API ».</p><p class="why"><b>Pourquoi ?</b> Quarante adresses en vrac font peur. Quatre familles se retiennent, et celui qui vient de Google Maps retrouve les noms qu'il connaît. Les anciennes adresses marchent toujours.</p></dd></div>
-<div><dt>Un service sans écran</dt><dd><p>Le service n'a ni page ni tableau de bord à lui. Il fournit les adresses pour en construire. Le site du projet, avec sa carte et son administration, est un programme à part.</p><p class="why"><b>Pourquoi ?</b> Chaque entreprise a déjà son application. Un écran imposé serait du code en plus à entretenir.</p></dd></div>
+<div><dt>Un écran pour gérer, aucun pour vos clients</dt><dd><p>Le service a ses pages d'administration, à l'adresse <code>/admin</code> : pays, travaux, réglages, clés, et une carte pour vérifier les données. Il n'a pas d'application pour le public. Le site du projet, avec sa carte à essayer, est un programme à part.</p><p class="why"><b>Pourquoi ?</b> Celui qui installe le service doit pouvoir le gérer sans taper de commandes. Vos clients, eux, utilisent déjà votre application.</p></dd></div>
 <div><dt>Trois programmes, un seul code</dt><dd><p>L'<b>API</b> répond. Le <b>worker</b> fait les travaux longs. La commande <b><code>oam</code></b> permet de les demander.</p><p class="why"><b>Pourquoi séparer ?</b> Importer un pays demande beaucoup de mémoire. Séparé, un import ne ralentit pas les réponses et ne peut pas les faire tomber.</p></dd></div>
 <div><dt>Tout peut être refait</dt><dd><p>Base, routes et carte se reconstruisent depuis les sources. Seuls vos lieux, vos clés et leurs statistiques doivent être sauvegardés.</p></dd></div>
 </dl>
@@ -168,7 +168,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <div><dt>La trace GPS</dt><dd><p>Un GPS se trompe de quelques mètres. Le <b>map matching</b> remet la trace sur les vraies routes ; la <b>route la plus proche</b> corrige un seul point.</p></dd></div>
 </dl>
 <h3>Et le trafic ?</h3>
-<p class="lead">Aucune source libre ne donne le trafic en temps réel. Le projet propose trois aides : allonger les durées aux heures de pointe, multiplier toutes les durées par un facteur, ou recevoir les vitesses mesurées par vos véhicules. Cette dernière partie est gardée pour l'avenir : il manque encore l'outil qui transforme des positions GPS en vitesses par route.</p>
+<p class="lead">Aucune source libre ne donne le trafic en temps réel. Le projet propose deux aides : allonger les durées aux heures de pointe, ou multiplier toutes les durées par un facteur.</p>
 </div></section>
 
 <section class="band" id="carte"><div class="in">
@@ -198,7 +198,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <div><dt>La clé</dt><dd><p>Un mot de passe pour programme. Une clé <b>secrète</b> reste sur vos serveurs. Une clé <b>publique</b> peut aller dans une page web : elle a moins de droits et peut être limitée à vos sites.</p><p class="why"><b>Où les créer ?</b> Les clés de vos serveurs s'écrivent dans la configuration. Toutes les autres se créent par l'administration, qui sait les limiter et les suivre.</p></dd></div>
 <div><dt>Fermé par défaut</dt><dd><p>En production, sans clé configurée, l'API refuse tout.</p><p class="why"><b>Pourquoi ?</b> Un oubli ne doit jamais ouvrir votre serveur à tout internet.</p></dd></div>
 <div><dt>Les droits</dt><dd><p>Six familles : adresses, lieux, trajets, styles, tuiles et hors ligne. Une clé peut n'en avoir qu'une partie.</p></dd></div>
-<div><dt>L'administration</dt><dd><p>Des adresses à part, avec leur propre jeton : pays, travaux, vos lieux, création de clés, quotas et statistiques. Un secret n'est montré qu'une fois ; seule son empreinte est gardée.</p></dd></div>
+<div><dt>L'administration</dt><dd><p>Des pages (<code>/admin</code>) et des adresses à part, avec leur propre code : pays, travaux, carte des données, vos lieux, création de clés, quotas et statistiques. Un secret n'est montré qu'une fois ; seule son empreinte est gardée.</p></dd></div>
 <div><dt>Les erreurs</dt><dd><p>Chaque erreur porte un code qui ne change pas de sens, comme <code>NO_ROUTE_FOUND</code>, et un numéro à donner pour retrouver le problème dans les journaux.</p></dd></div>
 </dl>
 <h3>600 unités par minute et par clé</h3>
@@ -246,7 +246,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <div><dt>Peu de dépendances</dt><dd>Plus Codes, lecture des tuiles, images de carte et planification sont écrits dans le projet. Moins de pannes et de failles venues d'ailleurs.</dd></div>
 <div><dt>Préparer à côté, puis basculer</dt><dd>Plutôt que modifier ce qui sert. Un échec laisse l'ancienne version en place. Les moteurs de trajet s'arrêtent quelques secondes pendant le changement ; la carte, non.</dd></div>
 <div><dt>Le dire quand on ne sait pas</dt><dd>Un horaire inconnu n'est pas « fermé », et un trajet de remplacement est signalé. Une fausse certitude est pire qu'une absence de réponse.</dd></div>
-<div><dt>Vitesses de flotte : gardées</dt><dd>Peu d'installations s'en serviront tout de suite, mais c'est la base d'un futur trafic réel.</dd></div>
+<div><dt>Vitesses de flotte : enlevées</dt><dd>Une vitesse mesurée un jour restait la même à toute heure, alors que la circulation change sans cesse. Les heures de pointe suffisent.</dd></div>
 <div><dt>Bâtiments : enlevés</dt><dd>Leur recherche demandait beaucoup de code pour peu d'usage. Ils sont toujours dessinés sur la carte.</dd></div>
 <div><dt>Modification de la carte : enlevée</dt><dd>Une ancienne version permettait de corriger la carte sur place, avec des comptes. OpenStreetMap le fait déjà mieux, et tout le monde en profite.</dd></div>
 </dl>
@@ -255,7 +255,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <section class="band" id="etat"><div class="in">
 <h2>Où on en est, sans rien cacher</h2>
 <div class="two">
-<div><h3>Ce qui est vérifié</h3><ul><li>Recherche, adresses, lieux, trajets voiture et moto, carte et hors ligne, sur les vraies données du Mali.</li><li>La carte du Mali fabriquée avec Planetiler, et les vitesses de flotte, avec Docker.</li><li>Les moteurs tricycle, camion, piéton et vélo, sur la ville de Bamako.</li><li>La protection par clé.</li><li>Les six SDK contre le vrai service, et le téléchargement du pack de Bamako par le SDK for Flutter.</li><li>Les tests automatiques.</li></ul></div>
+<div><h3>Ce qui est vérifié</h3><ul><li>Recherche, adresses, lieux, trajets voiture et moto, carte et hors ligne, sur les vraies données du Mali.</li><li>La carte du Mali fabriquée avec Planetiler, avec Docker.</li><li>Les moteurs tricycle, camion, piéton et vélo, sur la ville de Bamako.</li><li>La protection par clé.</li><li>Les six SDK contre le vrai service, et le téléchargement du pack de Bamako par le SDK for Flutter.</li><li>Les tests automatiques.</li></ul></div>
 <div><h3>Les petites limites connues</h3><ul><li>Sur les images de carte (aperçus à partager), les noms écrits en n'ko, tifinagh ou vaï s'affichent en carrés. La carte interactive les affiche bien.</li></ul></div>
 <div><h3>Ce qui n'a jamais été essayé</h3><ul><li>Une installation sur un serveur neuf.</li><li>Un autre pays que le Mali, en entier.</li><li>La navigation en roulant, avec un vrai téléphone.</li><li>La carte sans réseau sur un vrai téléphone.</li></ul></div>
 <div><h3>Ce que le projet ne fait pas</h3><ul><li>Trafic en temps réel et signalements sur la route.</li><li>Trajets calculés sans réseau.</li></ul></div>

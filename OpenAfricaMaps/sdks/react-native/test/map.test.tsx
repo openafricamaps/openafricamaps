@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
-import { Linking } from 'react-native';
+import { Image, Linking } from 'react-native';
 import {
   OamClient,
   OamMap,
@@ -60,6 +60,8 @@ it('draws what it is given, longitude first', async () => {
       'oam-sdk-lines-outline',
       'oam-sdk-lines',
       'oam-sdk-markers',
+      'oam-sdk-markers-icon',
+      'oam-sdk-markers-picture',
       'oam-sdk-markers-label',
       'oam-sdk-position-halo',
       'oam-sdk-position',
@@ -73,6 +75,52 @@ it('draws what it is given, longitude first', async () => {
   expect(fakeMap.idsIn('oam-sdk-markers')).toEqual(['b']);
   expect(fakeMap.idsIn('oam-sdk-position')).toEqual([]);
   expect(fakeMap.camera.initialViewState).toBe(initialViewState);
+});
+
+it('draws icons, and pictures once their size is known', async () => {
+  let measure = (_width: number, _height: number) => {};
+  const getSize = jest
+    .spyOn(Image, 'getSize')
+    .mockImplementation(((
+      uri: string,
+      done: typeof measure,
+      failed: () => void,
+    ) => (uri.includes('lost') ? failed() : (measure = done))) as never);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const icons = [
+    'shop',
+    { source: { uri: 'https://a.test/logo.png' }, size: 50 },
+    { source: { uri: 'https://a.test/lost.png' } },
+    'nothing' as 'shop',
+  ] as const;
+  const markers = icons.map((icon, index) => ({
+    id: String(index),
+    point: CENTER,
+    icon,
+  }));
+  await render(map({ markers }));
+  const drawn = () =>
+    fakeMap.sources
+      .get('oam-sdk-markers')!
+      .data.features.map(({ properties }) => properties);
+  const dot = { radius: 8, color: '#C4502A' };
+  expect(drawn()).toMatchObject([
+    { radius: 14, icon: 'oam-sdk-icon-shop', scale: 0.7 },
+    dot,
+    dot,
+    dot,
+  ]);
+  expect(drawn()[1]).not.toHaveProperty('picture');
+  expect(fakeMap.images).toMatchObject({
+    'oam-sdk-icon-shop': { sdf: true, source: { scale: 2 } },
+    'oam-sdk-image-https://a.test/logo.png': { sdf: false },
+  });
+  expect(warn).toHaveBeenCalledTimes(1);
+
+  await act(() => measure(200, 100));
+  expect(drawn()[1]).toMatchObject({ radius: 25, scale: 0.25 });
+  getSize.mockRestore();
+  warn.mockRestore();
 });
 
 it('takes the shapes of the API as they are', async () => {

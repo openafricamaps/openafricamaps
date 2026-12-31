@@ -429,11 +429,14 @@ public class OamClient(
         /** The origins again when null. */
         destinations: List<GeoPoint>? = null,
         mode: TransportMode? = null,
+        /** Now when null. Counts when the service has rush hours. */
+        departureTime: Instant? = null,
     ): OamResponse<MatrixResult> = get(
         "routes/matrix",
         "origins" to origins.joinToString(";"),
         "destinations" to destinations?.joinToString(";"),
         "mode" to mode,
+        "departure_time" to departureTime,
     )
 
     /** Puts a recorded GPS track back on the roads. */
@@ -467,10 +470,13 @@ public class OamClient(
          * its delivery.
          */
         before: List<Pair<Int, Int>> = emptyList(),
+        /** Now when null. Counts when the service has rush hours. */
+        departureTime: Instant? = null,
     ): OamResponse<OptimizeResult> = post(
         "routes/optimize",
         "waypoints" to waypoints,
         "mode" to mode,
+        "departure_time" to departureTime,
         "roundtrip" to roundtrip,
         "source" to source,
         "destination" to destination,
@@ -534,9 +540,19 @@ public class OamClient(
         center: GeoPoint,
         contours: List<Int>,
         mode: TransportMode? = null,
+        /** Now when null. Counts when the service has rush hours. */
+        departureTime: Instant? = null,
     ): OamResponse<List<Isochrone>> = send(
         Request.Builder().url(
-            url("routes/isochrone", query = listOf("center" to center, "contours" to contours.joinToString(","), "mode" to mode)),
+            url(
+                "routes/isochrone",
+                query = listOf(
+                    "center" to center,
+                    "contours" to contours.joinToString(","),
+                    "mode" to mode,
+                    "departure_time" to departureTime,
+                ),
+            ),
         ),
     ) { data -> oamJson.decodeFromJsonElement<IsochroneCollection>(data).features.map { it.toIsochrone() } }
 

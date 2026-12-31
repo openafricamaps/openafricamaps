@@ -11,6 +11,11 @@ import {
   GEO_JOB_CLAIM_LOCK_KEY,
   GeoJobQueueService,
 } from './geo-job-queue.service';
+import {
+  GeoJobRecoveryService,
+  HEARTBEAT_MS,
+  INTERRUPTED,
+} from './geo-job-recovery.service';
 import { setting } from '../../settings/runtime-settings';
 import { SettingsService } from '../../settings/settings.service';
 
@@ -19,8 +24,11 @@ import { SettingsService } from '../../settings/settings.service';
 export class GeoJobExecutorService {
   private readonly logger = new Logger(GeoJobExecutorService.name);
 
+  private running: string | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly recovery: GeoJobRecoveryService,
     private readonly queue: GeoJobQueueService,
     private readonly lifecycle: GeoJobLifecycleService,
     private readonly pipeline: GeoPipelineService,
@@ -64,6 +72,11 @@ export class GeoJobExecutorService {
 
   private async execute(jobId: string): Promise<void> {
     this.logger.log(`Job ${jobId} started.`);
+    this.running = jobId;
+    const heartbeat = setInterval(
+      () => void this.recovery.beat(jobId).catch(() => undefined),
+      HEARTBEAT_MS,
+    );
     // The job may follow, by a few seconds, a change made in the administration.
     await this.settings.refresh();
     try {
@@ -74,7 +87,15 @@ export class GeoJobExecutorService {
     } catch (error) {
       await this.lifecycle.fail(jobId, error);
       this.logger.error(`Job ${jobId} failed: ${String(error)}`);
+    } finally {
+      clearInterval(heartbeat);
+      this.running = null;
     }
+  }
+
+  /** The service stops: the job it runs must not hold the queue. */
+  async interrupt(): Promise<void> {
+    if (this.running) await this.lifecycle.fail(this.running, INTERRUPTED);
   }
 
   /**

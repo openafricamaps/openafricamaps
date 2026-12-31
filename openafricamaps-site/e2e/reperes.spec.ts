@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { open, pick, shot, tapMap } from './helpers';
+import { expect, type Page } from '@playwright/test';
+import { open, pick, shot, tapMap, test } from './helpers';
 
 /** Where the map opens: a tap in its middle falls on this place. */
 const CENTER = { latitude: 12.6392, longitude: -8.0028 };

@@ -1,14 +1,14 @@
 import { mkdir, rm } from 'fs/promises';
-import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
-import {
-  dataPath,
-  ensureDataArea,
-  relativeDataPath,
-} from '../../tools/data-dir';
-import { runTool, toolAvailable } from '../../tools/tool-runner';
-import { newVersion } from '../../tools/versioned-dir';
+import { dataPath, relativeDataPath } from '../../tools/data-dir';
+import { prepareTools, runTool } from '../../tools/tool-runner';
+import { currentVersion, newVersion } from '../../tools/versioned-dir';
 import { africanCountry } from '../catalog/africa-countries';
-import { enabledProfiles, type OsrmProfile } from '../routing/osrm-datasets';
+import {
+  enabledProfiles,
+  profileRoot,
+  type OsrmProfile,
+} from '../routing/osrm-datasets';
+import { importedExtract, type ImportedExtract } from './imported-extract';
 import {
   customizeDatasets,
   datasetBase,
@@ -20,8 +20,7 @@ import { runStep, type PipelineDeps } from './pipeline.deps';
 
 /**
  * REBUILD_ROUTING: builds OSRM MLD datasets per enabled profile across all
- * imported countries, supports `data/traffic/traffic-overrides.csv` via
- * `--segment-speed-file` during `osrm-customize`, and passes
+ * imported countries, and passes
  * `OAM_LEFT_HAND_DRIVING=true` when every imported country drives on the left.
  */
 export async function runRoutingRebuild(
@@ -32,68 +31,65 @@ export async function runRoutingRebuild(
   const profiles = enabledProfiles();
   const version = newVersion();
 
-  for (const tool of ['osmium', 'osrm-extract'] as const) {
-    if (!(await toolAvailable(tool))) {
-      throw new Error(`${tool} is not available (see OAM_TOOLS).`);
-    }
-  }
+  await prepareTools(['osmium', 'osrm-extract'], log);
 
   const countries = await deps.prisma.country.findMany({
     where: { status: { not: 'DISABLED' }, lastImportedAt: { not: null } },
-    select: { code: true, osmRegion: true },
-    orderBy: { code: 'asc' },
+    select: { code: true },
   });
-  if (countries.length === 0) {
-    throw new Error('No imported country: import one first.');
-  }
+  const leftHandDriving =
+    countries.length > 0 &&
+    countries.every((c) => africanCountry(c.code)?.driveSide === 'left');
 
-  const regions = [
-    ...new Set(
-      countries.map(
-        (c) => c.osmRegion?.trim() || africanCountry(c.code)?.geofabrik || '',
-      ),
-    ),
-  ].filter(Boolean);
-  const leftHandDriving = countries.every(
-    (c) => africanCountry(c.code)?.driveSide === 'left',
-  );
-
-  let mergedRelativePath = '';
-  let cleanupMerged = () => Promise.resolve();
-
-  await runStep(deps, jobId, 'merge', async () => {
-    const extracts: ExtractInfo[] = [];
-    for (const region of regions) {
-      extracts.push(await ensureExtract(region, (m) => void log(m)));
-    }
-    if (extracts.length === 1) {
-      mergedRelativePath = extracts[0].relativePath;
-    } else {
-      await ensureDataArea('tmp');
-      const fileName = 'routing-merged.osm.pbf';
-      mergedRelativePath = relativeDataPath('tmp', fileName);
-      await runTool(
-        {
-          tool: 'osmium',
-          args: ({ data }) => [
-            'merge',
-            ...extracts.map((e) => data(e.relativePath)),
-            '-o',
-            data(mergedRelativePath),
-            '--overwrite',
-          ],
-        },
-        (line) => void log(line),
+  let merged: ImportedExtract | null = null;
+  try {
+    await runStep(deps, jobId, 'merge', async () => {
+      merged = await importedExtract(deps, 'routing', (message) =>
+        deps.logs.log(jobId, message, 'info'),
       );
-      cleanupMerged = () => rm(dataPath('tmp', fileName), { force: true });
+      return merged.regions.join(', ');
+    });
+    const { relativePath } = merged as unknown as ImportedExtract;
+    await buildDatasets(deps, jobId, {
+      input: relativePath,
+      profiles,
+      version,
+      leftHandDriving,
+    });
+  } catch (error) {
+    // Left behind, an unfinished build would take gigabytes, and count among
+    // the newest versions, which pushes a good one out.
+    for (const profile of profiles) {
+      if ((await currentVersion(profileRoot(profile))) === version) continue;
+      await rm(dataPath('osrm', profile, version), {
+        recursive: true,
+        force: true,
+      });
     }
-    return regions.join(', ');
-  });
+    throw error;
+  } finally {
+    await (merged as ImportedExtract | null)?.cleanup();
+  }
+}
+
+async function buildDatasets(
+  deps: PipelineDeps,
+  jobId: string,
+  build: {
+    /** Extract path relative to the data directory. */
+    input: string;
+    profiles: readonly OsrmProfile[];
+    version: string;
+    leftHandDriving: boolean;
+  },
+): Promise<void> {
+  const { input, profiles, version, leftHandDriving } = build;
+  const log = jobLog(deps, jobId);
 
   await runStep(deps, jobId, 'extract', async () => {
     for (const profile of profiles) {
       await log(`osrm-extract (${profile})…`);
-      const pbf = await stageInput(mergedRelativePath, profile, version);
+      const pbf = await stageInput(input, profile, version);
       await runTool(
         {
           tool: 'osrm-extract',
@@ -130,7 +126,6 @@ export async function runRoutingRebuild(
 
   await runStep(deps, jobId, 'switch', async () => {
     await publishDatasets(profiles, version, log);
-    await cleanupMerged();
     return `version ${version}`;
   });
 }

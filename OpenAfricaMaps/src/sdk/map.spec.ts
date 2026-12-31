@@ -111,10 +111,67 @@ describe('content', () => {
       'oam-sdk-lines-outline',
       'oam-sdk-lines',
       'oam-sdk-markers',
+      'oam-sdk-markers-icon',
+      'oam-sdk-markers-picture',
       'oam-sdk-markers-label',
       'oam-sdk-position-halo',
       'oam-sdk-position',
     ]);
+  });
+
+  it('draws an icon once it is loaded, and again on another style', async () => {
+    Object.assign(globalThis, {
+      createImageBitmap: jest.fn().mockResolvedValue({ width: 54 }),
+    });
+    const { map, inside } = openReady();
+    const drawn = () => inside.sources['oam-sdk-markers'].features[0];
+    const marker = { id: 'a', point: CENTER, icon: 'shop' as const };
+    map.setMarkers([marker]);
+    // Its room is kept: the dot does not grow when the icon comes.
+    expect(drawn().properties).not.toHaveProperty('icon');
+    expect(drawn().properties.radius).toBe(14);
+    await new Promise((resolve) => setTimeout(resolve));
+    const image = 'oam-sdk-icon-shop';
+    expect(drawn().properties).toMatchObject({ icon: image, scale: 0.7 });
+    expect(inside.images[image]).toEqual({ pixelRatio: 2, sdf: true });
+
+    map.setMarkers([{ ...marker, radius: 20 }]);
+    expect(drawn().properties).toMatchObject({ icon: image, scale: 1 });
+    expect(createImageBitmap).toHaveBeenCalledTimes(1);
+    map.setTheme('dark');
+    inside.loadStyle();
+    expect(inside.images).toHaveProperty([image]);
+  });
+
+  it('keeps the dot when a picture does not load, or an icon does not exist', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
+    warn.mockClear();
+    HTMLImageElement.prototype.decode = jest
+      .fn()
+      .mockRejectedValue(new Error());
+    const { map, inside } = openReady();
+    const failed = jest.fn();
+    map.on('error', failed);
+    const markers = [
+      { id: 'a', point: CENTER, icon: { url: '/lost.png' } },
+      { id: 'b', point: CENTER, icon: 'toString' as 'shop' },
+    ];
+    map.setMarkers(markers);
+    map.setMarkers(markers);
+    await new Promise((resolve) => setTimeout(resolve));
+    for (const { properties } of inside.sources['oam-sdk-markers'].features) {
+      expect(properties).toEqual({
+        id: properties.id,
+        color: '#C4502A',
+        radius: 8,
+        label: '',
+      });
+    }
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(failed).toHaveBeenCalledWith(
+      new Error('OamMap: the marker image /lost.png did not load.'),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('replaces the previous content at each call', () => {
@@ -548,7 +605,14 @@ describe('events', () => {
         [-12, 4],
         [4, 20],
       ],
-      { layers: ['oam-sdk-markers', 'oam-sdk-markers-label'] },
+      {
+        layers: [
+          'oam-sdk-markers',
+          'oam-sdk-markers-icon',
+          'oam-sdk-markers-picture',
+          'oam-sdk-markers-label',
+        ],
+      },
     ]);
     inside.fire('mouseenter');
     expect(inside.canvas.style.cursor).toBe('pointer');

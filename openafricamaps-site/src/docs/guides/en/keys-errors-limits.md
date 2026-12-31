@@ -17,7 +17,7 @@ The `?key=…` form is accepted only for Maps, because a browser cannot always a
 | **Secret** | On your servers, never in an app | All |
 | **Public** | In a web page or a mobile app | `tiles`, `styles`, `geocode`, `places` |
 
-So a public key does not compute routes, unless you give it the `routing` right. In the administration, you also choose the allowed sites, the limit per minute, the quota per day and the end date.
+So a public key does not compute routes, unless you give it the `routing` right. In the [administration](/docs/admin), you also choose the allowed sites, the limit per minute, the quota per day and the end date.
 
 Anyone can read a key placed in a mobile app. Give it only the rights it needs, and a limit.
 

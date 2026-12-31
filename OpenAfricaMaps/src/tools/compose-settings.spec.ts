@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { EDITABLE_SETTINGS } from '../settings/editable-settings';
 import { REMOVED_KEY_SETTINGS } from '../public-api/guards/env-api-keys';
 
 const read = (file: string) =>
@@ -71,15 +72,16 @@ describe('docs/wiki/Installation.md', () => {
     const files = readdirSync(join(__dirname, '..'), { recursive: true })
       .map(String)
       .filter((file) => /(?<!\.spec)\.ts$/.test(file));
-    const used = new Set(
-      files.flatMap((file) =>
+    const used = new Set([
+      ...Object.keys(EDITABLE_SETTINGS),
+      ...files.flatMap((file) =>
         [
           ...read(join('src', file)).matchAll(
             /\benv\.([A-Z][A-Z_0-9]+)|(?:\burl: |\bsetting\()'([A-Z][A-Z_0-9]+)'/g,
           ),
         ].map((match) => match[1] ?? match[2]),
       ),
-    );
+    ]);
 
     expect(used.size).toBeGreaterThan(40);
     expect(
@@ -138,14 +140,12 @@ describe('docker-compose.yml', () => {
     expect(api).toContain('OAM_PROFILES: ${OAM_PROFILES:-car,moto}');
   });
 
-  it('lets the API write segment speeds, and nothing else', () => {
+  it('gives the API the data to read, never to write', () => {
     const api = compose.slice(compose.indexOf('\n  api:'));
     const mounts = [...api.matchAll(/^ {6}- \.\/data\/(\S+)$/gm)].map(
       (match) => match[1],
     );
 
-    expect(mounts.filter((mount) => !mount.endsWith(':ro'))).toEqual([
-      'traffic:/data/traffic',
-    ]);
+    expect(mounts.filter((mount) => !mount.endsWith(':ro'))).toEqual([]);
   });
 });

@@ -85,6 +85,19 @@ The map is the `OamMap` of the [SDK for JavaScript](/docs/javascript#display-the
 
 Your application serves the script of the map itself: there is nothing to install, and no outside site is called. The service must accept your site: that is its `CORS_ORIGIN` setting.
 
+### Icons on the markers
+
+```blade
+<x-oam-map :markers="[
+    ['at' => [12.65, -8.0], 'label' => 'Awa', 'color' => '#0f766e', 'icon' => 'motorcycle'],
+    ['at' => [12.64, -8.01], 'icon' => asset('logo.png')],
+]" />
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Any other text is the address of your own picture, which takes the place of the dot. Write `new MarkerImage($url, size: 48)` to choose its longest side, 40 by default. A picture of another site must allow yours (CORS), and `img-src` must allow it if the page has a Content Security Policy.
+
 ## Errors
 
 ```php

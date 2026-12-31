@@ -1,7 +1,4 @@
-import { createWriteStream } from 'fs';
-import { readFile, rename, stat, writeFile } from 'fs/promises';
-import { Readable } from 'stream';
-import { pipeline } from 'stream/promises';
+import { readFile, stat, writeFile } from 'fs/promises';
 import { fetchCheckingRedirects } from '../../common/utils/safe-fetch.util';
 import { africanCountry } from '../../geo-ops/catalog/africa-countries';
 import {
@@ -9,6 +6,7 @@ import {
   ensureDataArea,
   relativeDataPath,
 } from '../../tools/data-dir';
+import { downloadFile } from './resumable-download';
 
 /**
  * OpenStreetMap extracts, one file per Geofabrik region.
@@ -110,8 +108,7 @@ export async function localExtractTimestamp(
  * Returns the extract of a region, downloading it only when there is no local
  * copy or Geofabrik publishes a newer one.
  *
- * The download goes to a temporary name and is renamed when complete: an
- * interrupted download never leaves a truncated file behind.
+ * An interrupted download goes on where it stopped: see `resumable-download`.
  */
 export async function ensureExtract(
   region: string,
@@ -144,18 +141,7 @@ export async function ensureExtract(
 
   const url = extractUrl(region);
   onProgress?.(`Downloading ${url}…`);
-  const response = await fetchCheckingRedirects(url);
-  if (!response.ok || !response.body) {
-    throw new Error(`Download of ${url} failed: HTTP ${response.status}.`);
-  }
-  const temporary = `${path}.part`;
-  await pipeline(
-    Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
-    createWriteStream(temporary),
-  );
-  await rename(temporary, path);
-
-  const lastModified = response.headers.get('last-modified');
+  const lastModified = await downloadFile(url, path, onProgress);
   await writeMeta(region, {
     url,
     lastModified,

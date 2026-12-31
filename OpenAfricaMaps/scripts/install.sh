@@ -18,7 +18,7 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$DATA_DIR"/{extracts,osrm,traffic,tiles,offline,sources,tmp}
+mkdir -p "$DATA_DIR"/{extracts,osrm,tiles,offline,sources,tmp}
 if [ "$(id -u)" -eq 0 ]; then
   chown -R 1000:1000 "$DATA_DIR"
 elif [ "$(id -u)" -ne 1000 ]; then
@@ -93,6 +93,7 @@ echo "OpenAfricaMaps is ready!"
 echo "  API root:    http://localhost:${API_PORT}/v1"
 echo "  Health:      http://localhost:${API_PORT}/health"
 echo "  Readiness:   http://localhost:${API_PORT}/health/ready"
+echo "  Admin:       http://localhost:${API_PORT}/admin (code: OAM_ADMIN_TOKEN in .env)"
 echo ""
 echo "Your generated API key is stored in .env (chmod 600):"
 echo "  API_KEY=\$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)"

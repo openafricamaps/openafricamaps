@@ -3,7 +3,9 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /OpenAfricaMaps
+    directories:
+      - /OpenAfricaMaps
+      - /OpenAfricaMaps/admin
     schedule:
       interval: weekly
       day: monday
@@ -30,6 +32,8 @@ updates:
       # TypeScript 6 needs changes to the project configuration.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # The Keyframery components of admin/ are written for this version.
+      - dependency-name: '@ui-sdk/*'
       # Follows the Node version of the Dockerfiles.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']

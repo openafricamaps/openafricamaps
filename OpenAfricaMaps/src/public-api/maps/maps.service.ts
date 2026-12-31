@@ -140,7 +140,9 @@ export class MapsService {
     options: { lang?: string | null; key?: string | null },
   ): Promise<Record<string, unknown>> {
     const assetsUrl = new URL(baseUrl).origin;
-    const provider = await this.activeProvider();
+    const basemap = await this.basemap.basemap();
+    const provider = basemap?.meta.provider ?? fallbackMeta().provider;
+    const version = basemap?.version;
 
     const theme = resolveStyleId(rawId, provider);
     if (!theme) {
@@ -156,6 +158,7 @@ export class MapsService {
         assetsUrl,
         lang: options.lang,
         key: options.key,
+        version,
       });
     }
     return buildStyle({
@@ -164,6 +167,7 @@ export class MapsService {
       assetsUrl,
       lang: options.lang,
       key: options.key,
+      version,
     });
   }
 

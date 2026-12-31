@@ -79,6 +79,23 @@ const map = useRef<OamMapController>(null);
 - La carte ne lit pas le GPS : donnez-lui la `position` obtenue par votre application.
 - Les crédits doivent rester visibles. Déplacez-les avec `creditsStyle`, ou mettez `showCredits={false}` et placez `OamCredits` vous-même.
 
+### Mettre une icône sur un repère
+
+```tsx
+<OamMap
+  client={oam}
+  center={[12.6392, -8.0028]}
+  markers={[
+    { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+    { id: 'shop', point: [12.64, -8.01], icon: { source: require('./logo.png'), size: 48 } },
+  ]}
+/>
+```
+
+Les noms sont `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. L’icône se dessine dans le rond, qui garde la couleur choisie avec `color`.
+
+Votre propre image prend la place du rond. `size` est son plus grand côté, 40 par défaut. Le rond reste affiché pendant le chargement, ou si l’image est illisible.
+
 ## Poser un champ de recherche
 
 ```tsx

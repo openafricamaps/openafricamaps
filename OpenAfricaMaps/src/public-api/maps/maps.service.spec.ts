@@ -62,6 +62,8 @@ describe('MapsService style selection by active basemap meta.json', () => {
 
     const style = await service.style('light', baseUrl, { lang: 'fr' });
     expect(style.name).toBe('OpenAfricaMaps Light');
+    // Another basemap is another address: no cache mixes their tiles.
+    expect(JSON.stringify(style.sources)).toContain('.pbf?v=20261116T090000Z');
 
     const meta = (await service.metadata(baseUrl)) as {
       basemap: { provider: string; schema: string; maxzoom: number };

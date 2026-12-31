@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { open, pick, shot, tapMap } from './helpers';
+import { expect } from '@playwright/test';
+import { open, pick, serve, shot, tapMap, test } from './helpers';
 
 test('explorer : recherche, fiche et lieux ouverts', async ({ page }) => {
   const errors = await open(page, '/explorer');
@@ -50,6 +50,7 @@ test('explorer : code Plus et coordonnées', async ({ page }) => {
 });
 
 test('trajet : calcul, étape, sur le chemin et lien', async ({ page }) => {
+  await serve(page, { modes: ['driving', 'motorcycle'] });
   const errors = await open(page, '/trajet');
   await pick(page, 'Départ', 'Hamdallaye');
   await pick(page, 'Arrivée', 'Missira');
@@ -65,7 +66,7 @@ test('trajet : calcul, étape, sur le chemin et lien', async ({ page }) => {
   await page.locator('.list .found').first().click();
   await expect(page.getByRole('combobox', { name: 'Étape 1' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
-  // Only the modes with an engine of their own are offered.
+  // Only the modes the operator chose are offered.
   await expect(page.getByRole('button', { name: 'Camion' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Voiture' }).click();
   await expect(page.getByRole('button', { name: 'Démarrer' })).toBeVisible();
@@ -94,6 +95,7 @@ test('navigation : simulation, mauvaise route et arrivée', async ({ page }) => 
   await expect(page.getByText(/un nouveau a été calculé/)).toBeHidden({ timeout: 15_000 });
   await page.getByRole('button', { name: '×10' }).click();
   await expect(page.getByRole('heading', { name: 'Vous êtes arrivé' })).toBeVisible({ timeout: 60_000 });
+  expect(await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken.length)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -215,11 +217,6 @@ test('outils : image, développeurs et état', async ({ page }) => {
   }
   await page.getByLabel("Champ d'adresse du SDK").pressSequentially('Missira');
   await page.locator('ul[role=listbox] li').first().click();
-  await page.goto('/fr/carte/outils/etat');
-  await expect(page.getByText('Base de données')).toBeVisible();
-  await page.getByRole('button', { name: 'Afficher' }).click();
-  await expect(page.locator('pre')).toContainText('oam_http_requests_total');
-  await shot(page, 'etat');
   expect(errors).toEqual([]);
 });
 

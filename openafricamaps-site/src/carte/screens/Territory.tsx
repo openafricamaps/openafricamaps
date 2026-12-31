@@ -28,7 +28,7 @@ export function Territory() {
     <Page title={tr('Territory', 'Territoire')}>
       {countries.error && <Failure text={countries.error} retry={countries.reload} />}
       {countries.loading && <Loading />}
-      {countries.data?.length === 0 && <Notice>{tr('No country installed. Add one in “Administration”.', 'Aucun pays installé. Ajoutez-en un dans « Administration ».')}</Notice>}
+      {countries.data?.length === 0 && <Notice>{tr('No country installed. Add one on the server, in its administration (/admin).', 'Aucun pays installé. Ajoutez-en un sur le serveur, dans son administration (/admin).')}</Notice>}
       <ul className="list">
         {countries.data?.map((item) => <FoundRow key={item.code} title={countryName(item.code)} subtitle={item.code} onClick={() => setCountry(item)} />)}
       </ul>

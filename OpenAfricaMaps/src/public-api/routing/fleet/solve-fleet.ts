@@ -33,6 +33,8 @@ export interface FleetProblem {
   vehicles: FleetVehicle[];
   stops: FleetStop[];
   durations: Array<Array<number | null>>;
+  /** Multiplies the duration of a leg that starts at this moment. */
+  slowdown?: (clock: number) => number;
   /** Shortens the longest tour rather than the sum of all. */
   balance: boolean;
 }
@@ -104,7 +106,11 @@ export async function solveFleet(
 
 /** Times of a tour, or `null` when it breaks a rule. */
 export function tourTimes(
-  { stops, durations }: Pick<FleetProblem, 'stops' | 'durations'>,
+  {
+    stops,
+    durations,
+    slowdown = () => 1,
+  }: Pick<FleetProblem, 'stops' | 'durations' | 'slowdown'>,
   vehicle: FleetVehicle,
   tour: readonly number[],
 ): TourTimes | null {
@@ -117,9 +123,10 @@ export function tourTimes(
   let travelSeconds = 0;
   for (const index of tour) {
     const stop = stops[index];
-    const travel = durations[at][stop.point];
+    const free = durations[at][stop.point];
     load += stop.demand;
-    if (travel === null || load > vehicle.capacity) return null;
+    if (free === null || load > vehicle.capacity) return null;
+    const travel = free * slowdown(clock);
     travelSeconds += travel;
     clock += travel;
     arrivals.push(clock);
@@ -130,8 +137,9 @@ export function tourTimes(
     at = stop.point;
   }
   if (vehicle.end !== null && tour.length > 0) {
-    const back = durations[at][vehicle.end];
-    if (back === null) return null;
+    const free = durations[at][vehicle.end];
+    if (free === null) return null;
+    const back = free * slowdown(clock);
     travelSeconds += back;
     clock += back;
   }

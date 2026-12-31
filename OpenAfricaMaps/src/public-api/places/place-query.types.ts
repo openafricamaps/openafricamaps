@@ -34,5 +34,4 @@ export interface PlacePage {
   nextCursor: string | null;
 }
 
-export const DEFAULT_RADIUS_METERS = 5000;
 export const MAX_RADIUS_METERS = 50000;

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -17,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AdminTokenGuard } from '../common/guards/admin-token.guard';
+import { MetricsService } from '../observability/metrics.service';
 import { ApiKeysService } from './api-keys.service';
 import { ConsoleOverviewService } from './console-overview.service';
 import { CreateApiKeyDto, UpdateApiKeyDto } from './dto/api-key.dto';
@@ -30,6 +32,7 @@ export class ConsoleController {
   constructor(
     private readonly overview: ConsoleOverviewService,
     private readonly keys: ApiKeysService,
+    private readonly metrics: MetricsService,
   ) {}
 
   @Get('overview')
@@ -39,6 +42,21 @@ export class ConsoleController {
   })
   getOverview() {
     return this.overview.getOverview();
+  }
+
+  @Get('categories')
+  @ApiOperation({ summary: 'Categories a custom place can take' })
+  async categories() {
+    return { data: await this.overview.categories() };
+  }
+
+  @Get('metrics')
+  @ApiOperation({
+    summary: 'The figures of `/metrics`, for the holder of the admin token',
+  })
+  @Header('Cache-Control', 'no-store')
+  readMetrics() {
+    return { data: this.metrics.renderPrometheus() };
   }
 
   @Get('keys')

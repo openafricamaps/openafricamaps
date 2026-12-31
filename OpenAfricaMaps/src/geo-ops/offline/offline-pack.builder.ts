@@ -10,7 +10,7 @@ import {
   relativeDataPath,
 } from '../../tools/data-dir';
 import { runTool } from '../../tools/tool-runner';
-import { currentVersion } from '../../tools/versioned-dir';
+import { basemapInUse } from '../../tools/basemap-in-use';
 import {
   SEARCH_SCHEMA_VERSION,
   writeSearchDatabase,
@@ -84,7 +84,7 @@ export class OfflinePackBuilder {
       throw new Error(`Invalid maxzoom: ${maxzoom} (expected 0..16).`);
     }
 
-    const activeTilesVersion = await currentVersion(dataPath('tiles'));
+    const activeTilesVersion = await basemapInUse();
     if (!activeTilesVersion) {
       throw new Error(
         'No active basemap version found in data/tiles/current. Run `oam tiles --wait` first.',

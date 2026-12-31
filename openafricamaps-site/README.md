@@ -5,7 +5,7 @@ Le site d'OpenAfricaMaps, en Next.js :
 - `/` : la page de présentation, avec le zoom en 3D du continent jusqu'à une rue de Bamako, et le nom en relief en bas de page ;
 - `/brand` : la marque, avec les logos à télécharger, les couleurs et les polices ;
 - `/docs` : la documentation des développeurs ;
-- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne, administration).
+- `/carte` : l'application de cartes (recherche, trajets, tournées, zones, hors ligne). L'administration est dans le service, à son adresse `/admin`.
 
 Tout est en anglais par défaut, et en français sous `/fr`, `/fr/brand`, `/fr/docs` et `/fr/carte`. Changer de langue garde la même page ; dans la carte, le choix est dans les réglages.
 
@@ -49,7 +49,6 @@ Le site est sur Vercel, à <https://openafricamaps.vercel.app>. Chaque changemen
 | `src/app/(accueil)`, `(accueil-fr)` | Les pages `/` et `/brand`, dans chaque langue |
 | `src/app/(docs)`, `(docs-fr)` | La documentation, dans chaque langue |
 | `src/app/(carte)`, `src/app/(carte-fr)` | Les pages de la carte : une par écran (`/carte/trajet`, `/fr/carte/trajet`…), avec son titre. La carte est dans leur `layout.tsx` : elle reste en place d'un écran à l'autre |
-| `src/app/oam-server` | Le relais vers l'administration du service |
 | `src/langue.ts` | Les langues, et l'adresse d'une page dans chacune |
 | `src/accueil` | Les sections de la présentation et leurs animations |
 | `src/accueil/texts.ts` | Tous les textes de la présentation, en anglais et en français |
@@ -94,7 +93,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-Les essais `test:e2e` ouvrent Edge et demandent le service. Celui de l'administration demande aussi son code, dans `E2E_ADMIN_CODE`. Il change des données : lancez-le seulement sur un service d'essai, avec une copie de la base et son propre `OAM_DATA_DIR`. `E2E_SITE` donne l'adresse d'un autre site à essayer.
+Les essais `test:e2e` ouvrent Edge et demandent le service. `E2E_SITE` donne l'adresse d'un autre site à essayer.
 Celui de l'application installée demande la version construite (`pnpm build` puis `pnpm start`) et une carte hors ligne préparée.
 
 ## Données

@@ -1,3 +1,4 @@
+import { numberSetting } from '../../../settings/number-settings';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -95,7 +96,7 @@ export class LocalGeocodingProvider {
     const normalized = normalizeQuery(boundSearchQuery(query));
     if (normalized.length < 2) return [];
 
-    const limit = options.limit ?? (Number(process.env.GEOCODING_LIMIT) || 6);
+    const limit = options.limit ?? numberSetting('GEOCODING_LIMIT');
     const countries = options.countryCodes?.map((c) => c.toUpperCase()) ?? null;
     const bias = options.bias;
 

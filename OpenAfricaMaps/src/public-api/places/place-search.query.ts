@@ -1,3 +1,4 @@
+import { numberSetting } from '../../settings/number-settings';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeCursor, invalidCursor } from '../pagination';
@@ -14,7 +15,6 @@ import {
 import { hydratePlacePage, type RankedPlaceRow } from './place-hydrate';
 import { typedPlaceFilter } from './typed-place-filter.sql';
 import {
-  DEFAULT_RADIUS_METERS,
   MAX_RADIUS_METERS,
   type AlongRoutePlaceQuery,
   type PlacePage,
@@ -58,7 +58,7 @@ async function nearestPlaces(
   prisma: PrismaService,
   query: PlaceQuery,
   text: Prisma.Sql,
-  defaultRadius = DEFAULT_RADIUS_METERS,
+  defaultRadius = numberSetting('OAM_DEFAULT_RADIUS_METERS'),
 ): Promise<PlacePage> {
   const near = query.near!;
   const radius = Math.min(

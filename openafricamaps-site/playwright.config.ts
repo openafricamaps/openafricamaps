@@ -23,10 +23,8 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [
-    { name: 'ordinateur', testIgnore: /telephone|admin|reglages/, use: { viewport: { width: 1360, height: 850 } } },
+    { name: 'ordinateur', testIgnore: /telephone/, use: { viewport: { width: 1360, height: 850 } } },
     { name: 'telephone', testMatch: /telephone/, use: devices['Pixel 7'] },
-    // Keys and settings change the service for everyone: last, and one at a time.
-    { name: 'administration', testMatch: /admin|reglages/, dependencies: ['ordinateur', 'telephone'], workers: 1, use: { viewport: { width: 1360, height: 850 } } },
   ],
   webServer: { command: 'pnpm dev', url: SITE, reuseExistingServer: true },
 });

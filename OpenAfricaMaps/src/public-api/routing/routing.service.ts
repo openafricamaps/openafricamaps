@@ -22,8 +22,13 @@ import type {
   OptimizeRequest,
   OptimizeResult,
 } from './routing-operations.types';
-import type { RouteRequest, RouteResult } from './routing.types';
-import { trafficProfileEnabled } from './traffic-profile';
+import type {
+  RoutePoint,
+  RouteRequest,
+  RouteResult,
+  TransportMode,
+} from './routing.types';
+import { congestionMultiplier, trafficProfileEnabled } from './traffic-profile';
 
 /** Un itinéraire entre deux points fixes ne change pas d'une minute à l'autre. */
 const ROUTE_CACHE_TTL_SECONDS = 300;
@@ -78,6 +83,13 @@ export class RoutingService {
    * 10 × 10 vaut cent itinéraires.
    */
   async matrix(request: MatrixRequest): Promise<MatrixResult> {
+    return this.matrixOffPeak(
+      await this.withCongestion(request, request.origins[0]),
+    );
+  }
+
+  /** Without the rush hours: for a caller that applies `slowdownFrom` itself. */
+  matrixOffPeak(request: MatrixRequest): Promise<MatrixResult> {
     return this.redis.remember(
       matrixCacheKey(request),
       ROUTE_CACHE_TTL_SECONDS,
@@ -106,18 +118,20 @@ export class RoutingService {
    * d'aucune donnée temps réel.
    */
   async isochrone(request: IsochroneRequest): Promise<IsochroneResult> {
+    const timed = await this.withCongestion(request, request.center);
     return this.redis.remember(
-      isochroneCacheKey(request),
+      isochroneCacheKey(timed),
       ISOCHRONE_CACHE_TTL_SECONDS,
-      () => this.osrm.isochrone(request),
+      () => this.osrm.isochrone(timed),
     );
   }
 
   async optimize(request: OptimizeRequest): Promise<OptimizeResult> {
+    const timed = await this.withCongestion(request, request.waypoints[0]);
     return this.redis.remember(
-      optimizeCacheKey(request),
+      optimizeCacheKey(timed),
       ROUTE_CACHE_TTL_SECONDS,
-      () => this.osrm.optimize(request),
+      () => this.osrm.optimize(timed),
     );
   }
 
@@ -126,19 +140,46 @@ export class RoutingService {
   }
 
   /**
-   * Ajoute le fuseau du départ, uniquement quand le profil de trafic en dépend.
-   * Une base indisponible dégrade l'ETA (heures lues en UTC), jamais l'itinéraire.
+   * How much longer a trip leaving at a given moment takes, at the local time
+   * of `point`: 1 outside the rush hours.
    */
+  async slowdownFrom(
+    point: RoutePoint,
+    mode: TransportMode,
+  ): Promise<(departure: Date) => number> {
+    if (!trafficProfileEnabled()) return () => 1;
+    const timezone = await this.localTimezone(point);
+    return (departure) => congestionMultiplier(departure, timezone, mode);
+  }
+
+  private async withCongestion<
+    T extends { mode: TransportMode; departureTime?: Date },
+  >(request: T, start: RoutePoint): Promise<T & { congestion: number }> {
+    const slowdown = await this.slowdownFrom(start, request.mode);
+    return {
+      ...request,
+      congestion: slowdown(request.departureTime ?? new Date()),
+    };
+  }
+
   private async withLocalTime(request: RouteRequest): Promise<RouteRequest> {
     if (request.timezone || !trafficProfileEnabled()) return request;
+    const timezone = await this.localTimezone(request.waypoints[0]);
+    return timezone ? { ...request, timezone } : request;
+  }
+
+  /**
+   * Fuseau du départ, lu uniquement quand le profil de trafic en dépend. Une
+   * base indisponible dégrade l'ETA (heures lues en UTC), jamais l'itinéraire.
+   */
+  private async localTimezone(point: RoutePoint): Promise<string | undefined> {
     try {
-      const timezone = await timezoneAt(this.prisma, request.waypoints[0]);
-      return timezone ? { ...request, timezone } : request;
+      return await timezoneAt(this.prisma, point);
     } catch (error) {
       this.logger.warn(
         `Fuseau horaire du départ indisponible, heures lues en UTC: ${String(error)}`,
       );
-      return request;
+      return undefined;
     }
   }
 }

@@ -66,6 +66,19 @@ Pour changer ce qu’elle montre, changez les valeurs. Pour la déplacer, utilis
 
 La carte ne lit pas le GPS : donnez-lui la `position` obtenue par votre application. Les crédits doivent rester visibles : si vos vues les cachent, mettez `showCredits: false` et placez `OamCredits` vous-même.
 
+### Mettre une icône sur un repère
+
+```swift
+markers: [
+  OamMarker(id: "moto", position: LatLng(12.65, -8.0), label: "Awa", color: "#0F766E", icon: .motorcycle),
+  OamMarker(id: "shop", position: LatLng(12.64, -8.01), icon: .image(named: "logo", size: 48)),
+]
+```
+
+Les noms sont `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. L’icône se dessine dans le rond, qui garde la couleur choisie avec `color`.
+
+Écrivez-les `.shop`. Votre propre image prend la place du rond. `size` est son plus grand côté, 40 par défaut.
+
 ## Poser un champ de recherche
 
 ```swift

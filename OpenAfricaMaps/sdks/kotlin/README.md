@@ -87,6 +87,25 @@ OamMap(
 
 Recompose to change what it shows; use the controller to move the camera. `controller.maplibre` gives access to everything else in [MapLibre Native](https://maplibre.org/maplibre-native/android/api/).
 
+### Icons on the markers
+
+```kotlin
+val logo = ImageBitmap.imageResource(R.drawable.logo)
+
+OamMap(
+    client = oam,
+    center = GeoPoint(12.6392, -8.0028),
+    markers = listOf(
+        OamMarker("moto", GeoPoint(12.65, -8.0), "Awa", Color(0xFF0F766E), OamIcon.Motorcycle),
+        OamMarker("shop", GeoPoint(12.64, -8.01), icon = OamIcon.Picture(logo, size = 48f)),
+    ),
+)
+```
+
+The names are `Motorcycle`, `Bicycle`, `Car`, `Bus`, `Truck`, `Shop`, `Market`, `Restaurant`, `Hotel`, `Home`, `Pharmacy`, `Hospital`, `School`, `Bank`, `Fuel`, `Garage`, `Package`, `Person`, `Flag`, `Star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+They are the values of `OamIcon`. Your own picture takes the place of the dot. `size` is its longest side, 40 by default. Keep it from one composition to the next, as `imageResource` does.
+
 The map does not read the GPS: pass the `position` your app gets. MapLibre still adds the two location permissions to your manifest; without a use for them, take them out:
 
 ```xml

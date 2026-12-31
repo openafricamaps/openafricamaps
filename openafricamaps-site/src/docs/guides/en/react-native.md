@@ -79,6 +79,23 @@ const map = useRef<OamMapController>(null);
 - The map does not read the GPS: give it the `position` your app obtained.
 - The credits must stay visible. Move them with `creditsStyle`, or set `showCredits={false}` and place `OamCredits` yourself.
 
+### Icons on the markers
+
+```tsx
+<OamMap
+  client={oam}
+  center={[12.6392, -8.0028]}
+  markers={[
+    { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+    { id: 'shop', point: [12.64, -8.01], icon: { source: require('./logo.png'), size: 48 } },
+  ]}
+/>
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Your own picture takes the place of the dot. `size` is its longest side, 40 by default. The dot stays while the picture loads, and if it cannot be read.
+
 ## Add a search field
 
 ```tsx

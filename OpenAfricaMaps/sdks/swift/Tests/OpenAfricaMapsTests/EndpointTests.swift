@@ -341,9 +341,11 @@ struct EndpointTests {
     },
     Request(
       "isochrone",
-      #"GET /routes/isochrone center=12.6392,-8.0028 & contours=5,10 & mode=driving"#
+      #"GET /routes/isochrone center=12.6392,-8.0028 & contours=5,10 & departure_time=2026-01-02T03:04:05.000Z & mode=driving"#
     ) {
-      _ = try await $0.isochrone(center: a, contours: [5, 10], mode: .driving)
+      _ = try await $0.isochrone(
+        center: a, contours: [5, 10], mode: .driving,
+        departureTime: moment)
     },
     Request(
       "mapStyles",

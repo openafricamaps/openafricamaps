@@ -34,7 +34,7 @@ Chaque réponse JSON a la même forme :
 | Adresse | Rôle |
 | :--- | :--- |
 | `GET /v1` | Les quatre familles, leurs services et leurs adresses |
-| `GET /v1/capabilities` | Fonctions disponibles (`true` ou `false`) et modes de trajet (`modes`) |
+| `GET /v1/capabilities` | Fonctions disponibles (`true` ou `false`), modes de trajet (`modes`) et taille permise d'une demande (`limits`) |
 | `GET /v1/health` | L'API répond-elle ? |
 | `GET /legal` | Page des licences |
 
@@ -63,10 +63,10 @@ Détails dans [Cartes et hors ligne](Cartes-et-hors-ligne.md).
 | | `POST /v1/routes/directions` | `waypoints` : de 2 à 25 points |
 | | `GET /v1/routes/eta` | `from`, `to`, `mode`, `avoid`, `depart_at` |
 | Navigation API | `GET /v1/routes/navigation` | Comme `directions`, sans `alternatives` ; en plus `language`, `destination_name` |
-| Distance Matrix API | `GET /v1/routes/matrix` | `origins`, `destinations`, `mode` : 25 points par côté, 300 cases au plus |
-| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination`, `before` (arrêts à faire avant d'autres) |
+| Distance Matrix API | `GET /v1/routes/matrix` | `origins`, `destinations`, `mode`, `departure_time` : 25 points par côté, 300 cases au plus |
+| Route Optimization API | `GET` ou `POST /v1/routes/optimize` | `waypoints` (50 au plus), `mode`, `roundtrip`, `source`, `destination`, `before` (arrêts à faire avant d'autres), `departure_time` |
 | | `POST /v1/routes/optimize/fleet` | `vehicles` (20 au plus), `stops` (80 au plus), `mode`, `departureTime`, `balance`, `geometry` |
-| Isochrone API | `GET /v1/routes/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode` |
+| Isochrone API | `GET /v1/routes/isochrone` | `center`, `contours` (1 à 5 durées, de 1 à 60 minutes), `mode`, `departure_time` |
 | Roads API | `GET` ou `POST /v1/routes/map-matching` | `path` : de 2 à 100 points |
 | | `GET /v1/routes/nearest` | `at`, `mode`, `number` (1 à 10) |
 
@@ -109,7 +109,7 @@ Détails dans [Données](Donnees.md#zones-et-heure-locale).
 
 Avant les familles, les adresses étaient à plat : `/v1/directions`, `/v1/geocode`, `/v1/countries`, `/v1/tiles`… Elles **répondent toujours**, de la même façon. Leur réponse contient l'en-tête `Link` avec `rel="successor-version"`, qui donne la nouvelle adresse. La liste est dans `src/public-api/api-catalog.ts`, seul endroit où les noms et les adresses sont écrits.
 
-L'administration (`/v1/admin/*`) est décrite dans [Exploitation](Exploitation.md#ladministration).
+L'administration (`/admin` et `/v1/admin/*`) est décrite dans [Exploitation](Exploitation.md#ladministration).
 
 ## Les clés
 

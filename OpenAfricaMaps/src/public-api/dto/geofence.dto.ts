@@ -1,6 +1,5 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsLatitude,
@@ -13,11 +12,9 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MaxItems } from '../../common/validators/max-items.validator';
 import { MAX_RADIUS_METERS } from '../places/place-query.types';
 import { AggregateCenterDto, PolygonDto } from './places-aggregate.dto';
-
-export const MAX_GEOFENCE_POINTS = 100;
-export const MAX_GEOFENCE_ZONES = 50;
 
 export class GeofencePointDto {
   @IsOptional()
@@ -64,14 +61,14 @@ export class GeofenceZoneDto {
 export class GeofenceDto {
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_GEOFENCE_POINTS)
+  @MaxItems('OAM_MAX_GEOFENCE_POINTS')
   @ValidateNested({ each: true })
   @Type(() => GeofencePointDto)
   points: GeofencePointDto[];
 
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_GEOFENCE_ZONES)
+  @MaxItems('OAM_MAX_GEOFENCE_ZONES')
   @ValidateNested({ each: true })
   @Type(() => GeofenceZoneDto)
   zones: GeofenceZoneDto[];

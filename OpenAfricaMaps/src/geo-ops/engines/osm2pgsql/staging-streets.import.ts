@@ -5,7 +5,7 @@ import type { ImportContext, ImportOutcome } from '../import-engine.types';
  * `highway=*` values kept as streets. Footways, paths and tracks are left out:
  * they rarely carry a name people search for, and they would flood results.
  */
-const STREET_CLASSES = [
+export const STREET_CLASSES = [
   'motorway',
   'trunk',
   'primary',

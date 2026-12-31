@@ -1,6 +1,7 @@
 import {
   Camera,
   GeoJSONSource,
+  Images,
   Layer,
   Map as MapLibreMap,
   type CameraRef,
@@ -40,6 +41,7 @@ import {
   type OamMarker,
   type OamZone,
 } from './map-shapes';
+import { useMarkerImages } from './marker-icons';
 
 export interface OamMapPadding {
   top?: number;
@@ -126,6 +128,27 @@ const MARKERS = 'oam-sdk-markers';
 const POSITIONS = 'oam-sdk-position';
 
 const NONE: readonly never[] = [];
+/** Dark on a light colour, such as yellow, and white on the others. */
+const ICON_COLOR = [
+  'let',
+  'rgb',
+  ['to-rgba', ['to-color', ['get', 'color']]],
+  [
+    'case',
+    [
+      '>',
+      [
+        '+',
+        ['*', 0.299, ['at', 0, ['var', 'rgb']]],
+        ['*', 0.587, ['at', 1, ['var', 'rgb']]],
+        ['*', 0.114, ['at', 2, ['var', 'rgb']]],
+      ],
+      170,
+    ],
+    '#241C19',
+    '#FFFFFF',
+  ],
+] as never;
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 /**
@@ -175,7 +198,11 @@ export function OamMap({
   const { ink, outline } = palette(dark);
   const zoneData = useMemo(() => zoneShapes(zones), [zones]);
   const lineData = useMemo(() => lineShapes(lines), [lines]);
-  const markerData = useMemo(() => markerShapes(markers), [markers]);
+  const { images, sides } = useMarkerImages(markers);
+  const markerData = useMemo(
+    () => markerShapes(markers, sides),
+    [markers, sides],
+  );
   const positionData = useMemo(
     () => positionShapes(position, positionColor),
     [position, positionColor],
@@ -205,6 +232,7 @@ export function OamMap({
         }}
       >
         <Camera ref={camera} initialViewState={opening} />
+        <Images images={images} />
         <GeoJSONSource id={ZONES} data={zoneData}>
           <Layer
             id={ZONES}
@@ -259,11 +287,36 @@ export function OamMap({
           <Layer
             id={MARKERS}
             type="circle"
+            filter={['!', ['has', 'picture']]}
             paint={{
               'circle-color': ['get', 'color'],
               'circle-radius': ['get', 'radius'],
               'circle-stroke-color': outline,
               'circle-stroke-width': 2.5,
+            }}
+          />
+          <Layer
+            id={`${MARKERS}-icon`}
+            type="symbol"
+            filter={['has', 'icon']}
+            layout={{
+              'icon-image': ['get', 'icon'],
+              'icon-size': ['get', 'scale'],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+            }}
+            paint={{ 'icon-color': ICON_COLOR }}
+          />
+          {/* Apart: one layer cannot hold both images to colour and pictures. */}
+          <Layer
+            id={`${MARKERS}-picture`}
+            type="symbol"
+            filter={['has', 'picture']}
+            layout={{
+              'icon-image': ['get', 'picture'],
+              'icon-size': ['get', 'scale'],
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
             }}
           />
           <Layer
@@ -274,7 +327,16 @@ export function OamMap({
               'text-font': ['Noto Sans Medium'],
               'text-size': 13,
               'text-anchor': 'top',
-              'text-offset': [0, 0.9],
+              // Just under the point, whatever its size.
+              'text-offset': [
+                'interpolate',
+                ['linear'],
+                ['get', 'radius'],
+                0,
+                ['literal', [0, 0.28]],
+                130,
+                ['literal', [0, 10.28]],
+              ],
               'text-optional': true,
             }}
             paint={{

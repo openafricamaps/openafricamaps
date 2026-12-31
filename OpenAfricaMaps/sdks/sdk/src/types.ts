@@ -687,6 +687,11 @@ export interface Capabilities {
   features: Partial<Record<ApiFeature, boolean>>;
   /** Travel modes with an engine of their own; absent on older servers. */
   modes?: TransportMode[];
+  /**
+   * What one request may hold, such as `tourStops` or `batchItems`. The
+   * operator can change it; absent on older servers.
+   */
+  limits?: Record<string, number>;
 }
 
 export interface HealthStatus {

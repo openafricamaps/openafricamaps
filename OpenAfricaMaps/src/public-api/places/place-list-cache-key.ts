@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { boundSearchQuery } from '../../common/utils/sql-like.util';
+import { chosenTag } from '../../settings/runtime-settings';
 import type { PlaceQuery } from './place-query.types';
 
 /**
@@ -17,7 +18,8 @@ export function placeListCacheKey(query: PlaceQuery): string {
     boundSearchQuery(query.query ?? '').toLowerCase(),
     query.near &&
       `${query.near.latitude.toFixed(5)},${query.near.longitude.toFixed(5)}`,
-    query.radiusMeters,
+    query.radiusMeters ??
+      (query.near ? chosenTag('OAM_DEFAULT_RADIUS_METERS') : null),
     query.bbox && [
       query.bbox.west,
       query.bbox.south,

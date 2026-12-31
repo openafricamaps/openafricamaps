@@ -28,7 +28,7 @@ async function save(screens: Array<() => Promise<unknown>>): Promise<void> {
   const files = performance
     .getEntriesByType('resource')
     .map((entry) => new URL(entry.name))
-    .filter((url) => url.origin === location.origin && !url.pathname.startsWith('/oam-server') && !url.search.includes('_rsc'))
+    .filter((url) => url.origin === location.origin && !url.search.includes('_rsc'))
     .map((url) => url.pathname + url.search);
   const { port1, port2 } = new MessageChannel();
   await new Promise((resolve) => {

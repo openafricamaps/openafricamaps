@@ -66,6 +66,19 @@ To change what it shows, change the values. To move it, use the controller. `con
 
 The map does not read the GPS: give it the `position` your app obtained. The credits must stay visible: if your views cover them, set `showCredits: false` and place `OamCredits` yourself.
 
+### Icons on the markers
+
+```swift
+markers: [
+  OamMarker(id: "moto", position: LatLng(12.65, -8.0), label: "Awa", color: "#0F766E", icon: .motorcycle),
+  OamMarker(id: "shop", position: LatLng(12.64, -8.01), icon: .image(named: "logo", size: 48)),
+]
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Write them `.shop`. Your own picture takes the place of the dot. `size` is its longest side, 40 by default.
+
 ## Add a search field
 
 ```swift

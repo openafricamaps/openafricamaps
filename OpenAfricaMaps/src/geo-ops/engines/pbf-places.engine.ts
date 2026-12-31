@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ensureExtract } from '../../sync/pbf/extract';
 import { filterAndExport } from '../../sync/pbf/osmium-export';
-import { toolAvailable } from '../../tools/tool-runner';
 import {
   emptyOutcome,
   type ImportContext,
@@ -21,10 +20,6 @@ import { writePlaceFeatures } from './places/place-features.import';
  * s'applique vraiment. Un lieu corrigé par un agent de terrain garde ses champs
  * corrigés ; les autres suivent OSM. L'écriture est déléguée à
  * `src/sync/places/`, seul endroit du dépôt qui écrit un lieu OSM.
- *
- * ⚠️ Exige Docker et l'image osmium. `isAvailable()` le vérifie AVANT de
- * télécharger 173 Mo : découvrir un prérequis manquant au milieu d'un import
- * est le pire moment.
  */
 
 @Injectable()
@@ -32,10 +27,6 @@ export class PbfPlacesEngine {
   private readonly logger = new Logger(PbfPlacesEngine.name);
 
   constructor(private readonly prisma: PrismaService) {}
-
-  isAvailable(): Promise<boolean> {
-    return toolAvailable('osmium');
-  }
 
   async run(context: ImportContext): Promise<ImportOutcome> {
     const outcome = emptyOutcome();

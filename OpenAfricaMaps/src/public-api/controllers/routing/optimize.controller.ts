@@ -1,9 +1,14 @@
+import {
+  NUMBER_SETTINGS,
+  numberSetting,
+} from '../../../settings/number-settings';
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
+import { parseDepartureTime } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
 import type { RoutePoint } from '../../routing/routing.types';
 import { checkBefore, parseBefore } from './optimize-order';
@@ -11,7 +16,7 @@ import { parseMode, parsePointList } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
 import { API } from '../../api-catalog';
 
-const MAX_OPTIMIZE_WAYPOINTS = 50;
+const TOUR_LIMIT = `Up to ${NUMBER_SETTINGS.OAM_MAX_TOUR_STOPS.fallback} waypoints, unless the operator chose another limit (\`limits.tourStops\` of /v1/capabilities).`;
 
 const BEFORE_DESCRIPTION =
   'Stops that must come before others, as pairs of indices of `waypoints` counted from 0. `[1, 2]` puts waypoint 1 before waypoint 2: a parcel is picked up before it is delivered.';
@@ -28,7 +33,7 @@ export class PublicOptimizeController {
   @Get()
   @ApiOperation({
     summary: 'Optimize stop order for a delivery / pickup tour (TSP)',
-    description: `Up to ${MAX_OPTIMIZE_WAYPOINTS} waypoints separated by \`;\`.`,
+    description: `${TOUR_LIMIT} Separated by \`;\`.`,
   })
   @ApiQuery({
     name: 'waypoints',
@@ -45,11 +50,18 @@ export class PublicOptimizeController {
     example: '1,2',
     description: `${BEFORE_DESCRIPTION} Pairs are separated by \`;\`.`,
   })
+  @ApiQuery({
+    name: 'departure_time',
+    required: false,
+    example: '2026-11-19T08:00:00Z',
+    description:
+      'ISO 8601, now when omitted. Travel times are longer at rush hour when the operator turned that on.',
+  })
   async get(@Query() query: Record<string, string>) {
     const waypoints = parsePointList(
       query.waypoints,
       'waypoints',
-      MAX_OPTIMIZE_WAYPOINTS,
+      numberSetting('OAM_MAX_TOUR_STOPS'),
     );
     return this.execute(waypoints, {
       mode: query.mode,
@@ -60,13 +72,14 @@ export class PublicOptimizeController {
         'last',
       ]),
       before: parseBefore(query.before, waypoints.length),
+      departureTime: parseDepartureTime(query.departure_time),
     });
   }
 
   @Post()
   @ApiOperation({
     summary: 'Optimize stop order for a multi-stop tour (POST)',
-    description: `Up to ${MAX_OPTIMIZE_WAYPOINTS} waypoints.`,
+    description: TOUR_LIMIT,
   })
   @ApiBody({
     schema: {
@@ -76,7 +89,6 @@ export class PublicOptimizeController {
         waypoints: {
           type: 'array',
           minItems: 2,
-          maxItems: MAX_OPTIMIZE_WAYPOINTS,
           example: [
             { latitude: 12.6392, longitude: -8.0028 },
             { latitude: 12.65, longitude: -7.98 },
@@ -98,6 +110,7 @@ export class PublicOptimizeController {
           },
           example: [[1, 2]],
         },
+        departure_time: { type: 'string', example: '2026-11-19T08:00:00Z' },
       },
     },
   })
@@ -110,6 +123,7 @@ export class PublicOptimizeController {
       source?: string;
       destination?: string;
       before?: unknown;
+      departure_time?: string;
     },
   ) {
     const raw = body?.waypoints;
@@ -120,10 +134,11 @@ export class PublicOptimizeController {
         'waypoints',
       );
     }
-    if (raw.length > MAX_OPTIMIZE_WAYPOINTS) {
+    const max = numberSetting('OAM_MAX_TOUR_STOPS');
+    if (raw.length > max) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,
-        `\`waypoints\` is limited to ${MAX_OPTIMIZE_WAYPOINTS} points.`,
+        `\`waypoints\` is limited to ${max} points.`,
         'waypoints',
       );
     }
@@ -157,6 +172,7 @@ export class PublicOptimizeController {
         'last',
       ]),
       before: parseBefore(body.before, waypoints.length),
+      departureTime: parseDepartureTime(body.departure_time),
     });
   }
 
@@ -168,6 +184,7 @@ export class PublicOptimizeController {
       source?: 'any' | 'first';
       destination?: 'any' | 'last';
       before?: Array<[number, number]>;
+      departureTime?: Date;
     },
   ) {
     if (waypoints.length < 2) {

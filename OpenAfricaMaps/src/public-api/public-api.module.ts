@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 
+import { AdminBasemapController } from './controllers/admin-basemap.controller';
 import { ConsoleModule } from '../console/console.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RedisModule } from '../redis/redis.module';
@@ -21,7 +22,11 @@ import {
  */
 @Module({
   imports: [PrismaModule, RedisModule, RoutingModule, ConsoleModule],
-  controllers: [...PUBLIC_API_CONTROLLERS, LegalController],
+  controllers: [
+    ...PUBLIC_API_CONTROLLERS,
+    LegalController,
+    AdminBasemapController,
+  ],
   providers: [...PUBLIC_API_PROVIDERS],
   exports: [...PUBLIC_API_EXPORTS],
 })

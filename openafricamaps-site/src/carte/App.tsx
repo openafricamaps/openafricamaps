@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import {
-  ChevronDown, ChevronUp, CloudDownload, Ellipsis, Hexagon, LibraryBig, MapPinned, Route, Settings2, ShieldCheck, Waypoints, Wrench,
+  ChevronDown, ChevronUp, CloudDownload, Ellipsis, Hexagon, LibraryBig, MapPinned, Route, Settings2, Waypoints, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { ScreenGuard } from './components/ScreenGuard';
@@ -30,7 +30,6 @@ const LOAD = {
   Territory: () => import('./screens/Territory'),
   Tools: () => import('./screens/tools/Tools'),
   Offline: () => import('./screens/Offline'),
-  Admin: () => import('./screens/admin/Admin'),
   Preferences: () => import('./screens/Preferences'),
   More: () => import('./screens/More'),
 };
@@ -41,7 +40,6 @@ const Zones = screen(LOAD.Zones, 'Zones');
 const Territory = screen(LOAD.Territory, 'Territory');
 const Tools = screen(LOAD.Tools, 'Tools');
 const Offline = screen(LOAD.Offline, 'Offline');
-const Admin = screen(LOAD.Admin, 'Admin');
 const Preferences = screen(LOAD.Preferences, 'Preferences');
 const More = screen(LOAD.More, 'More');
 
@@ -61,7 +59,6 @@ export const ENTRIES: Entry[] = [
   { id: 'territoire', icon: LibraryBig, screen: Territory },
   { id: 'outils', icon: Wrench, screen: Tools },
   { id: 'hors-ligne', icon: CloudDownload, screen: Offline },
-  { id: 'admin', icon: ShieldCheck, screen: Admin },
   { id: 'reglages', icon: Settings2, screen: Preferences },
 ];
 

@@ -13,6 +13,7 @@ import {
   EDITABLE_SETTINGS,
   isEditable,
   type EditableSettingName,
+  type SettingRule,
 } from './editable-settings';
 import {
   DISABLED_FEATURES,
@@ -31,6 +32,8 @@ export interface SettingView {
   source: 'admin' | 'env' | 'default';
   /** The value that applies once the choice of the administration is removed. */
   initial: string;
+  /** The values accepted. */
+  rule: SettingRule;
 }
 
 export interface SettingsView {
@@ -162,13 +165,14 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
 }
 
 function viewOf(name: EditableSettingName): SettingView {
-  const { fallback } = EDITABLE_SETTINGS[name];
+  const { fallback, rule } = EDITABLE_SETTINGS[name];
   const fromEnv = process.env[name]?.trim();
   const initial = fromEnv || fallback;
   return {
     value: setting(name)?.trim() || fallback,
     source: isChosen(name) ? 'admin' : fromEnv ? 'env' : 'default',
     initial,
+    rule,
   };
 }
 

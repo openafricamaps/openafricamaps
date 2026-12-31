@@ -8,7 +8,6 @@ import { isAbsolute, join, resolve } from 'path';
  *   <OAM_DATA_DIR>/
  *     extracts/   <region>-latest.osm.pbf (+ .meta.json), working files
  *     osrm/       <profile>/<version>/<profile>.osrm.*  and  <profile>/current
- *     traffic/    segment speeds uploaded by the operator; the only area the API writes to
  *     tiles/      <version>/basemap.pmtiles (+ meta.json)  and  current
  *     sources/    Planetiler inputs: water polygons, Natural Earth (downloaded once)
  *     tmp/        merged extracts and other scratch files
@@ -24,7 +23,7 @@ export function dataDir(): string {
 }
 
 export type DataArea =
-  'extracts' | 'osrm' | 'traffic' | 'tiles' | 'offline' | 'sources' | 'tmp';
+  'extracts' | 'osrm' | 'tiles' | 'offline' | 'sources' | 'tmp';
 
 /** Absolute path of `parts` inside a data area. */
 export function dataPath(area: DataArea, ...parts: string[]): string {
@@ -44,6 +43,3 @@ export async function ensureDataArea(area: DataArea): Promise<string> {
 
 /** File name of the basemap inside a version of data/tiles. */
 export const BASEMAP_FILE = 'basemap.pmtiles';
-
-/** Segment speeds, inside data/traffic. */
-export const TRAFFIC_FILE = 'traffic-overrides.csv';

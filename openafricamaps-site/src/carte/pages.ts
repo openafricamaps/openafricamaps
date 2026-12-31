@@ -16,25 +16,15 @@ export const SCREENS = {
   'outils/trace': named('GPS trace', 'Trace GPS'),
   'outils/image': named('Map image', 'Image de carte'),
   'outils/developpeurs': named('For developers', 'Pour développeurs'),
-  'outils/etat': named('Status of the service', 'État du service'),
   'hors-ligne': named('Offline', 'Hors ligne'),
-  admin: named('Administration', 'Administration'),
-  'admin/resume': named('Summary', 'Résumé'),
-  'admin/pays': named('Countries', 'Pays'),
-  'admin/travaux': named('Jobs', 'Travaux'),
-  'admin/lieux': named('My places', 'Mes lieux'),
-  'admin/cles': named('Keys', 'Clés'),
-  'admin/vitesses': named('Speeds', 'Vitesses'),
-  'admin/fonctions': named('Features', 'Fonctions'),
-  'admin/reglages': named('Settings', 'Réglages'),
   reglages: named('Settings', 'Réglages'),
   plus: named('More', 'Plus'),
 };
 export type ScreenPath = keyof typeof SCREENS;
 
-/** The parts of a screen that have their own address: "outils" gives "adresses", "trace"… */
-export const partsOf = (screen: 'outils' | 'admin'): string[] =>
-  Object.keys(SCREENS).filter((path) => path.startsWith(`${screen}/`)).map((path) => path.slice(screen.length + 1));
+/** The tools, which have their own address: "adresses", "trace"… */
+export const toolPaths = (): string[] =>
+  Object.keys(SCREENS).filter((path) => path.startsWith('outils/')).map((path) => path.slice('outils/'.length));
 
 /** The screen of an address, or null when there is none. "/carte" alone opens the first one. */
 export function screenOf([first = 'explorer', ...rest]: string[]): ScreenPath | null {

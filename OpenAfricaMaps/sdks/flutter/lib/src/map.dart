@@ -1,11 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Uint8List;
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import 'client.dart';
 import 'credits.dart';
+import 'icons_data.dart';
+import 'marker_icon.dart';
 import 'models.dart';
 
 /// [white], [grayscale] and [black] need a Protomaps basemap: see `mapStyles()`.
@@ -27,8 +33,9 @@ class OamMarker {
     required this.point,
     this.label,
     this.color = const Color(0xFFC4502A),
-    this.radius = 8,
-  });
+    this.icon,
+    double? radius,
+  }) : radius = radius ?? (icon == null ? 8 : 14);
 
   /// Unique on the map.
   final String id;
@@ -37,6 +44,12 @@ class OamMarker {
   /// Written under the point.
   final String? label;
   final Color color;
+
+  /// An icon inside the dot, such as [OamIcon.shop], or your own picture in its
+  /// place.
+  final OamIcon? icon;
+
+  /// Of the dot: 8 by default, 14 with an icon.
   final double radius;
 
   @override
@@ -46,10 +59,11 @@ class OamMarker {
       other.point == point &&
       other.label == label &&
       other.color == color &&
+      other.icon == icon &&
       other.radius == radius;
 
   @override
-  int get hashCode => Object.hash(id, point, label, color, radius);
+  int get hashCode => Object.hash(id, point, label, color, icon, radius);
 }
 
 /// A line on the map, such as `OamRoute.points`.
@@ -277,6 +291,8 @@ class OamMap extends StatefulWidget {
 const _zones = 'oam-sdk-zones';
 const _lines = 'oam-sdk-lines';
 const _markers = 'oam-sdk-markers';
+const _markerIcons = 'oam-sdk-markers-icon';
+const _markerPictures = 'oam-sdk-markers-picture';
 const _position = 'oam-sdk-position';
 
 class _OamMapState extends State<OamMap> {
@@ -288,6 +304,12 @@ class _OamMapState extends State<OamMap> {
 
   /// Changes with every style: a drawing started for another one stops.
   int _style = 0;
+
+  /// Kept from one style to the next; null for a picture that did not load.
+  final Map<OamIcon, Future<_MarkerImage?>> _images = {};
+
+  /// The images that the current style has.
+  final Map<OamIcon, String> _added = {};
 
   @override
   void didUpdateWidget(OamMap old) {
@@ -303,7 +325,10 @@ class _OamMapState extends State<OamMap> {
     if (!_styleReady) return;
     if (!listEquals(old.zones, widget.zones)) _set(_zones, _zoneData());
     if (!listEquals(old.lines, widget.lines)) _set(_lines, _lineData());
-    if (!listEquals(old.markers, widget.markers)) _set(_markers, _markerData());
+    if (!listEquals(old.markers, widget.markers)) {
+      _set(_markers, _markerData());
+      unawaited(_addImages());
+    }
     if (old.position != widget.position ||
         old.positionColor != widget.positionColor) {
       _set(_position, _positionData());
@@ -316,10 +341,41 @@ class _OamMapState extends State<OamMap> {
     unawaited(map.setGeoJsonSource(source, data));
   }
 
+  /// The markers keep their dots until their images are there.
+  Future<void> _addImages() async {
+    final map = _map;
+    final style = _style;
+    if (map == null) return;
+    final icons = {for (final marker in widget.markers) ?marker.icon};
+    await Future.wait([
+      for (final icon in icons)
+        if (!_added.containsKey(icon)) _addImage(map, style, icon),
+    ]);
+  }
+
+  Future<void> _addImage(
+    MapLibreMapController map,
+    int style,
+    OamIcon icon,
+  ) async {
+    final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final loading = _images[icon] ??= _MarkerImage.load(icon, ratio);
+    final id = icon.name == null
+        ? 'oam-sdk-image-${_images.keys.toList().indexOf(icon)}'
+        : 'oam-sdk-icon-${icon.name}';
+    final image = await loading;
+    if (image == null || !mounted || map.isDisposed || style != _style) return;
+    await map.addImage(id, image.bytes, image.sdf, image.ratio);
+    if (!mounted || map.isDisposed || style != _style) return;
+    _added[icon] = id;
+    _set(_markers, _markerData());
+  }
+
   Future<void> _draw() async {
     final map = _map;
     if (map == null) return;
     final style = ++_style;
+    _added.clear();
     final outline = widget.theme.isDark ? '#16110F' : '#FFFFFF';
     final text = widget.theme.isDark ? '#EDE6E4' : '#241C19';
     final steps = <Future<void> Function()>[
@@ -377,6 +433,34 @@ class _OamMapState extends State<OamMap> {
           circleStrokeColor: outline,
           circleStrokeWidth: 2.5,
         ),
+        filter: const [
+          '!',
+          ['has', 'picture'],
+        ],
+      ),
+      () => map.addSymbolLayer(
+        _markers,
+        _markerIcons,
+        const SymbolLayerProperties(
+          iconImage: ['get', 'icon'],
+          iconSize: ['get', 'scale'],
+          iconColor: ['get', 'ink'],
+          iconAllowOverlap: true,
+          iconIgnorePlacement: true,
+        ),
+        filter: const ['has', 'icon'],
+      ),
+      // Apart: one layer cannot hold both images to colour and pictures.
+      () => map.addSymbolLayer(
+        _markers,
+        _markerPictures,
+        const SymbolLayerProperties(
+          iconImage: ['get', 'picture'],
+          iconSize: ['get', 'scale'],
+          iconAllowOverlap: true,
+          iconIgnorePlacement: true,
+        ),
+        filter: const ['has', 'picture'],
       ),
       () => map.addSymbolLayer(
         _markers,
@@ -386,7 +470,22 @@ class _OamMapState extends State<OamMap> {
           textFont: const ['Noto Sans Medium'],
           textSize: 13,
           textAnchor: 'top',
-          textOffset: const [0, 0.9],
+          // Just under the point, whatever its size.
+          textOffset: const [
+            'interpolate',
+            ['linear'],
+            ['get', 'radius'],
+            0,
+            [
+              'literal',
+              [0, 0.28],
+            ],
+            130,
+            [
+              'literal',
+              [0, 10.28],
+            ],
+          ],
           textOptional: true,
           textColor: text,
           textHaloColor: outline,
@@ -427,6 +526,7 @@ class _OamMapState extends State<OamMap> {
     _set(_lines, _lineData());
     _set(_markers, _markerData());
     _set(_position, _positionData());
+    unawaited(_addImages());
     if (!_announced) {
       _announced = true;
       widget.onReady?.call(OamMapController._(map));
@@ -436,7 +536,7 @@ class _OamMapState extends State<OamMap> {
   void _onCreated(MapLibreMapController map) {
     _map = map;
     map.onFeatureTapped.add((_, _, id, layer, _) {
-      if (layer != _markers) return;
+      if (![_markers, _markerIcons, _markerPictures].contains(layer)) return;
       for (final marker in widget.markers) {
         if (marker.id == id) return widget.onMarkerTap?.call(marker);
       }
@@ -472,10 +572,26 @@ class _OamMapState extends State<OamMap> {
     for (final marker in widget.markers)
       _feature(marker.id, 'Point', pointToGeoJson(marker.point), {
         'color': _hex(marker.color),
-        'radius': marker.radius,
         'label': marker.label ?? '',
+        ..._markerSize(marker),
       }),
   ]);
+
+  Map<String, Object> _markerSize(OamMarker marker) {
+    final icon = marker.icon;
+    final image = _added[icon];
+    if (icon == null || image == null) {
+      return {'radius': icon?.image == null ? marker.radius : 8};
+    }
+    final picture = icon.image != null;
+    return {
+      'radius': picture ? icon.size / 2 : marker.radius,
+      picture ? 'picture' : 'icon': image,
+      // An icon fills six tenths of the dot.
+      'scale': picture ? 1 : marker.radius / 20,
+      'ink': _inkOn(marker.color),
+    };
+  }
 
   Map<String, dynamic> _positionData() => _collection([
     if (widget.position case final point?)
@@ -548,6 +664,92 @@ Map<String, dynamic> _feature(
   'geometry': {'type': type, 'coordinates': coordinates},
   'properties': properties,
 };
+
+/// An image as the map engine takes it.
+class _MarkerImage {
+  const _MarkerImage(this.bytes, {required this.ratio, required this.sdf});
+
+  final Uint8List bytes;
+
+  /// Its pixels for one of the screen.
+  final double ratio;
+
+  /// Coloured by the map engine.
+  final bool sdf;
+
+  static Future<_MarkerImage?> load(OamIcon icon, double ratio) async {
+    final name = icon.name;
+    if (name != null) {
+      return _MarkerImage(
+        base64Decode(markerIcons[name]!),
+        ratio: 2,
+        sdf: true,
+      );
+    }
+    try {
+      final picture = await _pictureOf(icon.image!, ratio);
+      final bytes = await _resized(picture.image, icon.size * ratio);
+      picture.dispose();
+      return _MarkerImage(bytes, ratio: ratio, sdf: false);
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'openafricamaps',
+          context: ErrorDescription('while loading the picture of a marker'),
+        ),
+      );
+      return null;
+    }
+  }
+
+  static Future<ImageInfo> _pictureOf(ImageProvider provider, double ratio) {
+    final done = Completer<ImageInfo>();
+    final stream = provider.resolve(
+      ImageConfiguration(devicePixelRatio: ratio),
+    );
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (picture, _) {
+        stream.removeListener(listener);
+        done.complete(picture);
+      },
+      onError: (error, stack) {
+        stream.removeListener(listener);
+        done.completeError(error, stack);
+      },
+    );
+    stream.addListener(listener);
+    return done.future;
+  }
+
+  /// At its final size: the map engine makes large pictures look jagged.
+  static Future<Uint8List> _resized(ui.Image picture, double side) async {
+    final scale = side / max(picture.width, picture.height);
+    final width = max(1, (picture.width * scale).round());
+    final height = max(1, (picture.height * scale).round());
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      picture,
+      Rect.fromLTWH(0, 0, picture.width.toDouble(), picture.height.toDouble()),
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final drawing = recorder.endRecording();
+    final image = await drawing.toImage(width, height);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    drawing.dispose();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  }
+}
+
+/// Dark on a light colour, such as yellow, and white on the others.
+String _inkOn(Color color) =>
+    0.299 * color.r + 0.587 * color.g + 0.114 * color.b > 170 / 255
+    ? '#241C19'
+    : '#FFFFFF';
 
 String _hex(Color color) =>
     '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';

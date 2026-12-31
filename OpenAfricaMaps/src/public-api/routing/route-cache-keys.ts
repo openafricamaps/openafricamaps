@@ -10,6 +10,9 @@ import { chosenTag } from '../../settings/runtime-settings';
 /** These settings of the administration change every answer. */
 const tuning = () => chosenTag('OAM_PROFILES', 'OAM_ETA_FACTOR');
 
+const rushTag = (congestion = 1) =>
+  congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';
+
 /**
  * Coordonnées arrondies à 5 décimales (~1 m) dans la clé de cache : deux
  * requêtes issues d'un même point GPS bruité partagent ainsi leur résultat,
@@ -27,8 +30,7 @@ export function routeCacheKey(request: RouteRequest): string {
     request.timezone,
     request.mode,
   );
-  const traffic = congestion !== 1 ? `:cong=${congestion.toFixed(2)}` : '';
-  return `oam:public:route:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${traffic}${tuning()}:${points}`;
+  return `oam:public:route:${request.mode}:${request.alternatives ? 'alt' : 'single'}${avoid}${rushTag(congestion)}${tuning()}:${points}`;
 }
 
 /**
@@ -40,7 +42,7 @@ export function matrixCacheKey(request: MatrixRequest): string {
     points
       .map((p) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`)
       .join('|');
-  return `oam:public:matrix:${request.mode}${tuning()}:${format(request.origins)}>${format(request.destinations)}`;
+  return `oam:public:matrix:${request.mode}${rushTag(request.congestion)}${tuning()}:${format(request.origins)}>${format(request.destinations)}`;
 }
 
 /**
@@ -52,7 +54,7 @@ export function isochroneCacheKey(request: IsochroneRequest): string {
     .sort((a, b) => a - b)
     .join(',');
   const center = `${request.center.latitude.toFixed(5)},${request.center.longitude.toFixed(5)}`;
-  return `oam:public:isochrone:${request.mode}${tuning()}:${center}:${contours}`;
+  return `oam:public:isochrone:${request.mode}${rushTag(request.congestion)}${tuning()}:${center}:${contours}`;
 }
 
 export function optimizeCacheKey(request: OptimizeRequest): string {
@@ -67,5 +69,5 @@ export function optimizeCacheKey(request: OptimizeRequest): string {
   const before = request.before?.length
     ? `:before=${request.before.map((pair) => pair.join('<')).join(',')}`
     : '';
-  return `oam:public:optimize:${request.mode}${tuning()}:${flags}${before}:${points}`;
+  return `oam:public:optimize:${request.mode}${rushTag(request.congestion)}${tuning()}:${flags}${before}:${points}`;
 }

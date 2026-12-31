@@ -3719,6 +3719,7 @@
   "GET /v1/routes/matrix": {
    "api": "Distance Matrix API",
    "params": [
+    "departure_time",
     "destinations",
     "mode",
     "origins"
@@ -3750,6 +3751,8 @@
   "GET /v1/routes/optimize": {
    "api": "Route Optimization API",
    "params": [
+    "before",
+    "departure_time",
     "destination",
     "mode",
     "roundtrip",
@@ -3778,6 +3781,7 @@
    "params": [
     "center",
     "contours",
+    "departure_time",
     "mode"
    ]
   },

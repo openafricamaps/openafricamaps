@@ -66,6 +66,7 @@ export async function osrmIsochrone(
     if (typeof meters !== 'number') return raw;
     return resolveDurationSeconds(raw, meters, request.mode, {
       allowZero: true,
+      congestion: request.congestion,
     });
   });
 

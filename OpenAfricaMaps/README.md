@@ -22,8 +22,8 @@ everywhere, and commercial maps APIs are expensive. OpenAfricaMaps answers with:
   your server.
 
 All 54 African countries are in the catalogue. Mali is the one tested end to
-end so far. This folder is the backend only: the website, with the map
-application and the administration, is in
+end so far. This folder is the backend, with its administration pages at
+`/admin`. The website, with the map application, is in
 [`openafricamaps-site/`](../openafricamaps-site/README.md).
 
 ## What it serves

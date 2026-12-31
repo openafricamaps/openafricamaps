@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../../settings/languages';
 import type { RouteManeuver } from './route-maneuver.types';
 import {
   PHRASES,
@@ -23,7 +24,7 @@ export interface ManeuverInstruction {
  */
 export function phraseManeuver(
   maneuver: RouteManeuver,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
   destinationName?: string,
 ): ManeuverInstruction {
   const phrases = PHRASES[language];

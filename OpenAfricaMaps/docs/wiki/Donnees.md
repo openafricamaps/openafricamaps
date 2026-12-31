@@ -25,9 +25,9 @@ L'import suit sept étapes :
 | :--- | :--- |
 | 1. Frontières | COD-AB d'abord, sinon geoBoundaries, sinon les frontières d'OpenStreetMap |
 | 2. Téléchargement | Extrait du pays chez Geofabrik, seulement s'il a changé |
-| 3. Chargement | `osm2pgsql` verse l'extrait dans un espace temporaire de la base |
+| 3. Chargement | `osmium` garde les localités, les rues et les limites, puis `osm2pgsql` les verse dans un espace temporaire de la base |
 | 4. Localités | Villes, villages, quartiers et tous leurs noms ; calcul des zones de quartier |
-| 5. Rues | Rues qui ont un nom. L'espace temporaire est ensuite effacé |
+| 5. Rues | Rues qui ont un nom. L'espace temporaire est effacé à la fin |
 | 6. Lieux | `osmium` extrait les lieux, qui sont classés puis enregistrés |
 | 7. Bilan | Le pays passe à l'état `READY` : l'API le sert |
 
@@ -129,10 +129,25 @@ Les travaux attendent dans la table `geo_jobs`, et le worker les prend un par un
 | :--- | :--- |
 | `IMPORT_COUNTRY` | Importer un pays |
 | `REBUILD_ROUTING` | Recalculer les routes de tous les pays |
-| `REFRESH_TRAFFIC` | Appliquer de nouvelles vitesses, sans tout recalculer |
 | `BUILD_TILES` | Refaire la carte |
 
-Un pays ne peut avoir qu'un travail en cours (`409` sinon). Un travail sans nouvelles depuis 15 minutes est marqué en échec au démarrage du worker.
+Un pays ne peut avoir qu'un travail en cours (`409` sinon). Le worker donne un signe de vie toutes les 30 secondes : un travail sans nouvelles depuis 5 minutes est marqué en échec, et le suivant peut partir.
+
+### Quand un travail s'arrête
+
+Appuyez sur « Reprendre » dans la page Travaux de [`/admin`](Exploitation.md#ladministration), ou relancez la même commande (`oam import ml --wait`).
+
+| Ce qui s'est arrêté | Ce qui se passe à la reprise |
+| :--- | :--- |
+| Le téléchargement du pays | Il continue où il a été coupé. Le worker réessaie d'abord seul, quatre fois |
+| Une étape de l'import | Les localités et les rues déjà finies sont gardées, si l'extrait d'OpenStreetMap est le même. Avec un extrait plus récent, tout est refait |
+| Les routes ou la carte | Le calcul repart du début. La version inachevée a été effacée ; l'ancienne est restée en service |
+
+Exemple mesuré sur le Burkina Faso : un import arrêté à l'étape des lieux après 2 min 27 s'est terminé en 33 secondes à la reprise.
+
+Dans tous les cas, l'espace temporaire de la base et les fichiers inachevés sont effacés, et un pays jamais importé reste caché jusqu'à la fin de son premier import.
+
+Le worker vérifie aussi, **avant de télécharger**, que les outils sont là et qu'il reste assez de place sur le disque. Hors de Docker Compose (`OAM_TOOLS=docker`), il télécharge lui-même les images qui manquent.
 
 ## La base de données
 
@@ -163,10 +178,9 @@ Les migrations et les 18 catégories sont appliquées à chaque démarrage de l'
 | :--- | :--- |
 | `extracts/` | Extraits OpenStreetMap |
 | `osrm/<mode>/<version>/` | Réseau routier |
-| `traffic/` | Vitesses de votre flotte. Seul dossier où l'API écrit |
 | `tiles/<version>/` | Carte (`basemap.pmtiles`) et sa fiche (`meta.json`) |
 | `offline/` | Packs hors ligne |
 | `sources/` | Données mondiales de Planetiler, moins de 1 Go pour le Mali |
 | `tmp/` | Fichiers temporaires |
 
-Un petit fichier `current` indique la version en service. Une nouvelle version est préparée à côté, puis `current` change d'un coup ; les deux dernières versions sont gardées.
+Un petit fichier `current` indique la version en service. Une nouvelle version est préparée à côté, puis `current` change d'un coup ; les deux dernières versions sont gardées, et pour la carte, au moins une de chaque [fournisseur](Cartes-et-hors-ligne.md#les-deux-façons-de-fabriquer-la-carte).

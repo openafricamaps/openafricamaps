@@ -8,17 +8,22 @@ public struct OamMarker: Hashable, Identifiable, Sendable {
   /// Written under the point.
   public var label: String?
   public var color: String
+  /// An icon inside the dot, such as `.shop`, or your own picture in its place.
+  public var icon: OamIcon?
+  /// Of the dot, in points.
   public var radius: Double
 
+  /// `radius` is 8 by default, 14 with an icon.
   public init(
     id: String, position: LatLng, label: String? = nil, color: String = "#C4502A",
-    radius: Double = 8
+    icon: OamIcon? = nil, radius: Double? = nil
   ) {
     self.id = id
     self.position = position
     self.label = label
     self.color = color
-    self.radius = radius
+    self.icon = icon
+    self.radius = radius ?? (icon == nil ? 8 : 14)
   }
 }
 
@@ -55,17 +60,41 @@ public struct OamZone: Hashable, Identifiable, Sendable {
 /// What `OamMap` draws, as GeoJSON. Kept here, away from the map engine, so that
 /// it is tested everywhere.
 package enum MapDrawing {
-  package static func markers(_ markers: [OamMarker]) -> Data {
+  /// `imageOf` gives the name of an image in the style, or nil without one.
+  package static func markers(
+    _ markers: [OamMarker], imageOf: (OamIcon) -> String? = { _ in nil }
+  ) -> Data {
     collection(
       markers.filter(\.position.isValid).map { marker in
-        feature(
+        let image = marker.icon.flatMap(imageOf)
+        let size = marker.icon?.size ?? 0
+        let isPicture = image != nil && size > 0
+        let dot = size > 0 ? 8 : marker.radius
+        return feature(
           marker.id, ["type": "Point", "coordinates": geoJSONPoint(marker.position)],
           [
             "color": .string(marker.color),
-            "radius": .number(marker.radius),
             "label": .string(marker.label ?? ""),
+            // The engine of iOS wants all of them, even without an icon.
+            "icon": .string(isPicture ? "" : image ?? ""),
+            "picture": .string(isPicture ? image ?? "" : ""),
+            "ink": .string(ink(on: marker.color)),
+            "radius": .number(isPicture ? size / 2 : dot),
+            "dot": .number(isPicture ? 0 : dot),
+            "edge": .number(isPicture ? 0 : 2.5),
+            // An icon fills six tenths of the dot.
+            "scale": .number(isPicture ? 1 : marker.radius / 20),
           ])
       })
+  }
+
+  /// Dark on a light colour, such as yellow, and white on the others.
+  private static func ink(on color: String) -> String {
+    let rgb = Int(color.drop { $0 == "#" }, radix: 16) ?? 0
+    let light =
+      0.299 * Double(rgb >> 16 & 0xFF) + 0.587 * Double(rgb >> 8 & 0xFF)
+      + 0.114 * Double(rgb & 0xFF)
+    return light > 170 ? "#241C19" : "#FFFFFF"
   }
 
   package static func lines(_ lines: [OamLine]) -> Data {

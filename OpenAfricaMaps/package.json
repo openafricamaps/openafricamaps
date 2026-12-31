@@ -8,6 +8,7 @@
   "scripts": {
     "build": "nest build",
     "build:ops": "tsc -p tsconfig.ops.json",
+    "build:admin": "pnpm --dir admin install --frozen-lockfile && pnpm --dir admin build",
     "build:sdk": "pnpm --dir sdks/sdk build",
     "build:laravel": "node sdks/sdk/scripts/build-laravel.mjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

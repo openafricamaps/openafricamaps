@@ -70,6 +70,19 @@ map.on('markerclick', (marker) => console.log(marker.id));
 - Avec Next.js, créez la carte dans `useEffect` et appelez `destroy()` en sortant.
 - Le clavier déplace la carte mais n’atteint pas les repères : montrez aussi les lieux dans une liste.
 
+### Mettre une icône sur un repère
+
+```ts
+map.setMarkers([
+  { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+  { id: 'boutique', point: [12.64, -8.01], icon: { url: '/logo.png', size: 48 } },
+]);
+```
+
+Les noms sont `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. L’icône se dessine dans le rond, qui garde la couleur choisie avec `color`.
+
+Votre propre image prend la place du rond. `size` est son plus grand côté, 40 par défaut. Le rond reste affiché pendant le chargement, ou si l’image est illisible. Une image d’un autre site doit autoriser le vôtre (CORS).
+
 ## Dessiner un trajet
 
 ```ts

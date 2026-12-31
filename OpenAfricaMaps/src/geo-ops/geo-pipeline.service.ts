@@ -16,7 +16,6 @@ import { countryCounts, type PipelineDeps } from './pipeline/pipeline.deps';
 import { runRoutingRebuild } from './pipeline/routing.pipeline';
 import { runTerritoryImport } from './pipeline/territory.pipeline';
 import { runTilesBuild } from './pipeline/tiles.pipeline';
-import { runTrafficRefresh } from './pipeline/traffic-refresh.pipeline';
 
 /**
  * Runs a job step by step. No OpenStreetMap logic lives here: the work belongs
@@ -61,19 +60,14 @@ export class GeoPipelineService {
       await this.invalidateCache(ROUTING_REBUILD_CACHE_PATTERNS, jobId);
       return;
     }
-    if (job.type === GeoJobType.REFRESH_TRAFFIC) {
-      await runTrafficRefresh(this.deps, jobId);
-      await this.invalidateCache(ROUTING_REBUILD_CACHE_PATTERNS, jobId);
-      return;
-    }
     if (job.type === GeoJobType.BUILD_TILES) {
       await runTilesBuild(this.deps, jobId);
       await this.invalidateCache(TILES_BUILD_CACHE_PATTERNS, jobId);
       return;
     }
     // Does not compile when a job type is added without a branch above.
-    const unhandled: never = job.type;
-    throw new Error(`Job type "${String(unhandled)}" has no implementation.`);
+    const unhandled: 'REFRESH_TRAFFIC' = job.type;
+    throw new Error(`Job type "${unhandled}" can no longer run.`);
   }
 
   private async invalidateCache(

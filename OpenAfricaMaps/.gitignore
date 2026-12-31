@@ -1,12 +1,14 @@
 # Build output
 /dist
 /dist-ops
+/admin/dist
 /sdks/*/dist
 /build
 *.tsbuildinfo
 
 # Dependencies
 /node_modules
+/admin/node_modules
 /sdks/*/node_modules
 
 # Tests

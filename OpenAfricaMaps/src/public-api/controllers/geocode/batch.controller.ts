@@ -1,3 +1,4 @@
+import { numberSetting } from '../../../settings/number-settings';
 import { Body, Controller, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
@@ -11,7 +12,6 @@ import { PublicGeoService } from '../../public-geo.service';
 import { Feature } from '../../decorators/feature.decorator';
 import { API } from '../../api-catalog';
 
-const MAX_BATCH_ITEMS = 100;
 const CONCURRENCY = 5;
 
 async function mapWithConcurrency<T, R>(
@@ -62,7 +62,6 @@ export class GeocodeBatchController {
       properties: {
         items: {
           type: 'array',
-          maxItems: MAX_BATCH_ITEMS,
           items: {
             type: 'object',
             required: ['q'],
@@ -86,10 +85,11 @@ export class GeocodeBatchController {
         'items',
       );
     }
-    if (items.length > MAX_BATCH_ITEMS) {
+    const max = numberSetting('OAM_MAX_BATCH_ITEMS');
+    if (items.length > max) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,
-        `\`items\` is limited to ${MAX_BATCH_ITEMS} entries per batch.`,
+        `\`items\` is limited to ${max} entries per batch.`,
         'items',
       );
     }
@@ -153,7 +153,6 @@ export class GeocodeBatchController {
       properties: {
         points: {
           type: 'array',
-          maxItems: MAX_BATCH_ITEMS,
           items: {
             type: 'object',
             required: ['latitude', 'longitude'],
@@ -176,10 +175,11 @@ export class GeocodeBatchController {
         'points',
       );
     }
-    if (points.length > MAX_BATCH_ITEMS) {
+    const max = numberSetting('OAM_MAX_BATCH_ITEMS');
+    if (points.length > max) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,
-        `\`points\` is limited to ${MAX_BATCH_ITEMS} entries per batch.`,
+        `\`points\` is limited to ${max} entries per batch.`,
         'points',
       );
     }

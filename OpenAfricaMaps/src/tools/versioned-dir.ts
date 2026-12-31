@@ -40,8 +40,15 @@ export async function publishVersion(
   await rename(temporary, join(root, 'current'));
 }
 
-/** Deletes old builds, keeping the newest `keep` ones and the one in service. */
-export async function pruneVersions(root: string, keep = 2): Promise<string[]> {
+/**
+ * Deletes old builds, keeping the newest `keep` ones, the one in service and
+ * those in `needed`.
+ */
+export async function pruneVersions(
+  root: string,
+  keep = 2,
+  needed: string[] = [],
+): Promise<string[]> {
   const served = await currentVersion(root);
   let versions: string[];
   try {
@@ -51,7 +58,9 @@ export async function pruneVersions(root: string, keep = 2): Promise<string[]> {
   } catch {
     return [];
   }
-  const removable = versionsToPrune(versions, served, keep);
+  const removable = versionsToPrune(versions, served, keep).filter(
+    (version) => !needed.includes(version),
+  );
   for (const version of removable) {
     await rm(join(root, version), { recursive: true, force: true });
   }

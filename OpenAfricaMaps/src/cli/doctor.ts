@@ -6,7 +6,12 @@ import { sslConfig } from '../prisma/pg-pool.factory';
 import { remoteExtractTimestamp } from '../sync/pbf/extract';
 import { configuredProvider } from '../tools/basemap-meta';
 import { dataDir, ensureDataArea } from '../tools/data-dir';
-import { toolAvailable, toolMode, type ToolName } from '../tools/tool-runner';
+import {
+  dockerRunning,
+  toolAvailable,
+  toolMode,
+  type ToolName,
+} from '../tools/tool-runner';
 import { applyChosen, setting } from '../settings/runtime-settings';
 
 interface Check {
@@ -44,18 +49,21 @@ export async function runDoctor(): Promise<boolean> {
     'osrm-extract',
     basemapTool,
   ];
+  const docker = toolMode() === 'docker' && (await dockerRunning());
   const available = await Promise.all(tools.map((tool) => toolAvailable(tool)));
   tools.forEach((tool, i) => {
     checks.push({
       name: tool,
-      ok: available[i],
+      ok: available[i] || docker,
       optional:
         tool === basemapTool && setting('OAM_TILES_AFTER_IMPORT') === 'false',
       detail: available[i]
         ? `available (${toolMode()} mode)`
-        : toolMode() === 'docker'
-          ? 'image missing or Docker not running (or set OAM_TOOLS=local)'
-          : 'not on the PATH',
+        : docker
+          ? 'downloaded by the first import'
+          : toolMode() === 'docker'
+            ? 'Docker is not running (or set OAM_TOOLS=local)'
+            : 'not on the PATH',
     });
   });
   checks.push(await checkDisk());

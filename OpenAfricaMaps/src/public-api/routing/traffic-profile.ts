@@ -1,10 +1,12 @@
 import type { TransportMode } from './routing.types';
+import { numberSetting } from '../../settings/number-settings';
+import { isRushHour } from '../../settings/rush-hours';
 import { setting } from '../../settings/runtime-settings';
 
 /**
- * Historical urban congestion multiplier for Africa when real-time probe data
- * is unavailable. Disabled by default (`1.0`); enabled when
- * `OAM_TRAFFIC_PROFILE=urban` (or custom JSON schedule).
+ * Lengthens the travel times at rush hour, as there is no live traffic data.
+ * Off by default; `OAM_TRAFFIC_PROFILE=urban` turns it on. The hours, the days
+ * and the lengthening are settings too: the weekend is not the same everywhere.
  */
 export function congestionMultiplier(
   departureTime?: Date,
@@ -18,23 +20,13 @@ export function congestionMultiplier(
 
   const when = departureTime ?? new Date();
   const { hour, minute, weekday } = localClock(when, timezone);
-  if (weekday === 'Sat' || weekday === 'Sun') {
-    return 1.0;
-  }
+  if (!isRushHour(weekday, hour * 60 + minute)) return 1.0;
 
-  const minutesOfDay = hour * 60 + minute;
-  const isMorningPeak =
-    minutesOfDay >= 7 * 60 + 30 && minutesOfDay <= 9 * 60 + 30;
-  const isEveningPeak = minutesOfDay >= 17 * 60 && minutesOfDay <= 19 * 60 + 30;
-
-  if (!isMorningPeak && !isEveningPeak) {
-    return 1.0;
-  }
-
-  if (mode === 'motorcycle' || mode === 'tricycle') {
-    return 1.15;
-  }
-  return 1.35;
+  return numberSetting(
+    mode === 'motorcycle' || mode === 'tricycle'
+      ? 'OAM_RUSH_FACTOR_MOTO'
+      : 'OAM_RUSH_FACTOR',
+  );
 }
 
 export function trafficProfileEnabled(): boolean {

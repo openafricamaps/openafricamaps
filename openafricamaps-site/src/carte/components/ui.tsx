@@ -2,7 +2,6 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 're
 import { ArrowLeft, CircleAlert, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import { create } from './toast';
 import type { TransportMode } from '@openafricamaps/sdk';
-import { type Tone } from '../lib/labels';
 import type { ModeFallback } from '@openafricamaps/sdk';
 import { modeLabel } from '../lib/labels';
 import { modesOf, service } from '../lib/service';
@@ -85,7 +84,7 @@ export const Loading = ({ text = tr('Loading', 'Chargement') }: { text?: string 
   </p>
 );
 
-export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) => (
+export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'bad'; children: ReactNode }) => (
   <span className={`badge badge-${tone}`}>{children}</span>
 );
 

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { expect, type Page } from '@playwright/test';
+import { open, test } from './helpers';
 
 test.use({ serviceWorkers: 'allow' });
 

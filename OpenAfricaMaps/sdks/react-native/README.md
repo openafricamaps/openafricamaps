@@ -85,6 +85,23 @@ Change the props to change what the map shows; use the controller to move the ca
 - The map does not read the GPS: pass the `position` your app gets.
 - The credits are the OpenAfricaMaps icon and an "i", always in sight: a press opens a window that names OpenStreetMap and the other sources, with their licences. It works without a network, in French or in English. The licence of the map data requires these credits. The guideline of the OpenStreetMap Foundation prefers its name in sight without a press: to follow it to the letter, also show "© OpenStreetMap" in your app, on its first screen for example. Move them with `creditsStyle`, for instance above the navigation bar of the phone, or set `showCredits={false}` and place `OamCredits` yourself.
 
+### Icons on the markers
+
+```tsx
+<OamMap
+  client={oam}
+  center={[12.6392, -8.0028]}
+  markers={[
+    { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+    { id: 'shop', point: [12.64, -8.01], icon: { source: require('./logo.png'), size: 48 } },
+  ]}
+/>
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Your own picture, from the app or from an address (`{ uri: 'https://…' }`), takes the place of the dot. `size` is its longest side, 40 by default. The dot stays while the picture loads, and if it cannot be read.
+
 ## Searching and listing places
 
 ```tsx

@@ -61,7 +61,7 @@ The first argument is a CSS selector or an element, which needs a height.
 
 | Method | |
 |---|---|
-| `setMarkers([{ id, point, label, color, radius }])` | Replaces the markers |
+| `setMarkers([{ id, point, label, color, radius, icon }])` | Replaces the markers. See [Icons on the markers](#icons-on-the-markers) |
 | `setLines([{ id, points, color, width }])` | Replaces the lines; `points` also takes `route.geometry`, whole: see [the order of the coordinates](#the-order-of-the-coordinates) |
 | `setZones([{ id, rings, color, opacity }])` | Replaces the zones; `rings` also takes the `geometry` of an isochrone or a `boundary` |
 | `setPosition(point)` | Where the user is; `null` removes it. The map does not read the GPS itself |
@@ -81,9 +81,22 @@ The first argument is a CSS selector or an element, which needs a height.
 | `longpress` | A finger held for half a second, or a right click | `{ latitude, longitude }` |
 | `markerclick` | A marker or its label; `click` is not sent. Without a listener, the map receives a `click` | The marker |
 | `usermove` | The user moved the map, by hand or with the keyboard: stop following their position | |
-| `error` | A style, a tile or a font did not load; without a listener, it goes to the console | `Error` |
+| `error` | A style, a tile, a font or the picture of a marker did not load; without a listener, it goes to the console | `Error` |
 
 `map.on(event, listener)` returns the function that unsubscribes.
+
+### Icons on the markers
+
+```ts
+map.setMarkers([
+  { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+  { id: 'shop', point: [12.64, -8.01], icon: { url: '/logo.png', size: 48 } },
+]);
+```
+
+The names are in `OAM_ICONS`: `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour. `radius` is 14 with an icon, 8 without.
+
+Your own picture takes the place of the dot. `size` is its longest side, 40 by default. The dot stays while the picture loads, and if it cannot be read. A picture of another site must allow yours (CORS), and `img-src` must allow it if the page has a Content Security Policy.
 
 ### With React and Next.js
 
@@ -166,10 +179,10 @@ Positions are `[latitude, longitude]`, `{ latitude, longitude }` or `'lat,lng'`.
 | `directions({ from, to, via, mode, alternatives, avoid, departureTime })` | `GET` or `POST /routes/directions` | Routes |
 | `eta({ from, to, mode, avoid, departAt })` | `GET /routes/eta` | Arrival time |
 | `navigation({ from, to, mode, lang, avoid, departureTime, destinationName })` | `GET /routes/navigation` | Route with written and spoken instructions |
-| `matrix({ origins, destinations, mode })` | `GET /routes/matrix` | Durations and distances |
-| `optimize({ waypoints, mode, roundtrip, source, destination, before })` | `POST /routes/optimize` | Best order of the stops of one driver. `before: [[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its delivery |
+| `matrix({ origins, destinations, mode, departureTime })` | `GET /routes/matrix` | Durations and distances |
+| `optimize({ waypoints, mode, roundtrip, source, destination, before, departureTime })` | `POST /routes/optimize` | Best order of the stops of one driver. `before: [[1, 2]]` passes by waypoint 1, the pickup, before waypoint 2, its delivery |
 | `optimizeFleet({ vehicles, stops, mode, departureTime, balance, geometry })` | `POST /routes/optimize/fleet` | Stops shared between several drivers, within capacities and hours |
-| `isochrone({ center, contours, mode })` | `GET /routes/isochrone` | Area reachable in some minutes |
+| `isochrone({ center, contours, mode, departureTime })` | `GET /routes/isochrone` | Area reachable in some minutes |
 | `mapMatching({ path, mode })` | `POST /routes/map-matching` | GPS track of 2 to 100 points placed on the roads. `timestamp` is in seconds; `meta.matched` against `meta.submitted` tells how many points were left out |
 | `nearest(at, { mode, number })` | `GET /routes/nearest` | Nearest road points |
 

@@ -1,5 +1,8 @@
 import { GeoJobType } from '@prisma/client';
 
+/** `REFRESH_TRAFFIC` was removed: only past jobs have it. */
+export type StartableJobType = Exclude<GeoJobType, 'REFRESH_TRAFFIC'>;
+
 export type StepStatus = 'pending' | 'running' | 'done' | 'skipped' | 'failed';
 
 export interface JobStep {
@@ -17,7 +20,7 @@ export interface JobStep {
  * this list; adding a step is one line here.
  */
 export const JOB_STEPS: Record<
-  GeoJobType,
+  StartableJobType,
   Array<{ key: string; label: string }>
 > = {
   IMPORT_COUNTRY: [
@@ -48,15 +51,10 @@ export const JOB_STEPS: Record<
     { key: 'generate', label: 'Basemap (PMTiles)' },
     { key: 'switch', label: 'Switch to the new basemap' },
   ],
-  REFRESH_TRAFFIC: [
-    { key: 'prepare', label: 'Copy of the datasets in service' },
-    { key: 'customize', label: 'osrm-customize' },
-    { key: 'switch', label: 'Switch to the new datasets' },
-  ],
 };
 
 /** Initial steps of a job, all pending. */
-export function initialSteps(type: GeoJobType): JobStep[] {
+export function initialSteps(type: StartableJobType): JobStep[] {
   return JOB_STEPS[type].map((step) => ({ ...step, status: 'pending' }));
 }
 

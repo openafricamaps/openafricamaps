@@ -1,3 +1,4 @@
+import { currentLimits } from '../../settings/number-settings';
 import { Controller, Get, UseFilters, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { isSwaggerEnabled } from '../../bootstrap/swagger';
@@ -62,6 +63,7 @@ export class PublicRootController {
         version: 'v1',
         features: currentFeatures(),
         modes: availableModes(),
+        limits: currentLimits(),
       },
     };
   }

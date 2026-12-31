@@ -23,7 +23,7 @@
 
 ## Ce que nous n’avons pas
 
-- **Le trafic en direct.** Il faut des millions de téléphones qui envoient leur position. Le service sait utiliser les vitesses de votre propre flotte.
+- **Le trafic en direct.** Il faut des millions de téléphones qui envoient leur position. Le service sait appliquer des heures de pointe moyennes.
 - **Street View**, les photos et les avis des lieux.
 - **L’altitude**, la qualité de l’air, le potentiel solaire.
 - **Le monde entier.** Vous installez les pays dont vous avez besoin. Le Mali est essayé de bout en bout, et le Sénégal a été essayé à Dakar ; les 52 autres sont au catalogue, pas encore essayés.

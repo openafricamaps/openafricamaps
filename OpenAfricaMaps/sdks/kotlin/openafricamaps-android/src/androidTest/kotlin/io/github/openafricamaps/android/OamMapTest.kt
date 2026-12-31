@@ -66,15 +66,16 @@ class OamMapTest {
         compose.waitUntil(30_000) { controller != null }
         val camera = assertNotNull(controller)
         val map = camera.maplibre
-        compose.runOnIdle { assertEquals(8, map.ownLayers()) }
+        compose.runOnIdle { assertEquals(10, map.ownLayers()) }
         waitForMarker(map, "a")
 
-        markers[0] = OamMarker("b", center)
+        markers[0] = OamMarker("b", center, icon = OamIcon.Shop)
         waitForMarker(map, "b")
 
         theme = OamMapTheme.DARK
-        compose.waitUntil(30_000) { compose.runOnUiThread { map.ownLayers() == 8 } }
+        compose.waitUntil(30_000) { compose.runOnUiThread { map.ownLayers() == 10 } }
         waitForMarker(map, "b")
+        compose.runOnUiThread { assertNotNull(map.style?.getImage("oam-sdk-icon-shop")) }
         assertEquals(1, ready)
         assertEquals(null, tapped)
 
