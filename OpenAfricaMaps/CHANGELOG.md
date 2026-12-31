@@ -5,8 +5,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-31
+
+The code of the SDKs is the one of 1.0.0-rc.2. The service has one fix, under "Security".
+
 ### Added
-- The six SDKs are published as 1.0.0-rc.2, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
+- The six SDKs are published, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
+
+### Changed
+- A tag publishes everything by itself, the SDKs for Kotlin and Flutter included.
+- On npm, `latest` is the newest trial until 1.0.0 is published.
+- The map of the SDK for React Native was seen on an Android phone, in the sample app OAM-Ride.
 
 ### Security
 - `ws` 8.23.4, which fixes two denial-of-service flaws (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). It comes with other libraries: the code of the service opens no WebSocket.

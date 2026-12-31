@@ -130,8 +130,8 @@ const EN = () => {
       ],
       waiting: [
         `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map',
-        'The final version 1.0.0: the one published, 1.0.0-rc.2, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
+        'On a real phone: the maps of the SDKs for Kotlin and Swift, the one for React Native on an iPhone, and the downloaded map',
+        'The final version 1.0.0: the one published, 1.0.0-rc.3, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
     },
     feedback: {
@@ -267,8 +267,8 @@ const FR = (): HomeTexts => {
       ],
       waiting: [
         `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée',
-        'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.2, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
+        'Sur un vrai téléphone : les cartes des SDK pour Kotlin et Swift, celle pour React Native sur un iPhone, et la carte téléchargée',
+        'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.3, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
     feedback: {

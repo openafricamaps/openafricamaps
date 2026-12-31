@@ -13,7 +13,7 @@
 | [Swift](/docs/swift) | iOS 15.5 or later, macOS, Linux | [With Swift Package Manager](/docs/swift#install) |
 | [Laravel](/docs/laravel) | Laravel 12 and 13, PHP 8.2 or later | `composer require "openafricamaps/laravel:^1.0@rc"` |
 
-The current version is a trial: `1.0.0-rc.2`. The SDKs for JavaScript and React Native are on npm, the one for Flutter is on pub.dev, the one for Kotlin is on Maven Central, the one for Laravel is on Packagist, and the one for Swift has its own repository.
+The current version is a trial: `1.0.0-rc.3`. The SDKs for JavaScript and React Native are on npm, the one for Flutter is on pub.dev, the one for Kotlin is on Maven Central, the one for Laravel is on Packagist, and the one for Swift has its own repository.
 
 ## What each one holds
 
@@ -26,7 +26,7 @@ The current version is a trial: `1.0.0-rc.2`. The SDKs for JavaScript and React 
 | Offline maps | Files only | Yes | Android, iOS | Android | Yes | No |
 | Google Maps and Mapbox adapters | Yes | Yes | Yes | Yes | Yes | Yes |
 
-**What is tested.** The API calls, the guidance and the offline search have automatic tests. The maps of React Native, Kotlin and Swift have not been tried on a real phone yet.
+**What is tested.** The API calls, the guidance and the offline search have automatic tests. The map of React Native was seen on an Android phone, never on an iPhone. Those of Kotlin and Swift have not been tried on a real phone yet.
 
 ## The methods
 

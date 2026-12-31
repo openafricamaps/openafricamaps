@@ -166,10 +166,6 @@ jobs:
 
       - name: Publish to npm (when the packages exist there)
         run: |
-          DIST_TAG="latest"
-          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
-            DIST_TAG="next"
-          fi
           VERSION="${GITHUB_REF_NAME#v}"
           # pnpm packs: it turns "workspace:^" into a real version. The SDK for
           # JavaScript goes first, the other one depends on it.
@@ -182,6 +178,13 @@ jobs:
             if npm view "@openafricamaps/${name}@${VERSION}" version >/dev/null 2>&1; then
               echo "@openafricamaps/${name}@${VERSION} is already on npm."
               continue
+            fi
+            # A trial goes to "next", so that "npm install" keeps giving the final
+            # version. Until there is one, it gives the latest trial.
+            DIST_TAG="latest"
+            LATEST=$(npm view "@openafricamaps/${name}" dist-tags.latest)
+            if [[ "${VERSION}" == *-* && "${LATEST}" != *-* ]]; then
+              DIST_TAG="next"
             fi
             pnpm --dir "sdks/${name}" pack --pack-destination "${RUNNER_TEMP}"
             npm publish "${RUNNER_TEMP}/openafricamaps-${name}-${VERSION}.tgz" --access public --tag "${DIST_TAG}"
@@ -204,8 +207,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Uploaded only: a person then releases it on central.sonatype.com.
-      - name: Upload to Maven Central (when its secrets are configured)
+      # Published as soon as Maven Central has checked the files. It can take
+      # half an hour before they can be downloaded.
+      - name: Publish to Maven Central (when its secrets are configured)
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
@@ -216,7 +220,44 @@ jobs:
             echo "::warning::Skipping Maven Central: its secrets are not configured."
             exit 0
           fi
-          ./gradlew publishToMavenCentral --no-configuration-cache
+          VERSION="${GITHUB_REF_NAME#v}"
+          POM="https://repo1.maven.org/maven2/io/github/openafricamaps/openafricamaps-android/${VERSION}/openafricamaps-android-${VERSION}.pom"
+          if curl -fsSI -o /dev/null "${POM}" 2>/dev/null; then
+            echo "The version ${VERSION} is already on Maven Central."
+            exit 0
+          fi
+          ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
+
+  pub:
+    name: Flutter SDK (pub.dev)
+    runs-on: ubuntu-latest
+    needs: [docker]
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: OpenAfricaMaps/sdks/flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-flutter
+
+      # No stored token: pub.dev trusts this repository for the tags "v{{version}}",
+      # once it is set in the "Admin" tab of the package.
+      - name: Publish to pub.dev
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if curl -fsS https://pub.dev/api/packages/openafricamaps | jq -e --arg v "${VERSION}" 'any(.versions[]; .version == $v)' >/dev/null; then
+            echo "The version ${VERSION} is already on pub.dev."
+            exit 0
+          fi
+          PUB_TOKEN=$(curl -fsS -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://pub.dev" | jq -er .value)
+          echo "::add-mask::${PUB_TOKEN}"
+          export PUB_TOKEN
+          flutter pub get
+          flutter pub token add https://pub.dev --env-var PUB_TOKEN
+          flutter pub publish --force
 
   # Swift Package Manager and Packagist want the package at the root of a
   # repository: each of these SDKs is copied, with its history, to its own.
@@ -256,7 +297,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [docker, npm, maven, mirrors]
+    needs: [docker, npm, maven, pub, mirrors]
     permissions:
       contents: write
     steps:
@@ -267,6 +308,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "The page of ${TAG} already exists."
+            exit 0
+          fi
           FLAGS=(--generate-notes --title "${TAG}")
           if [[ "${TAG}" == *-* ]]; then
             FLAGS+=(--prerelease)

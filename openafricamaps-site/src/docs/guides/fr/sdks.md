@@ -13,7 +13,7 @@
 | [Swift](/docs/swift) | iOS 15.5 ou plus, macOS, Linux | [Avec Swift Package Manager](/docs/swift#installer) |
 | [Laravel](/docs/laravel) | Laravel 12 et 13, PHP 8.2 ou plus | `composer require "openafricamaps/laravel:^1.0@rc"` |
 
-La version actuelle est une version d’essai : `1.0.0-rc.2`. Les SDK for JavaScript et for React Native sont sur npm, celui for Flutter est sur pub.dev, celui for Kotlin est sur Maven Central, celui for Laravel est sur Packagist, et celui for Swift a son propre dépôt.
+La version actuelle est une version d’essai : `1.0.0-rc.3`. Les SDK for JavaScript et for React Native sont sur npm, celui for Flutter est sur pub.dev, celui for Kotlin est sur Maven Central, celui for Laravel est sur Packagist, et celui for Swift a son propre dépôt.
 
 ## Ce que chacun contient
 
@@ -26,7 +26,7 @@ La version actuelle est une version d’essai : `1.0.0-rc.2`. Les SDK for JavaSc
 | Cartes hors ligne | Fichiers seulement | Oui | Android, iOS | Android | Oui | Non |
 | Adaptateurs Google Maps et Mapbox | Oui | Oui | Oui | Oui | Oui | Oui |
 
-**Ce qui est testé.** Les appels à l’API, le guidage et la recherche hors ligne ont des tests automatiques. Les cartes de React Native, Kotlin et Swift n’ont pas encore été essayées sur un vrai téléphone.
+**Ce qui est testé.** Les appels à l’API, le guidage et la recherche hors ligne ont des tests automatiques. La carte de React Native a été vue sur un téléphone Android, jamais sur un iPhone. Celles de Kotlin et Swift n’ont pas encore été essayées sur un vrai téléphone.
 
 ## Les méthodes
 

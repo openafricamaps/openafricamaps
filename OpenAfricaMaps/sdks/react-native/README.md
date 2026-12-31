@@ -156,11 +156,11 @@ OAM_URL=http://localhost:3005 pnpm test live   # reads a running service that ha
 
 [`example/App.tsx`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/react-native/example/App.tsx) shows everything on one screen.
 
-What was checked for 1.0.0-rc.2, all on a computer:
+What was checked on a computer:
 
 - the components and hooks, with the native map replaced by a fake one;
 - downloads, with the JavaScript of `react-native-blob-util` and its native side replaced by Node.js files, and a real pack of Bamako;
 - the example, bundled for Android and iOS with React Native 0.89 and compiled for Hermes;
 - the client, the navigation and the offline search, run in the Hermes engine with the Babel preset of React Native 0.80.
 
-It has not run on a phone or an emulator yet, on Android or iOS, nor in an Expo app.
+On a phone, the map and a route were seen in [OAM-Ride](https://github.com/openafricamaps/openafricamaps/tree/main/showcase/oam-ride), a sample Expo app, on a Samsung Galaxy A16. The guidance on the road, the voice and the offline maps were not tried there. It has never run on an iPhone.

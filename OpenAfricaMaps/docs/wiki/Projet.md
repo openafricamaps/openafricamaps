@@ -73,9 +73,8 @@ GitHub construit les images Docker quand un `Dockerfile` ou les dépendances cha
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
 1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
-2. Fusionnez la branche juste avant : ses textes annoncent une version qui n'existe pas encore. Puis poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
-3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
-4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`. pub.dev garde le README envoyé avec chaque version : relisez-le avant.
+2. Fusionnez la branche juste avant : ses textes annoncent une version qui n'existe pas encore. Puis poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` publie tout le reste : images Docker, six SDK et page de la version. Relisez les README avant : chaque registre garde celui de la version envoyée.
+3. Regardez l'onglet *Actions*. Si une étape échoue, corrigez son réglage puis choisissez « Re-run failed jobs » : ce qui est déjà publié est passé.
 
 **npm** publie sans jeton : il reconnaît le fichier `release.yml`. Les deux paquets existent (la `1.0.0-rc.2` a été publiée à la main). Il reste à l'autoriser, une fois par paquet, dans ses réglages sur npmjs.com, section « Trusted Publisher » :
 
@@ -83,6 +82,12 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 - cochez seulement `Allow npm publish`.
 
 Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours. Sans ce réglage, l'étape npm échoue et la page de la version n'est pas créée.
+
+Tant qu'aucune version définitive n'existe, une version d'essai devient `latest` sur npm. Ensuite, elle ira sous `next`.
+
+**pub.dev** publie aussi sans jeton. Il reste à l'autoriser, une seule fois, dans l'onglet « Admin » du [paquet](https://pub.dev/packages/openafricamaps/admin), section « Automated publishing » : cochez « Enable publishing from GitHub Actions », avec le dépôt `openafricamaps/openafricamaps` et le modèle de tag `v{{version}}`. Sans ce réglage, l'étape Flutter échoue.
+
+**Maven Central** vérifie les fichiers puis les publie. Ils se téléchargent parfois une demi-heure plus tard.
 
 **Packagist** lit le dépôt `openafricamaps-laravel` (la `1.0.0-rc.2` y a été envoyée à la main). Il voit les nouvelles versions tout seul une fois que son compte GitHub a accès à l'organisation `openafricamaps`. Sinon, le bouton « Update » de la page du paquet le fait.
 
@@ -92,7 +97,7 @@ Faites-le juste avant le tag suivant : npm demande une première publication dan
 
 | Secret du dépôt GitHub | Sert à |
 | :--- | :--- |
-| `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Envoyer le SDK Kotlin |
+| `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Publier le SDK Kotlin |
 | `MAVEN_SIGNING_KEY`, `MAVEN_SIGNING_PASSWORD` | Le signer (clé GPG) |
 | `MIRROR_TOKEN` | Copier les SDK Swift et Laravel dans `openafricamaps-swift` et `openafricamaps-laravel` |
 

@@ -24,11 +24,11 @@ dependencyResolutionManagement {
 
 // build.gradle.kts
 dependencies {
-    implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2")
+    implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.3")
 }
 ```
 
-Sur un serveur, utilisez plutôt `io.github.openafricamaps:openafricamaps:1.0.0-rc.2`. Une application Android demande Kotlin 2.3 et `compileSdk` 35, ou plus. Android refuse les adresses en `http://` : utilisez `https`, ou `android:usesCleartextTraffic="true"` pour un essai local.
+Sur un serveur, utilisez plutôt `io.github.openafricamaps:openafricamaps:1.0.0-rc.3`. Une application Android demande Kotlin 2.3 et `compileSdk` 35, ou plus. Android refuse les adresses en `http://` : utilisez `https`, ou `android:usesCleartextTraffic="true"` pour un essai local.
 
 ## Appeler l’API
 

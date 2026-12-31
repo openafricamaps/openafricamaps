@@ -14,7 +14,8 @@ subprojects {
 
     plugins.withId("com.vanniktech.maven.publish") {
         extensions.configure<MavenPublishBaseExtension> {
-            // Uploads and waits for a person to release it on central.sonatype.com.
+            // Uploads only. The workflow release.yml runs publishAndReleaseToMavenCentral,
+            // which also publishes.
             publishToMavenCentral(automaticRelease = false)
             // Maven Central wants signatures; a local copy does not.
             if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
