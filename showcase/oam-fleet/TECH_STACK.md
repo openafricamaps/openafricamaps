@@ -8,7 +8,7 @@ Versions installées, lues dans `composer.lock` et `pnpm-lock.yaml` le 27 décem
 | :--- | :--- | :--- |
 | PHP | 8.3 ou plus, essayé avec 8.5.0 | `readonly`, énumérations, types stricts partout |
 | Laravel | 13.49.0 | File, tâches planifiées, sessions, validation, diffusion |
-| Livewire | 4.4.13 | Les pages, sans écrire une API pour soi-même |
+| Livewire | 4.4.14 | Les pages, sans écrire une API pour soi-même |
 | Flux | 2.22.0, composants gratuits | Toute l'interface, sauf la carte. **Licence propre, pas un logiciel libre** |
 | Reverb | 1.15.0 | Temps réel, sans service extérieur |
 | `openafricamaps/laravel` | 1.0.0 | Carte, trajets, lieux, zones de trajet, distances |

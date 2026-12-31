@@ -125,7 +125,7 @@ const EN = () => {
       working: [
         'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes',
         'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces', 'Search in Bamako without a connection, and its map in the browser',
-        'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, the one for Flutter on pub.dev, the one for Laravel on Packagist and the one for Swift in Swift Package Manager, as a trial version',
+        'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, the one for Flutter on pub.dev, the one for Kotlin on Maven Central, the one for Laravel on Packagist and the one for Swift in Swift Package Manager, as a trial version',
         'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
@@ -262,7 +262,7 @@ const FR = (): HomeTexts => {
       working: [
         'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets',
         'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS', 'La recherche dans Bamako sans connexion, et sa carte dans le navigateur',
-        'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, celui pour Flutter sur pub.dev, celui pour Laravel sur Packagist et celui pour Swift dans Swift Package Manager, en version d’essai',
+        'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, celui pour Flutter sur pub.dev, celui pour Kotlin sur Maven Central, celui pour Laravel sur Packagist et celui pour Swift dans Swift Package Manager, en version d’essai',
         'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [

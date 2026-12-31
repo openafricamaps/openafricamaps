@@ -3,7 +3,7 @@ rootProject.name = "oam-estate-server"
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
-        // Le SDK officiel, pas encore publié sur Maven Central : une copie non modifiée est dans ce dossier.
+        // Une copie non modifiée du SDK officiel, faite avant sa publication sur Maven Central.
         maven {
             url = uri("../sdk/maven")
             content { includeGroup("io.github.openafricamaps") }

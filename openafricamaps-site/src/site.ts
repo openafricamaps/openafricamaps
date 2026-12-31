@@ -1,2 +1,3 @@
 /** The public address of the site, for the links that leave it. */
-export const SITE = (process.env.SITE_URL ?? 'http://localhost:5190').replace(/\/+$/, '');
+const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: onVercel } = process.env;
+export const SITE = (SITE_URL || (onVercel ? `https://${onVercel}` : 'http://localhost:5190')).replace(/\/+$/, '');

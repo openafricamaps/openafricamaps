@@ -12,6 +12,8 @@ The code of the SDKs is the one of 1.0.0-rc.2. The service has one fix, under "S
 ### Added
 - The six SDKs are published, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
 
+- The [website](https://openafricamaps.vercel.app) is online, with the [documentation for developers](https://openafricamaps.vercel.app/docs). Its map needs a running service, and none is online yet.
+
 ### Changed
 - A tag publishes everything by itself, the SDKs for Kotlin and Flutter included.
 - On npm, `latest` is the newest trial until 1.0.0 is published.

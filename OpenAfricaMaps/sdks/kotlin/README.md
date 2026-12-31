@@ -1,5 +1,7 @@
 # OpenAfricaMaps SDK for Kotlin
 
+[Documentation](https://openafricamaps.vercel.app/docs/kotlin), in English and in French.
+
 Two libraries:
 
 | | For | Holds |

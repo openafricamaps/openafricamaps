@@ -1,5 +1,7 @@
 # OpenAfricaMaps SDK for JavaScript
 
+[Documentation](https://openafricamaps.vercel.app/docs/javascript), in English and in French.
+
 `@openafricamaps/sdk`: the whole API of [OpenAfricaMaps](https://github.com/openafricamaps/openafricamaps), a map, a search field and turn-by-turn navigation, in TypeScript, without any dependency.
 
 ## Quick start

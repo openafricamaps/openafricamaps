@@ -128,4 +128,4 @@ Constatés le 27 décembre 2026 avec la version 1.0.0, contre un serveur local a
 - Sans moteur pour les camions et les tricycles, le service répond avec une route de voiture. Une distance de camion peut donc emprunter une rue qui lui est interdite.
 - `geofence()` dit dedans ou dehors, sans la distance au bord. Il ne peut pas servir à des alertes : au bord, le bruit du GPS en ferait des dizaines.
 - `reverse` peut rendre comme repère le lieu où l'on est. Sous vingt mètres, `Atlas` écrit son nom sans « près de ».
-- Le paquet n'est pas publié sur Packagist : il est copié ici.
+- Le paquet est copié ici : l'application a été faite avant sa publication sur [Packagist](https://packagist.org/packages/openafricamaps/laravel).

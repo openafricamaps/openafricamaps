@@ -1,5 +1,7 @@
 # OpenAfricaMaps SDK for React Native
 
+[Documentation](https://openafricamaps.vercel.app/docs/react-native), in English and in French.
+
 The whole API, a map, turn-by-turn navigation, offline maps, a search field and adapters for apps written for Google Maps or Mapbox. For Android and iOS.
 
 It adds the mobile parts to [`@openafricamaps/sdk`](https://github.com/openafricamaps/openafricamaps/tree/main/OpenAfricaMaps/sdks/sdk) and exports all of it, so one import is enough.

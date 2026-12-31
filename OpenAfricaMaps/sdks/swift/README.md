@@ -1,5 +1,7 @@
 # OpenAfricaMaps SDK for Swift
 
+[Documentation](https://openafricamaps.vercel.app/docs/swift), in English and in French.
+
 The whole API, turn-by-turn navigation, offline maps, a SwiftUI map, a search field and adapters for apps written for Google Maps or Mapbox.
 
 | Library | What it holds | iOS | macOS | Linux |
