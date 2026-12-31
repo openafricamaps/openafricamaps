@@ -4,10 +4,10 @@
 
 ## Install
 
-For Laravel 12 and 13, with PHP 8.2 or later. The current version is a trial: without `:^1.0@rc`, Composer refuses it.
+For Laravel 12 and 13, with PHP 8.2 or later.
 
 ```bash
-composer require "openafricamaps/laravel:^1.0@rc"
+composer require openafricamaps/laravel
 ```
 
 Then, in `.env`:

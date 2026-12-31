@@ -72,7 +72,7 @@ GitHub construit les images Docker quand un `Dockerfile` ou les dépendances cha
 
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
-1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi le numéro dans les commandes d'installation de Kotlin : `git grep -n 'openafricamaps.*:1\.'` les trouve.
 2. Une fois la branche fusionnée, poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
 4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`. pub.dev garde le README envoyé avec chaque version : relisez-le avant.
@@ -95,6 +95,8 @@ Faites-le juste avant le tag suivant : npm demande une première publication dan
 | `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` | Envoyer le SDK Kotlin |
 | `MAVEN_SIGNING_KEY`, `MAVEN_SIGNING_PASSWORD` | Le signer (clé GPG) |
 | `MIRROR_TOKEN` | Copier les SDK Swift et Laravel dans `openafricamaps-swift` et `openafricamaps-laravel` |
+
+Le jeton de Maven Central et `MIRROR_TOKEN` ont une date de fin : refaites-les avant, sinon l'étape échoue. La clé GPG est valable jusqu'au 30 décembre 2028.
 
 Sans son secret, une étape est passée avec un avertissement. Ces deux dépôts existent parce que Swift Package Manager et Packagist veulent le paquet à la racine : on n'y modifie rien à la main.
 
