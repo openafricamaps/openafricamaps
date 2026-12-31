@@ -84,7 +84,7 @@ async function selectLocalities(
            ST_X(l.center::geometry) AS lng
            ${geometrySelect}
     FROM localities l
-    JOIN countries c ON c.id = l."countryId"
+    JOIN countries c ON c.id = l."countryId" AND c.status = 'READY'
     WHERE l."isActive" = true
     ${selection.where}
     ORDER BY ${selection.order}

@@ -6,6 +6,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import type { App } from 'supertest/types';
 import { configureHttp } from '../src/bootstrap/http-config';
 import { ApiKeysService } from '../src/console/api-keys.service';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -564,5 +565,64 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       .expect(200);
     expect(styleRes.headers['cache-control']).toBe('private, no-store');
     expect(styleRes.headers.vary).toContain('Authorization');
+  });
+
+  it('writes a key in the tile addresses only when it may be seen', async () => {
+    setApiKeys([
+      { secret: 'sk_style' },
+      { secret: 'pk_style', kind: 'PUBLIC', scopes: ['styles', 'tiles'] },
+    ]);
+    const tiles = async (key: string, sent: 'header' | 'address') => {
+      const call = request(app.getHttpServer() as App).get(
+        `/v1/maps/styles/light${sent === 'address' ? `?key=${key}` : ''}`,
+      );
+      if (sent === 'header') call.set('Authorization', `Bearer ${key}`);
+      const response = await call.expect(200);
+      const { sources } = response.body as {
+        sources: Record<string, { tiles: string[] }>;
+      };
+      return Object.values(sources).flatMap((source) => source.tiles);
+    };
+
+    const hidden = await tiles('sk_style', 'header');
+    expect(hidden).toHaveLength(2);
+    expect(hidden.join()).not.toContain('key');
+    for (const url of [
+      ...(await tiles('pk_style', 'header')),
+      ...(await tiles('pk_style', 'address')),
+    ]) {
+      expect(url).toMatch(/\?key=pk_style$/);
+    }
+    // Already in an address by the choice of the client: the map keeps working.
+    for (const url of await tiles('sk_style', 'address')) {
+      expect(url).toMatch(/\?key=sk_style$/);
+    }
+  });
+
+  it('counts a search along a route as 5, and refuses an impossible one', async () => {
+    setApiKeys([{ secret: 'sk_route' }]);
+    const search = (...coordinates: number[][]) =>
+      request(app.getHttpServer() as App)
+        .post('/v1/places/along-route')
+        .set('Authorization', 'Bearer sk_route')
+        .send({ route: { type: 'LineString', coordinates } });
+
+    const found = await search([-8, 12.6], [-7.9, 12.7]).expect(201);
+    expect(found.headers['x-ratelimit-remaining']).toBe('595');
+    await search([0, 0], [180, 0]).expect(400);
+    await search([0, 0], [500, 95]).expect(400);
+  });
+
+  it('keeps the administration open while others use up the limit', async () => {
+    process.env.OAM_ADMIN_TOKEN = 'e2e-admin-token-of-32-characters!';
+    const call = (token: string) =>
+      request(app.getHttpServer() as App)
+        .get('/v1/admin/geo/jobs/active')
+        .set('Authorization', `Bearer ${token}`);
+
+    // All from one address, like the visitors of the website.
+    for (let i = 0; i < 30; i++) await call('wrong').expect(401);
+    await call('wrong').expect(429);
+    await call(process.env.OAM_ADMIN_TOKEN).expect(200);
   });
 });

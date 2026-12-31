@@ -115,6 +115,8 @@ L'administration (`/v1/admin/*`) est décrite dans [Exploitation](Exploitation.m
 
 Une clé s'envoie dans l'en-tête `Authorization: Bearer <clé>`. La forme `?key=<clé>` n'est acceptée que pour les cartes (`tiles`, `styles`, `offline`), car un navigateur ne peut pas toujours ajouter un en-tête. Ailleurs, elle est refusée : une adresse finit souvent dans des journaux.
 
+Pour la même raison, un style de carte demandé avec une clé **secrète** dans l'en-tête ne contient pas cette clé : les tuiles se demandent alors avec le même en-tête (`transformRequest` dans MapLibre). Une clé publique, ou une clé envoyée avec `?key=`, est écrite dans les adresses des tuiles.
+
 | Type | Où l'utiliser | Droits par défaut |
 | :--- | :--- | :--- |
 | **Secrète** | Sur vos serveurs, jamais dans une application | Tous |
@@ -136,7 +138,7 @@ Sans aucune clé, l'API est ouverte en développement et fermée en production (
 | Coût | Requêtes |
 | ---: | :--- |
 | 1 | Toutes les autres |
-| 5 | `matrix`, `optimize`, `isochrone`, `places/aggregate`, `places/address-validation`, `regions/geofence`, `maps/static` |
+| 5 | `matrix`, `optimize`, `isochrone`, `places/aggregate`, `places/along-route`, `places/address-validation`, `regions/geofence`, `maps/static` |
 | 25 | `optimize/fleet`, `geocode/batch`, `geocode/reverse/batch` |
 
 Les en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset` disent où vous en êtes. Au-delà : `429`, avec `Retry-After` en secondes. Si Redis est en panne, le compte continue en mémoire.

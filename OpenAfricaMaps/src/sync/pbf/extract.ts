@@ -2,6 +2,7 @@ import { createWriteStream } from 'fs';
 import { readFile, rename, stat, writeFile } from 'fs/promises';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
+import { fetchCheckingRedirects } from '../../common/utils/safe-fetch.util';
 import { africanCountry } from '../../geo-ops/catalog/africa-countries';
 import {
   dataPath,
@@ -86,9 +87,8 @@ export async function remoteExtractTimestamp(
   region: string,
 ): Promise<Date | null> {
   try {
-    const response = await fetch(extractUrl(region), {
+    const response = await fetchCheckingRedirects(extractUrl(region), {
       method: 'HEAD',
-      redirect: 'follow',
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) return null;
@@ -144,7 +144,7 @@ export async function ensureExtract(
 
   const url = extractUrl(region);
   onProgress?.(`Downloading ${url}…`);
-  const response = await fetch(url, { redirect: 'follow' });
+  const response = await fetchCheckingRedirects(url);
   if (!response.ok || !response.body) {
     throw new Error(`Download of ${url} failed: HTTP ${response.status}.`);
   }

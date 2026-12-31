@@ -6,8 +6,8 @@ const GEOJSON_TIMEOUT_MS = 120_000;
 const GEOBOUNDARIES_ALLOWED_HOSTS = [
   'geoboundaries.org',
   'github.com',
-  'raw.githubusercontent.com',
-  'objects.githubusercontent.com',
+  // GitHub redirects its downloads to several of its subdomains.
+  'githubusercontent.com',
 ] as const;
 
 export interface GeoBoundariesMetadata {
@@ -51,7 +51,11 @@ export async function fetchGeoBoundariesGeoJson(
   const adm = `ADM${level}`;
   const metaUrl = `https://www.geoboundaries.org/api/current/gbOpen/${iso3.toUpperCase()}/${adm}/`;
   try {
-    const metaResp = await fetchWithTimeout(metaUrl, META_TIMEOUT_MS);
+    const metaResp = await fetchWithTimeout(
+      metaUrl,
+      META_TIMEOUT_MS,
+      GEOBOUNDARIES_ALLOWED_HOSTS,
+    );
     if (!metaResp.ok) return null;
     const rawMeta = (await metaResp.json()) as
       GeoBoundariesMetadata | GeoBoundariesMetadata[];
@@ -68,7 +72,11 @@ export async function fetchGeoBoundariesGeoJson(
         `Downloading geoBoundaries ${adm} for ${iso3.toUpperCase()}...`,
       );
     }
-    const geoResp = await fetchWithTimeout(safeDownloadUrl, GEOJSON_TIMEOUT_MS);
+    const geoResp = await fetchWithTimeout(
+      safeDownloadUrl,
+      GEOJSON_TIMEOUT_MS,
+      GEOBOUNDARIES_ALLOWED_HOSTS,
+    );
     if (!geoResp.ok) return null;
     return (await geoResp.json()) as GeoBoundariesFeatureCollection;
   } catch {

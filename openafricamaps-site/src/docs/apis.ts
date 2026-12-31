@@ -453,7 +453,7 @@ export const FAMILIES: Family[] = [
 export const APIS = FAMILIES.flatMap(({ apis }) => apis);
 
 /** Units of the minute limit taken by one request, when it is not 1. */
-export const COSTS: Record<string, number> = { static: 5, matrix: 5, optimize: 5, isochrone: 5, aggregate: 5, validate: 5, geofence: 5, fleet: 25, 'geocode-batch': 25, 'reverse-batch': 25 };
+export const COSTS: Record<string, number> = { static: 5, matrix: 5, optimize: 5, isochrone: 5, aggregate: 5, 'along-route': 5, validate: 5, geofence: 5, fleet: 25, 'geocode-batch': 25, 'reverse-batch': 25 };
 
 /** Address of an example, without the server. */
 export function exampleUrl({ path, example }: Endpoint, ids: Record<string, string> = {}): string {

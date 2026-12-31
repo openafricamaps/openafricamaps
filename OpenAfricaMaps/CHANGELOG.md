@@ -7,8 +7,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - A release waits for an approval on GitHub before anything is published, and only an administrator can push a `v*` tag.
+- `docker-compose.prod.yml` refuses to start without `POSTGRES_PASSWORD`, as it did without `REDIS_PASSWORD`. For a database that already uses the default password, see `docs/wiki/Installation.md`.
+- `POST /v1/places/along-route` counts as 5 requests, like the other searches in a zone. A route is limited to 15,000 km, and its points must be on Earth.
+- The Redis of Docker Compose keeps to `REDIS_MAXMEMORY`, 256 MB by default.
 
 ### Security
+- A style asked with a secret key in the `Authorization` header no longer writes that key in the addresses of its tiles, which end up in logs. Send the same header for the tiles, or use a public key. Nothing changes for a public key, nor for a key sent as `?key=`, as the SDKs do.
+- A visitor can no longer lock the administrators out by using up the limit of `/v1/admin`: a request with the right token has its own counter. The relay of the website also refuses requests without a token, bodies over 1 MB, and more than 300 requests a minute from one visitor.
+- The areas and localities of a country that is hidden, or not imported yet, are no longer given by `/v1/regions/countries/{iso2}/areas`, `/v1/regions/areas/{id}`, `/v1/regions/localities` and `/v1/regions/geofence`.
+- The downloads of boundaries and OpenStreetMap data check each redirect, and never follow one to the private network.
 - An error of the API is no longer kept by browsers and CDNs: Caddy marked every answer about tiles, static maps and offline packs `public` for an hour, 401 and 429 included. The API now sets `Cache-Control` alone: `no-store` on errors, `private` on answers obtained with a key. A CDN that kept such answers has to check the key itself, see `docs/wiki/Installation.md`.
 
 ## [1.0.0-rc.3] - 2026-12-31
