@@ -108,7 +108,7 @@ Les [18 catégories](Donnees.md#les-lieux) sont données par `/v1/places/categor
 }
 ```
 
-Le trajet a 1 000 points au plus. La largeur va de 25 à 5 000 m, 300 m par défaut.
+Le trajet a 1 000 points et 15 000 km au plus. La largeur va de 25 à 5 000 m, 300 m par défaut.
 
 ### Compter
 

@@ -59,10 +59,16 @@ Ce second fichier ajoute **Caddy**, qui obtient le certificat HTTPS, compresse l
 
 À vérifier avant d'ouvrir le service :
 
-1. Secrets longs et différents : `POSTGRES_PASSWORD`, `REDIS_PASSWORD` (obligatoire ici), `OAM_ADMIN_TOKEN` (32 caractères au moins), `OAM_METRICS_TOKEN`, `OAM_API_KEYS`.
+1. Secrets longs et différents : `POSTGRES_PASSWORD` et `REDIS_PASSWORD` (sans eux, rien ne démarre ici), `OAM_ADMIN_TOKEN` (32 caractères au moins), `OAM_METRICS_TOKEN`, `OAM_API_KEYS`.
 2. `OAM_PUBLIC_URL` rempli, pour que les liens de la carte ne dépendent pas de la requête reçue.
 3. Une clé **publique** pour les pages web et les applications, une clé **secrète** pour vos serveurs : voir [les clés](API.md#les-clés).
 4. `/v1/docs` laissé fermé, et `ADMIN_CORS_ORIGIN` vide si aucun site d'administration n'appelle l'API.
+
+PostgreSQL ne lit `POSTGRES_PASSWORD` qu'à son tout premier démarrage. Si votre base existe déjà avec le mot de passe `postgres`, changez-le d'abord dans la base, puis écrivez le même dans `.env` :
+
+```bash
+docker compose exec postgres psql -U postgres -c "ALTER USER postgres PASSWORD 'le-nouveau'"
+```
 
 ### Avec un CDN
 
@@ -109,6 +115,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | :--- | :--- | :--- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `postgres`, `postgres`, `oam` | Accès à la base. **Changez le mot de passe** avant le premier démarrage : ensuite, PostgreSQL garde l'ancien |
 | `POSTGRES_PORT`, `REDIS_PORT` | `5433`, `6379` | Ports sur la machine |
+| `REDIS_MAXMEMORY` | `256mb` | Mémoire du cache avec Docker. Quand elle est pleine, les réponses les moins utilisées partent |
 | `DATABASE_URL` | déjà réglé avec Docker | Hors Docker : adresse de la base, avec le même mot de passe |
 | `DATABASE_SSL`, `DATABASE_SSL_CA`, `DATABASE_SSL_INSECURE` | vide | Connexion chiffrée à une base distante ; certificat ; désactivation du contrôle (développement seulement ; `DATABASE_SSL_REJECT_UNAUTHORIZED=false` fait la même chose hors Docker) |
 | `PRISMA_LOG_QUERIES` | non | Affiche les requêtes SQL |
