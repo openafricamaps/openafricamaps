@@ -45,16 +45,12 @@ const { data } = await oam.geocode({ q: 'Badalabougou', country: 'ml' });
 
 ## Avec Flutter
 
-Le SDK n’est pas encore sur pub.dev. En attendant, installez-le depuis GitHub :
+Ajoutez le SDK, puis lancez `flutter pub get` :
 
 ```yaml
 # pubspec.yaml
 dependencies:
-  openafricamaps:
-    git:
-      url: https://github.com/openafricamaps/openafricamaps.git
-      path: OpenAfricaMaps/sdks/flutter
-      ref: v1.0.0-rc.2
+  openafricamaps: ^1.0.0-rc.2
 ```
 
 ```dart
