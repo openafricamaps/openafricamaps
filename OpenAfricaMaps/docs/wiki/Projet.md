@@ -75,7 +75,7 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
 2. Une fois la branche fusionnée, poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
-4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
+4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`. pub.dev garde le README envoyé avec chaque version : relisez-le avant.
 
 **npm** publie sans jeton : il reconnaît le fichier `release.yml`. Les deux paquets existent (la `1.0.0-rc.2` a été publiée à la main). Il reste à l'autoriser, une fois par paquet, dans ses réglages sur npmjs.com, section « Trusted Publisher » :
 

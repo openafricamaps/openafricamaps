@@ -15,16 +15,12 @@ The map does not show in a Windows, Mac or Linux app: the engine it uses does no
 
 ## Install
 
-The SDK is not on pub.dev yet. Until then, install it from GitHub:
+Add the SDK, then run `flutter pub get`:
 
 ```yaml
 # pubspec.yaml
 dependencies:
-  openafricamaps:
-    git:
-      url: https://github.com/openafricamaps/openafricamaps.git
-      path: OpenAfricaMaps/sdks/flutter
-      ref: v1.0.0-rc.2
+  openafricamaps: ^1.0.0-rc.2
 ```
 
 On Android, the map needs `minSdk = 24` and Java 21. A published app refuses `http://` addresses: use `https`, or `android:usesCleartextTraffic="true"` for a local test.
