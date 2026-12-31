@@ -10,10 +10,10 @@
 | [React Native](/docs/react-native) | Android et iOS | `npm install @openafricamaps/react-native` |
 | [Flutter](/docs/flutter) | Android, iOS, web, ordinateur | [Depuis GitHub](/docs/flutter#installer) |
 | [Kotlin](/docs/kotlin) | Android 6 ou plus, serveurs Java | [Depuis GitHub](/docs/kotlin#installer) |
-| [Swift](/docs/swift) | iOS 15.5 ou plus, macOS, Linux | [Depuis GitHub](/docs/swift#installer) |
+| [Swift](/docs/swift) | iOS 15.5 ou plus, macOS, Linux | [Avec Swift Package Manager](/docs/swift#installer) |
 | [Laravel](/docs/laravel) | Laravel 12 et 13, PHP 8.2 ou plus | `composer require "openafricamaps/laravel:^1.0@rc"` |
 
-La version actuelle est une version d’essai : `1.0.0-rc.2`. Les SDK for JavaScript et for React Native sont sur npm, celui for Laravel est sur Packagist. Les trois autres ne sont pas encore dans leurs registres publics : chaque page dit comment les installer depuis GitHub.
+La version actuelle est une version d’essai : `1.0.0-rc.2`. Les SDK for JavaScript et for React Native sont sur npm, celui for Laravel est sur Packagist, et celui for Swift a son propre dépôt. Ceux for Flutter et for Kotlin ne sont pas encore dans leurs registres publics : leurs pages disent comment les installer depuis GitHub.
 
 ## Ce que chacun contient
 

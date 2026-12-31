@@ -14,11 +14,15 @@ It needs Swift 6.2 (Xcode 26), and iOS 15.5 or macOS 12. MapLibre Native 7 asks 
 
 `OpenAfricaMaps` has no dependency. `OpenAfricaMapsUI` brings [MapLibre Native](https://github.com/maplibre/maplibre-native). `OpenAfricaMapsOffline` uses the SQLite and CryptoKit of Apple; on Linux, install `libsqlite3-dev`, and [swift-crypto](https://github.com/apple/swift-crypto) comes along.
 
-> **Not on Swift Package Manager yet.** Until then, clone the repository. In Xcode, choose *Add Package Dependencies*, then *Add Local…* and its folder `OpenAfricaMaps/sdks/swift`, or in `Package.swift`:
->
-> ```swift
-> .package(path: "../openafricamaps/OpenAfricaMaps/sdks/swift") // its name is then "swift"
-> ```
+In Xcode, choose *Add Package Dependencies*, paste `https://github.com/openafricamaps/openafricamaps-swift` and choose *Exact Version*, `1.0.0-rc.2`. In a package:
+
+```swift
+// Package.swift: in the dependencies of the package, then of the target
+.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2"),
+.product(name: "OpenAfricaMaps", package: "openafricamaps-swift"),
+```
+
+The current version is a trial: with `from: "1.0.0"`, Swift does not find it.
 
 The code, the issues and the pull requests are in [openafricamaps](https://github.com/openafricamaps/openafricamaps).
 
@@ -180,7 +184,7 @@ Some tests read files of the other packages, so run them inside the repository:
 - the adapters are compared with those of `sdks/sdk`; after a change there, run `Tests/OpenAfricaMapsTests/Fixtures/record-adapters.mjs` again;
 - `NavigationParityTests` replays the 46 drives recorded for the Flutter package from the TypeScript engine, and expects the same events, one by one. When that engine changes, bring the change to `Sources/OpenAfricaMaps/Navigation`.
 
-Swift Package Manager wants `Package.swift` at the root of a repository. To publish this package, copy this folder to a repository of its own at each release, for example with `git subtree split --prefix sdks/swift`, and put the version tag there.
+Swift Package Manager wants `Package.swift` at the root of a repository. At each release, `release.yml` copies this folder and the version tag to [openafricamaps-swift](https://github.com/openafricamaps/openafricamaps-swift): change nothing there by hand.
 
 ## Licence
 
