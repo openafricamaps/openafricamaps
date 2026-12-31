@@ -28,6 +28,12 @@ services:
     depends_on:
       - api
 
+  # PostgreSQL reads this password on its first start only. To change it later:
+  # docs/wiki/Installation.md, "Mettre en production".
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in production}
+
   redis:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production}

@@ -108,6 +108,14 @@ describe('docker-compose.yml', () => {
     expect(ignored).toEqual([]);
   });
 
+  it('refuses to start in production without the passwords', () => {
+    for (const name of ['POSTGRES_PASSWORD', 'REDIS_PASSWORD']) {
+      expect(production).toContain(`${name}: \${${name}:?`);
+    }
+    // An example value would be taken for a password that was chosen.
+    expect(read('.env.example')).toMatch(/^POSTGRES_PASSWORD=$/m);
+  });
+
   it('still passes removed key settings, so that the API can refuse them', () => {
     const api = compose.slice(compose.indexOf('\n  api:'));
     for (const name of REMOVED_KEY_SETTINGS) {
