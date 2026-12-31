@@ -1,3 +1,4 @@
+import { NUMBER_SETTINGS } from '../../../settings/number-settings';
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { API } from '../../api-catalog';
@@ -5,11 +6,7 @@ import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { Feature } from '../../decorators/feature.decorator';
 import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
-import {
-  GeofenceDto,
-  MAX_GEOFENCE_POINTS,
-  MAX_GEOFENCE_ZONES,
-} from '../../dto/geofence.dto';
+import { GeofenceDto } from '../../dto/geofence.dto';
 import { PublicGeoService } from '../../public-geo.service';
 
 @ApiTags(API.geofencing)
@@ -25,7 +22,7 @@ export class GeofenceController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Tell which zones contain each point',
-    description: `Up to ${MAX_GEOFENCE_POINTS} points and ${MAX_GEOFENCE_ZONES} zones. A zone is an administrative \`area\` (id or slug), a GeoJSON \`polygon\`, or a \`center\` with \`radiusMeters\`. A point outside every zone gets the nearest one and the distance to its edge. Nothing is stored.`,
+    description: `Up to ${NUMBER_SETTINGS.OAM_MAX_GEOFENCE_POINTS.fallback} points and ${NUMBER_SETTINGS.OAM_MAX_GEOFENCE_ZONES.fallback} zones. A zone is an administrative \`area\` (id or slug), a GeoJSON \`polygon\`, or a \`center\` with \`radiusMeters\`. A point outside every zone gets the nearest one and the distance to its edge. Nothing is stored.`,
   })
   @ApiBody({
     schema: {
@@ -34,13 +31,11 @@ export class GeofenceController {
       properties: {
         points: {
           type: 'array',
-          maxItems: MAX_GEOFENCE_POINTS,
           items: { type: 'object' },
           example: [{ id: 'order-1', latitude: 12.6392, longitude: -8.0028 }],
         },
         zones: {
           type: 'array',
-          maxItems: MAX_GEOFENCE_ZONES,
           items: { type: 'object' },
           example: [
             {

@@ -13,6 +13,7 @@ describe('RoutingService — heures de pointe à l’heure locale', () => {
   const originalEnv = { ...process.env };
   const queryRaw = jest.fn();
   const route = jest.fn().mockResolvedValue({ engine: 'osrm', routes: [] });
+  const other = jest.fn().mockResolvedValue({ engine: 'osrm' });
   const keys: string[] = [];
   let service: RoutingService;
 
@@ -33,7 +34,12 @@ describe('RoutingService — heures de pointe à l’heure locale', () => {
           return load();
         },
       } as unknown as RedisService,
-      { route } as unknown as OsrmRoutingProvider,
+      {
+        route,
+        matrix: other,
+        isochrone: other,
+        optimize: other,
+      } as unknown as OsrmRoutingProvider,
       { $queryRaw: queryRaw } as unknown as PrismaService,
     );
   });
@@ -67,6 +73,62 @@ describe('RoutingService — heures de pointe à l’heure locale', () => {
 
     expect(routedWith().timezone).toBeUndefined();
     expect(keys[0]).not.toContain(':cong=');
+  });
+
+  describe.each<[string, (departureTime: Date) => Promise<unknown>]>([
+    [
+      'matrix',
+      (departureTime) =>
+        service.matrix({
+          origins: [DOUALA],
+          destinations: [DOUALA],
+          mode: 'driving',
+          departureTime,
+        }),
+    ],
+    [
+      'isochrone',
+      (departureTime) =>
+        service.isochrone({
+          center: DOUALA,
+          contourMinutes: [10],
+          mode: 'driving',
+          departureTime,
+        }),
+    ],
+    [
+      'optimize',
+      (departureTime) =>
+        service.optimize({
+          waypoints: [DOUALA, DOUALA],
+          mode: 'driving',
+          departureTime,
+        }),
+    ],
+  ])('%s', (_, call) => {
+    const congestion = () =>
+      (other.mock.calls as Array<[{ congestion?: number }]>).map(
+        ([sent]) => sent.congestion,
+      );
+
+    it('is longer at rush hour only, and never shares its cache', async () => {
+      process.env.OAM_TRAFFIC_PROFILE = 'urban';
+      queryRaw.mockResolvedValue([{ timezone: 'Africa/Douala' }]);
+
+      await call(MONDAY_0700_UTC);
+      await call(new Date('2026-12-21T11:00:00Z'));
+
+      expect(congestion()).toEqual([1.35, 1]);
+      expect(keys[0]).toContain(':cong=1.35');
+      expect(keys[1]).not.toContain(':cong=');
+    });
+
+    it('does not change while the rush hours are off', async () => {
+      delete process.env.OAM_TRAFFIC_PROFILE;
+      await call(MONDAY_0700_UTC);
+      expect(congestion()).toEqual([1]);
+      expect(queryRaw).not.toHaveBeenCalled();
+    });
   });
 });
 

@@ -14,6 +14,17 @@ export class ConsoleOverviewService {
     @Optional() private readonly prisma?: PrismaService,
   ) {}
 
+  /** Those a place can take, in the order of the public API. */
+  async categories(): Promise<Array<{ slug: string; name: string }>> {
+    return (
+      (await this.prisma?.category.findMany({
+        where: { isActive: true },
+        select: { slug: true, name: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      })) ?? []
+    );
+  }
+
   async getOverview() {
     const usage = await this.apiKeys.usageReport({ days: 30 });
     const keys = await this.apiKeys.listKeys();

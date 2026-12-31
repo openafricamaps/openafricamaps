@@ -97,39 +97,3 @@ export function maneuverText(maneuver: RouteManeuver): string {
       return `${TURNS[maneuver.modifier ?? 'straight']}${onto}`;
   }
 }
-
-export const JOB_TYPES: Record<string, string> = {
-  IMPORT_COUNTRY: tr('Import of a country', 'Import d\'un pays'), REBUILD_ROUTING: tr('Routes computation', 'Calcul des routes'), BUILD_TILES: tr('Base map', 'Fond de carte'),
-  REFRESH_TRAFFIC: tr('Traffic speeds', 'Vitesses de circulation'),
-};
-export const JOB_STATUS: Record<string, { label: string; tone: Tone }> = {
-  PENDING: { label: tr('Waiting', 'En attente'), tone: 'neutral' },
-  RUNNING: { label: tr('Running', 'En cours'), tone: 'active' },
-  COMPLETED: { label: tr('Finished', 'Terminé'), tone: 'good' },
-  FAILED: { label: tr('Failed', 'Échec'), tone: 'bad' },
-  CANCELLED: { label: tr('Canceled', 'Annulé'), tone: 'neutral' },
-};
-export type Tone = 'neutral' | 'active' | 'good' | 'bad' | 'warn';
-
-export const COUNTRY_STATUS: Record<string, { label: string; tone: Tone }> = {
-  not_configured: { label: tr('Empty', 'Vide'), tone: 'neutral' },
-  importing: { label: tr('Importing', 'Import en cours'), tone: 'active' },
-  imported: { label: tr('Ready', 'Prêt'), tone: 'good' },
-  working: { label: tr('Working', 'Travail en cours'), tone: 'active' },
-  disabled: { label: tr('Disabled', 'Désactivé'), tone: 'warn' },
-};
-
-export const SCOPES: Record<string, string> = {
-  tiles: tr('Base map', 'Fond de carte'), styles: tr('Map styles', 'Styles de carte'), geocode: tr('Addresses', 'Adresses'), places: tr('Places and search', 'Lieux et recherche'),
-  routing: tr('Routes', 'Trajets'), offline: tr('Offline', 'Hors ligne'),
-};
-
-export const FEATURES: Record<string, string> = {
-  places: tr('Places', 'Lieux'), search: tr('Search', 'Recherche'), geocoding: tr('Address to position', 'Adresse vers position'), batchGeocoding: tr('Addresses in bulk', 'Adresses en lot'),
-  reverseGeocoding: tr('Position to address', 'Position vers adresse'), plusCodes: tr('Plus Codes', 'Codes Plus'), routing: tr('Directions', 'Itinéraires'),
-  navigation: tr('Turn-by-turn navigation', 'Navigation guidée'), eta: tr('Arrival time', 'Heure d\'arrivée'), matrix: tr('Distance table', 'Tableau des distances'),
-  mapMatching: tr('GPS trace correction', 'Correction de trace GPS'), routeOptimization: tr('Rounds', 'Tournées'), nearest: tr('Nearest road', 'Route la plus proche'),
-  addressValidation: tr('Address validation', 'Vérification d\'adresse'), geofencing: tr('Points in a zone', 'Points dans une zone'), timeZone: tr('Time zone', 'Fuseau horaire'),
-  isochrone: tr('Travel time zones', 'Zones de temps de trajet'), adminAreas: tr('Territory', 'Territoire'), vectorTiles: tr('Base map', 'Fond de carte'), staticMaps: tr('Map images', 'Images de carte'),
-  staticMapsRaster: tr('PNG and WebP images', 'Images PNG et WebP'), offlineMaps: tr('Offline maps', 'Cartes hors ligne'), trafficFlow: tr('Live traffic', 'Circulation en direct'),
-};

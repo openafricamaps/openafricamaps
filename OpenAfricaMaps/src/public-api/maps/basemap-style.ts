@@ -24,6 +24,8 @@ export interface StyleOptions {
   lang?: string | null;
   /** API key to append to tile URLs, when keys are required. */
   key?: string | null;
+  /** Version of the basemap in service. */
+  version?: string | null;
 }
 
 interface Palette {
@@ -142,26 +144,41 @@ function nameField(lang?: string | null): unknown {
     : ['coalesce', ...fallbacks];
 }
 
-export function withKey(url: string, key?: string | null): string {
-  return key ? `${url}?key=${encodeURIComponent(key)}` : url;
+/** `version` makes a new basemap a new address, for the caches on the way. */
+export function tileAddress(
+  url: string,
+  { key, version }: Pick<StyleOptions, 'key' | 'version'>,
+): string {
+  const query = [
+    key && `key=${encodeURIComponent(key)}`,
+    version && `v=${encodeURIComponent(version)}`,
+  ].filter(Boolean);
+  return query.length > 0 ? `${url}?${query.join('&')}` : url;
 }
 
 export function basemapSources(
   baseUrl: string,
   maxzoom: number,
   attribution: string,
-  key?: string | null,
+  { key, version }: Pick<StyleOptions, 'key' | 'version'>,
 ): Record<string, unknown> {
   return {
     basemap: {
       type: 'vector',
-      tiles: [withKey(`${baseUrl}/maps/tiles/basemap/{z}/{x}/{y}.pbf`, key)],
+      tiles: [
+        tileAddress(`${baseUrl}/maps/tiles/basemap/{z}/{x}/{y}.pbf`, {
+          key,
+          version,
+        }),
+      ],
       maxzoom,
       attribution,
     },
     oam: {
       type: 'vector',
-      tiles: [withKey(`${baseUrl}/maps/tiles/admin/{z}/{x}/{y}.pbf`, key)],
+      tiles: [
+        tileAddress(`${baseUrl}/maps/tiles/admin/{z}/{x}/{y}.pbf`, { key }),
+      ],
       minzoom: 5,
       maxzoom: 14,
       attribution:
@@ -543,7 +560,7 @@ export function buildStyle(options: StyleOptions): Record<string, unknown> {
     zoom: 3,
     glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,
     sprite: `${options.assetsUrl}/static/maps/sprites/oam/${options.theme}`,
-    sources: basemapSources(options.baseUrl, 14, attribution, options.key),
+    sources: basemapSources(options.baseUrl, 14, attribution, options),
     layers,
   };
 }

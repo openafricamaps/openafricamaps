@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { expect, type Page } from '@playwright/test';
+import { open, test } from './helpers';
 
 const APPS = [
   { app: '/carte', trip: 'Route', offline: 'Offline', map: 'The map', none: 'Page not found' },
@@ -74,7 +74,7 @@ for (const { app, trip, offline, map, none } of APPS) {
   });
 
   test(`${app} : une adresse inconnue répond 404`, async ({ page, request }) => {
-    for (const path of ['/nimporte', '/trajet/nimporte', '/outils/nimporte', '/admin/nimporte']) {
+    for (const path of ['/nimporte', '/trajet/nimporte', '/outils/nimporte', '/admin']) {
       expect((await request.get(`${app}${path}`)).status(), path).toBe(404);
     }
     expect((await request.get(`${app}/explorer/lieu/n12`)).status()).toBe(200);

@@ -1,3 +1,4 @@
+import { numberSetting } from '../../settings/number-settings';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import type { TransportMode } from './routing.types';
 
@@ -20,7 +21,6 @@ export const ISOCHRONE_MODES: TransportMode[] = [
  */
 export const MAX_CONTOURS = 5;
 export const MIN_CONTOUR_MINUTES = 1;
-export const MAX_CONTOUR_MINUTES = 60;
 
 /** `5,10,15` vers une liste de minutes, triée et dédoublonnée. */
 export function parseContours(raw: string | undefined): number[] {
@@ -33,17 +33,18 @@ export function parseContours(raw: string | undefined): number[] {
     );
   }
 
+  const max = numberSetting('OAM_MAX_ISOCHRONE_MINUTES');
   const parts = value.split(',').filter((p) => p.trim() !== '');
   const minutes = parts.map((part) => {
     const parsed = Number(part.trim());
     if (
       !Number.isInteger(parsed) ||
       parsed < MIN_CONTOUR_MINUTES ||
-      parsed > MAX_CONTOUR_MINUTES
+      parsed > max
     ) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,
-        `Chaque contour doit être un entier de ${MIN_CONTOUR_MINUTES} à ${MAX_CONTOUR_MINUTES} minutes (reçu : « ${part.trim()} »).`,
+        `Chaque contour doit être un entier de ${MIN_CONTOUR_MINUTES} à ${max} minutes (reçu : « ${part.trim()} »).`,
         'contours',
       );
     }

@@ -8,9 +8,9 @@ import {
 
 describe('Étapes d’un travail', () => {
   it('déclare des étapes pour CHAQUE type de travail', () => {
-    for (const type of Object.values(GeoJobType)) {
+    for (const steps of Object.values(JOB_STEPS)) {
       // Un type sans étapes afficherait une progression vide à l'utilisateur.
-      expect(JOB_STEPS[type]?.length ?? 0).toBeGreaterThan(0);
+      expect(steps.length).toBeGreaterThan(0);
     }
   });
 

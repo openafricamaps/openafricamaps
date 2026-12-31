@@ -27,7 +27,7 @@ async function save(files) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/oam-server')) return;
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match(PAGE, { ...FOUND, cacheName: CACHE })));
     return;

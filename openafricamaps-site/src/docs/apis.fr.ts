@@ -67,7 +67,7 @@ export const SENTENCES: Record<string, string> = {
   'Give a fare based on distance': 'Donner un prix de course selon la distance',
   'Announce an arrival time': 'Annoncer une heure d’arrivée',
   'If the server has no routing for motorcycles, tricycles or trucks, it answers with a car route and says so in `meta.modeFallback`. Read this field before you send a truck on the road.': 'Si le serveur n’a pas de calcul pour la moto, le tricycle ou le camion, il répond avec un trajet de voiture et le signale dans `meta.modeFallback`. Lisez ce champ avant d’envoyer un camion sur la route.',
-  'There is no live traffic. The server can apply average rush hours, or the speeds measured by your own fleet.': 'Il n’y a pas de trafic en direct. Le serveur peut appliquer des heures de pointe moyennes, ou les vitesses mesurées par votre flotte.',
+  'There is no live traffic. The server can apply average rush hours.': 'Il n’y a pas de trafic en direct. Le serveur peut appliquer des heures de pointe moyennes.',
   'Compute a route': 'Calculer un trajet',
   'The best route first, with its maneuvers and the line to draw.': 'Le meilleur trajet d’abord, avec ses manœuvres et la ligne à dessiner.',
   'Start: `latitude,longitude`.': 'Départ : `latitude,longitude`.',

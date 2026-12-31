@@ -14,7 +14,7 @@ OpenAfricaMaps est un service de cartes que vous installez sur **votre** serveur
 
 L'API est rangée en quatre familles : **Maps**, **Routes**, **Places** et **Regions**. La liste est dans [API](API.md).
 
-Ce wiki décrit le service (le « backend »), dans le dossier `OpenAfricaMaps/` du dépôt. Le site, avec l'application de cartes et l'administration, est à côté, dans [`openafricamaps-site/`](https://github.com/openafricamaps/openafricamaps/blob/main/openafricamaps-site/README.md). Il est en ligne sur [openafricamaps.vercel.app](https://openafricamaps.vercel.app/fr), avec la [documentation des développeurs](https://openafricamaps.vercel.app/fr/docs). Sa carte n'y marche pas encore : elle demande un service en ligne.
+Ce wiki décrit le service (le « backend »), dans le dossier `OpenAfricaMaps/` du dépôt. L'administration en fait partie, à l'adresse [`/admin`](Exploitation.md#ladministration). Le site, avec l'application de cartes, est à côté, dans [`openafricamaps-site/`](https://github.com/openafricamaps/openafricamaps/blob/main/openafricamaps-site/README.md). Il est en ligne sur [openafricamaps.vercel.app](https://openafricamaps.vercel.app/fr), avec la [documentation des développeurs](https://openafricamaps.vercel.app/fr/docs). Sa carte n'y marche pas encore : elle demande un service en ligne.
 
 > Vous découvrez le projet ? La page `docs/comprendre.html` explique les notions et les choix sans vocabulaire technique. Ouvrez-la dans un navigateur.
 
@@ -62,7 +62,7 @@ Trois programmes partagent le même code :
 
 ## Ce que le projet ne fait pas
 
-- **Pas de trafic en temps réel.** Vous pouvez envoyer des vitesses mesurées par votre flotte, mais rien ne les collecte à votre place.
+- **Pas de trafic en temps réel.** Les durées peuvent s'allonger aux heures de pointe, mais ce sont des moyennes.
 - **Pas de calcul d'itinéraire sans réseau.** Un pack hors ligne contient la carte et la recherche, pas les trajets.
 - **Pas de modification de la carte.** Elle se fait dans OpenStreetMap.
 - **Les bâtiments** sont dessinés sur la carte, mais ne se recherchent pas dans l'API.

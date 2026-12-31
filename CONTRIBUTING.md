@@ -45,6 +45,7 @@ Paths start at the root of the repository. GitHub runs these checks when a pull 
 
 | Folder | You need | Checks |
 | :--- | :--- | :--- |
+| `OpenAfricaMaps/admin` | Node 22, pnpm | `pnpm test`, `pnpm build` |
 | `OpenAfricaMaps/sdks/flutter` | Flutter 3.47 | `flutter analyze`, `flutter test` |
 | `OpenAfricaMaps/sdks/kotlin` | Java 21, Android SDK | `./gradlew build` |
 | `OpenAfricaMaps/sdks/laravel` | PHP 8.2 or later, Composer | `composer lint`, `composer analyse`, `vendor/bin/phpunit` |

@@ -1,6 +1,5 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -16,9 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-
-export const MAX_FLEET_VEHICLES = 20;
-export const MAX_FLEET_STOPS = 80;
+import { MaxItems } from '../../common/validators/max-items.validator';
 
 export class FleetPointDto {
   @IsLatitude()
@@ -99,14 +96,14 @@ export class FleetStopDto extends FleetPointDto {
 export class OptimizeFleetDto {
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_FLEET_VEHICLES)
+  @MaxItems('OAM_MAX_FLEET_VEHICLES')
   @ValidateNested({ each: true })
   @Type(() => FleetVehicleDto)
   vehicles: FleetVehicleDto[];
 
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_FLEET_STOPS)
+  @MaxItems('OAM_MAX_FLEET_STOPS')
   @ValidateNested({ each: true })
   @Type(() => FleetStopDto)
   stops: FleetStopDto[];

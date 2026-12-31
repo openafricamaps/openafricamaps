@@ -1,8 +1,8 @@
-import { GeoJobType } from '@prisma/client';
+import type { StartableJobType } from './job-steps';
 
 /** The job types an operator can start, as listed by the admin API. */
 export const JOB_TYPE_AVAILABILITY: Record<
-  GeoJobType,
+  StartableJobType,
   { available: true; label: string }
 > = {
   IMPORT_COUNTRY: {
@@ -16,9 +16,5 @@ export const JOB_TYPE_AVAILABILITY: Record<
   BUILD_TILES: {
     available: true,
     label: 'Basemap build (all imported countries)',
-  },
-  REFRESH_TRAFFIC: {
-    available: true,
-    label: 'Traffic speeds refresh (datasets in service, every profile)',
   },
 };

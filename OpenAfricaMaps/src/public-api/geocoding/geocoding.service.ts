@@ -1,3 +1,4 @@
+import { numberSetting } from '../../settings/number-settings';
 import { Injectable, Logger } from '@nestjs/common';
 
 import { RedisService } from '../../redis/redis.service';
@@ -13,8 +14,7 @@ import type {
 } from './geocoding.types';
 
 /** An address does not move: a generous cache TTL is safe. */
-const SEARCH_CACHE_TTL_SECONDS =
-  Number(process.env.GEOCODING_CACHE_TTL_SECONDS) || 86_400;
+const keptSeconds = () => numberSetting('GEOCODING_CACHE_TTL_SECONDS');
 
 /** Address search in the installation's own data, with a cache. */
 @Injectable()
@@ -35,7 +35,7 @@ export class GeocodingService {
 
     return this.redis.remember(
       geocodingSearchKey(q, options),
-      SEARCH_CACHE_TTL_SECONDS,
+      keptSeconds(),
       () => this.local.search(q, options),
     );
   }
@@ -49,7 +49,7 @@ export class GeocodingService {
 
     return this.redis.remember(
       geocodingReverseKey(latitude, longitude, options),
-      SEARCH_CACHE_TTL_SECONDS,
+      keptSeconds(),
       () => this.local.reverse(latitude, longitude, options),
     );
   }

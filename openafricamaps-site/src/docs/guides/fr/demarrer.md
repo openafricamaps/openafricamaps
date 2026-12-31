@@ -5,7 +5,7 @@
 ## Ce qu’il vous faut
 
 - **L’adresse du service.** OpenAfricaMaps tourne sur votre propre serveur. Sur votre ordinateur, c’est `http://localhost:3005` ou le port que vous avez choisi. Dans ces pages, l’exemple est `https://cartes.exemple.org`.
-- **Une clé d’accès.** Celui qui gère le serveur la crée dans l’administration. En développement, sans aucune clé configurée, le service est ouvert.
+- **Une clé d’accès.** Celui qui gère le serveur la crée dans l’[administration](/docs/admin). En développement, sans aucune clé configurée, le service est ouvert.
 
 Pas encore de service ? Dans le dossier du projet, une commande installe un pays, prépare la carte, la recherche et les trajets, puis vérifie que tout répond. Prévoyez Docker et 8 Go de mémoire.
 
@@ -87,5 +87,6 @@ if (data.features.isochrone) console.log('Les zones de temps de trajet sont disp
 ## Et ensuite
 
 - [Clés, erreurs et limites](/docs/cles-erreurs-limites) : à lire avant de mettre en ligne.
+- [Gérer son service](/docs/admin) : pays, clés et réglages, pour celui qui gère le serveur.
 - [Les SDK](/docs/sdks) : la carte, le champ de recherche et le guidage, en JavaScript, React Native, Flutter, Kotlin, Swift et Laravel.
 - [Venir de Google Maps ou de Mapbox](/docs/migrer) : garder presque tout votre code.

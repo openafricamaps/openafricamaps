@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../../settings/languages';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { LatLng } from '../coordinates';
 import { encodePlusCode, townPlusCode } from '../geocoding/plus-code';
@@ -22,7 +23,7 @@ import {
 export async function reverseGeocode(
   prisma: PrismaService,
   point: LatLng,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
 ) {
   const geom = pointGeom(point);
 

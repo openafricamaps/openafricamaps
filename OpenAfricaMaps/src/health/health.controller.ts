@@ -3,8 +3,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { CountryStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { dataPath } from '../tools/data-dir';
-import { currentVersion } from '../tools/versioned-dir';
+import { basemapInUse } from '../tools/basemap-in-use';
 import { dedicatedEngineUrls } from '../public-api/routing/osrm/osrm.config';
 import { engineAnswers } from '../public-api/routing/osrm/engine-check';
 
@@ -63,7 +62,7 @@ export class HealthController {
 
     const [motoUrl] = dedicatedEngineUrls('motorcycle');
     const [basemap, osrmStatus, osrmMotoStatus, countries] = await Promise.all([
-      currentVersion(dataPath('tiles')),
+      basemapInUse(),
       this.checkOsrmUrl(process.env.OSRM_BASE_URL ?? 'http://localhost:5001'),
       motoUrl ? this.checkOsrmUrl(motoUrl) : Promise.resolve(null),
       dbStatus === 'ok' ? this.readyCountryCodes() : Promise.resolve([]),

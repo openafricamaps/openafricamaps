@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { partsOf, screenMetadata, screenOf, SCREENS, titleOf, type ScreenPath } from '../src/carte/pages';
+import { screenMetadata, screenOf, SCREENS, titleOf, toolPaths, type ScreenPath } from '../src/carte/pages';
 
 const FOLDERS = { en: 'src/app/(carte)/carte', fr: 'src/app/(carte-fr)/fr/carte' } as const;
 
@@ -12,7 +12,7 @@ describe('the screens of the map', () => {
     for (const screen of alone.filter((path) => path !== 'explorer')) {
       expect(readFileSync(`${FOLDERS[lang]}/${screen}/page.tsx`, 'utf8')).toContain(`screenMetadata('${lang}', '${screen}')`);
     }
-    for (const page of ['outils/[part]', 'admin/[part]', 'explorer/point', 'explorer/lieu/[id]']) expect(existsSync(`${FOLDERS[lang]}/${page}/page.tsx`), page).toBe(true);
+    for (const page of ['outils/[part]', 'explorer/point', 'explorer/lieu/[id]']) expect(existsSync(`${FOLDERS[lang]}/${page}/page.tsx`), page).toBe(true);
   });
 
   it('are found from their address', () => {
@@ -21,15 +21,13 @@ describe('the screens of the map', () => {
     for (const path of Object.keys(SCREENS)) expect(find(path)).toBe(path);
     expect(find('explorer/lieu/n12')).toBe('explorer');
     expect(find('explorer/point')).toBe('explorer');
-    for (const path of ['nimporte', 'trajet/x', 'outils/x', 'admin/x', 'explorer/x', 'explorer/lieu', 'toString']) expect(find(path), path).toBeNull();
-    expect(partsOf('outils')).toEqual(['adresses', 'trace', 'image', 'developpeurs', 'etat']);
-    expect(partsOf('admin')).toHaveLength(8);
+    for (const path of ['nimporte', 'trajet/x', 'outils/x', 'outils/etat', 'admin', 'explorer/x', 'explorer/lieu', 'toString']) expect(find(path), path).toBeNull();
+    expect(toolPaths()).toEqual(['adresses', 'trace', 'image', 'developpeurs']);
   });
 
   it('have a title of their own in each language', () => {
     for (const lang of ['en', 'fr'] as const) {
-      // The settings of the visitor and those of the service share their name.
-      const titles = Object.keys(SCREENS).filter((path) => path !== 'admin/reglages').map((path) => titleOf(path as ScreenPath, lang));
+      const titles = Object.keys(SCREENS).map((path) => titleOf(path as ScreenPath, lang));
       expect(new Set(titles).size).toBe(titles.length);
     }
     expect(titleOf('explorer', 'fr')).toBe('La carte | OpenAfricaMaps');

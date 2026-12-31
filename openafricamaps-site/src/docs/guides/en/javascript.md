@@ -70,6 +70,19 @@ map.on('markerclick', (marker) => console.log(marker.id));
 - With Next.js, create the map in `useEffect` and call `destroy()` when leaving.
 - The keyboard moves the map but does not reach the markers: show the places in a list too.
 
+### Icons on the markers
+
+```ts
+map.setMarkers([
+  { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+  { id: 'shop', point: [12.64, -8.01], icon: { url: '/logo.png', size: 48 } },
+]);
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Your own picture takes the place of the dot. `size` is its longest side, 40 by default. The dot stays while the picture loads, and if it cannot be read. A picture of another site must allow yours (CORS), and `img-src` must allow it if the page has a Content Security Policy.
+
 ## Draw a route
 
 ```ts

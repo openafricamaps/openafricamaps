@@ -23,5 +23,5 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
   },
-  "exclude": ["node_modules", "dist", "dist-ops", "sdks/react-native"]
+  "exclude": ["node_modules", "dist", "dist-ops", "sdks/react-native", "admin"]
 }

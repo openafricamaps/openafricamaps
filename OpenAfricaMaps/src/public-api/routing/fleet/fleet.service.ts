@@ -104,15 +104,19 @@ export class FleetService {
       );
     }
 
-    const matrix = await this.routing.matrix({
-      origins: points,
-      destinations: points,
-      mode,
-    });
+    const [matrix, slowdown] = await Promise.all([
+      this.routing.matrixOffPeak({
+        origins: points,
+        destinations: points,
+        mode,
+      }),
+      this.routing.slowdownFrom(points[0], mode),
+    ]);
     const problem: FleetProblem = {
       vehicles,
       stops,
       durations: matrix.durations,
+      slowdown: byMinute(slowdown),
       balance: request.balance ?? false,
     };
     const solution = await solveFleet(problem);
@@ -240,6 +244,20 @@ function checkIds(field: string, items: ReadonlyArray<{ id: string }>): void {
       field,
     );
   }
+}
+
+/** The solver asks thousands of times, for moments of the same day. */
+function byMinute(slowdown: (moment: Date) => number) {
+  const known = new Map<number, number>();
+  return (clock: number): number => {
+    const minute = Math.floor(clock / 60);
+    let factor = known.get(minute);
+    if (factor === undefined) {
+      factor = slowdown(new Date(minute * 60_000));
+      known.set(minute, factor);
+    }
+    return factor;
+  };
 }
 
 const seconds = (moment: string) => Date.parse(moment) / 1000;

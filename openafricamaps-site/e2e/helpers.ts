@@ -1,5 +1,18 @@
 import { appendFileSync } from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** The voice of the guidance is never heard during the tests: what it says is kept in `window.spoken`. */
+export const test = base.extend({
+  context: async ({ context }, provide) => {
+    await context.addInitScript(() => {
+      const spoken: string[] = [];
+      const voice = { cancel: () => undefined, speak: (words: SpeechSynthesisUtterance) => spoken.push(words.text), getVoices: () => [] };
+      Object.defineProperty(window, 'speechSynthesis', { value: voice });
+      Object.assign(window, { spoken });
+    });
+    await provide(context);
+  },
+});
 
 /** Opens a screen, in French unless told otherwise, and fails on any error the page reports. */
 export async function open(page: Page, path: string, app = '/fr/carte'): Promise<string[]> {
@@ -14,6 +27,17 @@ export async function open(page: Page, path: string, app = '/fr/carte'): Promise
   await page.goto(`${app}${path}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   return errors;
+}
+
+/** The answer of the service, as if its operator had changed these settings. */
+export async function serve(page: Page, change: { features?: Record<string, boolean>; modes?: string[] }): Promise<void> {
+  await page.route('**/v1/capabilities', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.data.features, change.features);
+    if (change.modes) body.data.modes = change.modes;
+    await route.fulfill({ response, json: body });
+  });
 }
 
 /** Clicks the map, `x` and `y` from 0 to 1. */

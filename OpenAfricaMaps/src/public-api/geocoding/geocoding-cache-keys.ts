@@ -1,3 +1,4 @@
+import { chosenTag } from '../../settings/runtime-settings';
 import type {
   GeocodingReverseOptions,
   GeocodingSearchOptions,
@@ -22,7 +23,7 @@ export function geocodingSearchKey(
   return [
     'oam:public:geocode:search',
     query.toLowerCase(),
-    options.limit ?? '-',
+    options.limit ?? `-${chosenTag('GEOCODING_LIMIT')}`,
     countries,
     bias,
     options.language ?? '-',

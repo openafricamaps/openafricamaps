@@ -8,6 +8,7 @@ on:
       - 'OpenAfricaMaps/Dockerfile'
       - 'OpenAfricaMaps/.dockerignore'
       - 'OpenAfricaMaps/docker/**'
+      - 'OpenAfricaMaps/admin/**'
       - 'OpenAfricaMaps/package.json'
       - 'OpenAfricaMaps/pnpm-lock.yaml'
       - 'OpenAfricaMaps/pnpm-workspace.yaml'

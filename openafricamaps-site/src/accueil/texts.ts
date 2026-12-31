@@ -65,7 +65,7 @@ const EN = () => {
       also: [
         'Complete an address while typing', 'Tell the arrival time', 'Avoid tolls and tracks', 'Locate a hundred addresses at once',
         'Regions, districts, communes and neighborhoods', 'Short addresses with Plus Codes', 'A map picture for a receipt or a message', 'The time it is where your customer is',
-        `Map and search of a city without a connection, ${pack}`, 'Your own places on the map', 'Speeds learned from your vehicles', 'Access keys and request tracking',
+        `Map and search of a city without a connection, ${pack}`, 'Your own places on the map', 'Longer times at rush hour', 'Access keys and request tracking',
       ],
     },
     families: { title: 'Four families, one address.' },
@@ -129,7 +129,7 @@ const EN = () => {
         'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
-        `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
+        `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only average rush hours are taken into account', 'Routes without a connection',
         'On a real phone: the maps of the SDKs for Kotlin and Swift, the one for React Native on an iPhone, and the downloaded map',
         'The final version 1.0.0: the one published, 1.0.0-rc.3, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
@@ -202,7 +202,7 @@ const FR = (): HomeTexts => {
       also: [
         'Compléter une adresse pendant la frappe', 'Annoncer l’heure d’arrivée', 'Éviter les péages et les pistes', 'Situer cent adresses d’un coup',
         'Régions, cercles, communes et quartiers', 'Codes courts Plus Codes', 'Image de carte pour un reçu ou un message', 'L’heure qu’il est chez votre client',
-        `Carte et recherche d’une ville sans connexion, ${pack}`, 'Vos propres lieux sur la carte', 'Vitesses apprises de vos véhicules', 'Clés d’accès et suivi des demandes',
+        `Carte et recherche d’une ville sans connexion, ${pack}`, 'Vos propres lieux sur la carte', 'Durées allongées aux heures de pointe', 'Clés d’accès et suivi des demandes',
       ],
     },
     families: { title: 'Quatre familles, une seule adresse.' },
@@ -266,7 +266,7 @@ const FR = (): HomeTexts => {
         'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [
-        `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
+        `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules des heures de pointe moyennes sont prises en compte', 'Les trajets sans connexion',
         'Sur un vrai téléphone : les cartes des SDK pour Kotlin et Swift, celle pour React Native sur un iPhone, et la carte téléchargée',
         'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.3, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],

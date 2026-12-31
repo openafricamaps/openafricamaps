@@ -245,6 +245,26 @@ services:
       OAM_ETA_FACTOR: ${OAM_ETA_FACTOR:-}
       GEOCODING_LIMIT: ${GEOCODING_LIMIT:-6}
       GEOCODING_CACHE_TTL_SECONDS: ${GEOCODING_CACHE_TTL_SECONDS:-86400}
+      # Empty = the default of the API.
+      OAM_RUSH_HOURS: ${OAM_RUSH_HOURS:-}
+      OAM_RUSH_DAYS: ${OAM_RUSH_DAYS:-}
+      OAM_RUSH_FACTOR: ${OAM_RUSH_FACTOR:-}
+      OAM_RUSH_FACTOR_MOTO: ${OAM_RUSH_FACTOR_MOTO:-}
+      OAM_DEFAULT_LANGUAGE: ${OAM_DEFAULT_LANGUAGE:-}
+      OAM_DEFAULT_RADIUS_METERS: ${OAM_DEFAULT_RADIUS_METERS:-}
+      OAM_OPERATOR_NAME: ${OAM_OPERATOR_NAME:-}
+      OAM_OPERATOR_CONTACT: ${OAM_OPERATOR_CONTACT:-}
+      OAM_MAX_BATCH_ITEMS: ${OAM_MAX_BATCH_ITEMS:-}
+      OAM_MAX_WAYPOINTS: ${OAM_MAX_WAYPOINTS:-}
+      OAM_MAX_TOUR_STOPS: ${OAM_MAX_TOUR_STOPS:-}
+      OAM_MAX_FLEET_VEHICLES: ${OAM_MAX_FLEET_VEHICLES:-}
+      OAM_MAX_FLEET_STOPS: ${OAM_MAX_FLEET_STOPS:-}
+      OAM_MAX_MATRIX_SIDE: ${OAM_MAX_MATRIX_SIDE:-}
+      OAM_MAX_MATRIX_CELLS: ${OAM_MAX_MATRIX_CELLS:-}
+      OAM_MAX_ISOCHRONE_MINUTES: ${OAM_MAX_ISOCHRONE_MINUTES:-}
+      OAM_MAX_GEOFENCE_POINTS: ${OAM_MAX_GEOFENCE_POINTS:-}
+      OAM_MAX_GEOFENCE_ZONES: ${OAM_MAX_GEOFENCE_ZONES:-}
+      OAM_ADMIN_UI: ${OAM_ADMIN_UI:-}
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health/live >/dev/null 2>&1 || exit 1']
       interval: 30s
@@ -260,8 +280,6 @@ services:
       - ./data/tiles:/data/tiles:ro
       - ./data/offline:/data/offline:ro
       - ./data/osrm:/data/osrm:ro
-      # The only area the API writes to: segment speeds uploaded by an operator.
-      - ./data/traffic:/data/traffic
 
 volumes:
   postgres_data:

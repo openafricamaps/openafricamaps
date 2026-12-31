@@ -392,7 +392,7 @@ enum GeoJobType {
   REBUILD_ROUTING
   /// OSM extract → PMTiles basemap.
   BUILD_TILES
-  /// Segment speeds re-applied to the OSRM datasets in service.
+  /// No longer started: kept so that past jobs can still be read.
   REFRESH_TRAFFIC
 }
 

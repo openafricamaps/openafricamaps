@@ -1,12 +1,12 @@
-import { access, chmod, copyFile, link, readdir, rm, stat } from 'fs/promises';
+import { chmod, copyFile, link, readdir, rm } from 'fs/promises';
 import { join } from 'path';
-import { dataPath, relativeDataPath, TRAFFIC_FILE } from '../../tools/data-dir';
+import { dataPath, relativeDataPath } from '../../tools/data-dir';
 import { runTool } from '../../tools/tool-runner';
 import { publishVersion, pruneVersions } from '../../tools/versioned-dir';
 import { profileRoot, type OsrmProfile } from '../routing/osrm-datasets';
 import type { PipelineDeps } from './pipeline.deps';
 
-/** Steps shared by the full routing rebuild and the traffic refresh. */
+/** Steps of the routing rebuild. */
 
 type Log = (message: string) => Promise<unknown>;
 
@@ -14,49 +14,17 @@ export function datasetBase(profile: OsrmProfile, version: string): string {
   return relativeDataPath('osrm', profile, version, `${profile}.osrm`);
 }
 
-/**
- * `osrm-customize` writes segment speeds INTO `.geometry` and never takes them
- * out: customizing the same file again would keep speeds the operator removed.
- * This untouched copy, stored next to it, is what a refresh starts from.
- */
-export function pristineGeometry(profile: OsrmProfile): string {
-  return `${profile}.osrm.geometry.pristine`;
-}
-
-/** Runs `osrm-customize` on every profile, with the operator's segment speeds if any. */
+/** Runs `osrm-customize` on every profile. */
 export async function customizeDatasets(
   profiles: readonly OsrmProfile[],
   version: string,
   log: Log,
 ): Promise<void> {
-  const withSpeeds = await hasTrafficSpeeds();
   for (const profile of profiles) {
-    if (withSpeeds) {
-      const pristine = dataPath(
-        'osrm',
-        profile,
-        version,
-        pristineGeometry(profile),
-      );
-      if (!(await fileExists(pristine))) {
-        await copyFile(
-          dataPath('osrm', profile, version, `${profile}.osrm.geometry`),
-          pristine,
-        );
-      }
-    }
     await runTool(
       {
         tool: 'osrm-customize',
-        args: ({ data }) => [
-          data(datasetBase(profile, version)),
-          ...(withSpeeds
-            ? [
-                '--segment-speed-file',
-                data(relativeDataPath('traffic', TRAFFIC_FILE)),
-              ]
-            : []),
-        ],
+        args: ({ data }) => [data(datasetBase(profile, version))],
       },
       (line) => void log(line),
     );
@@ -94,24 +62,6 @@ export async function linkOrCopy(
     await link(source, target);
   } catch {
     await copyFile(source, target);
-  }
-}
-
-export async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** An empty file means the operator removed every override. */
-async function hasTrafficSpeeds(): Promise<boolean> {
-  try {
-    return (await stat(dataPath('traffic', TRAFFIC_FILE))).size > 0;
-  } catch {
-    return false;
   }
 }
 

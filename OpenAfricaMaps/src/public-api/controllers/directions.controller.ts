@@ -1,3 +1,4 @@
+import { NUMBER_SETTINGS } from '../../settings/number-settings';
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { RoutingService } from '../routing/routing.service';
@@ -5,7 +6,6 @@ import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { parseLatLng } from '../coordinates';
 import {
-  MAX_WAYPOINTS,
   parseAvoid,
   parseDepartureTime,
   parseDirectionsMode,
@@ -96,7 +96,7 @@ export class PublicDirectionsController {
   @Post()
   @ApiOperation({
     summary: 'Calculer un itinéraire à étapes',
-    description: `Jusqu'à ${MAX_WAYPOINTS} points. Utiliser GET pour le cas simple à deux points.`,
+    description: `Jusqu'à ${NUMBER_SETTINGS.OAM_MAX_WAYPOINTS.fallback} points, sauf autre choix de l'exploitant (\`limits.waypoints\` de /v1/capabilities). Utiliser GET pour le cas simple à deux points.`,
   })
   @ApiBody({
     schema: {

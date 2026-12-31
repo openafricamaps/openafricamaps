@@ -4,7 +4,6 @@ import {
 } from 'lucide-react';
 import { LANG, tr } from './i18n';
 import { categoryIcon } from './labels';
-import { plain } from './nearest';
 
 /** How a favourite or a place of the operator looks on the map. */
 export interface Mark {
@@ -15,8 +14,7 @@ export interface Mark {
   group: string;
 }
 
-/** The name on screen, and the words a CSV may use for it, in both languages. */
-const named = (en: string, fr: string) => ({ label: tr(en, fr), words: [en, fr] });
+const named = (en: string, fr: string) => ({ label: tr(en, fr) });
 
 /** Each one carries a white icon with a contrast of at least 4.5. */
 export const MARK_COLORS = {
@@ -30,7 +28,7 @@ export const MARK_COLORS = {
 } as const;
 export type MarkColor = keyof typeof MARK_COLORS;
 
-export const MARK_ICONS: Record<string, { label: string; words: string[]; icon: LucideIcon }> = {
+export const MARK_ICONS: Record<string, { label: string; icon: LucideIcon }> = {
   etoile: { ...named('Star', 'Étoile'), icon: Star },
   maison: { ...named('House', 'Maison'), icon: House },
   travail: { ...named('Work', 'Travail'), icon: BriefcaseBusiness },
@@ -66,28 +64,6 @@ export function markOf(tags: Record<string, string> | null | undefined, category
   const usual = placeMark(category);
   const [color, icon] = [tags?.[TAG.color], tags?.[TAG.icon]];
   return { color: isColor(color) ? color : usual.color, icon: isIcon(icon) ? icon : usual.icon, group: tags?.[TAG.group]?.trim() ?? '' };
-}
-
-/** The tags to save, with those the place already had. */
-export function tagsOf(mark: Mark, others: Record<string, string> = {}): Record<string, string> {
-  return {
-    ...Object.fromEntries(Object.entries(others).filter(([key]) => !isMarkTag(key))),
-    [TAG.color]: mark.color,
-    ...(isIcon(mark.icon) ? { [TAG.icon]: mark.icon } : {}),
-    ...(mark.group.trim() ? { [TAG.group]: mark.group.trim() } : {}),
-  };
-}
-
-/** The look written in a CSV, in the words of either language; what is not recognised is left out. */
-export function tagsFromWords({ color, icon, group }: { color?: string; icon?: string; group?: string }): Record<string, string> {
-  const find = (list: Record<string, { words: string[] }>, word = '') =>
-    Object.keys(list).find((id) => list[id].words.some((name) => plain(name) === plain(word)));
-  const [foundColor, foundIcon] = [find(MARK_COLORS, color), find(MARK_ICONS, icon)];
-  return {
-    ...(foundColor ? { [TAG.color]: foundColor } : {}),
-    ...(foundIcon ? { [TAG.icon]: foundIcon } : {}),
-    ...(group?.trim() ? { [TAG.group]: group.trim() } : {}),
-  };
 }
 
 /** Lists by group: named ones in alphabetical order, the rest last. */

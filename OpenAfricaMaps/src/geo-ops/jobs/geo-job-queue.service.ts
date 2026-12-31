@@ -1,8 +1,8 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { GeoJobType, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GeoJobsService } from '../geo-jobs.service';
-import { initialSteps } from './job-steps';
+import { initialSteps, type StartableJobType } from './job-steps';
 
 /**
  * Cycle de vie des travaux géographiques.
@@ -48,7 +48,7 @@ export class GeoJobQueueService {
    * temps dans `places` et `roads`, et le rapport final de chacun serait faux.
    */
   async enqueue(params: {
-    type: GeoJobType;
+    type: StartableJobType;
     countryId?: string | null;
     /** "api" | "cli" | "schedule" */
     trigger?: string;

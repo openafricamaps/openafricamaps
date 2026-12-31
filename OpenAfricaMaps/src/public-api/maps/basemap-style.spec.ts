@@ -1,7 +1,7 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { parseTile } from '../controllers/tiles.controller';
+import { parseTile } from './vector-tile';
 import { buildStyle, STYLE_FONTS, type StyleTheme } from './basemap-style';
 import { resolveStyleId } from './maps.service';
 import {

@@ -509,6 +509,14 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     expect(overviewBody.kpis.countriesCatalog).toBe(54);
     expect(overviewBody.capabilities.routing).toBe(true);
 
+    // Closed without the token, even though `/metrics` can be open.
+    await request(server).get('/v1/admin/console/metrics').expect(401);
+    const metrics = await request(server)
+      .get('/v1/admin/console/metrics')
+      .set('Authorization', 'Bearer adm_e2e_secret')
+      .expect(200);
+    expect((metrics.body as { data: string }).data).toContain('# TYPE');
+
     delete process.env.OAM_ADMIN_TOKEN;
   });
 
@@ -591,11 +599,11 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
       ...(await tiles('pk_style', 'header')),
       ...(await tiles('pk_style', 'address')),
     ]) {
-      expect(url).toMatch(/\?key=pk_style$/);
+      expect(url).toMatch(/\?key=pk_style(&v=\w+)?$/);
     }
     // Already in an address by the choice of the client: the map keeps working.
     for (const url of await tiles('sk_style', 'address')) {
-      expect(url).toMatch(/\?key=sk_style$/);
+      expect(url).toMatch(/\?key=sk_style(&v=\w+)?$/);
     }
   });
 

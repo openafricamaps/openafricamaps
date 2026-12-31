@@ -85,6 +85,19 @@ La carte est l’`OamMap` du [SDK for JavaScript](/docs/javascript#afficher-la-c
 
 Votre application sert elle-même le script de la carte : rien à installer, et aucun site extérieur n’est appelé. Le service doit accepter votre site : c’est son réglage `CORS_ORIGIN`.
 
+### Mettre une icône sur un repère
+
+```blade
+<x-oam-map :markers="[
+    ['at' => [12.65, -8.0], 'label' => 'Awa', 'color' => '#0f766e', 'icon' => 'motorcycle'],
+    ['at' => [12.64, -8.01], 'icon' => asset('logo.png')],
+]" />
+```
+
+Les noms sont `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. L’icône se dessine dans le rond, qui garde la couleur choisie avec `color`.
+
+Tout autre texte est l’adresse de votre propre image, qui prend la place du rond. Écrivez `new MarkerImage($url, size: 48)` pour choisir son plus grand côté, 40 par défaut. Une image d’un autre site doit autoriser le vôtre (CORS).
+
 ## Les erreurs
 
 ```php

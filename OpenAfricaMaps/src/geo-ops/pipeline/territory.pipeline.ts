@@ -1,11 +1,12 @@
 import { CountryStatus } from '@prisma/client';
 import { ensureExtract, type ExtractInfo } from '../../sync/pbf/extract';
-import { toolAvailable } from '../../tools/tool-runner';
+import { prepareTools } from '../../tools/tool-runner';
 import { emptyOutcome } from '../engines/import-engine.types';
 import { importLocalities } from '../engines/osm2pgsql/staging-localities.import';
 import { loadIntoStaging } from '../engines/osm2pgsql/staging-loader';
 import { importStreets } from '../engines/osm2pgsql/staging-streets.import';
 import { buildContext } from './import-context';
+import { finishedSteps, rememberExtract } from './import-resume';
 import { countryCounts, runStep, type PipelineDeps } from './pipeline.deps';
 
 /** `geo_jobs.params` of an IMPORT_COUNTRY job. */
@@ -18,6 +19,8 @@ export function territoryImportParams(raw: unknown): TerritoryImportParams {
   const value = (raw ?? {}) as Partial<TerritoryImportParams>;
   return { boundariesOnly: value.boundariesOnly === true };
 }
+
+const KEPT = 'Already done by the previous attempt';
 
 /** What a boundaries-only import leaves untouched. */
 const FULL_IMPORT_STEPS = [
@@ -38,6 +41,8 @@ const FULL_IMPORT_STEPS = [
  *   5. statistics, then a PENDING country becomes READY.
  *
  * With `boundariesOnly`, steps 2 to 4 are skipped. There is no finer choice.
+ * After a failure, the next import goes on from the steps that were finished:
+ * see `import-resume.ts`.
  */
 export async function runTerritoryImport(
   deps: PipelineDeps,
@@ -47,6 +52,13 @@ export async function runTerritoryImport(
   if (!job.countryId) throw new Error('Country import without a country.');
   const countryId = job.countryId;
   const { boundariesOnly } = territoryImportParams(job.params);
+
+  if (!boundariesOnly) {
+    // Before the download: a missing tool would waste it.
+    await prepareTools(['osmium', 'osm2pgsql'], (message) =>
+      deps.logs.log(jobId, message, 'info'),
+    );
+  }
 
   // Boundaries first: later steps need the extent and the border.
   let boundariesDeferredToOsm = false;
@@ -121,12 +133,18 @@ async function importFromExtract(
       : `${extract.region} already up to date`;
   });
   const extract = downloaded.extract!;
+  await rememberExtract(deps.prisma, jobId, extract.timestamp);
+  // Boundaries taken from OpenStreetMap change what the next steps give.
+  const kept = boundariesDeferredToOsm
+    ? new Set<string>()
+    : await finishedSteps(deps.prisma, jobId, countryId, extract.timestamp);
+  const step = async (key: string, body: () => Promise<string | undefined>) => {
+    if (!kept.has(key)) return runStep(deps, jobId, key, body);
+    await deps.progress.setStep(jobId, key, 'done', KEPT);
+  };
 
   try {
-    await runStep(deps, jobId, 'staging', async () => {
-      if (!(await toolAvailable('osm2pgsql'))) {
-        throw new Error('osm2pgsql is not available (see OAM_TOOLS).');
-      }
+    await step('staging', async () => {
       await loadIntoStaging(deps.prisma, extract.relativePath, (m) =>
         context.log(m),
       );
@@ -144,28 +162,24 @@ async function importFromExtract(
       }
       return `${extract.region} loaded`;
     });
-    await runStep(deps, jobId, 'localities', async () => {
+    await step('localities', async () => {
       const outcome = emptyOutcome();
       await importLocalities(deps.prisma, context, outcome);
       return outcome.detail;
     });
-    await runStep(deps, jobId, 'streets', async () => {
+    await step('streets', async () => {
       const outcome = emptyOutcome();
       await importStreets(deps.prisma, context, outcome);
       return outcome.detail;
     });
   } finally {
-    // Staging tables (planet_osm_*) can exceed 4 GB per country and are never
-    // read at runtime; always reclaim disk space once extraction finishes.
+    // Never read at runtime, and rebuilt by the next import.
     await deps.prisma
       .$executeRawUnsafe('DROP SCHEMA IF EXISTS osm_staging CASCADE')
       .catch(() => undefined);
   }
 
   await runStep(deps, jobId, 'places', async () => {
-    if (!(await deps.placesEngine.isAvailable())) {
-      throw new Error('osmium is not available (see OAM_TOOLS).');
-    }
     const outcome = await deps.placesEngine.run(context);
     await deps.progress.mergeStats(jobId, {
       placesCreated: outcome.created,

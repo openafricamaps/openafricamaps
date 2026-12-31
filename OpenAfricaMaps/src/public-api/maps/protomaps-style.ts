@@ -26,6 +26,7 @@ export interface ProtomapsStyleOptions {
   assetsUrl: string;
   lang?: string | null;
   key?: string | null;
+  version?: string | null;
 }
 
 const NAMES: Record<ProtomapsTheme, string> = {
@@ -225,7 +226,7 @@ export function buildProtomapsStyle(
     zoom: 3,
     glyphs: `${options.assetsUrl}/static/maps/fonts/{fontstack}/{range}.pbf`,
     sprite: `${options.assetsUrl}/static/maps/sprites/protomaps/${options.theme}`,
-    sources: basemapSources(options.baseUrl, 15, attribution, options.key),
+    sources: basemapSources(options.baseUrl, 15, attribution, options),
     layers: allLayers,
   };
 }

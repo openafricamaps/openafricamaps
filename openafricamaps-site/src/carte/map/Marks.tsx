@@ -16,8 +16,6 @@ export function Marks() {
   const hidden = hiddenMarks.use();
   const offline = openedPack.use();
   const { apiKey } = settings.use();
-  // That screen draws the same places itself, to edit them.
-  const editing = parts[0] === 'admin' && parts[1] === 'lieux';
   const exploring = !parts[0] || parts[0] === 'explorer';
 
   useEffect(() => {
@@ -43,10 +41,10 @@ export function Marks() {
   const marks = useMemo(() => {
     const kept = new Set(saved.map((item) => item.placeId));
     return [
-      ...(editing ? [] : shared.filter((place) => !kept.has(place.id) && !hidden.includes(markKey('place', place.group)))),
+      ...shared.filter((place) => !kept.has(place.id) && !hidden.includes(markKey('place', place.group))),
       ...saved.filter((item) => !hidden.includes(markKey('favorite', item.group))),
     ];
-  }, [saved, shared, hidden, editing]);
+  }, [saved, shared, hidden]);
 
   useOverlay(
     'marks',

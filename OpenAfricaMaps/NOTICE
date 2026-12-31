@@ -32,6 +32,15 @@ Its notice and those of the libraries it contains are in
 dist/THIRD_PARTY_LICENSES.txt of the first and
 resources/dist/THIRD_PARTY_LICENSES.txt of the second.
 
+Marker icons of the six SDKs: Lucide icons (ISC License), turned into small
+pictures by scripts/build-marker-icons.mjs. The licence is in each file that
+holds them.
+
+Administration pages (admin/): Keyframery components (MIT License, see
+admin/src/components/keyframery/LICENSE), React (MIT License), UI SDK (Apache
+License 2.0), MapLibre GL JS (BSD 3-Clause License), Lucide icons (ISC License),
+Fira Sans and Fira Code (SIL Open Font License 1.1).
+
 Administrative boundaries
 -------------------------
 Boundaries (ADM0 to ADM3) are downloaded at import time from the OCHA Common

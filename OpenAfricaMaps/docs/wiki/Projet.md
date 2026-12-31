@@ -9,7 +9,9 @@ Le service est écrit en TypeScript avec NestJS 11 et Prisma 7, sur Node.js 22.
 | `src/public-api/` | L'API publique : recherche, lieux, trajets, cartes, clés, limites, erreurs |
 | `src/geo-ops/` | Imports, catalogue des pays, frontières, travaux, mises à jour, administration |
 | `src/sync/` | Lecture d'OpenStreetMap et classement des lieux |
-| `src/console/` | Clés d'accès et statistiques |
+| `src/console/` | Clés d'accès, statistiques et réglages |
+| `src/settings/` | Réglages qui se changent sans redémarrer, et leurs valeurs permises |
+| `admin/` | Pages d'administration (React), servies à `/admin` par l'API |
 | `src/cli/` | Commande `oam` |
 | `src/tools/` | Lancement des outils, dossiers à versions |
 | `src/bootstrap/`, `src/app-modules/`, `src/common/` | Démarrage, assemblage, code partagé |

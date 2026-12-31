@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../../settings/languages';
 import type { InstructionLanguage } from '../routing/instruction-phrases';
 
 /** Points cardinaux, dans le sens horaire depuis le nord. */
@@ -107,7 +108,7 @@ export function humanAddress(
     /** Du plus précis au plus large ; les répétitions sont retirées. */
     areas: string[];
   },
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
 ): string {
   const { landmark } = parts;
   const phrases = PHRASES[language];

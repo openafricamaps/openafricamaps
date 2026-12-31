@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../../settings/languages';
 import type { RouteManeuver } from './route-maneuver.types';
 import type { RouteResult } from './routing.types';
 import { phraseManeuver, type InstructionLanguage } from './instructions';
@@ -17,7 +18,7 @@ export type InstructedManeuver = RouteManeuver & {
  */
 export function withInstructions(
   result: RouteResult,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
   destinationName?: string,
 ) {
   return {

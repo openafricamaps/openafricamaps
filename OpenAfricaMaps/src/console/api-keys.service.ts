@@ -1,3 +1,4 @@
+import { numberSetting } from '../settings/number-settings';
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ApiKeyKind } from '@prisma/client';
@@ -284,7 +285,10 @@ export class ApiKeysService implements OnModuleDestroy {
           : []),
     );
     const allowedOrigins = normalizeOrigins(input.allowedOrigins);
-    const rpm = normalizeRpm(input.rpm, 600);
+    const rpm = normalizeRpm(
+      input.rpm,
+      numberSetting('OAM_RATE_LIMIT_PER_MINUTE'),
+    );
     const dailyQuota = normalizeDailyQuota(input.dailyQuota);
     const expiresAt = normalizeExpiresAt(input.expiresAt);
 

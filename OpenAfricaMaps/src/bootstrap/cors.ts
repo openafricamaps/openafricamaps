@@ -62,7 +62,8 @@ export function configureAdminCors(app: NestExpressApplication): void {
   app.use('/v1/admin', (req: Request, res: Response, next: NextFunction) => {
     const origin =
       typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
-    if (!origin) return next();
+    // The administration served by this API itself (`/admin`).
+    if (!origin || isSameHost(origin, req.headers.host)) return next();
     if (!allowedAdminOrigins.has(origin)) {
       res.removeHeader('Access-Control-Allow-Origin');
       if (req.method === 'OPTIONS') {
@@ -80,6 +81,14 @@ export function configureAdminCors(app: NestExpressApplication): void {
     res.setHeader('Vary', 'Origin');
     next();
   });
+}
+
+function isSameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return Boolean(host) && new URL(origin).host === host?.toLowerCase();
+  } catch {
+    return false;
+  }
 }
 
 function parseOrigins(raw: string | undefined): string[] {

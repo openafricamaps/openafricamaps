@@ -1,3 +1,7 @@
+import {
+  NUMBER_SETTINGS,
+  numberSetting,
+} from '../../../settings/number-settings';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
@@ -5,13 +9,9 @@ import { PublicApiEndpoint } from '../../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../../decorators/endpoint-scope.decorator';
 import { RateLimitCost } from '../../decorators/rate-limit-cost.decorator';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
+import { parseDepartureTime } from '../../routing/directions-request';
 import { RoutingService } from '../../routing/routing.service';
-import {
-  MAX_MATRIX_CELLS,
-  MAX_MATRIX_SIDE,
-  parseMode,
-  parsePointList,
-} from './routing-params';
+import { parseMode, parsePointList } from './routing-params';
 import { Feature } from '../../decorators/feature.decorator';
 import { API } from '../../api-catalog';
 
@@ -35,7 +35,7 @@ export class PublicMatrixController {
   @Get()
   @ApiOperation({
     summary: 'Distances et durées entre plusieurs points',
-    description: `Jusqu'à ${MAX_MATRIX_SIDE} points par côté et ${MAX_MATRIX_CELLS} cellules au total. Sans \`destinations\`, la matrice est calculée de \`origins\` vers lui-même.`,
+    description: `Jusqu'à ${NUMBER_SETTINGS.OAM_MAX_MATRIX_SIDE.fallback} points par côté et ${NUMBER_SETTINGS.OAM_MAX_MATRIX_CELLS.fallback} cellules au total, sauf autre choix de l'exploitant (\`limits\` de /v1/capabilities). Sans \`destinations\`, la matrice est calculée de \`origins\` vers lui-même.`,
   })
   @ApiQuery({
     name: 'origins',
@@ -50,23 +50,37 @@ export class PublicMatrixController {
     description: 'Défaut : identique à `origins`',
   })
   @ApiQuery({ name: 'mode', required: false, example: 'driving' })
+  @ApiQuery({
+    name: 'departure_time',
+    required: false,
+    example: '2026-11-19T08:00:00Z',
+    description:
+      'ISO 8601, now when omitted. Travel times are longer at rush hour when the operator turned that on.',
+  })
   async get(@Query() query: Record<string, string>) {
-    const origins = parsePointList(query.origins, 'origins', MAX_MATRIX_SIDE);
+    const side = numberSetting('OAM_MAX_MATRIX_SIDE');
+    const origins = parsePointList(query.origins, 'origins', side);
     const destinations = query.destinations
-      ? parsePointList(query.destinations, 'destinations', MAX_MATRIX_SIDE)
+      ? parsePointList(query.destinations, 'destinations', side)
       : origins;
 
     const cells = origins.length * destinations.length;
-    if (cells > MAX_MATRIX_CELLS) {
+    const max = numberSetting('OAM_MAX_MATRIX_CELLS');
+    if (cells > max) {
       throw PublicApiError.badRequest(
         PublicErrorCode.INVALID_PARAMETER,
-        `Cette matrice demande ${cells} cellules, au-delà de la limite de ${MAX_MATRIX_CELLS}. Réduisez le nombre de points ou découpez la requête.`,
+        `Cette matrice demande ${cells} cellules, au-delà de la limite de ${max}. Réduisez le nombre de points ou découpez la requête.`,
         'origins',
       );
     }
 
     const mode = parseMode(query.mode);
-    const result = await this.routing.matrix({ origins, destinations, mode });
+    const result = await this.routing.matrix({
+      origins,
+      destinations,
+      mode,
+      departureTime: parseDepartureTime(query.departure_time),
+    });
 
     // Le coût réel est le nombre de cellules calculées, pas le nombre d'appels.
 

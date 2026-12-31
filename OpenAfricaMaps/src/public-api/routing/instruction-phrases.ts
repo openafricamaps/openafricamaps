@@ -1,7 +1,12 @@
+import {
+  defaultLanguage,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '../../settings/languages';
 import type { ManeuverLandmark, RouteManeuver } from './route-maneuver.types';
 
-export const SUPPORTED_LANGUAGES = ['fr', 'en', 'ar', 'pt', 'sw'] as const;
-export type InstructionLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+export { SUPPORTED_LANGUAGES };
+export type InstructionLanguage = SupportedLanguage;
 
 interface ActionPhrasePair {
   full: string;
@@ -295,14 +300,14 @@ export const PHRASES: Record<InstructionLanguage, LanguagePhrases> = {
 
 export function spokenDistance(
   meters: number,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
 ): string {
   return PHRASES[language].formatDistance(meters);
 }
 
 export function actionPhrases(
   maneuver: Pick<RouteManeuver, 'type' | 'modifier' | 'exit'>,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
 ): ActionPhrasePair {
   const { type, modifier, exit } = maneuver;
   const p = PHRASES[language];
@@ -341,7 +346,7 @@ export function actionPhrases(
 
 export function onStreet(
   name: string | null,
-  language: InstructionLanguage = 'fr',
+  language: InstructionLanguage = defaultLanguage(),
 ): string {
   const trimmed = (name ?? '').trim();
   return trimmed ? ` ${PHRASES[language].streetPrep} ${trimmed}` : '';

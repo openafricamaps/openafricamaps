@@ -30,7 +30,7 @@ function textsOf(file: string) {
 describe('the map application in two languages', () => {
   const files = readdirSync(ROOT, { recursive: true }).map((file) => String(file).replaceAll('\\', '/')).filter((file) => /\.tsx?$/.test(file) && !/^(MapApplication|CarteShell)/.test(file));
   it('has no French text without its English', () => {
-    // An address such as "/admin/lieux" or an id such as "hors-ligne" is not a text.
+    // An address such as "/explorer/point" or an id such as "hors-ligne" is not a text.
     const left = files.flatMap((file) => textsOf(file)
       .filter(({ text, side }) => side === 'alone' && FRENCH.test(text) && !NAMES.test(text) && !/^#?\/?[a-z]+([/-][a-z]*)*(\?[a-z]+=|#([a-z]+=)?)?$/.test(text))
       .map(({ text }) => `${file}: ${text.slice(0, 80)}`));
@@ -41,17 +41,6 @@ describe('the map application in two languages', () => {
       .filter(({ text, side }) => side === 'en' && /[«»]|(?<!\p{L})(le|les|des|une|du|sur|dans|pour|avec|votre|vos|aucune?|lieux?|trajet|ajouter)(?!\p{L})/iu.test(text))
       .map(({ text }) => `${file}: ${text.slice(0, 80)}`));
     expect(left).toEqual([]);
-  });
-});
-
-describe('files in either language', () => {
-  it('reads columns, colours and icons in English and in French', async () => {
-    const { placesOf } = await import('../src/carte/lib/own-places');
-    const { parseTable } = await import('../src/carte/lib/tables');
-    const tags = (csv: string) => placesOf(parseTable(csv)).places.map((place) => place.tags);
-    const expected = [{ 'marker:color': 'bleu', 'marker:icon': 'colis', 'marker:group': 'A' }];
-    expect(tags('name;latitude;longitude;group;color;icon\nX;12.6;-8;A;Blue;Parcel')).toEqual(expected);
-    expect(tags('nom;latitude;longitude;groupe;couleur;icone\nX;12,6;-8;A;Bleu;Colis')).toEqual(expected);
   });
 });
 

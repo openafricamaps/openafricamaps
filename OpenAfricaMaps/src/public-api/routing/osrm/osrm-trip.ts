@@ -87,7 +87,7 @@ export async function osrmTrip(
   const orderedPoints = ordered.map((w) => w.location);
 
   return {
-    route: toRoute(trip, request.mode, orderedPoints),
+    route: toRoute(trip, request.mode, orderedPoints, request.congestion),
     waypointOrder: ordered.map((w) => w.inputIndex),
     waypoints: ordered,
     engine: ENGINE,

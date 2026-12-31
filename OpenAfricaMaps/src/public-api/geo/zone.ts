@@ -1,8 +1,8 @@
+import { numberSetting } from '../../settings/number-settings';
 import { Prisma } from '@prisma/client';
 import type { LatLng } from '../coordinates';
 import type { PolygonDto } from '../dto/places-aggregate.dto';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
-import { DEFAULT_RADIUS_METERS } from '../places/place-query.types';
 
 const MAX_POLYGON_POINTS = 1000;
 
@@ -23,7 +23,8 @@ export function parseZone(body: {
     return {
       kind: 'circle',
       center: body.center,
-      radiusMeters: body.radiusMeters ?? DEFAULT_RADIUS_METERS,
+      radiusMeters:
+        body.radiusMeters ?? numberSetting('OAM_DEFAULT_RADIUS_METERS'),
     };
   }
 

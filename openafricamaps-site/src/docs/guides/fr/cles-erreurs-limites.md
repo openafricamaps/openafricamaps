@@ -17,7 +17,7 @@ La forme `?key=…` est acceptée seulement pour Maps, car un navigateur ne peut
 | **Secrète** | Sur vos serveurs, jamais dans une application | Tous |
 | **Publique** | Dans une page web ou une application mobile | `tiles`, `styles`, `geocode`, `places` |
 
-Une clé publique ne calcule donc pas de trajets, sauf si vous lui donnez le droit `routing`. Dans l’administration, vous choisissez aussi les sites autorisés, la limite par minute, le quota par jour et la date de fin.
+Une clé publique ne calcule donc pas de trajets, sauf si vous lui donnez le droit `routing`. Dans l’[administration](/docs/admin), vous choisissez aussi les sites autorisés, la limite par minute, le quota par jour et la date de fin.
 
 Une clé mise dans une application mobile peut être lue par n’importe qui. Donnez-lui seulement les droits utiles, et une limite.
 

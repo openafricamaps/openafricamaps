@@ -67,7 +67,7 @@ export async function osrmOrderedTrip(
   }
 
   return {
-    route: toRoute(route, mode, path),
+    route: toRoute(route, mode, path, request.congestion),
     waypointOrder: order,
     waypoints: order.map((inputIndex, tripIndex) =>
       toOptimizedWaypoint(

@@ -1,6 +1,8 @@
+import { NUMBER_SETTINGS } from '../../settings/number-settings';
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
+import { parseDepartureTime } from '../routing/directions-request';
 import { RoutingService } from '../routing/routing.service';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
@@ -10,7 +12,6 @@ import {
   ISOCHRONE_MODES,
   MAX_CONTOURS,
   MIN_CONTOUR_MINUTES,
-  MAX_CONTOUR_MINUTES,
   parseContours,
   parseIsochroneMode,
 } from '../routing/isochrone-request';
@@ -45,7 +46,7 @@ export class PublicIsochroneController {
   @Get()
   @ApiOperation({
     summary: 'Zone atteignable en un temps donné',
-    description: `Renvoie une \`FeatureCollection\` GeoJSON, un polygone par contour, triés par durée croissante. Jusqu'à ${MAX_CONTOURS} contours de ${MIN_CONTOUR_MINUTES} à ${MAX_CONTOUR_MINUTES} minutes par requête. Le résultat est une APPROXIMATION : sa finesse est celle de la grille d'échantillonnage, et les enclaves internes ne sont pas creusées.`,
+    description: `Renvoie une \`FeatureCollection\` GeoJSON, un polygone par contour, triés par durée croissante. Jusqu'à ${MAX_CONTOURS} contours de ${MIN_CONTOUR_MINUTES} à ${NUMBER_SETTINGS.OAM_MAX_ISOCHRONE_MINUTES.fallback} minutes par requête. Le résultat est une APPROXIMATION : sa finesse est celle de la grille d'échantillonnage, et les enclaves internes ne sont pas creusées.`,
   })
   @ApiQuery({
     name: 'center',
@@ -57,13 +58,20 @@ export class PublicIsochroneController {
     name: 'contours',
     required: true,
     example: '5,10,15',
-    description: `Durées en MINUTES, séparées par des virgules. ${MAX_CONTOURS} au maximum, de ${MIN_CONTOUR_MINUTES} à ${MAX_CONTOUR_MINUTES}`,
+    description: `Durées en MINUTES, séparées par des virgules. ${MAX_CONTOURS} au maximum, de ${MIN_CONTOUR_MINUTES} à ${NUMBER_SETTINGS.OAM_MAX_ISOCHRONE_MINUTES.fallback}`,
   })
   @ApiQuery({
     name: 'mode',
     required: false,
     example: 'driving',
     description: ISOCHRONE_MODES.join(' · '),
+  })
+  @ApiQuery({
+    name: 'departure_time',
+    required: false,
+    example: '2026-11-19T08:00:00Z',
+    description:
+      'ISO 8601, now when omitted. Travel times are longer at rush hour when the operator turned that on.',
   })
   async get(@Query() query: Record<string, string>) {
     const center = parseLatLng(query.center, 'center');
@@ -74,6 +82,7 @@ export class PublicIsochroneController {
       center,
       contourMinutes,
       mode,
+      departureTime: parseDepartureTime(query.departure_time),
     });
 
     return toIsochroneResponse(result, center, mode, contourMinutes);

@@ -4,9 +4,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { GeoCountriesController } from './controllers/geo-countries.controller';
 import { GeoCountryJobsController } from './controllers/geo-country-jobs.controller';
 import { GeoCustomPlacesController } from './controllers/geo-custom-places.controller';
-import { GeoRoutingController } from './controllers/geo-routing.controller';
+import { GeoDataMapController } from './controllers/geo-data-map.controller';
 import { GeoJobsController } from './controllers/geo-jobs.controller';
 import { CustomPlacesService } from './places/custom-places.service';
+import { DataMapService } from './map/data-map.service';
 import { OfflinePackBuilder } from './offline/offline-pack.builder';
 import { OverturePlacesEngine } from './engines/overture-places.engine';
 import { GeoCountryAdminService } from './countries/geo-country-admin.service';
@@ -41,7 +42,7 @@ import { UpdateCheckService } from './schedule/update-check.service';
     GeoCountriesController,
     GeoCountryJobsController,
     GeoCustomPlacesController,
-    GeoRoutingController,
+    GeoDataMapController,
     GeoJobsController,
   ],
   providers: [
@@ -62,6 +63,7 @@ import { UpdateCheckService } from './schedule/update-check.service';
     PbfPlacesEngine,
     OverturePlacesEngine,
     CustomPlacesService,
+    DataMapService,
     OfflinePackBuilder,
   ],
   exports: [

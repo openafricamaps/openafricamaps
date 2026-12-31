@@ -15,6 +15,16 @@ RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20
 COPY . .
 RUN pnpm prisma:generate && pnpm build && pnpm build:ops && pnpm prune --prod && pnpm prisma:generate
 
+# ── Administration pages, served at /admin ──
+FROM node:22-alpine AS admin
+WORKDIR /admin
+ENV CI=true
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+COPY admin/package.json admin/pnpm-lock.yaml admin/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --fetch-retries=5 --fetch-retry-mintimeout=20000
+COPY admin .
+RUN pnpm build
+
 # ── Fonts for the text of static map images (SIL Open Font License 1.1) ──
 # The packages hold every width and weight (54 MB): only the six files used are kept.
 FROM node:22-alpine AS fonts
@@ -60,6 +70,7 @@ COPY --from=builder --chown=node:node /app/dist-ops ./dist-ops
 # Map style templates, fonts and sprites, read at runtime.
 COPY --from=builder --chown=node:node /app/assets ./assets
 COPY --from=builder --chown=node:node /app/prisma ./prisma
+COPY --from=admin --chown=node:node /admin/dist ./admin/dist
 
 USER node
 

@@ -1,11 +1,11 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { open, stat, type FileHandle } from 'fs/promises';
 import { PMTiles, type RangeResponse, type Source } from 'pmtiles';
+import { basemapInUse } from '../../tools/basemap-in-use';
 import { readBasemapMeta, type BasemapMeta } from '../../tools/basemap-meta';
 import { BASEMAP_FILE, dataPath } from '../../tools/data-dir';
-import { currentVersion } from '../../tools/versioned-dir';
 
-/** How often `data/tiles/current` is re-read to pick up a new basemap. */
+/** How often to look for a new basemap, or another choice of provider. */
 const REFRESH_MS = 15_000;
 
 /** Reads byte ranges of a local PMTiles file. */
@@ -45,8 +45,8 @@ export interface BasemapTile {
 
 /**
  * Serves tiles from the basemap built by the worker (BUILD_TILES):
- * `data/tiles/<version>/basemap.pmtiles`, the version being the one named in
- * `data/tiles/current`. `meta.json` beside it says which provider built it.
+ * `data/tiles/<version>/basemap.pmtiles`, the version being the one
+ * `basemapInUse` gives. `meta.json` beside it says which provider built it.
  *
  * When the worker publishes a new version, the reader opens it on its next
  * refresh and closes the old file: no restart, no downtime.
@@ -98,7 +98,7 @@ export class BasemapReader implements OnModuleDestroy {
 
   private async refresh(): Promise<OpenBasemap | null> {
     this.checkedAt = Date.now();
-    const version = await currentVersion(dataPath('tiles'));
+    const version = await basemapInUse();
     if (!version || version === this.current?.version) return this.current;
 
     let handle: FileHandle | null = null;

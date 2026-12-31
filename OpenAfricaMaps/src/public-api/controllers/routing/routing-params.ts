@@ -1,3 +1,4 @@
+import { defaultLanguage } from '../../../settings/languages';
 import { parseLatLng } from '../../coordinates';
 import { PublicApiError, PublicErrorCode } from '../../public-api.errors';
 import {
@@ -25,9 +26,6 @@ const MODES: TransportMode[] = [
   'cycling',
 ];
 
-/** Au-delà, une matrice devient une facture surprise plutôt qu'une requête. */
-export const MAX_MATRIX_SIDE = 25;
-export const MAX_MATRIX_CELLS = 300;
 /** Au-delà, une trace relève d'un traitement par lot, pas d'un appel synchrone. */
 export const MAX_MATCH_POINTS = 100;
 
@@ -45,7 +43,7 @@ export function parseMode(raw: string | undefined): TransportMode {
 }
 
 export function parseLanguage(raw: string | undefined): InstructionLanguage {
-  if (raw === undefined || raw === '') return 'fr';
+  if (raw === undefined || raw === '') return defaultLanguage();
   const value = raw.toLowerCase();
   if (!SUPPORTED_LANGUAGES.includes(value as InstructionLanguage)) {
     // Dire quelles langues existent vaut mieux que de servir du français à qui

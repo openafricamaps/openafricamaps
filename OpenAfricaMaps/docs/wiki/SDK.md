@@ -57,6 +57,19 @@ Rien d'autre à installer : ni feuille de style, ni moteur de carte. `OamMap` ex
 - Avec Next.js, l'import marche côté serveur ; créez la carte dans `useEffect` et appelez `destroy()` en sortant.
 - Le clavier déplace la carte et zoome, mais n'atteint pas les marqueurs : si besoin, donnez aussi les lieux dans une liste.
 
+**Icônes des marqueurs.** `icon` pose une icône dans le rond, ou votre propre image à sa place. Les six SDK acceptent les mêmes noms.
+
+```ts
+map.setMarkers([
+  { id: 'moto', point: [12.65, -8.0], label: 'Awa', color: '#0f766e', icon: 'motorcycle' },
+  { id: 'boutique', point: [12.64, -8.01], icon: { url: '/logo.png', size: 48 } },
+]);
+```
+
+- Noms : `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`.
+- Votre image prend la place du rond ; `size` est son plus grand côté, 40 par défaut. Le rond reste affiché pendant le chargement, ou si l'image est illisible.
+- Une image d'un autre site doit autoriser le vôtre (CORS).
+
 **Usage avancé.** Le moteur est MapLibre, inclus dans le paquet. `map.maplibre` y donne accès pour les besoins rares. Pour piloter votre propre MapLibre, `createMapLibreOptions(oam, { style: 'light', lang: 'fr' })` prépare ses options et `createOamAttributionControl(oam)` affiche les sources. Toutes les options sont dans le [README du SDK](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md#map).
 
 ## Appeler l'API

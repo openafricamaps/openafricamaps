@@ -8,9 +8,9 @@ import {
   type BasemapMeta,
   type BasemapProvider,
 } from '../../tools/basemap-meta';
-import { runTool, toolAvailable } from '../../tools/tool-runner';
+import { basemapInUse, newestBasemaps } from '../../tools/basemap-in-use';
+import { prepareTools, runTool } from '../../tools/tool-runner';
 import {
-  currentVersion,
   newVersion,
   publishVersion,
   pruneVersions,
@@ -33,17 +33,18 @@ import {
  *
  * Two providers, chosen by OAM_BASEMAP_PROVIDER:
  *
- * - `oam` (default): Planetiler turns the merged extract of the imported
+ * - `oam`: Planetiler turns the merged extract of the imported
  *   countries into tiles in the OpenMapTiles schema. Planetiler also needs
  *   water polygons, Natural Earth and lake centerlines; `--download` fetches
  *   the parts it needs into data/sources (about 40 MB for Mali).
- * - `protomaps`: the rectangle covering the imported countries is cut out of
+ * - `protomaps` (default): the rectangle covering the imported countries is cut out of
  *   the world file Protomaps publishes every day (see protomaps-extract).
  *
  * The map never disappears: when the Protomaps cut fails, the basemap in
  * service is kept; when there is none yet, our own is built instead.
  *
- * The API serves the version named in `current` and switches on its own.
+ * The API switches on its own, and follows a change of provider at once when
+ * it has a version of the new one (see basemap-in-use).
  */
 export async function runTilesBuild(
   deps: PipelineDeps,
@@ -138,9 +139,7 @@ async function buildProtomaps(
 
   const version = newVersion();
   await runStep(deps, jobId, 'generate', async () => {
-    if (!(await toolAvailable('pmtiles'))) {
-      throw new Error('pmtiles is not available (see OAM_TOOLS).');
-    }
+    await prepareTools(['pmtiles'], log);
     await inNewVersion(version, async () => {
       await log(`Cutting ${chosen.url}, zoom 0 to 15.`);
       await extractProtomaps(
@@ -167,11 +166,7 @@ async function buildOam(
   jobId: string,
   log: (message: string) => Promise<void>,
 ): Promise<void> {
-  for (const tool of ['osmium', 'planetiler'] as const) {
-    if (!(await toolAvailable(tool))) {
-      throw new Error(`${tool} is not available (see OAM_TOOLS).`);
-    }
-  }
+  await prepareTools(['osmium', 'planetiler'], log);
 
   let input: ImportedExtract | null = null;
   await runStep(deps, jobId, 'merge', async () => {
@@ -182,7 +177,7 @@ async function buildOam(
 
   const version = newVersion();
   const output = relativeDataPath('tiles', version, BASEMAP_FILE);
-  await runStep(deps, jobId, 'generate', async () => {
+  const build = async () => {
     await mkdir(dataPath('sources'), { recursive: true });
     await inNewVersion(version, async () => {
       await runTool(
@@ -201,15 +196,20 @@ async function buildOam(
       );
       await writeBasemapMeta(dataPath('tiles', version), metaFor('oam'));
     });
+    return output;
+  };
+  try {
+    await runStep(deps, jobId, 'generate', build);
+  } finally {
+    // Several gigabytes, also when the build failed.
     await rm(dataPath('tmp', `planetiler-${version}`), {
       recursive: true,
       force: true,
     });
-    return output;
-  });
+    await extract.cleanup();
+  }
 
   await switchTo(deps, jobId, version, log);
-  await extract.cleanup();
 }
 
 /** Publishes `version` (atomic) and removes old builds. */
@@ -221,7 +221,12 @@ async function switchTo(
 ): Promise<void> {
   await runStep(deps, jobId, 'switch', async () => {
     await publishVersion(dataPath('tiles'), version);
-    const pruned = await pruneVersions(dataPath('tiles'));
+    // One of each provider, to go from one to the other without a build.
+    const pruned = await pruneVersions(
+      dataPath('tiles'),
+      2,
+      Object.values(await newestBasemaps()),
+    );
     if (pruned.length > 0) {
       await log(`Removed old basemap(s) ${pruned.join(', ')}`);
     }
@@ -251,7 +256,7 @@ async function servedBasemap(): Promise<{
   version: string;
   meta: BasemapMeta | null;
 } | null> {
-  const version = await currentVersion(dataPath('tiles'));
+  const version = await basemapInUse();
   if (!version) return null;
   try {
     await access(dataPath('tiles', version, BASEMAP_FILE));

@@ -142,7 +142,7 @@ export const FAMILIES: Family[] = [
         slug: 'directions', name: 'Directions API', right: '`routing`',
         lead: 'The path, the distance and the duration between two points or more.',
         uses: ['Draw a route on the map', 'Give a fare based on distance', 'Announce an arrival time'],
-        notes: ['If the server has no routing for motorcycles, tricycles or trucks, it answers with a car route and says so in `meta.modeFallback`. Read this field before you send a truck on the road.', 'There is no live traffic. The server can apply average rush hours, or the speeds measured by your own fleet.'],
+        notes: ['If the server has no routing for motorcycles, tricycles or trucks, it answers with a car route and says so in `meta.modeFallback`. Read this field before you send a truck on the road.', 'There is no live traffic. The server can apply average rush hours.'],
         endpoints: [
           {
             id: 'directions', title: 'Compute a route', method: 'GET', path: '/v1/routes/directions', text: 'The best route first, with its maneuvers and the line to draw.',
@@ -199,7 +199,7 @@ export const FAMILIES: Family[] = [
         endpoints: [
           {
             id: 'matrix', title: 'Compare routes', method: 'GET', path: '/v1/routes/matrix', text: '25 points per side and 300 cells at most. Without `destinations`, the starts are compared with each other.',
-            params: [{ name: 'origins', type: 'positions', required: true, text: 'Starts, separated by `;`.' }, { name: 'destinations', type: 'positions', text: 'Destinations, separated by `;`.' }, MODE],
+            params: [{ name: 'origins', type: 'positions', required: true, text: 'Starts, separated by `;`.' }, { name: 'destinations', type: 'positions', text: 'Destinations, separated by `;`.' }, MODE, { name: 'departure_time', type: 'date', text: 'ISO 8601 date, to take rush hours into account.' }],
             fields: [['durations[i][j]', 'Seconds from start i to destination j; `null` if there is no road'], ['distances[i][j]', 'Meters, in the same order']],
             example: { query: { origins: `${at(A)};${at(C)};${at(D)}`, destinations: at(B), mode: 'motorcycle' } },
             js: "const { data } = await oam.matrix({\n  origins: [\n    [12.6392, -8.0028],\n    [12.6335, -7.9925],\n    [12.6585, -7.9905],\n  ],\n  destinations: [[12.65, -7.98]],\n  mode: 'motorcycle',\n});\nconst times = data.durations.map(([seconds]) => seconds ?? Infinity);\nconst first = times.indexOf(Math.min(...times)); // the fastest",
@@ -216,7 +216,7 @@ export const FAMILIES: Family[] = [
           {
             id: 'optimize', title: 'Order the stops of one courier', method: 'POST', path: '/v1/routes/optimize', text: 'From 2 to 50 points. The same address exists in `GET`, with `waypoints` separated by `;`.',
             params: [],
-            body: [{ name: 'waypoints', type: 'positions', required: true, text: 'The stops, in any order.' }, MODE, { name: 'roundtrip', type: 'yes/no', text: 'Return to the start at the end.' }, { name: 'source', type: 'text', text: '`first` keeps the first point first.' }, { name: 'destination', type: 'text', text: '`last` keeps the last point last.' }],
+            body: [{ name: 'waypoints', type: 'positions', required: true, text: 'The stops, in any order.' }, MODE, { name: 'roundtrip', type: 'yes/no', text: 'Return to the start at the end.' }, { name: 'source', type: 'text', text: '`first` keeps the first point first.' }, { name: 'destination', type: 'text', text: '`last` keeps the last point last.' }, { name: 'departure_time', type: 'date', text: 'ISO 8601 date, to take rush hours into account.' }],
             fields: [['waypointOrder', 'Numbers of your points, in the order to follow'], ['route', 'The full route, ready to draw']],
             example: { body: { waypoints: [A, B, C, D], mode: 'motorcycle', roundtrip: true } },
             js: "const { data } = await oam.optimize({\n  waypoints: [\n    [12.6392, -8.0028],\n    [12.65, -7.98],\n    [12.6335, -7.9925],\n    [12.6585, -7.9905],\n  ],\n  mode: 'motorcycle',\n  roundtrip: true,\n});",
@@ -246,7 +246,7 @@ export const FAMILIES: Family[] = [
         endpoints: [
           {
             id: 'isochrone', title: 'Draw the reachable area', method: 'GET', path: '/v1/routes/isochrone', text: 'One GeoJSON polygon per duration, from the smallest to the largest.',
-            params: [{ name: 'center', type: 'position', required: true, text: 'Starting point.' }, { name: 'contours', type: 'list', required: true, text: '1 to 5 durations in minutes, from 1 to 60, separated by commas.' }, MODE],
+            params: [{ name: 'center', type: 'position', required: true, text: 'Starting point.' }, { name: 'contours', type: 'list', required: true, text: '1 to 5 durations in minutes, from 1 to 60, separated by commas.' }, MODE, { name: 'departure_time', type: 'date', text: 'ISO 8601 date, to take rush hours into account.' }],
             example: { query: { center: at(A), contours: '5,10', mode: 'motorcycle' } },
             js: "const { data } = await oam.isochrone({\n  center: [12.6392, -8.0028],\n  contours: [5, 10],\n  mode: 'motorcycle',\n});",
             dart: 'final zones = (await oam.isochrone(\n  const GeoPoint(12.6392, -8.0028),\n  minutes: [5, 10],\n  mode: TransportMode.motorcycle,\n)).data;',

@@ -82,6 +82,25 @@ Les crédits doivent rester visibles : si vos boutons les cachent, mettez `showC
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
 ```
 
+### Mettre une icône sur un repère
+
+```kotlin
+val logo = ImageBitmap.imageResource(R.drawable.logo)
+
+OamMap(
+    client = oam,
+    center = GeoPoint(12.6392, -8.0028),
+    markers = listOf(
+        OamMarker("moto", GeoPoint(12.65, -8.0), "Awa", Color(0xFF0F766E), OamIcon.Motorcycle),
+        OamMarker("shop", GeoPoint(12.64, -8.01), icon = OamIcon.Picture(logo, size = 48f)),
+    ),
+)
+```
+
+Les noms sont `Motorcycle`, `Bicycle`, `Car`, `Bus`, `Truck`, `Shop`, `Market`, `Restaurant`, `Hotel`, `Home`, `Pharmacy`, `Hospital`, `School`, `Bank`, `Fuel`, `Garage`, `Package`, `Person`, `Flag`, `Star`. L’icône se dessine dans le rond, qui garde la couleur choisie avec `color`.
+
+Ce sont les valeurs de `OamIcon`. Votre propre image prend la place du rond. `size` est son plus grand côté, 40 par défaut.
+
 ## Poser un champ de recherche
 
 ```kotlin

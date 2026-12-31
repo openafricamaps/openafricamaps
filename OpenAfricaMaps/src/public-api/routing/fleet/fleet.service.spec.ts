@@ -19,8 +19,12 @@ const matrix = ({ origins, destinations }: MatrixRequest) => {
 };
 const LINE = { type: 'LineString', coordinates: [] };
 const route = jest.fn().mockResolvedValue({ routes: [{ geometry: LINE }] });
+/** Everything is twice as long until 08:15. */
+const RUSH_ENDS = Date.parse('2026-12-24T08:15:00Z');
+const slowdownFrom = jest.fn().mockResolvedValue(() => 1);
 const service = new FleetService({
-  matrix: jest.fn(matrix),
+  matrixOffPeak: jest.fn(matrix),
+  slowdownFrom,
   route,
 } as unknown as RoutingService);
 
@@ -34,6 +38,24 @@ const at = (id: string, longitude: number, more = {}) => ({
 const departureTime = '2026-12-24T08:00:00Z';
 
 describe('FleetService', () => {
+  it('lengthens only the legs that start at rush hour', async () => {
+    slowdownFrom.mockResolvedValueOnce((moment: Date) =>
+      moment.getTime() < RUSH_ENDS ? 2 : 1,
+    );
+    const { tours } = await service.optimize(
+      {
+        departureTime,
+        vehicles: [{ id: 'awa', start }],
+        stops: [at('one', -7.9)],
+      },
+      'driving',
+    );
+    // Ten minutes each way: twenty on the way out, ten on the way back.
+    expect(tours[0].stops[0].arrival).toBe('2026-12-24T08:20:00.000Z');
+    expect(tours[0].end).toBe('2026-12-24T08:30:00.000Z');
+    expect(tours[0].travelSeconds).toBe(1800);
+  });
+
   it('gives the time of each stop, the wait and the totals', async () => {
     const result = await service.optimize(
       {

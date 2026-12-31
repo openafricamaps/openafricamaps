@@ -10,6 +10,7 @@ export const GUIDES: Guide[] = [
   { slug: { en: 'keys-errors-limits', fr: 'cles-erreurs-limites' }, name: { en: 'Keys, errors and limits', fr: 'Clés, erreurs et limites' }, text: { en: 'What to know before you put an app online.', fr: 'Ce qu’il faut savoir avant de mettre en ligne.' } },
   { slug: { en: 'sdks', fr: 'sdks' }, name: { en: 'SDKs', fr: 'SDK' }, text: { en: 'JavaScript, React Native, Flutter, Kotlin, Swift, Laravel: pick yours.', fr: 'JavaScript, React Native, Flutter, Kotlin, Swift, Laravel : choisissez le vôtre.' } },
   { slug: { en: 'offline', fr: 'hors-ligne' }, name: { en: 'Work without a network', fr: 'Travailler sans réseau' }, text: { en: 'Keep a whole city in the phone.', fr: 'Garder une ville entière dans le téléphone.' } },
+  { slug: { en: 'admin', fr: 'admin' }, name: { en: 'Manage your service', fr: 'Gérer son service' }, text: { en: 'The administration: countries, keys, settings, imports.', fr: 'L’administration : pays, clés, réglages, imports.' } },
   { slug: { en: 'migrate', fr: 'migrer' }, name: { en: 'Move from Google Maps or Mapbox', fr: 'Venir de Google Maps ou Mapbox' }, text: { en: 'Keep almost all of your code.', fr: 'Garder presque tout votre code.' } },
 ];
 

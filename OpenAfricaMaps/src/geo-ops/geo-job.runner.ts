@@ -30,11 +30,12 @@ import { GeoJobRecoveryService } from './jobs/geo-job-recovery.service';
 
 /** Cadence de scrutation de la file. */
 const POLL_INTERVAL_MS = 5_000;
+const RECOVERY_INTERVAL_MS = 60_000;
 
 @Injectable()
 export class GeoJobRunner implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GeoJobRunner.name);
-  private pollTimer?: NodeJS.Timeout;
+  private readonly timers: NodeJS.Timeout[] = [];
   /** Empêche deux passes concurrentes dans la même instance. */
   private busy = false;
   private stopping = false;
@@ -54,22 +55,26 @@ export class GeoJobRunner implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Un redémarrage laisse ses travaux en cours orphelins : sans ce
-    // rattrapage, ils resteraient éternellement « en cours » dans l'interface.
-    await this.recovery.releaseOrphans().catch((error) => {
-      this.logger.error(
-        `Rattrapage des orphelins impossible : ${String(error)}`,
-      );
-    });
-
-    this.pollTimer = setInterval(() => void this.tick(), POLL_INTERVAL_MS);
+    // Un arrêt brutal laisse son travail « en cours », ce qui bloque la file.
+    const recover = () =>
+      this.recovery.releaseOrphans().catch((error) => {
+        this.logger.error(
+          `Rattrapage des orphelins impossible : ${String(error)}`,
+        );
+      });
+    await recover();
+    this.timers.push(
+      setInterval(() => void this.tick(), POLL_INTERVAL_MS),
+      setInterval(() => void recover(), RECOVERY_INTERVAL_MS),
+    );
 
     this.logger.log('Worker géographique démarré.');
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
     this.stopping = true;
-    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.timers.forEach(clearInterval);
+    await this.executor.interrupt().catch(() => undefined);
   }
 
   /** Une passe : réclamer un travail, l'exécuter, rendre la main. */

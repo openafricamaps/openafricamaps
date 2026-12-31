@@ -5,6 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { serveAdminUi } from './bootstrap/admin-ui';
 import { configureAdminCors, configureCors } from './bootstrap/cors';
 import {
   configureHttp,
@@ -80,11 +81,15 @@ async function bootstrap() {
   configureCors(app);
   configureHttp(app);
   serveMapAssets(app);
+  const adminMounted = serveAdminUi(app);
   const swaggerMounted = setupSwagger(app);
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port, '0.0.0.0');
   logger.log(`OpenAfricaMaps API listening on http://localhost:${port}/v1`);
+  if (adminMounted) {
+    logger.log(`Administration: http://localhost:${port}/admin`);
+  }
   if (swaggerMounted) {
     logger.log(`OpenAPI documentation: http://localhost:${port}/v1/docs`);
   }

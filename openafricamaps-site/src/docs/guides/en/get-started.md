@@ -5,7 +5,7 @@
 ## What you need
 
 - **The address of the service.** OpenAfricaMaps runs on your own server. On your computer, it is `http://localhost:3005` or the port you chose. In these pages, the example is `https://maps.example.org`.
-- **An access key.** Whoever runs the server creates it in the administration. In development, with no key configured, the service is open.
+- **An access key.** Whoever runs the server creates it in the [administration](/docs/admin). In development, with no key configured, the service is open.
 
 No service yet? One command installs a country, prepares the map, the search and the routes, then checks that everything answers. You need Docker and 8 GB of memory.
 
@@ -87,5 +87,6 @@ if (data.features.isochrone) console.log('Travel time areas are available.');
 ## What next
 
 - [Keys, errors and limits](/docs/keys-errors-limits): to read before you go live.
+- [Manage your service](/docs/admin): countries, keys and settings, for whoever runs the server.
 - [The SDKs](/docs/sdks): the map, the search field and the guidance, in JavaScript, React Native, Flutter, Kotlin, Swift and Laravel.
 - [Move from Google Maps or Mapbox](/docs/migrate): keep almost all of your code.

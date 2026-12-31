@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { open, pick, shot, tapMap } from './helpers';
+import { expect } from '@playwright/test';
+import { open, pick, shot, tapMap, test } from './helpers';
 
 test('téléphone : carte, recherche et trajet', async ({ page }) => {
   const errors = await open(page, '/explorer');
@@ -29,7 +29,7 @@ test('téléphone : cinq entrées, le reste dans Plus', async ({ page }) => {
 });
 
 for (const app of ['/fr/carte', '/carte']) test(`téléphone : chaque écran tient dans la largeur, ${app}`, async ({ page }) => {
-  for (const path of ['/explorer', '/trajet', '/tournee', '/zones', '/territoire', '/plus', '/outils', '/outils/adresses', '/outils/trace', '/outils/image', '/outils/developpeurs', '/outils/etat', '/hors-ligne', '/admin', '/reglages']) {
+  for (const path of ['/explorer', '/trajet', '/tournee', '/zones', '/territoire', '/plus', '/outils', '/outils/adresses', '/outils/trace', '/outils/image', '/outils/developpeurs', '/hors-ligne', '/reglages']) {
     await page.goto(`${app}#${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await shot(page, `tel${path.replaceAll('/', '-')}`);

@@ -43,6 +43,7 @@ export async function osrmMatrix(
       if (typeof meters !== 'number') return Math.round(value);
       return resolveDurationSeconds(value, safeMeters, request.mode, {
         allowZero: true,
+        congestion: request.congestion,
       });
     }),
   );

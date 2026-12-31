@@ -5,7 +5,7 @@ import { oam } from './oam';
 import { createStore } from './store';
 import type { NamedPoint } from './tables';
 
-/** A place added in the administration, as every visitor sees it. */
+/** A place added by the operator of the service, as every visitor sees it. */
 export interface SharedPlace extends NamedPoint, Mark {
   id: string;
 }

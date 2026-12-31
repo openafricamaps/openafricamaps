@@ -142,23 +142,13 @@ Les trajets, matrices et tournées d'un livreur restent 5 minutes en cache, les 
 
 ## Le trafic
 
-Il n'y a **pas de trafic en temps réel** : aucune source libre n'existe. Trois outils permettent de s'en approcher.
+Il n'y a **pas de trafic en temps réel** : aucune source libre n'existe. Deux réglages permettent de s'en approcher.
 
 **1. Heures de pointe.** `OAM_TRAFFIC_PROFILE=urban` allonge les durées en semaine, de 7 h 30 à 9 h 30 et de 17 h à 19 h 30, à l'heure du pays de départ : de 35 % pour les voitures et camions, de 15 % pour les motos et tricycles. C'est une moyenne, pas une mesure.
 
+Elles comptent pour les trajets, les matrices, les tournées et les isochrones. C'est l'heure de départ qui décide pour tout le calcul : `departure_time`, ou maintenant. Donnez-la quand vous préparez le soir la tournée du lendemain. Pour une tournée à plusieurs livreurs (`departureTime`), elle est regardée à chaque étape : seules celles qui commencent aux heures de pointe s'allongent.
+
 **2. Correction générale.** `OAM_ETA_FACTOR=1.2` allonge toutes les durées de 20 %.
-
-**3. Vitesses de votre flotte.** Si vos véhicules mesurent leur vitesse, envoyez-la par morceau de route (100 000 au plus, de 1 à 150 km/h) :
-
-```bash
-curl -X POST http://localhost:3000/v1/admin/geo/routing/traffic-speeds \
-  -H "Authorization: Bearer $OAM_ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"segments":[{"fromOsmNodeId":123456789,"toOsmNodeId":987654321,"speedKmh":18}],"refresh":true}'
-```
-
-`refresh` applique les vitesses sans tout recalculer : environ 40 s par mode pour le Mali. Une liste vide les retire. Ce qui manque encore : transformer les positions GPS brutes d'une application en vitesses par morceau de route.
-
-L'API garde ces vitesses dans `data/traffic/traffic-overrides.csv` (une ligne `nœud départ,nœud arrivée,km/h` par morceau). Vous pouvez aussi déposer ce fichier vous-même, puis lancer `oam traffic`.
 
 ## La mise à jour des routes
 

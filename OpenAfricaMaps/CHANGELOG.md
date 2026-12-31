@@ -5,15 +5,35 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Administration pages, served by the API at `/admin`: overview, service status, settings, features, countries, jobs, own places, access keys and a map of the data, in English and in French. They ask for `OAM_ADMIN_TOKEN`; `OAM_ADMIN_UI=false` closes them. They replace the administration of the website.
+- Values that were fixed in the code are now settings, in `.env` or at `/admin`, without a restart: the largest size of each request (`OAM_MAX_*`), the rush hours (`OAM_RUSH_*`), the default language and search radius, and the operator shown on `/legal`. The defaults are the former values. See `docs/wiki/Installation.md`.
+- **A map of what the database holds**, at `/admin`: places, localities and areas of every country, hidden or unfinished ones included, filtered by country, name, category, source, missing information, kind or level. Its addresses are `GET /v1/admin/geo/map/summary`, `map/tiles/{layer}/{z}/{x}/{y}`, `map/style/{theme}` and `map/basemap/{z}/{x}/{y}`. Only the installed countries are drawn, without what surrounds them.
+- **A job that failed can be resumed**, with one button at `/admin` or the same command again. A download goes on where it was cut, and the localities and streets already imported are kept while the OpenStreetMap extract is the same.
+- **Icons on the markers of `OamMap`**, in the six SDKs: `icon` takes one of 20 ready-made icons, such as `shop` or `motorcycle`, drawn inside the dot, or your own picture in place of the dot.
+- `GET /v1/capabilities` gives the sizes allowed (`limits`).
+- `GET /v1/admin/console/categories` and `GET /v1/admin/console/metrics`; `GET /v1/admin/console/settings` also gives the values allowed for each setting.
+
 ### Changed
+- The rush hours (`OAM_TRAFFIC_PROFILE`) also count for `/v1/routes/matrix`, `/v1/routes/isochrone`, `/v1/routes/optimize` and `/v1/routes/optimize/fleet`, which ignored them. The first three take `departure_time`, now when omitted (`departureTime` in the SDKs). For several drivers, each leg counts at the time it starts. Nothing changes while the rush hours are off.
+- The map follows `OAM_BASEMAP_PROVIDER`: a change at `/admin` starts the build of a map that does not exist yet, and one map of each provider is kept, to go from one to the other at once. Before, the former map stayed until the next build. The tile addresses of a style now carry the version of the map (`v`), so that no cache mixes two maps.
+- An import only loads what it reads from OpenStreetMap: for Burkina Faso, 389 MB of temporary tables instead of 1,956, and 14 seconds instead of 85, for the same result.
+- A failed import removes its temporary tables, and a failed calculation of the routes or of the map removes its unfinished version. The free disk space is checked before a download.
 - A release waits for an approval on GitHub before anything is published, and only an administrator can push a `v*` tag.
 - `docker-compose.prod.yml` refuses to start without `POSTGRES_PASSWORD`, as it did without `REDIS_PASSWORD`. For a database that already uses the default password, see `docs/wiki/Installation.md`.
 - `POST /v1/places/along-route` counts as 5 requests, like the other searches in a zone. A route is limited to 15,000 km, and its points must be on Earth.
 - The Redis of Docker Compose keeps to `REDIS_MAXMEMORY`, 256 MB by default.
 
+### Fixed
+- With `OAM_TOOLS=docker`, imports failed on a computer that did not have the exact image of each tool, after downloading the country. The missing images are now downloaded, or built for osmium, before anything else.
+- A job cut by a restart could hold the whole queue: it is now marked as failed within five minutes, and at once when the service stops cleanly.
+
+### Removed
+- The speeds measured by a fleet: `POST /v1/admin/geo/routing/traffic-speeds`, `oam traffic` and the `REFRESH_TRAFFIC` job. A speed sent once applied at any hour, while traffic changes all day. Use the rush hours (`OAM_TRAFFIC_PROFILE`, `OAM_RUSH_*`) and `OAM_ETA_FACTOR`. Past jobs stay in the list, `data/traffic` is no longer read and can be deleted, and speeds already applied go away at the next `oam routing`.
+
 ### Security
 - A style asked with a secret key in the `Authorization` header no longer writes that key in the addresses of its tiles, which end up in logs. Send the same header for the tiles, or use a public key. Nothing changes for a public key, nor for a key sent as `?key=`, as the SDKs do.
-- A visitor can no longer lock the administrators out by using up the limit of `/v1/admin`: a request with the right token has its own counter. The relay of the website also refuses requests without a token, bodies over 1 MB, and more than 300 requests a minute from one visitor.
+- A visitor can no longer lock the administrators out by using up the limit of `/v1/admin`: a request with the right token has its own counter.
 - The areas and localities of a country that is hidden, or not imported yet, are no longer given by `/v1/regions/countries/{iso2}/areas`, `/v1/regions/areas/{id}`, `/v1/regions/localities` and `/v1/regions/geofence`.
 - The downloads of boundaries and OpenStreetMap data check each redirect, and never follow one to the private network.
 - An error of the API is no longer kept by browsers and CDNs: Caddy marked every answer about tiles, static maps and offline packs `public` for an hour, 401 and 429 included. The API now sets `Cache-Control` alone: `no-store` on errors, `private` on answers obtained with a key. A CDN that kept such answers has to check the key itself, see `docs/wiki/Installation.md`.

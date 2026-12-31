@@ -36,7 +36,7 @@ echo 'OAM_VERSION=1.0.0-rc.3' >> .env        # après l'installation, pour les p
 
 ```bash
 cp .env.example .env                              # puis remplir les secrets, voir plus bas
-mkdir -p data/{extracts,osrm,traffic,tiles,offline,sources,tmp}
+mkdir -p data/{extracts,osrm,tiles,offline,sources,tmp}
 sudo chown -R 1000:1000 data                      # les services tournent avec l'utilisateur 1000
 docker compose up -d
 docker compose exec worker oam doctor             # vérifie que tout est prêt
@@ -62,7 +62,8 @@ Ce second fichier ajoute **Caddy**, qui obtient le certificat HTTPS, compresse l
 1. Secrets longs et différents : `POSTGRES_PASSWORD` et `REDIS_PASSWORD` (sans eux, rien ne démarre ici), `OAM_ADMIN_TOKEN` (32 caractères au moins), `OAM_METRICS_TOKEN`, `OAM_API_KEYS`.
 2. `OAM_PUBLIC_URL` rempli, pour que les liens de la carte ne dépendent pas de la requête reçue.
 3. Une clé **publique** pour les pages web et les applications, une clé **secrète** pour vos serveurs : voir [les clés](API.md#les-clés).
-4. `/v1/docs` laissé fermé, et `ADMIN_CORS_ORIGIN` vide si aucun site d'administration n'appelle l'API.
+4. `/v1/docs` laissé fermé, et `ADMIN_CORS_ORIGIN` vide : les pages d'administration de l'API n'en ont pas besoin.
+5. `/admin` protégé par un `OAM_ADMIN_TOKEN` long. Si personne ne s'en sert depuis internet, `OAM_ADMIN_UI=false` ferme ces pages.
 
 PostgreSQL ne lit `POSTGRES_PASSWORD` qu'à son tout premier démarrage. Si votre base existe déjà avec le mot de passe `postgres`, changez-le d'abord dans la base, puis écrivez le même dans `.env` :
 
@@ -80,7 +81,7 @@ Un CDN garde des copies près des utilisateurs.
 
 ## Les réglages
 
-Tout se règle dans `.env`, une ligne par réglage : `NOM=valeur`. Neuf d'entre eux, comme le fournisseur de la carte ou la fréquence des mises à jour, se changent aussi [par l'administration](Exploitation.md#fonctions-et-réglages), sans redémarrer ; ce choix passe alors avant `.env`. Le fichier d'exemple, `.env.example`, ne contient que l'essentiel :
+Tout se règle dans `.env`, une ligne par réglage : `NOM=valeur`. Beaucoup, comme le fournisseur de la carte, la fréquence des mises à jour ou les limites, se changent aussi [sur la page `/admin`](Exploitation.md#fonctions-et-réglages), sans redémarrer ; ce choix passe alors avant `.env`. Le fichier d'exemple, `.env.example`, ne contient que l'essentiel :
 
 | À remplir | Quand |
 | :--- | :--- |
@@ -101,7 +102,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `NODE_ENV` | `development` | `production` avec Docker |
 | `TRUST_PROXY` | vide | Nombre de proxys devant l'API, pour connaître la vraie adresse du client. `1` par défaut avec le fichier de production (Caddy) ; mettez `2` derrière un CDN |
 | `CORS_ORIGIN` | tous | Sites autorisés à appeler l'API depuis un navigateur |
-| `ADMIN_CORS_ORIGIN` | aucun | Sites autorisés à appeler l'administration depuis un navigateur |
+| `ADMIN_CORS_ORIGIN` | aucun | Autres sites autorisés à appeler l'administration depuis un navigateur. Inutile pour `/admin` |
 | `OAM_PUBLIC_URL` | déduite | Adresse publique, utilisée dans les liens de la carte |
 | `OAM_SWAGGER_ENABLED` | fermé en production | `true` ouvre la documentation interactive `/v1/docs` |
 | `OAM_SWAGGER_INCLUDE_ADMIN` | non en production | `true` y ajoute l'administration |
@@ -129,6 +130,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `OAM_API_KEYS` | vide | Clés secrètes avec tous les droits, pour vos serveurs, séparées par des virgules. Les clés publiques ou limitées se créent [par l'administration](Exploitation.md#les-clés-daccès) |
 | `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Requêtes par minute et par clé ; `0` enlève la limite |
 | `OAM_ADMIN_TOKEN` | vide = fermée | Ouvre l'administration |
+| `OAM_ADMIN_UI` | `true` | `false` ferme les pages d'administration (`/admin`). Les adresses `/v1/admin` restent ouvertes avec le code |
 | `OAM_METRICS_TOKEN` | vide = fermées | Ouvre les métriques en production |
 
 ### Trajets
@@ -140,6 +142,9 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `OSRM_CAR_PORT`, `OSRM_MOTO_PORT`, `OSRM_TRICYCLE_PORT`, `OSRM_TRUCK_PORT`, `OSRM_FOOT_PORT`, `OSRM_BIKE_PORT` | `5001`, `5003` à `5007` | Ports sur la machine |
 | `OAM_ROUTING_AFTER_IMPORT` | `true` | Recalculer les routes après un import |
 | `OAM_TRAFFIC_PROFILE` | éteint | `urban` allonge les durées aux heures de pointe |
+| `OAM_RUSH_HOURS` | `07:30-09:30,17:00-19:30` | Heures de pointe, à l'heure du pays traversé |
+| `OAM_RUSH_DAYS` | `mon,tue,wed,thu,fri` | Jours concernés, parmi `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun` |
+| `OAM_RUSH_FACTOR`, `OAM_RUSH_FACTOR_MOTO` | `1.35`, `1.15` | Allongement des durées aux heures de pointe ; la seconde valeur sert à la moto et au tricycle |
 | `OAM_ETA_FACTOR` | `1` | Multiplie toutes les durées, si vos trajets réels sont plus lents ou plus rapides |
 
 ### Carte
@@ -167,6 +172,29 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `OAM_OSRM_PROFILES_DIR` | `/opt` | Dossier des règles de conduite, en mode `local` |
 | `GEOCODING_LIMIT` | `6` | Nombre de réponses du moteur d'adresses |
 | `GEOCODING_CACHE_TTL_SECONDS` | `86400` | Durée de garde des réponses d'adresses |
+| `OAM_DEFAULT_RADIUS_METERS` | `5000` | Rayon de recherche autour d'un point, quand la demande n'en donne pas |
+| `OAM_DEFAULT_LANGUAGE` | `fr` | Langue des réponses quand la demande n'en donne pas : `fr`, `en`, `ar`, `pt`, `sw` |
+
+### Limites d'une demande
+
+Elles protègent la machine. Le maximum est ce que le moteur de trajet accepte. Les valeurs en cours sont dans `limits`, sur `GET /v1/capabilities`.
+
+| Variable | Défaut | Maximum | Rôle |
+| :--- | :--- | :--- | :--- |
+| `OAM_MAX_BATCH_ITEMS` | `100` | `500` | Adresses ou points d'un lot |
+| `OAM_MAX_WAYPOINTS` | `25` | `100` | Points d'un trajet |
+| `OAM_MAX_TOUR_STOPS` | `50` | `100` | Arrêts d'une tournée |
+| `OAM_MAX_FLEET_VEHICLES`, `OAM_MAX_FLEET_STOPS` | `20`, `80` | `50`, `99` | Livreurs et arrêts d'une tournée partagée |
+| `OAM_MAX_MATRIX_SIDE`, `OAM_MAX_MATRIX_CELLS` | `25`, `300` | `100`, `10000` | Tableau des distances : points par côté, cases en tout |
+| `OAM_MAX_ISOCHRONE_MINUTES` | `60` | `120` | Durée d'une zone de temps de trajet |
+| `OAM_MAX_GEOFENCE_POINTS`, `OAM_MAX_GEOFENCE_ZONES` | `100`, `50` | `1000`, `200` | Points et zones à comparer |
+
+### Exploitant
+
+| Variable | Défaut | Rôle |
+| :--- | :--- | :--- |
+| `OAM_OPERATOR_NAME` | vide | Nom de l'exploitant, affiché sur la page `/legal` |
+| `OAM_OPERATOR_CONTACT` | vide | Son adresse e-mail, ou un lien `https://…` |
 
 ### Docker et installation
 
@@ -186,7 +214,6 @@ pnpm install
 cp .env.example .env
 docker compose up -d postgres redis
 pnpm prisma:generate && pnpm db:migrate && pnpm seed
-docker build -f docker/osmium.Dockerfile -t openafricamaps-osmium .   # une seule fois
 pnpm start:dev
 ```
 
@@ -199,4 +226,4 @@ pnpm oam import ml --wait
 docker compose up -d osrm-car osrm-moto
 ```
 
-Dans ce mode, l'API est ouverte sans clé et fait elle-même les travaux d'import.
+Dans ce mode, l'API est ouverte sans clé et fait elle-même les travaux d'import. Le premier import prépare ses outils : il télécharge leurs images Docker et construit celle d'`osmium`, une seule fois.

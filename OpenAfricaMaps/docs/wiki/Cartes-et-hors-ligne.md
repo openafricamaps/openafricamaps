@@ -32,7 +32,12 @@ La clé est recopiée automatiquement dans les adresses des tuiles. `lang` chois
 
 **Pourquoi garder les deux ?** Protomaps rend l'installation simple et légère. Planetiler garantit que le projet continue si Protomaps s'arrête.
 
-Pour changer :
+Pour changer, choisissez le fournisseur dans [`/admin`](Exploitation.md#ladministration), page Réglages. Toutes les cartes suivent, celle de l'administration comprise :
+
+- **S'il a déjà une carte**, elle est servie en 15 secondes. La plus récente de chaque fournisseur est gardée : on passe de l'une à l'autre sans rien refaire. Comptez la place des deux sur le disque.
+- **Sinon**, sa fabrication commence toute seule. L'ancienne carte reste affichée jusqu'à la fin.
+
+Avec `.env`, la fabrication se lance à la main :
 
 ```bash
 # Ajouter dans .env : OAM_BASEMAP_PROVIDER=oam

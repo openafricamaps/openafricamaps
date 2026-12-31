@@ -1,5 +1,7 @@
 import { spawn } from 'child_process';
+import { createHash } from 'crypto';
 import { join } from 'path';
+import { setTimeout as wait } from 'timers/promises';
 import { dataDir } from './data-dir';
 
 /**
@@ -29,9 +31,11 @@ export type ToolName =
 
 export type ToolMode = 'local' | 'docker';
 
+const BUILT_IMAGE = 'openafricamaps-osmium';
+
 /** Images used in `docker` mode. OSRM is pinned: data must be built and served by the same version. */
 export const TOOL_IMAGES: Record<ToolName, string> = {
-  osmium: process.env.OAM_OSMIUM_IMAGE?.trim() || 'openafricamaps-osmium',
+  osmium: process.env.OAM_OSMIUM_IMAGE?.trim() || BUILT_IMAGE,
   osm2pgsql:
     process.env.OAM_OSM2PGSQL_IMAGE?.trim() ||
     'iboates/osm2pgsql:2.3.1@sha256:817f06fb14f5a2cf1ddc111be68ee91b79275d5dec85e3523d98e8cb21b23aa8',
@@ -185,15 +189,47 @@ export function buildInvocation(
  * Runs a tool to completion. Output lines are passed to `onOutput`; a non-zero
  * exit rejects with the end of stderr, which is where tools explain failures.
  */
-export function runTool(
+export async function runTool(
   command: ToolCommand,
   onOutput?: (line: string) => void,
 ): Promise<void> {
-  const invocation = buildInvocation(command, toolMode());
+  const mode = toolMode();
+  const invocation = buildInvocation(command, mode);
+  if (mode === 'docker' && command.usesDatabase) {
+    // A restart of the service leaves the container running: it would go on
+    // writing the tables this one is about to create again.
+    const name = databaseToolName(command.tool);
+    await execute('docker', ['rm', '--force', name]).catch(() => undefined);
+    invocation.args.splice(2, 0, '--name', name);
+  }
+  await execute(invocation.executable, invocation.args, {
+    env: invocation.env,
+    onOutput,
+    name: command.tool,
+  });
+}
+
+/** The same for every run of one installation, told apart by its data. */
+function databaseToolName(tool: ToolName): string {
+  const id = createHash('sha256').update(dataDir()).digest('hex').slice(0, 8);
+  return `oam-${tool}-${id}`;
+}
+
+function execute(
+  executable: string,
+  args: string[],
+  options: {
+    env?: Record<string, string>;
+    onOutput?: (line: string) => void;
+    /** What to call it in an error; the executable when omitted. */
+    name?: string;
+  } = {},
+): Promise<void> {
+  const { env, onOutput, name = executable } = options;
   return new Promise((resolve, reject) => {
-    const child = spawn(invocation.executable, invocation.args, {
+    const child = spawn(executable, args, {
       // MSYS_NO_PATHCONV stops Git Bash from rewriting /data paths on Windows.
-      env: { ...process.env, ...invocation.env, MSYS_NO_PATHCONV: '1' },
+      env: { ...process.env, ...env, MSYS_NO_PATHCONV: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -212,10 +248,10 @@ export function runTool(
     child.on('error', (error) =>
       reject(
         new Error(
-          `${invocation.executable} could not be started (${error.message}). ` +
+          `${executable} could not be started (${error.message}). ` +
             (toolMode() === 'docker'
               ? 'Is Docker running? Set OAM_TOOLS=local to use installed binaries.'
-              : `Is ${command.tool} installed and on the PATH?`),
+              : `Is ${name} installed and on the PATH?`),
         ),
       ),
     );
@@ -223,14 +259,73 @@ export function runTool(
       if (code === 0) return resolve();
       reject(
         new Error(
-          `${command.tool} failed (exit ${code}): ${stderrTail.trim().slice(-2000)}`,
+          `${name} failed (exit ${code}): ${stderrTail.trim().slice(-2000)}`,
         ),
       );
     });
   });
 }
 
+/**
+ * Makes sure the tools can run, before the long work starts. In docker mode an
+ * image this computer does not have is downloaded; the one of osmium, which no
+ * registry has, is built.
+ */
+export async function prepareTools(
+  tools: readonly ToolName[],
+  log: (message: string) => unknown,
+): Promise<void> {
+  const docker = toolMode() === 'docker';
+  for (const tool of tools) {
+    if (await toolAvailable(tool)) continue;
+    if (!docker) {
+      throw new Error(
+        `${tool} is not installed on this computer. Install it, or set OAM_TOOLS=docker.`,
+      );
+    }
+    if (!(await dockerRunning())) {
+      throw new Error('Docker is not running: start it, then resume this job.');
+    }
+    const image = TOOL_IMAGES[tool];
+    if (image === BUILT_IMAGE) {
+      await log(`Building the image of ${tool}, needed once…`);
+      await execute('docker', [
+        'build',
+        '--tag',
+        image,
+        '--file',
+        join(process.cwd(), 'docker', 'osmium.Dockerfile'),
+        join(process.cwd(), 'docker'),
+      ]);
+    } else {
+      await log(`Downloading ${tool} (${image}), needed once…`);
+      await pullImage(image);
+    }
+  }
+}
+
 const AVAILABILITY_TIMEOUT_MS = 15_000;
+
+const PULL_ATTEMPTS = 3;
+const PULL_WAIT_MS = 5_000;
+
+/** Docker keeps the layers it received: another attempt goes on from them. */
+async function pullImage(image: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await execute('docker', ['pull', '--quiet', image]);
+    } catch (error) {
+      if (attempt < PULL_ATTEMPTS) {
+        await wait(PULL_WAIT_MS * attempt);
+        continue;
+      }
+      throw new Error(
+        `${image} could not be downloaded: check the internet connection, then resume this job. ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
+  }
+}
 
 /** Whether a tool can run here: binary on the PATH, or image present locally. */
 export function toolAvailable(tool: ToolName): Promise<boolean> {
@@ -245,6 +340,13 @@ export function toolAvailable(tool: ToolName): Promise<boolean> {
               ? ['version']
               : ['--help'],
         ];
+  return succeeds(executable, args);
+}
+
+/** The Docker service itself answers, not only its command. */
+export const dockerRunning = () => succeeds('docker', ['version']);
+
+function succeeds(executable: string, args: string[]): Promise<boolean> {
   return new Promise((resolve) => {
     const child = spawn(executable, args, {
       stdio: 'ignore',
