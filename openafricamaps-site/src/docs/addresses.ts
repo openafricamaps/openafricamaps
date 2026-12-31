@@ -13,10 +13,10 @@ export const GUIDES: Guide[] = [
   { slug: { en: 'migrate', fr: 'migrer' }, name: { en: 'Move from Google Maps or Mapbox', fr: 'Venir de Google Maps ou Mapbox' }, text: { en: 'Keep almost all of your code.', fr: 'Garder presque tout votre code.' } },
 ];
 
-/** `npm`, `packagist`: the name of the package, once it is published. `folder`, `example`, `app`: in the repository. */
-export interface Sdk extends Guide { tab: string; folder: string; npm?: string; packagist?: string; example?: string; app: string }
+/** `npm`, `packagist`: the name of the package, once it is published. `swiftpm`: the address of its repository. `folder`, `example`, `app`: in the repository. */
+export interface Sdk extends Guide { tab: string; folder: string; npm?: string; packagist?: string; swiftpm?: string; example?: string; app: string }
 
-const sdk = (slug: string, tab: string, text: Both, places: Pick<Sdk, 'folder' | 'npm' | 'packagist' | 'example' | 'app'>): Sdk => ({ slug: { en: slug, fr: slug }, name: { en: `SDK for ${tab}`, fr: `SDK for ${tab}` }, tab, text, ...places });
+const sdk = (slug: string, tab: string, text: Both, places: Pick<Sdk, 'folder' | 'npm' | 'packagist' | 'swiftpm' | 'example' | 'app'>): Sdk => ({ slug: { en: slug, fr: slug }, name: { en: `SDK for ${tab}`, fr: `SDK for ${tab}` }, tab, text, ...places });
 
 /** One SDK, one page: the tabs of the page `sdks`. They are guides too, but the menu only shows `sdks`. */
 export const SDKS: Sdk[] = [
@@ -24,7 +24,7 @@ export const SDKS: Sdk[] = [
   sdk('react-native', 'React Native', { en: 'Components and hooks for Android and iOS.', fr: 'Des composants et des hooks pour Android et iOS.' }, { folder: 'react-native', npm: '@openafricamaps/react-native', example: 'example', app: 'oam-ride' }),
   sdk('flutter', 'Flutter', { en: 'Widgets for Android, iOS and the web.', fr: 'Des widgets pour Android, iOS et le web.' }, { folder: 'flutter', app: 'oam-delivery' }),
   sdk('kotlin', 'Kotlin', { en: 'Jetpack Compose on Android, and Java servers.', fr: 'Jetpack Compose sur Android, et les serveurs Java.' }, { folder: 'kotlin', app: 'oam-estate' }),
-  sdk('swift', 'Swift', { en: 'SwiftUI on iOS, and Swift on macOS and Linux.', fr: 'SwiftUI sur iOS, et Swift sur macOS et Linux.' }, { folder: 'swift', app: 'oam-estate' }),
+  sdk('swift', 'Swift', { en: 'SwiftUI on iOS, and Swift on macOS and Linux.', fr: 'SwiftUI sur iOS, et Swift sur macOS et Linux.' }, { folder: 'swift', swiftpm: 'https://github.com/openafricamaps/openafricamaps-swift', app: 'oam-estate' }),
   sdk('laravel', 'Laravel', { en: 'A facade, a Blade map and a fake service for your tests.', fr: 'Une façade, une carte Blade et un faux service pour vos tests.' }, { folder: 'laravel', packagist: 'openafricamaps/laravel', app: 'oam-fleet' }),
 ];
 
@@ -35,7 +35,7 @@ export const WRITTEN: Guide[] = GUIDES.flatMap((guide) => (guide.slug.en === 'sd
 export const isSdkPage = (slug: string) => slug === 'sdks' || SDKS.some((item) => item.slug.en === slug);
 
 export const REPOSITORY = 'https://github.com/openafricamaps/openafricamaps';
-export type LinkKind = 'package' | 'packagist' | 'code' | 'readme' | 'example' | 'app' | 'changes' | 'problem';
+export type LinkKind = 'package' | 'packagist' | 'swiftpm' | 'code' | 'readme' | 'example' | 'app' | 'changes' | 'problem';
 
 /** Where the packages and the code are, for the page `sdks` or one of its tabs. */
 export function sdkLinks(slug: string): Array<{ kind: LinkKind; href: string }> {
@@ -44,6 +44,7 @@ export function sdkLinks(slug: string): Array<{ kind: LinkKind; href: string }> 
   return [
     ...(!item || item.npm ? [{ kind: 'package' as const, href: item ? `https://www.npmjs.com/package/${item.npm}` : 'https://www.npmjs.com/org/openafricamaps' }] : []),
     ...SDKS.filter((one) => one.packagist && (!item || one === item)).map((one) => ({ kind: 'packagist' as const, href: `https://packagist.org/packages/${one.packagist}` })),
+    ...SDKS.filter((one) => one.swiftpm && (!item || one === item)).map((one) => ({ kind: 'swiftpm' as const, href: one.swiftpm! })),
     { kind: 'code', href: code },
     ...(item ? [{ kind: 'readme' as const, href: `${REPOSITORY}/blob/main/OpenAfricaMaps/sdks/${item.folder}/README.md` }] : []),
     ...(item?.example ? [{ kind: 'example' as const, href: `${code}/${item.example}` }] : []),

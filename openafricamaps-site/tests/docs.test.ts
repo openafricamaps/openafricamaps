@@ -91,12 +91,13 @@ describe('documentation', () => {
 
   it('gives each SDK a tab, its links, and the same parts in both languages', () => {
     expect(GUIDES.some(({ slug }) => SDKS.some((item) => item.slug.en === slug.en))).toBe(false);
-    for (const { slug: { en }, folder, npm, packagist, example, app } of SDKS) {
+    for (const { slug: { en }, folder, npm, packagist, swiftpm, example, app } of SDKS) {
       for (const path of [`../OpenAfricaMaps/sdks/${folder}/README.md`, ...(example ? [`../OpenAfricaMaps/sdks/${folder}/${example}`] : []), `../showcase/${app}`]) expect(existsSync(path), path).toBe(true);
       if (npm) expect(JSON.parse(readFileSync(`../OpenAfricaMaps/sdks/${folder}/package.json`, 'utf8')).name).toBe(npm);
       if (packagist) expect(JSON.parse(readFileSync(`../OpenAfricaMaps/sdks/${folder}/composer.json`, 'utf8')).name).toBe(packagist);
       expect(sdkLinks(en).some(({ kind }) => kind === 'package')).toBe(!!npm);
       expect(sdkLinks(en).some(({ kind }) => kind === 'packagist')).toBe(!!packagist);
+      expect(sdkLinks(en).some(({ kind }) => kind === 'swiftpm')).toBe(!!swiftpm);
       for (const { href } of sdkLinks(en)) expect(pageMarkdown('en', en, '')).toContain(`](${href})`);
       const shape = (lang: 'en' | 'fr') => parseMarkdown(readFileSync(`src/docs/guides/${lang}/${en}.md`, 'utf8')).map(({ kind }) => kind);
       expect(shape('fr'), en).toEqual(shape('en'));

@@ -86,6 +86,8 @@ Faites-le juste avant le tag suivant : npm demande une première publication dan
 
 **Packagist** lit le dépôt `openafricamaps-laravel` (la `1.0.0-rc.2` y a été envoyée à la main). Il voit les nouvelles versions tout seul une fois que son compte GitHub a accès à l'organisation `openafricamaps`. Sinon, le bouton « Update » de la page du paquet le fait.
 
+**Swift Package Manager** n'a pas de registre : il lit le dépôt `openafricamaps-swift` (la `1.0.0-rc.2` y a été envoyée à la main). Le tag suffit pour publier.
+
 **La première publication d'un autre SDK** demande en plus d'enlever les notes qui disent qu'il n'est pas encore dans son registre, et de remettre la commande normale. `git grep -niE "not on (pub|maven|packagist|swift)|pas encore sur (pub|maven|packagist|swift)|(their|leurs) (public )?registr"` les trouve, dans les README, ce wiki et le site.
 
 | Secret du dépôt GitHub | Sert à |

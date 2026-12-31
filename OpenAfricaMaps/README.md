@@ -71,7 +71,8 @@ data, API reference, search, routing, maps, operations, SDK and glossary.
 
 - SDKs on npm: [JavaScript](sdks/sdk/README.md) and [React Native](sdks/react-native/README.md)
 - SDK on Packagist: [Laravel](sdks/laravel/README.md)
-- SDKs to install from this repository for now: [Flutter](sdks/flutter/README.md), [Kotlin](sdks/kotlin/README.md) and [Swift](sdks/swift/README.md)
+- SDK for Swift Package Manager: [Swift](sdks/swift/README.md)
+- SDKs to install from this repository for now: [Flutter](sdks/flutter/README.md) and [Kotlin](sdks/kotlin/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 

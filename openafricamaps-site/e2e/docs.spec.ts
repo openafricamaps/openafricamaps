@@ -93,6 +93,8 @@ test('documentation : un onglet par SDK, sous une seule entrée du menu', async 
   await expect(page.getByRole('link', { name: 'Package on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@openafricamaps/sdk');
   await tabs.getByRole('link', { name: 'Laravel' }).click();
   await expect(page.getByRole('link', { name: 'Package on Packagist' })).toHaveAttribute('href', 'https://packagist.org/packages/openafricamaps/laravel');
+  await tabs.getByRole('link', { name: 'Swift' }).click();
+  await expect(page.getByRole('link', { name: 'Swift package' })).toHaveAttribute('href', 'https://github.com/openafricamaps/openafricamaps-swift');
 });
 
 test('documentation : changer de langue garde la page', async ({ page }) => {

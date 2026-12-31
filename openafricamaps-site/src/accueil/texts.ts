@@ -125,12 +125,12 @@ const EN = () => {
       working: [
         'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes',
         'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces', 'Search in Bamako without a connection, and its map in the browser',
-        'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, and the one for Laravel on Packagist, as a trial version',
+        'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, the one for Laravel on Packagist and the one for Swift in Swift Package Manager, as a trial version',
         'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
         `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map', 'Flutter, Kotlin and Swift in their public registries: for now, they are installed from GitHub',
+        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map', 'Flutter and Kotlin in their public registries: for now, they are installed from GitHub',
         'The final version 1.0.0: the one published, 1.0.0-rc.2, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
     },
@@ -262,12 +262,12 @@ const FR = (): HomeTexts => {
       working: [
         'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets',
         'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS', 'La recherche dans Bamako sans connexion, et sa carte dans le navigateur',
-        'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, et celui pour Laravel sur Packagist, en version d’essai',
+        'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, celui pour Laravel sur Packagist et celui pour Swift dans Swift Package Manager, en version d’essai',
         'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [
         `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée', 'Flutter, Kotlin et Swift dans leurs registres publics : pour l’instant, on les installe depuis GitHub',
+        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée', 'Flutter et Kotlin dans leurs registres publics : pour l’instant, on les installe depuis GitHub',
         'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.2, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
