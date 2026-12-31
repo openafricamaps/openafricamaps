@@ -11,6 +11,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 ### Security
 - `ws` 8.23.4, which fixes two denial-of-service flaws (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). It comes with other libraries: the code of the service opens no WebSocket.
 - `js-yaml` 3.15.3 and 4.3.3, `glob` 15.0.20 and `minimatch` 11.0.31, used only by the development tools.
+- `GET /v1/maps/tiles/basemap.pmtiles` closes the file when the client leaves before the end. Each cut download used to keep it open, which could end up blocking the service.
 
 ## [1.0.0-rc.2] - 2026-12-30
 
