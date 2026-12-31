@@ -44,7 +44,7 @@ const en = {
   },
   sdks: {
     title: 'SDKs', overview: 'Overview',
-    links: { package: 'Package on npm', code: 'Code on GitHub', readme: 'README', example: 'Example', app: 'Sample application', changes: 'Changelog', problem: 'Report a problem' },
+    links: { package: 'Package on npm', packagist: 'Package on Packagist', code: 'Code on GitHub', readme: 'README', example: 'Example', app: 'Sample application', changes: 'Changelog', problem: 'Report a problem' },
   },
   copy: 'Copy', copied: 'Copied',
   footer: {
@@ -98,7 +98,7 @@ const fr: DocsTexts = {
   },
   sdks: {
     title: 'SDK', overview: 'Vue d’ensemble',
-    links: { package: 'Paquet sur npm', code: 'Code sur GitHub', readme: 'README', example: 'Exemple', app: 'Application d’exemple', changes: 'Changements', problem: 'Signaler un problème' },
+    links: { package: 'Paquet sur npm', packagist: 'Paquet sur Packagist', code: 'Code sur GitHub', readme: 'README', example: 'Exemple', app: 'Application d’exemple', changes: 'Changements', problem: 'Signaler un problème' },
   },
   copy: 'Copier', copied: 'Copié',
   footer: {

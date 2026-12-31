@@ -11,9 +11,9 @@
 | [Flutter](/docs/flutter) | Android, iOS, web, desktop | [From GitHub](/docs/flutter#install) |
 | [Kotlin](/docs/kotlin) | Android 6 or later, Java servers | [From GitHub](/docs/kotlin#install) |
 | [Swift](/docs/swift) | iOS 15.5 or later, macOS, Linux | [From GitHub](/docs/swift#install) |
-| [Laravel](/docs/laravel) | Laravel 12 and 13, PHP 8.2 or later | [From GitHub](/docs/laravel#install) |
+| [Laravel](/docs/laravel) | Laravel 12 and 13, PHP 8.2 or later | `composer require "openafricamaps/laravel:^1.0@rc"` |
 
-The current version is a trial: `1.0.0-rc.2`. The SDKs for JavaScript and React Native are on npm. The four others are not in their public registries yet: each page tells how to install them from GitHub.
+The current version is a trial: `1.0.0-rc.2`. The SDKs for JavaScript and React Native are on npm, the one for Laravel is on Packagist. The three others are not in their public registries yet: each page tells how to install them from GitHub.
 
 ## What each one holds
 

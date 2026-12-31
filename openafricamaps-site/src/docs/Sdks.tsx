@@ -1,10 +1,10 @@
-import { AppWindow, BookOpen, Bug, CodeXml, History, Package, Play } from 'lucide-react';
+import { AppWindow, BookOpen, Boxes, Bug, CodeXml, History, Package, Play } from 'lucide-react';
 import Link from 'next/link';
 import type { Lang } from '@/langue';
 import { docsHref, type LinkKind, SDKS, sdkLinks } from './addresses';
 import { DOCS } from './texts';
 
-const ICONS: Record<LinkKind, typeof Package> = { package: Package, code: CodeXml, readme: BookOpen, example: Play, app: AppWindow, changes: History, problem: Bug };
+const ICONS: Record<LinkKind, typeof Package> = { package: Package, packagist: Boxes, code: CodeXml, readme: BookOpen, example: Play, app: AppWindow, changes: History, problem: Bug };
 
 /** One tab for each SDK. Each is a page of its own, with its address: they are links. */
 export function SdkTabs({ lang, slug }: { lang: Lang; slug?: string }) {

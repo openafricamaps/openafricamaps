@@ -4,12 +4,10 @@
 
 ## Install
 
-For Laravel 12 and 13, with PHP 8.2 or later. The package is not on Packagist yet. Install it from a copy of the project, next to yours:
+For Laravel 12 and 13, with PHP 8.2 or later. The current version is a trial: without `:^1.0@rc`, Composer refuses it.
 
 ```bash
-git clone --branch v1.0.0-rc.2 https://github.com/openafricamaps/openafricamaps.git ../openafricamaps
-composer config repositories.openafricamaps path ../openafricamaps/OpenAfricaMaps/sdks/laravel
-composer require "openafricamaps/laravel:@dev"
+composer require "openafricamaps/laravel:^1.0@rc"
 ```
 
 Then, in `.env`:

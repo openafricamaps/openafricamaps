@@ -4,12 +4,10 @@
 
 ## Installer
 
-Pour Laravel 12 et 13, avec PHP 8.2 ou plus. Le paquet n’est pas encore sur Packagist. Installez-le depuis une copie du projet, à côté du vôtre :
+Pour Laravel 12 et 13, avec PHP 8.2 ou plus. La version actuelle est une version d’essai : sans `:^1.0@rc`, Composer la refuse.
 
 ```bash
-git clone --branch v1.0.0-rc.2 https://github.com/openafricamaps/openafricamaps.git ../openafricamaps
-composer config repositories.openafricamaps path ../openafricamaps/OpenAfricaMaps/sdks/laravel
-composer require "openafricamaps/laravel:@dev"
+composer require "openafricamaps/laravel:^1.0@rc"
 ```
 
 Puis, dans `.env` :

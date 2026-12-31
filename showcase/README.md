@@ -57,7 +57,7 @@ Fait le 26 décembre 2026, sur un serveur OAM local qui contient le Mali (donné
 
 | Constat | Conséquence pour les applications |
 | :--- | :--- |
-| Aucun SDK n'est publié (npm, pub.dev, Maven Central, Packagist, SwiftPM) et le dépôt est privé | Chaque projet embarque le paquet officiel du SDK, non modifié, dans son propre dossier |
+| Au moment de l'essai, aucun SDK n'était publié. Depuis, ceux pour JavaScript et React Native sont sur npm, et celui pour Laravel sur Packagist | Chaque projet embarque le paquet officiel du SDK, non modifié, dans son propre dossier |
 | Marche et vélo : erreur `ROUTING_ENGINE_UNAVAILABLE` si le moteur manque | Lire `capabilities().modes` avant de proposer un mode |
 | Camion et tricycle : trajet voiture à la place, signalé dans `meta.modeFallback` | Prévenir la personne |
 | Pas de trafic en temps réel | Les durées sont des estimations, à présenter comme telles |

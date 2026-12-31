@@ -15,15 +15,15 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 | :--- | :--- |
 | JavaScript | `npm install @openafricamaps/sdk` |
 | React Native | `npm install @openafricamaps/react-native @maplibre/maplibre-react-native` |
+| Laravel | `composer require "openafricamaps/laravel:^1.0@rc"` (sans `:^1.0@rc`, Composer refuse une version d'essai) |
 
-**Flutter, Kotlin, Swift et Laravel ne sont pas encore dans leurs registres** (pub.dev, Maven Central, Swift Package Manager, Packagist). En attendant, ils s'installent depuis ce dépôt :
+**Flutter, Kotlin et Swift ne sont pas encore dans leurs registres** (pub.dev, Maven Central, Swift Package Manager). En attendant, ils s'installent depuis ce dépôt :
 
 | | Installer depuis le dépôt |
 | :--- | :--- |
 | Flutter | Une dépendance `git` : voir [son README](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/flutter/README.md) |
 | Kotlin | `./gradlew publishToMavenLocal` dans `sdks/kotlin`, puis `mavenLocal()` dans votre projet : voir [son README](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/kotlin/README.md) |
 | Swift | Dans Xcode, *Add Package Dependencies*, puis *Add Local…* et le dossier `sdks/swift` |
-| Laravel | `composer config repositories.openafricamaps path <dossier>/sdks/laravel`, puis `composer require "openafricamaps/laravel:@dev"` |
 
 ## Afficher une carte
 
