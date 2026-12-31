@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- A release waits for an approval on GitHub before anything is published, and only an administrator can push a `v*` tag.
+
 ### Security
 - An error of the API is no longer kept by browsers and CDNs: Caddy marked every answer about tiles, static maps and offline packs `public` for an hour, 401 and 429 included. The API now sets `Cache-Control` alone: `no-store` on errors, `private` on answers obtained with a key. A CDN that kept such answers has to check the key itself, see `docs/wiki/Installation.md`.
 

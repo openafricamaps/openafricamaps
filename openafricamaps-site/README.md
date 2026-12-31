@@ -39,7 +39,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 
 Le site est sur Vercel, à <https://openafricamaps.vercel.app>. Chaque changement de `main` le remet à jour. Dans les réglages du projet Vercel, *Root Directory* est `openafricamaps-site`.
 
-- **La carte et les liens d'essai de la documentation** n'y marchent pas encore : il faut un service en ligne, puis son adresse dans la variable `OAM_URL`.
+- **La carte et les liens d'essai de la documentation** n'y marchent pas encore : il faut un service en ligne, puis son adresse dans la variable `OAM_URL`, et un nouveau déploiement. Les pages ne peuvent charger des données que du site et de cette adresse : voir `contentPolicy` dans `next.config.ts`.
 - **Le formulaire d'avis** n'y marche pas : Vercel ne garde pas les fichiers.
 
 ## Où se trouve quoi
