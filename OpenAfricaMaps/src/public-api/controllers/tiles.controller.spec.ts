@@ -4,11 +4,12 @@ import { get as httpGet, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PublicExceptionFilter } from '../filters/public-exception.filter';
-import { ApiKeyGuard } from '../guards/api-key.guard';
+import { ApiKeyGuard, type PublicRequest } from '../guards/api-key.guard';
+import { PublicApiError } from '../public-api.errors';
 import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
 import { PublicTilesController } from './tiles.controller';
@@ -46,7 +47,19 @@ describe('PublicTilesController, whole basemap', () => {
       ],
     })
       .overrideGuard(ApiKeyGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest<PublicRequest>();
+          const key = req.headers.authorization?.slice(7) ?? null;
+          if (key === 'revoked') throw PublicApiError.notFound('No such key');
+          req.apiContext = {
+            requestId: 'req_test',
+            callerId: 'test',
+            presentedKey: key,
+          };
+          return true;
+        },
+      })
       .compile();
     app = module.createNestApplication();
     app.useGlobalFilters(new PublicExceptionFilter());
@@ -67,6 +80,26 @@ describe('PublicTilesController, whole basemap', () => {
       .expect(206);
     expect(response.headers['content-range']).toBe(`bytes 10-19/${SIZE}`);
     expect(response.headers['content-length']).toBe('10');
+  });
+
+  it('lets a CDN keep only the answers given without a key, never an error', async () => {
+    const ask = (headers: Record<string, string>) =>
+      request(app.getHttpServer() as Server)
+        .get(PATH)
+        .set({ Range: 'bytes=0-9', ...headers });
+
+    const open = await ask({}).expect(206);
+    expect(open.headers['cache-control']).toMatch(/^public, max-age=3600/);
+
+    const keyed = await ask({ Authorization: 'Bearer pk' }).expect(206);
+    expect(keyed.headers['cache-control']).toMatch(/^private, max-age=3600/);
+    expect(keyed.headers.vary).toContain('Authorization');
+
+    const refused = await ask({ Authorization: 'Bearer revoked' }).expect(404);
+    expect(refused.headers['cache-control']).toBe('no-store');
+
+    const beyond = await ask({ Range: `bytes=${SIZE}-` }).expect(416);
+    expect(beyond.headers['cache-control']).toBe('no-store');
   });
 
   it.each([

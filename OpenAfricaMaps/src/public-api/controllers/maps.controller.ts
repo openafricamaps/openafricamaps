@@ -18,6 +18,7 @@ import { parseLatLng } from '../coordinates';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { Feature } from '../decorators/feature.decorator';
 import { API } from '../api-catalog';
+import { keepAnswer } from './cache-policy';
 
 @Controller('maps')
 @PublicApiEndpoint()
@@ -157,7 +158,7 @@ export class PublicMapsController {
       path,
     });
     res.setHeader('ETag', rendered.etag);
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    keepAnswer(req, res, 300);
     const ifNoneMatch = req.headers['if-none-match'];
     if (
       typeof ifNoneMatch === 'string' &&
