@@ -447,10 +447,14 @@ class OamClient {
     required List<GeoPoint> origins,
     List<GeoPoint>? destinations,
     TransportMode? mode,
+
+    /// Now when null. Counts when the service has rush hours.
+    DateTime? departureTime,
   }) => _get('/routes/matrix', {
     'origins': origins.join(';'),
     'destinations': destinations?.join(';'),
     'mode': mode?.name,
+    'departure_time': _iso(departureTime),
   }, _one(MatrixResult.fromJson));
 
   /// Puts a recorded GPS track back on the roads.
@@ -489,9 +493,13 @@ class OamClient {
     /// `[(1, 2)]` passes by waypoint 1, the pickup, before waypoint 2, its
     /// delivery.
     List<(int, int)>? before,
+
+    /// Now when null. Counts when the service has rush hours.
+    DateTime? departureTime,
   }) => _post('/routes/optimize', {
     'waypoints': [for (final point in waypoints) point.toJson()],
     'mode': mode?.name,
+    'departure_time': _iso(departureTime),
     'roundtrip': roundtrip,
     'source': startAtFirst ? 'first' : null,
     'destination': endAtLast ? 'last' : null,
@@ -564,10 +572,14 @@ class OamClient {
     GeoPoint center, {
     required List<int> minutes,
     TransportMode? mode,
+
+    /// Now when null. Counts when the service has rush hours.
+    DateTime? departureTime,
   }) => _get('/routes/isochrone', {
     'center': center,
     'contours': minutes.join(','),
     'mode': mode?.name,
+    'departure_time': _iso(departureTime),
   }, (data) => listOf((data as Json)['features'], Isochrone.fromJson));
 
   // ── Maps and offline ──────────────────────────────────────────────────────

@@ -38,8 +38,10 @@ public data class OamMarker(
     /** Written under the point. */
     val label: String? = null,
     val color: Color = terracotta,
-    /** In dp. */
-    val radius: Float = 8f,
+    /** An icon inside the dot, such as [OamIcon.Shop], or your own picture in its place. */
+    val icon: OamIcon? = null,
+    /** Of the dot, in dp. */
+    val radius: Float = if (icon == null) 8f else 14f,
 )
 
 /** A line on the map, such as `Route.points`. */
@@ -68,12 +70,29 @@ internal data class MapContent(
     val positionColor: Color = Color.Unspecified,
 )
 
-internal fun markersGeoJson(markers: List<OamMarker>): String = collection(
+/** [imageOf] gives the name of an image in the style. */
+internal fun markersGeoJson(markers: List<OamMarker>, imageOf: (OamIcon) -> String): String = collection(
     markers.map {
         feature(it.id, "Point", lngLat(it.point)) {
             put("color", hex(it.color))
-            put("radius", it.radius)
             put("label", it.label.orEmpty())
+            when (val icon = it.icon) {
+                null -> put("radius", it.radius)
+
+                is OamIcon.Ready -> {
+                    put("radius", it.radius)
+                    put("icon", imageOf(icon))
+                    // The icon fills six tenths of the dot.
+                    put("scale", it.radius / 20)
+                    put("ink", inkOn(it.color))
+                }
+
+                is OamIcon.Picture -> {
+                    put("radius", icon.size / 2)
+                    put("picture", imageOf(icon))
+                    put("scale", 1)
+                }
+            }
         }
     },
 )
@@ -129,6 +148,13 @@ private fun feature(id: String, type: String, coordinates: JsonElement, properti
 private fun lngLat(point: GeoPoint) = buildJsonArray {
     add(JsonPrimitive(point.longitude))
     add(JsonPrimitive(point.latitude))
+}
+
+/** Dark on a light colour, such as yellow, and white on the others. */
+private fun inkOn(color: Color): String {
+    val rgb = color.toArgb()
+    val light = 0.299 * (rgb shr 16 and 0xFF) + 0.587 * (rgb shr 8 and 0xFF) + 0.114 * (rgb and 0xFF)
+    return if (light > 170) "#241C19" else "#FFFFFF"
 }
 
 internal fun hex(color: Color): String = "#%06x".format(java.util.Locale.ROOT, color.toArgb() and 0xFFFFFF)

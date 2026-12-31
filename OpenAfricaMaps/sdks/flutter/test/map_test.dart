@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl_platform_interface/maplibre_gl_platform_interface.dart'
@@ -9,6 +12,8 @@ import 'support/fake_launcher.dart';
 import 'support/fake_map.dart';
 
 const _center = GeoPoint(12.6392, -8.0028);
+const _pixel =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 void main() {
   late FakeMap map;
@@ -47,7 +52,9 @@ void main() {
     ),
   );
 
-  testWidgets('draws once the style is there, then follows the widget', (tester) async {
+  testWidgets('draws once the style is there, then follows the widget', (
+    tester,
+  ) async {
     OamMapController? controller;
     await show(tester, onReady: (ready) => controller = ready);
     await tester.pump();
@@ -60,7 +67,7 @@ void main() {
     );
     await map.loadStyle();
     await tester.pumpAndSettle();
-    expect(map.layers, hasLength(8));
+    expect(map.layers, hasLength(10));
     expect(map.idsIn('oam-sdk-markers'), ['a']);
     expect(map.idsIn('oam-sdk-lines'), ['route']);
     expect(map.idsIn('oam-sdk-position'), ['position']);
@@ -73,7 +80,9 @@ void main() {
     expect(map.idsIn('oam-sdk-markers'), ['b']);
   });
 
-  testWidgets('draws again after a change of theme, and is ready only once', (tester) async {
+  testWidgets('draws again after a change of theme, and is ready only once', (
+    tester,
+  ) async {
     var ready = 0;
     const markers = [OamMarker(id: 'a', point: _center)];
     await show(tester, markers: markers, onReady: (_) => ready++);
@@ -82,11 +91,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(ready, 1);
 
-    await show(tester, theme: OamMapTheme.dark, markers: markers, onReady: (_) => ready++);
+    await show(
+      tester,
+      theme: OamMapTheme.dark,
+      markers: markers,
+      onReady: (_) => ready++,
+    );
     await tester.pump();
     await map.loadStyle();
     await tester.pumpAndSettle();
-    expect(map.layers, hasLength(8));
+    expect(map.layers, hasLength(10));
     expect(map.idsIn('oam-sdk-markers'), ['a']);
     expect(ready, 1);
   });
@@ -102,9 +116,55 @@ void main() {
     await map.loadStyle();
     await tester.pumpAndSettle();
     map.tap('oam-sdk-markers', 'a');
+    map.tap('oam-sdk-markers-icon', 'a');
     map.tap('another-layer', 'a');
     map.tap('oam-sdk-markers', 'gone');
-    expect(tapped, ['a']);
+    expect(tapped, ['a', 'a']);
+  });
+
+  testWidgets('draws an icon, and a picture once it is there', (tester) async {
+    final picture = MemoryImage(base64Decode(_pixel));
+    await tester.runAsync(() async {
+      await show(
+        tester,
+        markers: [
+          const OamMarker(id: 'a', point: _center, icon: OamIcon.shop),
+          const OamMarker(
+            id: 'b',
+            point: _center,
+            icon: OamIcon.car,
+            color: Color(0xFFFFEB3B),
+          ),
+          OamMarker(
+            id: 'c',
+            point: _center,
+            icon: OamIcon.image(picture, size: 60),
+          ),
+          OamMarker(
+            id: 'd',
+            point: _center,
+            icon: OamIcon.image(MemoryImage(Uint8List(3))),
+          ),
+        ],
+      );
+      await tester.pump();
+      await map.loadStyle();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    expect(
+      tester.takeException(),
+      isNotNull,
+      reason: 'the last picture is not one',
+    );
+
+    final [a, b, c, d] = map.propertiesIn('oam-sdk-markers');
+    expect(a, containsPair('icon', 'oam-sdk-icon-shop'));
+    expect([a['radius'], a['scale'], a['ink']], [14, 0.7, '#FFFFFF']);
+    expect(b['ink'], '#241C19');
+    expect([c['radius'], c['scale']], [30, 1]);
+    expect(d, isNot(contains('picture')));
+    expect(d['radius'], 8);
+    expect(map.images, {'oam-sdk-icon-shop', 'oam-sdk-icon-car', c['picture']});
   });
 
   testWidgets('fits one point, many points, or none', (tester) async {
@@ -124,7 +184,9 @@ void main() {
     expect(map.cameraMoves, 2, reason: 'the map is closed');
   });
 
-  testWidgets('tells when the user moves the map, not the application', (tester) async {
+  testWidgets('tells when the user moves the map, not the application', (
+    tester,
+  ) async {
     var moves = 0;
     await show(tester, onUserMove: () => moves++);
     await tester.pump();

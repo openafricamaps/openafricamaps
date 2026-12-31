@@ -22,6 +22,7 @@ export const fakeMap = {
   props: {} as Record<string, unknown>,
   camera: {} as Record<string, unknown>,
   sources: new Map<string, Source>(),
+  images: {} as Record<string, unknown>,
   stops: [] as Record<string, unknown>[],
   idsIn: (source: string) =>
     fakeMap.sources.get(source)?.data.features.map(({ id }) => id),
@@ -85,7 +86,13 @@ function GeoJSONSource({
   return null;
 }
 
+function Images({ images }: { images: Record<string, unknown> }) {
+  fakeMap.images = images;
+  return null;
+}
+
 export const fakeMapLibre = {
+  Images,
   Map: MapView,
   Camera,
   GeoJSONSource,

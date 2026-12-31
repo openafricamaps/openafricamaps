@@ -23,6 +23,23 @@ struct MapTests {
     #expect(drawn[0]["properties"]["color"] == "#112233")
   }
 
+  @Test func drawsIconsAndPictures() throws {
+    let logo = OamIcon.image(named: "logo", size: 60)
+    let drawn = try features(
+      MapDrawing.markers([
+        OamMarker(id: "a", position: bamako, icon: .shop),
+        OamMarker(id: "b", position: bamako, color: "#FFEB3B", icon: logo),
+        OamMarker(id: "c", position: bamako, icon: .image(named: "lost")),
+      ]) { $0 == .shop ? "shop" : $0 == logo ? "logo" : nil }
+    ).map { $0["properties"] }
+    #expect(drawn.map { $0["icon"] } == ["shop", "", ""])
+    #expect(drawn.map { $0["picture"] } == ["", "logo", ""])
+    #expect(drawn.map { $0["dot"] } == [14, 0, 8])
+    #expect(drawn.map { $0["radius"] } == [14, 30, 8])
+    #expect(drawn.map { $0["ink"] } == ["#FFFFFF", "#241C19", "#FFFFFF"])
+    #expect(OamIcon.all.count == markerIcons.count)
+  }
+
   @Test func leavesOutLinesOfOnePoint() throws {
     let drawn = try features(
       MapDrawing.lines([

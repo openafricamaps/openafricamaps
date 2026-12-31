@@ -19,6 +19,7 @@ export {
   type OamMapProps,
 } from './map';
 export type { OamLine, OamMarker, OamZone } from './map-shapes';
+export { OAM_ICONS, type OamIcon, type OamMarkerImage } from './marker-icons';
 export { OamPlacesList, type OamPlacesListProps } from './places-list';
 export { RouteDrive } from './route-drive';
 export {

@@ -43,6 +43,7 @@ export class Map {
 
   readonly sources: Record<string, FakeData> = {};
   layers: FakeLayer[] = [];
+  readonly images: Record<string, Record<string, unknown>> = {};
   readonly styles: Array<{ url: string; diff?: boolean }> = [];
   readonly moves: Array<{ name: string; args: unknown[] }> = [];
   readonly canvas = document.createElement('canvas');
@@ -81,6 +82,7 @@ export class Map {
   /** The style asked for has arrived; it holds none of the drawings. */
   loadStyle() {
     for (const id of Object.keys(this.sources)) delete this.sources[id];
+    for (const id of Object.keys(this.images)) delete this.images[id];
     this.layers = [];
     this.fire('style.load');
   }
@@ -109,6 +111,13 @@ export class Map {
   }
   getLayer(id: string) {
     return this.layers.find((layer) => layer.id === id);
+  }
+  hasImage(id: string) {
+    return id in this.images;
+  }
+  addImage(id: string, _data: unknown, options: Record<string, unknown>) {
+    if (this.images[id]) throw new Error(`Image "${id}" already exists.`);
+    this.images[id] = options;
   }
   addControl(control: FakeControl, position: string) {
     const element = control.onAdd(this);

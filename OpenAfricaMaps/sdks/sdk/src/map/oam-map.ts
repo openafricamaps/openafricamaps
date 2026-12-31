@@ -20,6 +20,7 @@ import {
   ZONES,
   type SourceId,
 } from './layers';
+import { imageId, loadImage, type EngineImage } from './icons';
 import { findContainer, openBox, prepareWorker } from './page';
 import {
   boundsAround,
@@ -84,7 +85,10 @@ export interface OamMapEventMap {
   markerclick: OamMarker;
   /** The user moved the map by hand: stop following their position. */
   usermove: void;
-  /** A style, a tile or a font did not load. Without a listener: the console. */
+  /**
+   * A style, a tile, a font or the image of a marker did not load. Without a
+   * listener: the console.
+   */
   error: Error;
 }
 
@@ -122,10 +126,12 @@ export class OamMap {
   private styleLoaded = false;
   private orderReported = false;
   private markers: readonly OamMarker[] = [];
+  /** Null while an image loads, and after one that failed. */
+  private readonly images = new Map<string, EngineImage | null>();
   private readonly shapes: Record<SourceId, Shapes> = {
     [ZONES]: zoneShapes([]),
     [LINES]: lineShapes([]),
-    [MARKERS]: markerShapes([]),
+    [MARKERS]: markerShapes([], new Set()),
     [POSITIONS]: positionShapes(null, POSITION),
   };
 
@@ -175,8 +181,11 @@ export class OamMap {
   /** Replaces the markers. */
   setMarkers(markers: readonly OamMarker[]): void {
     if (!this.engine) return;
-    this.draw(MARKERS, markerShapes(markers));
+    // First, so that a wrong position changes nothing.
+    const shapes = markerShapes(markers, this.loadedImages());
     this.markers = [...markers];
+    this.draw(MARKERS, shapes);
+    for (const { icon } of markers) if (icon) void this.load(icon);
   }
 
   /** Replaces the lines. */
@@ -335,6 +344,7 @@ export class OamMap {
     this.engine = null;
     this.listeners.clear();
     this.markers = [];
+    this.images.clear();
     engine.remove();
     this.closeBox();
     this.arrive();
@@ -352,10 +362,9 @@ export class OamMap {
       this.emit('ready', this);
     });
     engine.on('error', ({ error }) => {
-      const problem =
-        error instanceof Error ? error : new Error(String(error?.message));
-      if (this.hears('error')) this.emit('error', problem);
-      else console.error(problem);
+      this.report(
+        error instanceof Error ? error : new Error(String(error?.message)),
+      );
     });
 
     let held = false;
@@ -430,7 +439,49 @@ export class OamMap {
     );
   }
 
+  private loadedImages() {
+    return { has: (id: string) => Boolean(this.images.get(id)) };
+  }
+
+  /** The markers keep their dots until the image is there. */
+  private async load(icon: NonNullable<OamMarker['icon']>): Promise<void> {
+    const id = imageId(icon);
+    if (!id) {
+      if (!this.images.has(String(icon))) {
+        this.images.set(String(icon), null);
+        console.warn(`OamMap: there is no icon ${JSON.stringify(icon)}.`);
+      }
+      return;
+    }
+    if (this.images.has(id)) return;
+    this.images.set(id, null);
+    try {
+      const image = await loadImage(icon);
+      const { engine } = this;
+      if (!engine) return;
+      this.images.set(id, image);
+      // Without the source, the style is loading: `drawAll()` comes next.
+      if (engine.getSource(MARKERS)) this.addImage(engine, image);
+      this.draw(MARKERS, markerShapes(this.markers, this.loadedImages()));
+    } catch (error) {
+      if (this.engine) this.report(error as Error);
+    }
+  }
+
+  private addImage(engine: MapLibreMap, image: EngineImage): void {
+    if (engine.hasImage(image.id)) return;
+    engine.addImage(image.id, image.data, image.options);
+  }
+
+  private report(problem: Error): void {
+    if (this.hears('error')) this.emit('error', problem);
+    else console.error(problem);
+  }
+
   private drawAll(engine: MapLibreMap): void {
+    for (const image of this.images.values()) {
+      if (image) this.addImage(engine, image);
+    }
     for (const source of SOURCES) {
       if (engine.getSource(source)) continue;
       engine.addSource(source, { type: 'geojson', data: this.shapes[source] });

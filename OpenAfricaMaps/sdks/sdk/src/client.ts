@@ -528,11 +528,14 @@ export class OamClient {
     origins: CoordinateInput[];
     destinations?: CoordinateInput[];
     mode?: TransportMode;
+    /** Now when omitted. Counts when the service has rush hours. */
+    departureTime?: string;
   }) {
     return this.getJson<OamEnvelope<MatrixResult>>('/routes/matrix', {
       origins: params.origins.map(formatCoordinate).join(';'),
       destinations: params.destinations?.map(formatCoordinate).join(';'),
       mode: params.mode,
+      departure_time: params.departureTime,
     });
   }
 
@@ -587,10 +590,13 @@ export class OamClient {
      * delivery.
      */
     before?: ReadonlyArray<readonly [number, number]>;
+    /** Now when omitted. Counts when the service has rush hours. */
+    departureTime?: string;
   }) {
     return this.postJson<OamEnvelope<OptimizeResult>>('/routes/optimize', {
       waypoints: params.waypoints.map(toLatLngObject),
       mode: params.mode,
+      departure_time: params.departureTime,
       roundtrip: params.roundtrip,
       source: params.source,
       destination: params.destination,
@@ -639,11 +645,14 @@ export class OamClient {
     center: CoordinateInput;
     contours: number[];
     mode?: TransportMode;
+    /** Now when omitted. Counts when the service has rush hours. */
+    departureTime?: string;
   }) {
     return this.getJson<OamEnvelope<IsochroneResult>>('/routes/isochrone', {
       center: formatCoordinate(params.center),
       contours: params.contours.join(','),
       mode: params.mode,
+      departure_time: params.departureTime,
     });
   }
 

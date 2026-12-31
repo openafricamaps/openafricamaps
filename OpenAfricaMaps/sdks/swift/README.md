@@ -116,6 +116,19 @@ Change the values to change what it shows; use the controller to move the camera
 
 The map does not read the GPS: pass the `position` your app gets. The credits are the OpenAfricaMaps icon and an "i", always in sight: a tap opens a window that names OpenStreetMap and the other sources, with their licences. It works without a network, in French or in English. The licence of the map data requires these credits. The guideline of the OpenStreetMap Foundation prefers its name in sight without a tap: to follow it to the letter, also show "© OpenStreetMap" in your app, on its first screen for example. If your views cover the credits, set `showCredits: false` and place `OamCredits` yourself.
 
+### Icons on the markers
+
+```swift
+markers: [
+  OamMarker(id: "moto", position: LatLng(12.65, -8.0), label: "Awa", color: "#0F766E", icon: .motorcycle),
+  OamMarker(id: "shop", position: LatLng(12.64, -8.01), icon: .image(named: "logo", size: 48)),
+]
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Write them `.shop`. Your own picture, from the asset catalog or from its `Data` with `.image(data, size: 48)`, takes the place of the dot. `size` is its longest side, 40 by default. The dot stays if the picture cannot be read.
+
 ```swift
 OamSearchField("Où allez-vous ?", client: oam, near: position, country: "ml") { choice in
   controller.moveTo(choice.position)

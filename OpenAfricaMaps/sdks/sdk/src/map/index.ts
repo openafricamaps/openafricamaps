@@ -12,4 +12,5 @@ export type {
   OamZone,
   ZoneGeometry,
 } from './shapes';
+export { OAM_ICONS, type OamIcon, type OamMarkerImage } from './icons';
 export type { OamMapTheme } from '../maplibre';

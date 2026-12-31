@@ -81,6 +81,19 @@ On the web:
 - `onLongPress` is a double click;
 - the API must accept your site: see `CORS_ORIGIN`.
 
+### Icons on the markers
+
+```dart
+markers: [
+  OamMarker(id: 'moto', point: const GeoPoint(12.65, -8.0), label: 'Awa', color: const Color(0xFF0F766E), icon: OamIcon.motorcycle),
+  OamMarker(id: 'shop', point: const GeoPoint(12.64, -8.01), icon: OamIcon.image(const AssetImage('assets/logo.png'), size: 48)),
+],
+```
+
+The names are `motorcycle`, `bicycle`, `car`, `bus`, `truck`, `shop`, `market`, `restaurant`, `hotel`, `home`, `pharmacy`, `hospital`, `school`, `bank`, `fuel`, `garage`, `package`, `person`, `flag`, `star`. The icon is drawn inside the dot, in the `color` of the marker; it turns dark on a light colour.
+
+Write them `OamIcon.shop`. Your own picture, any `ImageProvider`, takes the place of the dot. `size` is its longest side, 40 by default. The dot stays while the picture loads, and if it cannot be read. On the web, a picture of another site must allow yours (CORS).
+
 ## Searching and listing places
 
 ```dart

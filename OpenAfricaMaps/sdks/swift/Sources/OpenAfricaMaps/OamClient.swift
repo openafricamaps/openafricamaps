@@ -344,13 +344,14 @@ public struct OamClient: Sendable {
 
   /// Durations and distances from every origin to every destination.
   public func matrix(
-    origins: [LatLng], destinations: [LatLng]? = nil, mode: TransportMode? = nil
+    origins: [LatLng], destinations: [LatLng]? = nil, mode: TransportMode? = nil,
+    departureTime: Date? = nil
   ) async throws -> OamEnvelope<MatrixResult> {
     try await get(
       "/routes/matrix",
       [
         "origins": join(origins), "destinations": destinations.map(join),
-        "mode": mode?.rawValue,
+        "mode": mode?.rawValue, "departure_time": departureTime,
       ])
   }
 
@@ -380,13 +381,14 @@ public struct OamClient: Sendable {
   public func optimize(
     waypoints: [LatLng], mode: TransportMode? = nil, roundtrip: Bool? = nil,
     source: OptimizeSource? = nil, destination: OptimizeDestination? = nil,
-    before: [(Int, Int)] = []
+    before: [(Int, Int)] = [], departureTime: Date? = nil
   ) async throws -> OamEnvelope<OptimizeResult> {
     try await post(
       "/routes/optimize",
       [
         "waypoints": .array(waypoints.map(\.json)),
         "mode": mode.map { .string($0.rawValue) },
+        "departure_time": departureTime.map { .string(OamCoding.text($0)) },
         "roundtrip": roundtrip.map(OamJSON.bool),
         "source": source.map { .string($0.rawValue) },
         "destination": destination.map { .string($0.rawValue) },
@@ -428,13 +430,13 @@ public struct OamClient: Sendable {
 
   /// Zones reachable within each number of minutes.
   public func isochrone(
-    center: LatLng, contours: [Int], mode: TransportMode? = nil
+    center: LatLng, contours: [Int], mode: TransportMode? = nil, departureTime: Date? = nil
   ) async throws -> OamEnvelope<IsochroneResult> {
     try await get(
       "/routes/isochrone",
       [
         "center": center, "contours": contours.map(String.init).joined(separator: ","),
-        "mode": mode?.rawValue,
+        "mode": mode?.rawValue, "departure_time": departureTime,
       ])
   }
 

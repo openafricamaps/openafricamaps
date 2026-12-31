@@ -1,5 +1,11 @@
 import { formatCoordinate } from '../client';
 import type { BoundingBox, CoordinateInput, LatLng, LngLat } from '../types';
+import {
+  IMAGE_SIZE,
+  imageId,
+  type OamIcon,
+  type OamMarkerImage,
+} from './icons';
 
 export type { LngLat };
 
@@ -26,8 +32,14 @@ export interface OamMarker {
   label?: string;
   /** Default `#C4502A`. */
   color?: string;
-  /** In pixels, 8 by default. */
+  /** In pixels: 8 by default, 14 with a ready-made icon. */
   radius?: number;
+  /**
+   * A ready-made icon inside the dot, such as `'motorcycle'` or `'shop'`, or
+   * your own picture in its place: `{ url: '/logo.png' }`. The dot shows until
+   * the picture is there, and if it does not load.
+   */
+  icon?: OamIcon | OamMarkerImage;
 }
 
 /** A line on the map. */
@@ -70,16 +82,46 @@ export interface Shapes {
   features: Shape[];
 }
 
-export function markerShapes(markers: readonly OamMarker[]): Shapes {
+/** `loaded` holds the images that the map engine has. */
+export function markerShapes(
+  markers: readonly OamMarker[],
+  loaded: { has: (image: string) => boolean },
+): Shapes {
   return collection(
-    markers.map(({ id, point, label, color, radius }) =>
+    markers.map((marker) =>
       shape(
-        id,
-        { type: 'Point', coordinates: toLngLat(point) },
-        { color: color ?? BRAND, radius: radius ?? 8, label: label ?? '' },
+        marker.id,
+        { type: 'Point', coordinates: toLngLat(marker.point) },
+        {
+          color: marker.color ?? BRAND,
+          label: marker.label ?? '',
+          ...markerSize(marker, loaded),
+        },
       ),
     ),
   );
+}
+
+function markerSize(
+  { icon, radius }: OamMarker,
+  loaded: { has: (image: string) => boolean },
+): Shape['properties'] {
+  const image = imageId(icon);
+  if (!image) return { radius: radius ?? 8 };
+  if (typeof icon === 'object') {
+    return loaded.has(image)
+      ? {
+          radius: (icon.size ?? IMAGE_SIZE) / 2,
+          picture: image,
+          scale: 1,
+        }
+      : { radius: radius ?? 8 };
+  }
+  // The icon fills six tenths of the dot. Its room is kept while it loads.
+  const size = radius ?? 14;
+  return loaded.has(image)
+    ? { radius: size, icon: image, scale: size / 20 }
+    : { radius: size };
 }
 
 export function lineShapes(lines: readonly OamLine[]): Shapes {

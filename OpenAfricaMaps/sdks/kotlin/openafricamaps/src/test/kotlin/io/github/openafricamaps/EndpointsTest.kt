@@ -72,8 +72,8 @@ class EndpointsTest {
         """/v1/routes/matrix?origins=$here;$there&destinations=$there&mode=cycling""" to
             { matrix(listOf(bamako, badalabougou), listOf(badalabougou), TransportMode.CYCLING) },
         """/v1/routes/nearest?at=$here&mode=driving&number=2""" to { nearest(bamako, TransportMode.DRIVING, 2) },
-        """/v1/routes/isochrone?center=$here&contours=5,10&mode=tricycle""" to
-            { isochrone(bamako, listOf(5, 10), TransportMode.TRICYCLE) },
+        """/v1/routes/isochrone?center=$here&contours=5,10&mode=tricycle&departure_time=2026-01-01T09:00:00Z""" to
+            { isochrone(bamako, listOf(5, 10), TransportMode.TRICYCLE, nine) },
         """/v1/maps/styles""" to { mapStyles() },
         """/v1/maps/metadata""" to { mapMetadata() },
         """/v1/maps/offline/packs""" to { offlinePacks() },

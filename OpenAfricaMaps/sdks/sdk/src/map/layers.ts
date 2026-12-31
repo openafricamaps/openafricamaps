@@ -11,8 +11,35 @@ export const POSITIONS = 'oam-sdk-position';
 export const SOURCES = [ZONES, LINES, MARKERS, POSITIONS] as const;
 export type SourceId = (typeof SOURCES)[number];
 
-/** What a click on a marker may touch: its point or its name. */
-export const MARKER_LAYERS = [MARKERS, `${MARKERS}-label`];
+/** What a click on a marker may touch: its point, its icon or its name. */
+export const MARKER_LAYERS = [
+  MARKERS,
+  `${MARKERS}-icon`,
+  `${MARKERS}-picture`,
+  `${MARKERS}-label`,
+];
+
+/** Dark on a light colour, such as yellow, and white on the others. */
+const ICON_COLOR = [
+  'let',
+  'rgb',
+  ['to-rgba', ['to-color', ['get', 'color']]],
+  [
+    'case',
+    [
+      '>',
+      [
+        '+',
+        ['*', 0.299, ['at', 0, ['var', 'rgb']]],
+        ['*', 0.587, ['at', 1, ['var', 'rgb']]],
+        ['*', 0.114, ['at', 2, ['var', 'rgb']]],
+      ],
+      170,
+    ],
+    '#241C19',
+    '#FFFFFF',
+  ],
+];
 
 /** The same drawing as in the other SDKs, from the bottom to the top. */
 export function overlayLayers(dark: boolean): Layer[] {
@@ -55,11 +82,38 @@ export function overlayLayers(dark: boolean): Layer[] {
       id: MARKERS,
       source: MARKERS,
       type: 'circle',
+      filter: ['!', ['has', 'picture']],
       paint: {
         'circle-color': ['get', 'color'],
         'circle-radius': ['get', 'radius'],
         'circle-stroke-color': outline,
         'circle-stroke-width': 2.5,
+      },
+    },
+    {
+      id: `${MARKERS}-icon`,
+      source: MARKERS,
+      type: 'symbol',
+      filter: ['has', 'icon'],
+      layout: {
+        'icon-image': ['get', 'icon'],
+        'icon-size': ['get', 'scale'],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-color': ICON_COLOR as never },
+    },
+    // Apart: one layer cannot hold both images to colour and pictures.
+    {
+      id: `${MARKERS}-picture`,
+      source: MARKERS,
+      type: 'symbol',
+      filter: ['has', 'picture'],
+      layout: {
+        'icon-image': ['get', 'picture'],
+        'icon-size': ['get', 'scale'],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
     },
     {
@@ -71,7 +125,16 @@ export function overlayLayers(dark: boolean): Layer[] {
         'text-font': ['Noto Sans Medium'],
         'text-size': 13,
         'text-anchor': 'top',
-        'text-offset': [0, 0.9],
+        // Just under the point, whatever its size.
+        'text-offset': [
+          'interpolate',
+          ['linear'],
+          ['get', 'radius'],
+          0,
+          ['literal', [0, 0.28]],
+          130,
+          ['literal', [0, 10.28]],
+        ],
         'text-optional': true,
       },
       paint: {
