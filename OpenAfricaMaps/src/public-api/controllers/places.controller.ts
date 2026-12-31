@@ -13,8 +13,8 @@ import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { serializeCategory } from '../serializers/category.serializer';
 import { normalizeLimit } from '../pagination';
-import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { PlacesAlongRouteDto } from '../dto/places-along-route.dto';
+import { parseRoute } from '../places/route-line';
 import { PlacesAggregateDto } from '../dto/places-aggregate.dto';
 import { RateLimitCost } from '../decorators/rate-limit-cost.decorator';
 import { parseZone } from '../geo/zone';
@@ -108,10 +108,11 @@ export class PublicPlacesController {
   }
 
   @Post('along-route')
+  @RateLimitCost(5)
   @ApiOperation({
     summary: 'Search places along a route corridor',
     description:
-      'Finds places within `bufferMeters` (default 300 m, max 5000 m) of a GeoJSON LineString.',
+      'Finds places within `bufferMeters` (default 300 m, max 5000 m) of a GeoJSON LineString of at most 1000 points and 15,000 km.',
   })
   @ApiBody({
     schema: {
@@ -140,36 +141,7 @@ export class PublicPlacesController {
     },
   })
   async alongRoute(@Body() body: PlacesAlongRouteDto) {
-    const rawCoords = body?.route?.coordinates;
-    if (
-      body?.route?.type !== 'LineString' ||
-      !Array.isArray(rawCoords) ||
-      rawCoords.length < 2 ||
-      rawCoords.length > 1000
-    ) {
-      throw PublicApiError.badRequest(
-        PublicErrorCode.INVALID_PARAMETER,
-        '`route` must be a GeoJSON LineString with 2 to 1000 [lng, lat] points.',
-        'route',
-      );
-    }
-
-    const coordinates = rawCoords.map((pair, idx) => {
-      if (
-        !Array.isArray(pair) ||
-        pair.length < 2 ||
-        !Number.isFinite(Number(pair[0])) ||
-        !Number.isFinite(Number(pair[1]))
-      ) {
-        throw PublicApiError.badRequest(
-          PublicErrorCode.INVALID_COORDINATES,
-          `Invalid coordinate at route.coordinates[${idx}].`,
-          'route',
-        );
-      }
-      return [Number(pair[0]), Number(pair[1])] as [number, number];
-    });
-
+    const coordinates = parseRoute(body.route);
     const bufferMeters = Math.min(
       5000,
       Math.max(25, Number(body.bufferMeters) || 300),
