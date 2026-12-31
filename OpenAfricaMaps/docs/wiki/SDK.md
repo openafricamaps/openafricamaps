@@ -15,10 +15,10 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 | :--- | :--- |
 | JavaScript | `npm install @openafricamaps/sdk` |
 | React Native | `npm install @openafricamaps/react-native @maplibre/maplibre-react-native` |
-| Flutter | `openafricamaps: ^1.0.0` dans les `dependencies` de `pubspec.yaml`, puis `flutter pub get` |
-| Kotlin | `implementation("io.github.openafricamaps:openafricamaps-android:1.0.0")` dans `build.gradle.kts` (sur un serveur : `openafricamaps` au lieu de `openafricamaps-android`) |
-| Laravel | `composer require openafricamaps/laravel` |
-| Swift | `.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0")` dans `Package.swift`, ou l'adresse du dépôt dans Xcode |
+| Flutter | `openafricamaps: ^1.0.0-rc.2` dans les `dependencies` de `pubspec.yaml`, puis `flutter pub get` |
+| Kotlin | `implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2")` dans `build.gradle.kts` (sur un serveur : `openafricamaps` au lieu de `openafricamaps-android`) |
+| Laravel | `composer require "openafricamaps/laravel:^1.0@rc"` (sans `:^1.0@rc`, Composer refuse une version d'essai) |
+| Swift | `.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2")` dans `Package.swift`, ou l'adresse du dépôt dans Xcode, avec *Exact Version* `1.0.0-rc.2` |
 
 ## Afficher une carte
 
