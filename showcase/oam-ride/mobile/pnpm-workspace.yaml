@@ -15,6 +15,8 @@ overrides:
   'jest-runtime>glob': ^15.0.20
   'test-exclude@7>glob': ^15.0.20
   'test-exclude@7>minimatch': ^11.0.31
+  '@types/jsdom>parse5': ^8.1.1
+  'jsdom@26>parse5': ^8.1.1
   '@expo/fingerprint>minimatch': ^11.0.31
 # Le menu tiroir d'Expo Router réclame ces modules natifs, et pnpm les ajouterait
 # seul, en version trop récente pour Expo 58 : la construction Android échoue.
