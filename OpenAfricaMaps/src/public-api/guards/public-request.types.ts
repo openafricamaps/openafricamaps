@@ -10,11 +10,15 @@ export interface PublicApiContext {
    */
   callerId: string;
   /**
-   * The key exactly as presented, or null in open mode. Only `/js` and
-   * `/embed` need it, to copy it into the code they generate for the browser.
-   * Never log it.
+   * The key exactly as presented, or null in open mode. Never log it, and
+   * never write it in an answer: see `addressKey`.
    */
   presentedKey: string | null;
+  /**
+   * The key to write in the addresses given to the client. Null for a secret
+   * key sent in a header: addresses end up in logs, where it must not go.
+   */
+  addressKey: string | null;
 }
 
 export type PublicRequest = Request & {

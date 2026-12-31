@@ -52,7 +52,7 @@ export class PublicMapsController {
   @ApiOperation({
     summary: 'Get a MapLibre style',
     description:
-      'A `style.json` to pass to `new maplibregl.Map({ style })`. Tile URLs carry your key when the API requires one.',
+      'A `style.json` to pass to `new maplibregl.Map({ style })`. Tile URLs carry your key when it is a public one, or when you sent it as `?key=`. With a secret key in the `Authorization` header they do not: send the same header for the tiles.',
   })
   @ApiParam({
     name: 'id',
@@ -78,7 +78,7 @@ export class PublicMapsController {
     const presentedKey = req.apiContext?.presentedKey ?? null;
     const styleJson = await this.maps.style(id, publicBaseUrl(req), {
       lang: language,
-      key: presentedKey,
+      key: req.apiContext?.addressKey ?? null,
     });
     res.setHeader('Vary', 'Authorization');
     res.setHeader(

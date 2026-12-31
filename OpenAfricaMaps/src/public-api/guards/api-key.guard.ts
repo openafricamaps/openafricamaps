@@ -6,6 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ApiKeyKind } from '@prisma/client';
 import type { Response } from 'express';
 import { ApiKeysService } from '../../console/api-keys.service';
 import { RateLimitService } from '../rate-limit.service';
@@ -31,6 +32,8 @@ const BROWSER_QUERY_KEY_SCOPES: ReadonlySet<ApiKeyScope> = new Set([
 
 interface ConfiguredKey {
   readonly dbKeyId?: string;
+  /** Absent for the keys of `OAM_API_KEYS`, which are all secret. */
+  readonly kind?: ApiKeyKind;
   readonly secretDigest: Buffer;
   /** `null` means unrestricted (all scopes allowed). */
   readonly scopes: ReadonlySet<ApiKeyScope> | null;
@@ -188,6 +191,11 @@ export class ApiKeyGuard implements CanActivate {
       requestId: req.requestId ?? 'unknown',
       callerId,
       presentedKey: keyAccepted ? presented : null,
+      addressKey:
+        keyAccepted &&
+        (matchedKey.kind === ApiKeyKind.PUBLIC || extracted?.source === 'query')
+          ? presented
+          : null,
     };
     return true;
   }

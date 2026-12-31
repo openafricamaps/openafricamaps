@@ -56,6 +56,7 @@ describe('PublicTilesController, whole basemap', () => {
             requestId: 'req_test',
             callerId: 'test',
             presentedKey: key,
+            addressKey: null,
           };
           return true;
         },
