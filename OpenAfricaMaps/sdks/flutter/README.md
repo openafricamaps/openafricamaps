@@ -1,5 +1,7 @@
 # OpenAfricaMaps SDK for Flutter
 
+[Documentation](https://openafricamaps.vercel.app/docs/flutter), in English and in French.
+
 The whole API, a map widget, turn-by-turn navigation, offline maps, a search field and adapters for apps written for Google Maps or Mapbox.
 
 | | Android | iOS | Web | Desktop |

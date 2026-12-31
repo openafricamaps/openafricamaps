@@ -10,7 +10,7 @@
 | Docker | récent | pour PostgreSQL et PostGIS |
 | OpenAfricaMaps | 1.0 | avec les données du Mali et un moteur d'itinéraires, à `http://localhost:3005/v1` |
 
-Le SDK Laravel n'est pas encore publié sur Packagist : il est copié dans `packages/openafricamaps-laravel`, et Composer l'installe de là.
+Le SDK Laravel est copié dans `packages/openafricamaps-laravel`, et Composer l'installe de là : l'application a été faite avant sa publication sur [Packagist](https://packagist.org/packages/openafricamaps/laravel).
 
 ## Installer
 

@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <dl class="notions">
 <div><dt>Une API</dt><dd><p>Des adresses web qu'un programme appelle pour obtenir une réponse. Ici, « donne-moi les pharmacies autour de ce point » devient <code>/v1/places?category=pharmacie&amp;near=…</code>.</p><p class="why"><b>Pourquoi <code>/v1</code> ?</b> Si un jour une réponse doit changer de forme, elle sortira en <code>/v2</code>. Les applications déjà installées continueront de marcher.</p></dd></div>
 <div><dt>Quatre familles</dt><dd><p>Les services sont rangés comme chez Google. <b>Maps</b> montre la carte. <b>Routes</b> va d'un endroit à un autre. <b>Places</b> trouve un lieu ou une adresse. <b>Regions</b> connaît le territoire. On dit par exemple « OpenAfricaMaps Places API ».</p><p class="why"><b>Pourquoi ?</b> Quarante adresses en vrac font peur. Quatre familles se retiennent, et celui qui vient de Google Maps retrouve les noms qu'il connaît. Les anciennes adresses marchent toujours.</p></dd></div>
-<div><dt>Un service sans écran</dt><dd><p>Le projet ne contient ni site ni tableau de bord. Il fournit les adresses pour en construire un.</p><p class="why"><b>Pourquoi ?</b> Chaque entreprise a déjà son application. Un écran imposé serait du code en plus à entretenir.</p></dd></div>
+<div><dt>Un service sans écran</dt><dd><p>Le service n'a ni page ni tableau de bord à lui. Il fournit les adresses pour en construire. Le site du projet, avec sa carte et son administration, est un programme à part.</p><p class="why"><b>Pourquoi ?</b> Chaque entreprise a déjà son application. Un écran imposé serait du code en plus à entretenir.</p></dd></div>
 <div><dt>Trois programmes, un seul code</dt><dd><p>L'<b>API</b> répond. Le <b>worker</b> fait les travaux longs. La commande <b><code>oam</code></b> permet de les demander.</p><p class="why"><b>Pourquoi séparer ?</b> Importer un pays demande beaucoup de mémoire. Séparé, un import ne ralentit pas les réponses et ne peut pas les faire tomber.</p></dd></div>
 <div><dt>Tout peut être refait</dt><dd><p>Base, routes et carte se reconstruisent depuis les sources. Seuls vos lieux, vos clés et leurs statistiques doivent être sauvegardés.</p></dd></div>
 </dl>
@@ -271,7 +271,7 @@ table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:start
 <dl id="terms"></dl><p id="none" hidden>Aucun mot ne correspond.</p>
 </div></section>
 </main>
-<footer class="band deep"><div class="in"><p>Pour installer, régler ou programmer, le wiki du projet (dossier <code>docs/wiki</code>) donne les commandes et tous les paramètres. Pour construire une application, le site du projet a une documentation complète, à l'adresse <code>/docs</code>.</p><p style="margin-top:10px;color:var(--soft)">État au 25 décembre 2026. La ville du haut de page est imaginaire ; le calcul du repère est celui du projet. Données cartographiques citées : © OpenStreetMap contributors.</p></div></footer>
+<footer class="band deep"><div class="in"><p>Pour installer, régler ou programmer, le wiki du projet (dossier <code>docs/wiki</code>) donne les commandes et tous les paramètres. Pour construire une application, le site du projet a une <a href="https://openafricamaps.vercel.app/fr/docs">documentation complète</a>.</p><p style="margin-top:10px;color:var(--soft)">État au 31 décembre 2026. La ville du haut de page est imaginaire ; le calcul du repère est celui du projet. Données cartographiques citées : © OpenStreetMap contributors.</p></div></footer>
 
 <script>
 {

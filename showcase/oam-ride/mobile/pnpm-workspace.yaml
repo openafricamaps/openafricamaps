@@ -4,7 +4,7 @@ packages: []
 # restent assez courts pour Windows.
 nodeLinker: hoisted
 overrides:
-  # Le SDK n'est pas encore sur npm : le paquet React Native prend le fichier.
+  # Le SDK est copié dans vendor : le paquet React Native prend le même fichier.
   '@openafricamaps/sdk': file:../vendor/openafricamaps-sdk-1.0.0.tgz
   # Ces paquets réclament encore des versions qui ont une alerte de sécurité.
   # Les versions corrigées marchent avec eux : retirez chaque ligne quand le

@@ -138,4 +138,4 @@ Constatés le 27 décembre 2026 avec les versions 1.0.0, contre un serveur local
 - **Des arrêts de bus sont classés en pharmacies** : 85 des 315 « pharmacies » de Bamako, comptées par OAM-Places, un autre projet du Showcase. La fiche écrit donc « Ce que la carte connaît. Il peut manquer des lieux », et donne le nom du lieu le plus proche, qui se vérifie.
 - **`reverse` peut rendre le lieu lui-même comme repère.** Sous vingt mètres, `OamMaps` donne le nom seul, sans « À 0 m au nord de ».
 - **Moto et voiture donnent presque la même durée.** La fiche dit : « Durée calculée sans les embouteillages. »
-- **Les SDK ne sont pas publiés**, d'où le dossier `sdk/`.
+- **Les SDK sont copiés dans `sdk/`** : l'application a été faite avant leur publication sur Maven Central et dans Swift Package Manager.

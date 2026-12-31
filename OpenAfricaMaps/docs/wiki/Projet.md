@@ -76,16 +76,16 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 2. Fusionnez la branche juste avant : ses textes annoncent une version qui n'existe pas encore. Puis poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` publie tout le reste : images Docker, six SDK et page de la version. Relisez les README avant : chaque registre garde celui de la version envoyée.
 3. Regardez l'onglet *Actions*. Si une étape échoue, corrigez son réglage puis choisissez « Re-run failed jobs » : ce qui est déjà publié est passé.
 
-**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Les deux paquets existent (la `1.0.0-rc.2` a été publiée à la main). Il reste à l'autoriser, une fois par paquet, dans ses réglages sur npmjs.com, section « Trusted Publisher » :
+**npm** publie sans jeton : il reconnaît le fichier `release.yml`. Les deux paquets existent (la `1.0.0-rc.2` a été publiée à la main). Il a été autorisé le 31 décembre 2026, dans les réglages de chaque paquet sur npmjs.com, section « Trusted Publisher ». Pour le refaire :
 
 - choisissez GitHub Actions, avec l'organisation `openafricamaps`, le dépôt `openafricamaps` et le fichier `release.yml` ; laissez l'environnement vide ;
 - cochez seulement `Allow npm publish`.
 
-Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours. Sans ce réglage, l'étape npm échoue et la page de la version n'est pas créée.
+npm demande une première publication dans les deux jours qui suivent. Sans ce réglage, l'étape npm échoue et la page de la version n'est pas créée.
 
 Tant qu'aucune version définitive n'existe, une version d'essai devient `latest` sur npm. Ensuite, elle ira sous `next`.
 
-**pub.dev** publie aussi sans jeton. Il reste à l'autoriser, une seule fois, dans l'onglet « Admin » du [paquet](https://pub.dev/packages/openafricamaps/admin), section « Automated publishing » : cochez « Enable publishing from GitHub Actions », avec le dépôt `openafricamaps/openafricamaps` et le modèle de tag `v{{version}}`. Sans ce réglage, l'étape Flutter échoue.
+**pub.dev** publie aussi sans jeton. Il a été autorisé le 31 décembre 2026, dans l'onglet « Admin » du [paquet](https://pub.dev/packages/openafricamaps/admin), section « Automated publishing ». Pour le refaire, cochez « Enable publishing from GitHub Actions », avec le dépôt `openafricamaps/openafricamaps` et le modèle de tag `v{{version}}`. Sans ce réglage, l'étape Flutter échoue.
 
 **Maven Central** vérifie les fichiers puis les publie. Ils se téléchargent parfois une demi-heure plus tard.
 

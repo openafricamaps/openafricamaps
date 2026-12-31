@@ -2,6 +2,10 @@
 
 Maps for Africa, on your own server. This repository holds the whole project.
 
+**[Website](https://openafricamaps.vercel.app)** · **[Documentation for developers](https://openafricamaps.vercel.app/docs)** ([en français](https://openafricamaps.vercel.app/fr/docs))
+
+The map of the website needs a running service, and none is online yet: start [your own](OpenAfricaMaps/README.md) to try it.
+
 | Folder | Content |
 | :--- | :--- |
 | [`OpenAfricaMaps/`](OpenAfricaMaps/README.md) | The service: API, imports, Docker, wiki, and the SDKs in `sdks/` |

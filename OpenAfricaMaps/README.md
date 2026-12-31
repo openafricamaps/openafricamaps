@@ -6,7 +6,7 @@ OpenAfricaMaps is a maps API you host yourself, built on
 [OpenStreetMap](https://www.openstreetmap.org). Give it a country code: it
 imports the data and serves search, addresses, routes and maps.
 
-[Français plus bas](#en-français)
+[Website](https://openafricamaps.vercel.app) · [Documentation for developers](https://openafricamaps.vercel.app/docs) · [Français plus bas](#en-français)
 
 ## Why
 
@@ -68,6 +68,8 @@ refuses requests. Set `OAM_AUTH_MODE=open` only if you want a public API.
 
 Everything is in the **[wiki](docs/wiki/Home.md)** (in French): installation,
 data, API reference, search, routing, maps, operations, SDK and glossary.
+To build an application, read the [documentation for developers](https://openafricamaps.vercel.app/docs), in
+English and in French.
 
 - SDKs on npm: [JavaScript](sdks/sdk/README.md) and [React Native](sdks/react-native/README.md)
 - SDK on Packagist: [Laravel](sdks/laravel/README.md)
@@ -105,3 +107,4 @@ données importées, elle n'appelle aucun service extérieur.
 
 **[Toute la documentation est dans le wiki](docs/wiki/Home.md).** Commencez par
 l'accueil : il explique comment le projet marche et pourquoi il est fait ainsi.
+Pour construire une application, lisez la [documentation des développeurs](https://openafricamaps.vercel.app/fr/docs).
