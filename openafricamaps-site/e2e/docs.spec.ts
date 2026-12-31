@@ -88,6 +88,7 @@ test('documentation : un onglet par SDK, sous une seule entrée du menu', async 
   await expect(page).toHaveURL(/\/docs\/kotlin$/);
   await expect(tabs.getByRole('link', { name: 'Kotlin' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Kotlin');
+  await expect(page.getByRole('link', { name: 'Package on Maven Central' })).toHaveAttribute('href', 'https://central.sonatype.com/artifact/io.github.openafricamaps/openafricamaps-android');
   await expect(page.getByRole('navigation', { name: 'Documentation menu' }).locator('[data-active]')).toHaveText('SDKs');
   await tabs.getByRole('link', { name: 'JavaScript' }).click();
   await expect(page.getByRole('link', { name: 'Package on npm' })).toHaveAttribute('href', 'https://www.npmjs.com/package/@openafricamaps/sdk');

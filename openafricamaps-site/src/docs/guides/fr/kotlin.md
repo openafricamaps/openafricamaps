@@ -11,14 +11,7 @@
 
 ## Installer
 
-Les bibliothèques ne sont pas encore sur Maven Central. Construisez-les une fois, avec Java 21 et le SDK Android (`ANDROID_HOME`) :
-
-```bash
-git clone --branch v1.0.0-rc.2 https://github.com/openafricamaps/openafricamaps.git
-cd openafricamaps/OpenAfricaMaps/sdks/kotlin && ./gradlew publishToMavenLocal
-```
-
-Puis, dans votre projet :
+Les deux bibliothèques sont sur [Maven Central](https://central.sonatype.com/namespace/io.github.openafricamaps). Dans votre projet :
 
 ```kotlin
 // settings.gradle.kts
@@ -26,7 +19,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        mavenLocal()
     }
 }
 

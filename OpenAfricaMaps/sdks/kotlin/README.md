@@ -7,14 +7,7 @@ Two libraries:
 | `openafricamaps` | Android, or a server (Java 11) | the whole API, turn-by-turn navigation, adapters for code written for Google Maps or Mapbox |
 | `openafricamaps-android` | Android 6 (API 23) and later, Jetpack Compose | the first one, plus a map, a search field, a list of places and offline maps |
 
-> **Not on Maven Central yet.** Until then, build them once from a copy of the repository. It needs Java 21 and the Android SDK (`ANDROID_HOME`):
->
-> ```bash
-> git clone --branch v1.0.0-rc.2 https://github.com/openafricamaps/openafricamaps.git
-> cd openafricamaps/OpenAfricaMaps/sdks/kotlin && ./gradlew publishToMavenLocal
-> ```
->
-> Then add `mavenLocal()` next to `mavenCentral()` below.
+Both are on [Maven Central](https://central.sonatype.com/namespace/io.github.openafricamaps):
 
 ```kotlin
 // settings.gradle.kts of your app
