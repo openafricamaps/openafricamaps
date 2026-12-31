@@ -68,8 +68,8 @@ Ce second fichier ajoute **Caddy**, qui obtient le certificat HTTPS, compresse l
 
 Un CDN garde des copies près des utilisateurs.
 
-- **À mettre en cache** : `/v1/maps/tiles/*`, `/v1/maps/static*`, `/static/maps/*`, `/v1/maps/offline/packs/*/download` et `/search`. Laissez passer l'en-tête `Range`, qui permet de ne lire qu'un morceau de fichier.
-- **Respectez l'en-tête `Cache-Control` de l'API** : elle marque `private` une réponse obtenue avec une clé, et `no-store` une erreur. Le CDN garde donc `/static/maps/*`, et le reste seulement si le service est ouvert sans clé. Pour garder aussi les réponses protégées, le CDN doit vérifier la clé lui-même à chaque demande.
+- **À mettre en cache** : `/static/maps/*` toujours. Si le service est ouvert sans clé, aussi `/v1/maps/tiles/*`, `/v1/maps/static*`, `/v1/maps/offline/packs/*/download` et `/search`. Laissez passer l'en-tête `Range`, qui permet de ne lire qu'un morceau de fichier.
+- **Respectez l'en-tête `Cache-Control` de l'API** : elle marque `private` une réponse obtenue avec une clé, et `no-store` une erreur. Pour garder aussi les réponses obtenues avec une clé, le CDN doit vérifier la clé lui-même à chaque demande.
 - **À ne jamais mettre en cache** : `/v1/maps/styles*` (la réponse peut contenir la clé), les recherches, les trajets, `/v1/admin/*` et `/metrics`.
 
 ## Les réglages

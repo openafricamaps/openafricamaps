@@ -141,6 +141,8 @@ Sans aucune clé, l'API est ouverte en développement et fermée en production (
 
 Les en-têtes `X-RateLimit-Limit`, `X-RateLimit-Remaining` et `X-RateLimit-Reset` disent où vous en êtes. Au-delà : `429`, avec `Retry-After` en secondes. Si Redis est en panne, le compte continue en mémoire.
 
+Une erreur n'est jamais gardée en cache (`Cache-Control: no-store`). Une tuile, une image de carte ou un pack hors ligne obtenu avec une clé n'est gardé que par le navigateur (`private`) ; sans clé, un CDN peut le garder aussi (`public`).
+
 ## Les erreurs
 
 ```json
