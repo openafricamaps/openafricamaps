@@ -20,7 +20,7 @@ Add the SDK, then run `flutter pub get`:
 ```yaml
 # pubspec.yaml
 dependencies:
-  openafricamaps: ^1.0.0
+  openafricamaps: ^1.0.0-rc.2
 ```
 
 On Android, the map needs `minSdk = 24` and Java 21. A published app refuses `http://` addresses: use `https`, or `android:usesCleartextTraffic="true"` for a local test.

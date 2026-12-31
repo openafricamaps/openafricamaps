@@ -13,7 +13,7 @@ SHA-256 de l'archive : `94822c16f8e020f7ce2b6a2cfd3487485b4bcb26f56cbd912121b4db
 
 ## Passer aux paquets publiés
 
-Le SDK JavaScript est [sur npm](https://www.npmjs.com/package/@openafricamaps/sdk) et le SDK Flutter [sur pub.dev](https://pub.dev/packages/openafricamaps). Pour les prendre là, remplacez dans `mobile/pubspec.yaml` :
+Le SDK JavaScript est déjà [sur npm](https://www.npmjs.com/package/@openafricamaps/sdk), en version d'essai. Quand la version 1.0.0 y sera, et le SDK Flutter sur pub.dev, remplacez dans `mobile/pubspec.yaml` :
 
 ```yaml
 openafricamaps: ^1.0.0        # au lieu de path: ../vendor/openafricamaps

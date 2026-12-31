@@ -11,9 +11,9 @@
 | [Flutter](/docs/flutter) | Android, iOS, web, desktop | [From pub.dev](/docs/flutter#install) |
 | [Kotlin](/docs/kotlin) | Android 6 or later, Java servers | [From Maven Central](/docs/kotlin#install) |
 | [Swift](/docs/swift) | iOS 15.5 or later, macOS, Linux | [With Swift Package Manager](/docs/swift#install) |
-| [Laravel](/docs/laravel) | Laravel 12 and 13, PHP 8.2 or later | `composer require openafricamaps/laravel` |
+| [Laravel](/docs/laravel) | Laravel 12 and 13, PHP 8.2 or later | `composer require "openafricamaps/laravel:^1.0@rc"` |
 
-The current version is `1.0.0`. The SDKs for JavaScript and React Native are on npm, the one for Flutter is on pub.dev, the one for Kotlin is on Maven Central, the one for Laravel is on Packagist, and the one for Swift has its own repository.
+The current version is a trial: `1.0.0-rc.2`. The SDKs for JavaScript and React Native are on npm, the one for Flutter is on pub.dev, the one for Kotlin is on Maven Central, the one for Laravel is on Packagist, and the one for Swift has its own repository.
 
 ## What each one holds
 

@@ -156,7 +156,7 @@ OAM_URL=http://localhost:3005 pnpm test live   # reads a running service that ha
 
 [`example/App.tsx`](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/react-native/example/App.tsx) shows everything on one screen.
 
-What was checked for 1.0.0, all on a computer:
+What was checked for 1.0.0-rc.2, all on a computer:
 
 - the components and hooks, with the native map replaced by a fake one;
 - downloads, with the JavaScript of `react-native-blob-util` and its native side replaced by Node.js files, and a real pack of Bamako;
