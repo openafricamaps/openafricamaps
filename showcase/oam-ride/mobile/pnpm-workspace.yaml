@@ -6,6 +6,16 @@ nodeLinker: hoisted
 overrides:
   # Le SDK n'est pas encore sur npm : le paquet React Native prend le fichier.
   '@openafricamaps/sdk': file:../vendor/openafricamaps-sdk-1.0.0.tgz
+  # Ces paquets réclament encore des versions qui ont une alerte de sécurité.
+  # Les versions corrigées marchent avec eux : retirez chaque ligne quand le
+  # paquet de gauche demandera lui-même la bonne version.
+  'react-native-svg>css-select': ^7.0.0
+  '@jest/reporters>glob': ^15.0.20
+  'jest-config>glob': ^15.0.20
+  'jest-runtime>glob': ^15.0.20
+  'test-exclude@7>glob': ^15.0.20
+  'test-exclude@7>minimatch': ^11.0.31
+  '@expo/fingerprint>minimatch': ^11.0.31
 # Le menu tiroir d'Expo Router réclame ces modules natifs, et pnpm les ajouterait
 # seul, en version trop récente pour Expo 58 : la construction Android échoue.
 # Nous n'avons pas de tiroir.
