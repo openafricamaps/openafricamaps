@@ -2,6 +2,7 @@ import { Controller, Get, Param, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { createReadStream } from 'fs';
 import type { Request, Response } from 'express';
+import { pipeline } from 'node:stream';
 import { promisify } from 'util';
 import { gzip } from 'zlib';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
@@ -65,7 +66,8 @@ export class PublicTilesController {
       res.status(200);
       res.type('application/vnd.pmtiles');
       res.setHeader('Content-Length', String(info.size));
-      createReadStream(info.path).pipe(res);
+      // `pipeline` closes the file when the client hangs up; `pipe` would not.
+      pipeline(createReadStream(info.path), res, () => undefined);
       return;
     }
 
@@ -83,9 +85,7 @@ export class PublicTilesController {
       `bytes ${parsed.start}-${parsed.end}/${info.size}`,
     );
     res.setHeader('Content-Length', String(parsed.end - parsed.start + 1));
-    createReadStream(info.path, { start: parsed.start, end: parsed.end }).pipe(
-      res,
-    );
+    pipeline(createReadStream(info.path, parsed), res, () => undefined);
   }
 
   @Get('basemap/:z/:x/:y')

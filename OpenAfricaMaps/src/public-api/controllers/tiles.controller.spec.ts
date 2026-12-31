@@ -1,0 +1,102 @@
+import * as fs from 'fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { get as httpGet, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { PublicExceptionFilter } from '../filters/public-exception.filter';
+import { ApiKeyGuard } from '../guards/api-key.guard';
+import { BasemapReader } from '../maps/basemap.reader';
+import { MapsService } from '../maps/maps.service';
+import { PublicTilesController } from './tiles.controller';
+
+jest.mock('fs', () => {
+  const actual = jest.requireActual<typeof fs>('fs');
+  return { ...actual, createReadStream: jest.fn(actual.createReadStream) };
+});
+
+const PATH = '/maps/tiles/basemap.pmtiles';
+/** Larger than what the sockets hold: the client leaves before the end. */
+const SIZE = 30_000_000;
+
+describe('PublicTilesController, whole basemap', () => {
+  const opened = jest.mocked(fs.createReadStream);
+  let root: string;
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    root = mkdtempSync(join(tmpdir(), 'oam-tiles-'));
+    const path = join(root, 'basemap.pmtiles');
+    writeFileSync(path, Buffer.alloc(SIZE, 'a'));
+
+    const module = await Test.createTestingModule({
+      controllers: [PublicTilesController],
+      providers: [
+        {
+          provide: BasemapReader,
+          useValue: {
+            fileInfo: () =>
+              Promise.resolve({ path, size: SIZE, version: 'v1' }),
+          },
+        },
+        { provide: MapsService, useValue: {} },
+      ],
+    })
+      .overrideGuard(ApiKeyGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = module.createNestApplication();
+    app.useGlobalFilters(new PublicExceptionFilter());
+    await app.listen(0, '127.0.0.1');
+  });
+
+  afterAll(async () => {
+    await app.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  beforeEach(() => opened.mockClear());
+
+  it('sends the bytes asked for', async () => {
+    const response = await request(app.getHttpServer() as Server)
+      .get(PATH)
+      .set('Range', 'bytes=10-19')
+      .expect(206);
+    expect(response.headers['content-range']).toBe(`bytes 10-19/${SIZE}`);
+    expect(response.headers['content-length']).toBe('10');
+  });
+
+  it.each([
+    ['the whole file', {}],
+    ['a range', { Range: 'bytes=0-' }],
+  ])(
+    'closes the file when the client leaves during %s',
+    async (_name, headers) => {
+      const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
+      await new Promise<void>((left) => {
+        const client = httpGet(
+          { host: '127.0.0.1', port, path: PATH, headers, agent: false },
+          (response) => {
+            response.on('error', () => undefined);
+            response.once('data', () => {
+              client.destroy();
+              left();
+            });
+          },
+        );
+        client.on('error', () => undefined);
+      });
+
+      const file = opened.mock.results[0].value as fs.ReadStream;
+      const deadline = Date.now() + 3000;
+      while (!file.closed && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      expect(file.closed).toBe(true);
+      expect(file.bytesRead).toBeLessThan(SIZE);
+    },
+  );
+});
