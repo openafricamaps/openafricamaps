@@ -72,7 +72,7 @@ GitHub construit les images Docker quand un `Dockerfile` ou les dépendances cha
 
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
-1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -nE '1\.0\.0-rc|@RC'` les trouve.
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
 2. Une fois la branche fusionnée, poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Le fichier `release.yml` fait le reste, sauf les deux étapes suivantes.
 3. **Kotlin** : les fichiers sont envoyés, mais une personne les publie sur [central.sonatype.com](https://central.sonatype.com).
 4. **Flutter** : lancez `flutter pub publish` dans `sdks/flutter`.
@@ -83,6 +83,8 @@ Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau 
 - cochez seulement `Allow npm publish`.
 
 Faites-le juste avant le tag suivant : npm demande une première publication dans les deux jours. Sans ce réglage, l'étape npm échoue et la page de la version n'est pas créée.
+
+**Packagist** lit le dépôt `openafricamaps-laravel` (la `1.0.0-rc.2` y a été envoyée à la main). Il voit les nouvelles versions tout seul une fois que son compte GitHub a accès à l'organisation `openafricamaps`. Sinon, le bouton « Update » de la page du paquet le fait.
 
 **La première publication d'un autre SDK** demande en plus d'enlever les notes qui disent qu'il n'est pas encore dans son registre, et de remettre la commande normale. `git grep -niE "not on (pub|maven|packagist|swift)|pas encore sur (pub|maven|packagist|swift)|(their|leurs) (public )?registr"` les trouve, dans les README, ce wiki et le site.
 
