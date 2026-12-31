@@ -171,3 +171,21 @@ it('limite les essais de connexion', async () => {
     config().RATE_LIMIT_FACTOR = before;
   }
 });
+
+it('arrête une adresse qui change de numéro à chaque essai', async () => {
+  const { config } = await import('../../src/config.js');
+  const before = config().RATE_LIMIT_FACTOR;
+  // Un compteur déjà entamé par les autres tests compte aussi : on vise large.
+  config().RATE_LIMIT_FACTOR = 1;
+  try {
+    const answers: number[] = [];
+    for (let index = 0; index < 110; index += 1) {
+      const phone = `7700${String(index).padStart(4, '0')}`;
+      answers.push((await world.call('POST', '/auth/login', { phone, password: 'essai' })).status);
+    }
+    expect(answers.slice(100).every((status) => status === 429)).toBe(true);
+    expect(answers).toContain(401);
+  } finally {
+    config().RATE_LIMIT_FACTOR = before;
+  }
+});
