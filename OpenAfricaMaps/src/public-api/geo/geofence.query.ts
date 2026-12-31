@@ -109,9 +109,11 @@ async function areaIds(
   if (wanted.length === 0) return new Map();
 
   const rows = await prisma.$queryRaw<Array<{ id: string; slug: string }>>`
-    SELECT id, slug FROM admin_area
-     WHERE (id = ANY(${wanted}) OR slug = ANY(${wanted}))
-       AND boundary IS NOT NULL
+    SELECT a.id, a.slug
+      FROM admin_area a
+      JOIN countries c ON c.id = a."countryId" AND c.status = 'READY'
+     WHERE (a.id = ANY(${wanted}) OR a.slug = ANY(${wanted}))
+       AND a.boundary IS NOT NULL
   `;
   const found = new Map(
     rows.flatMap(({ id, slug }) => [

@@ -20,7 +20,10 @@ export async function listAreas(
   params: AreaListParams,
 ): Promise<PublicArea[]> {
   const country = await prisma.country.findFirst({
-    where: { code: { equals: params.countryCode, mode: 'insensitive' } },
+    where: {
+      code: { equals: params.countryCode, mode: 'insensitive' },
+      status: 'READY',
+    },
     select: { id: true },
   });
   if (!country) {
@@ -50,7 +53,10 @@ export async function findArea(
   idOrSlug: string,
 ): Promise<PublicArea & { breadcrumb: PublicArea[] }> {
   const area = await prisma.adminArea.findFirst({
-    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+    where: {
+      OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+      country: { status: 'READY' },
+    },
     select: PUBLIC_AREA_SELECT,
   });
   if (!area) {
