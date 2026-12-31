@@ -73,7 +73,7 @@ data, API reference, search, routing, maps, operations, SDK and glossary.
 - SDK on Packagist: [Laravel](sdks/laravel/README.md)
 - SDK for Swift Package Manager: [Swift](sdks/swift/README.md)
 - SDK on pub.dev: [Flutter](sdks/flutter/README.md)
-- SDK to install from this repository for now: [Kotlin](sdks/kotlin/README.md)
+- SDK on Maven Central: [Kotlin](sdks/kotlin/README.md)
 - [Changelog](CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 

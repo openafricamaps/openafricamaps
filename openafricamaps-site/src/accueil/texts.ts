@@ -130,7 +130,7 @@ const EN = () => {
       ],
       waiting: [
         `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only the speeds of your own fleet are taken into account', 'Routes without a connection',
-        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map', 'The SDK for Kotlin on Maven Central: for now, it is installed from GitHub',
+        'On a real phone: the maps of the SDKs for React Native, Kotlin and Swift, and the downloaded map',
         'The final version 1.0.0: the one published, 1.0.0-rc.2, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
     },
@@ -146,7 +146,7 @@ const EN = () => {
       columns: [
         { title: 'The project', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback'], ['/brand', 'Brand']] },
         { title: 'The map', links: [['/carte', 'Search'], ['/carte/trajet', 'Route'], ['/carte/tournee', 'Round'], ['/carte/zones', 'Zones'], ['/carte/hors-ligne', 'Offline']] },
-        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/sdks', 'The six SDKs'], ['/docs/migrate', 'Move from Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Code on GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Packages on npm'], ['https://packagist.org/packages/openafricamaps/laravel', 'Package on Packagist']] },
+        { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/sdks', 'The six SDKs'], ['/docs/migrate', 'Move from Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Code on GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Packages on npm'], ['https://pub.dev/packages/openafricamaps', 'Package on pub.dev'], ['https://central.sonatype.com/artifact/io.github.openafricamaps/openafricamaps-android', 'Package on Maven Central'], ['https://packagist.org/packages/openafricamaps/laravel', 'Package on Packagist'], ['https://github.com/openafricamaps/openafricamaps-swift', 'Swift package']] },
         { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
       ],
       scene: 'The name OpenAfricaMaps standing over the streets of Bamako, and a trip that passes in front of it',
@@ -267,7 +267,7 @@ const FR = (): HomeTexts => {
       ],
       waiting: [
         `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules les vitesses de votre propre flotte sont prises en compte', 'Les trajets sans connexion',
-        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée', 'Le SDK pour Kotlin sur Maven Central : pour l’instant, on l’installe depuis GitHub',
+        'Sur un vrai téléphone : les cartes des SDK pour React Native, Kotlin et Swift, et la carte téléchargée',
         'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.2, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
@@ -283,7 +283,7 @@ const FR = (): HomeTexts => {
       columns: [
         { title: 'Le projet', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis'], ['/brand', 'La marque']] },
         { title: 'La carte', links: [['/fr/carte', 'Chercher'], ['/fr/carte/trajet', 'Trajet'], ['/fr/carte/tournee', 'Tournée'], ['/fr/carte/zones', 'Zones'], ['/fr/carte/hors-ligne', 'Hors ligne']] },
-        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/sdks', 'Les six SDK'], ['/docs/migrer', 'Venir de Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Le code sur GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Les paquets sur npm'], ['https://packagist.org/packages/openafricamaps/laravel', 'Le paquet sur Packagist']] },
+        { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/sdks', 'Les six SDK'], ['/docs/migrer', 'Venir de Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Le code sur GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Les paquets sur npm'], ['https://pub.dev/packages/openafricamaps', 'Le paquet sur pub.dev'], ['https://central.sonatype.com/artifact/io.github.openafricamaps/openafricamaps-android', 'Le paquet sur Maven Central'], ['https://packagist.org/packages/openafricamaps/laravel', 'Le paquet sur Packagist'], ['https://github.com/openafricamaps/openafricamaps-swift', 'Le paquet Swift']] },
         { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
       ],
       scene: 'Le nom OpenAfricaMaps dressé sur les rues de Bamako, et un trajet qui passe devant',
