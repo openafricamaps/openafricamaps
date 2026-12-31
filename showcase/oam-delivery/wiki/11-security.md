@@ -28,7 +28,7 @@ Le temps réel suit la même règle : le serveur range chaque appareil d'après 
 
 | Risque | Réponse |
 | :--- | :--- |
-| Essais de mots de passe | 10 par minute, par adresse et par numéro |
+| Essais de mots de passe | 10 par minute, par adresse et par numéro ; 100 par minute et par adresse, tous numéros confondus. Les connexions faites par la console partagent l'adresse de son serveur |
 | Requêtes en rafale | 240 par minute et par personne, 40 messages en 10 s en temps réel |
 | Entrées piégées | Validation Zod partout, requêtes SQL paramétrées, corps de 64 Ko au plus |
 | Photo piégée | Format vérifié, 40 millions de points au plus, image réécrite. Ni script, ni position GPS ne restent |

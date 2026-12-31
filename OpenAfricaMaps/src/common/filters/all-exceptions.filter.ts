@@ -54,6 +54,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
     }
 
+    response.setHeader('Cache-Control', 'no-store');
     response.status(status).json({
       statusCode: status,
       message,

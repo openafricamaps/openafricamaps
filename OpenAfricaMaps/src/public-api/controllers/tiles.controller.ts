@@ -1,15 +1,17 @@
 import { Controller, Get, Param, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { createReadStream } from 'fs';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { pipeline } from 'node:stream';
 import { promisify } from 'util';
 import { gzip } from 'zlib';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
+import type { PublicRequest } from '../guards/public-request.types';
 import { BasemapReader } from '../maps/basemap.reader';
 import { MapsService } from '../maps/maps.service';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
+import { keepAnswer } from './cache-policy';
 import { matchesEtag, parseByteRange } from './ranged-file';
 import { API } from '../api-catalog';
 
@@ -18,6 +20,8 @@ const gzipAsync = promisify(gzip);
 /** OpenMapTiles stops at 14, Protomaps at 15; MapLibre overzooms beyond. */
 const DEFAULT_MAX_ZOOM = 14;
 const PROTOMAPS_MAX_ZOOM = 15;
+
+const KEPT_SECONDS = 3600;
 
 /**
  * Vector tiles and PMTiles archive endpoint.
@@ -40,7 +44,7 @@ export class PublicTilesController {
       'Supports byte-range requests (`206 Partial Content`) for direct CDN/PMTiles client access.',
   })
   async pmtilesArchive(
-    @Req() req: Request,
+    @Req() req: PublicRequest,
     @Res() res: Response,
   ): Promise<void> {
     const info = await this.basemap.fileInfo();
@@ -53,7 +57,7 @@ export class PublicTilesController {
 
     const etag = `"${info.version}"`;
     res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    keepAnswer(req, res, KEPT_SECONDS);
     res.setHeader('ETag', etag);
 
     if (matchesEtag(req.headers['if-none-match'], etag)) {
@@ -73,6 +77,7 @@ export class PublicTilesController {
 
     const parsed = parseByteRange(rangeHeader, info.size);
     if (!parsed) {
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Range', `bytes */${info.size}`);
       res.status(416).end();
       return;
@@ -97,7 +102,7 @@ export class PublicTilesController {
     @Param('z') z: string,
     @Param('x') x: string,
     @Param('y') y: string,
-    @Req() req: Request,
+    @Req() req: PublicRequest,
     @Res() res: Response,
   ): Promise<void> {
     parseTile(z, x, y, PROTOMAPS_MAX_ZOOM);
@@ -111,7 +116,7 @@ export class PublicTilesController {
     const coords = parseTile(z, x, y, active.meta.maxzoom);
     const etag = `"${active.version}"`;
     if (matchesEtag(req.headers['if-none-match'], etag)) {
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      keepAnswer(req, res, KEPT_SECONDS);
       res.setHeader('ETag', etag);
       res.status(304).end();
       return;
@@ -134,7 +139,7 @@ export class PublicTilesController {
     @Param('z') z: string,
     @Param('x') x: string,
     @Param('y') y: string,
-    @Req() req: Request,
+    @Req() req: PublicRequest,
     @Res() res: Response,
   ): Promise<void> {
     const coords = parseTile(z, x, y);
@@ -172,12 +177,12 @@ export function parseTile(
 }
 
 async function sendTile(
-  req: Request,
+  req: PublicRequest,
   res: Response,
   tile: Buffer | null,
   version: string | null,
 ): Promise<void> {
-  res.setHeader('Cache-Control', 'public, max-age=3600');
+  keepAnswer(req, res, KEPT_SECONDS);
   if (version) res.setHeader('ETag', `"${version}"`);
   if (!tile) {
     res.status(204).end();

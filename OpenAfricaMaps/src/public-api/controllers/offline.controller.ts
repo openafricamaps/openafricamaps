@@ -10,7 +10,7 @@ import { sendRangedFile } from './ranged-file';
 import { Feature } from '../decorators/feature.decorator';
 import { API } from '../api-catalog';
 
-const CACHE_CONTROL = 'public, max-age=86400';
+const KEPT_SECONDS = 86_400;
 
 @ApiTags(API.offlineMaps)
 @Controller('maps/offline')
@@ -54,7 +54,7 @@ export class PublicOfflineController {
     sendRangedFile(req, res, {
       ...file,
       contentType: 'application/vnd.pmtiles',
-      cacheControl: CACHE_CONTROL,
+      keptSeconds: KEPT_SECONDS,
     });
   }
 
@@ -74,7 +74,7 @@ export class PublicOfflineController {
     sendRangedFile(req, res, {
       ...file,
       contentType: 'application/vnd.sqlite3',
-      cacheControl: CACHE_CONTROL,
+      keptSeconds: KEPT_SECONDS,
     });
   }
 }

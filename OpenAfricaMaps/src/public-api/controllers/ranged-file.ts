@@ -1,6 +1,8 @@
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { PublicRequest } from '../guards/public-request.types';
+import { keepAnswer } from './cache-policy';
 
 export interface RangedFile {
   path: string;
@@ -10,7 +12,8 @@ export interface RangedFile {
   contentType: string;
   /** Name suggested to the client that saves the file. */
   downloadName: string;
-  cacheControl: string;
+  /** How long the client may keep the file without asking again. */
+  keptSeconds: number;
 }
 
 /**
@@ -19,13 +22,13 @@ export interface RangedFile {
  * file when it changed meanwhile, never a mix of two versions.
  */
 export function sendRangedFile(
-  req: Request,
+  req: PublicRequest,
   res: Response,
   file: RangedFile,
 ): void {
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('ETag', file.etag);
-  res.setHeader('Cache-Control', file.cacheControl);
+  keepAnswer(req, res, file.keptSeconds);
   if (matchesEtag(req.headers['if-none-match'], file.etag)) {
     res.status(304).end();
     return;
@@ -40,6 +43,7 @@ export function sendRangedFile(
   if (rangeHeader !== undefined) {
     range = parseByteRange(rangeHeader, file.size);
     if (!range) {
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Range', `bytes */${file.size}`);
       res.status(416).end();
       return;

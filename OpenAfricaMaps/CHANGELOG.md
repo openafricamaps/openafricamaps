@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- An error of the API is no longer kept by browsers and CDNs: Caddy marked every answer about tiles, static maps and offline packs `public` for an hour, 401 and 429 included. The API now sets `Cache-Control` alone: `no-store` on errors, `private` on answers obtained with a key. A CDN that kept such answers has to check the key itself, see `docs/wiki/Installation.md`.
+
 ## [1.0.0-rc.3] - 2026-12-31
 
 The code of the SDKs is the one of 1.0.0-rc.2. The service has one fix, under "Security".

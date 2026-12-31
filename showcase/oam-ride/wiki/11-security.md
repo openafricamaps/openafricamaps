@@ -18,7 +18,7 @@ Pour signaler une faille, voir [SECURITY.md](../SECURITY.md).
 
 **Les entrées** passent toutes par un schéma Zod, WebSocket compris. Un corps JSON pèse 64 ko au plus. Une position impossible (plus de 60 m/s depuis la précédente) est écartée.
 
-**Le débit** est limité : 240 demandes par minute et par personne, dix par minute pour la connexion et l'inscription, comptées par adresse et par numéro.
+**Le débit** est limité : 240 demandes par minute et par personne, dix par minute pour la connexion et l'inscription, comptées par adresse et par numéro. Une même adresse n'a droit qu'à cent essais par minute sur chacune, tous numéros confondus. Derrière la console, l'API voit l'adresse du serveur de la console : ses connexions partagent donc cette limite.
 
 **La console** garde ses jetons dans des cookies `httpOnly` et `SameSite=Lax`, avec une politique de contenu à nonce et l'interdiction d'être mise dans un cadre. Chaque décision de l'administration est écrite dans le journal.
 

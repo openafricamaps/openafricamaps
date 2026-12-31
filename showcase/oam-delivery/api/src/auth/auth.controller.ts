@@ -7,6 +7,7 @@ import { config } from '../config.js';
 import { VEHICLES } from '../domain/load.js';
 import { CurrentUser, Public, type Identity } from './auth.decorators.js';
 import { AuthService } from './auth.service.js';
+import { BY_ADDRESS } from './rate-limit.guard.js';
 import { TokensService } from './tokens.service.js';
 
 const account = z.object({ name: fields.name, phone: fields.phone, password: fields.password });
@@ -22,9 +23,15 @@ const refresh = z.object({ refreshToken: z.string().min(20).max(100) });
 const rename = z.object({ name: fields.name });
 const password = z.object({ current: z.string().max(128), next: fields.password });
 
-/** Dix essais par minute, par adresse et par numéro. */
+/**
+ * Dix essais par minute, par adresse et par numéro ; cent par adresse, tous
+ * numéros confondus : beaucoup de téléphones partagent celle de leur opérateur.
+ */
 const strict = () =>
-  Throttle({ default: { ttl: 60_000, limit: () => 10 * config().RATE_LIMIT_FACTOR } });
+  Throttle({
+    default: { ttl: 60_000, limit: () => 10 * config().RATE_LIMIT_FACTOR },
+    [BY_ADDRESS]: { ttl: 60_000, limit: () => 100 * config().RATE_LIMIT_FACTOR },
+  });
 
 @Controller()
 export class AuthController {

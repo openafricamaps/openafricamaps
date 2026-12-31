@@ -40,6 +40,7 @@ describe('PublicExceptionFilter', () => {
     filter.catch(error, host);
 
     expect(status).toHaveBeenCalledWith(HttpStatus.NOT_FOUND);
+    expect(setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
     expect(json).toHaveBeenCalledWith({
       error: {
         code: PublicErrorCode.RESOURCE_NOT_FOUND,

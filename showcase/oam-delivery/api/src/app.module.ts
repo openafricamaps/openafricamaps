@@ -8,7 +8,7 @@ import { AdminService } from './admin/admin.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
-import { RateLimitGuard } from './auth/rate-limit.guard.js';
+import { BY_ADDRESS, RateLimitGuard } from './auth/rate-limit.guard.js';
 import { TokensService } from './auth/tokens.service.js';
 import { CleanupService } from './cleanup.service.js';
 import { ErrorFilter } from './common/error-filter.js';
@@ -42,7 +42,10 @@ import { ShopsService } from './shops/shops.service.js';
       useFactory: () => ({ secret: config().JWT_SECRET, signOptions: { algorithm: 'HS256' } }),
     }),
     ThrottlerModule.forRootAsync({
-      useFactory: () => [{ ttl: 60_000, limit: 240 * config().RATE_LIMIT_FACTOR }],
+      useFactory: () => {
+        const usual = { ttl: 60_000, limit: 240 * config().RATE_LIMIT_FACTOR };
+        return [usual, { ...usual, name: BY_ADDRESS }];
+      },
     }),
   ],
   controllers: [

@@ -35,6 +35,8 @@ export class PublicExceptionFilter implements ExceptionFilter {
       this.logger.error(`[${requestId}] ${code} — ${message}`);
     }
 
+    // A browser or a CDN must not keep an expired key or a quota for later.
+    res.setHeader('Cache-Control', 'no-store');
     res.status(status).json({
       error: {
         code,
