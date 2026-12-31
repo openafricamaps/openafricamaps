@@ -44,15 +44,11 @@ export class AdminTokenGuard implements CanActivate {
     const req = context
       .switchToHttp()
       .getRequest<Request & { requestId?: string }>();
-    const header = req.headers.authorization;
-    const presented = header?.startsWith('Bearer ')
-      ? header.slice(7).trim()
-      : '';
     const auditTarget = `${req.method} ${redactUrl(req.originalUrl || req.url)}`;
     const actorIp = req.ip ?? 'unknown';
     const requestId = req.requestId ?? 'unknown';
 
-    if (!presented || !sameSecret(presented, expected)) {
+    if (!hasAdminToken(req)) {
       this.logger.warn(
         `[${requestId}] Admin auth failed from ${actorIp} on ${auditTarget}`,
       );
@@ -66,6 +62,14 @@ export class AdminTokenGuard implements CanActivate {
     }
     return true;
   }
+}
+
+/** Whether the request carries the configured `OAM_ADMIN_TOKEN`. */
+export function hasAdminToken(req: Pick<Request, 'headers'>): boolean {
+  const expected = process.env.OAM_ADMIN_TOKEN?.trim();
+  const header = req.headers.authorization;
+  const presented = header?.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  return !!expected && !!presented && sameSecret(presented, expected);
 }
 
 function sameSecret(a: string, b: string): boolean {
