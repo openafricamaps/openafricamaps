@@ -486,7 +486,7 @@ packages:
       path: "../OpenAfricaMaps/sdks/flutter"
       relative: true
     source: path
-    version: "1.0.0-rc.2"
+    version: "1.0.0"
   package_config:
     dependency: transitive
     description:

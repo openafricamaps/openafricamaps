@@ -25,11 +25,11 @@ curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/regions/count
 
 ### Utiliser les images publiées
 
-Chaque version est publiée avec ses deux images, `api` et `worker`, que tout le monde peut télécharger. La plus récente est la version d'essai `1.0.0-rc.2`. Une version d'essai ne devient jamais `latest` : sans numéro, le script ne trouve donc rien et construit les images sur place.
+Chaque version est publiée avec ses deux images, `api` et `worker`, que tout le monde peut télécharger. Le script prend la plus récente, `latest`. S'il ne la trouve pas, il construit les images sur place. En production, choisissez plutôt un numéro : vous décidez ainsi quand changer de version.
 
 ```bash
-OAM_VERSION=1.0.0-rc.2 ./scripts/install.sh ml
-echo 'OAM_VERSION=1.0.0-rc.2' >> .env        # après l'installation, pour les prochains démarrages
+OAM_VERSION=1.0.0 ./scripts/install.sh ml
+echo 'OAM_VERSION=1.0.0' >> .env        # après l'installation, pour les prochains démarrages
 ```
 
 ## À la main

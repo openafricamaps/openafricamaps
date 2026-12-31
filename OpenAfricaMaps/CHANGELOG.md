@@ -5,8 +5,23 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+The first final version. The code of the service and of the six SDKs is the one of 1.0.0-rc.2, with updated dependencies: nothing to change when you come from it. From an older version, read the breaking changes of 1.0.0-rc.2 below.
+
+From now on, a change that breaks the API or an SDK raises the first number.
+
+### Added
+- The six SDKs are published, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
+- The Docker images `api` and `worker` have the tag `latest`: `./scripts/install.sh` takes them without `OAM_VERSION`. In production, set `OAM_VERSION` to choose when to update.
+
 ### Security
 - `ws` 8.23.4, which fixes two denial-of-service flaws (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). It comes with other libraries: the code of the service opens no WebSocket.
+- `js-yaml` 3.15.3 and 4.3.3, used only by the development tools.
+
+### Known limits
+- The maps of the SDKs for React Native, Kotlin and Swift have not been tried on a real phone yet, nor has the display of a downloaded map.
+- Only Mali was checked from start to finish. Senegal was installed and tried in Dakar.
 
 ## [1.0.0-rc.2] - 2026-12-30
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 - 2026-12-31
+
+The first final version. The code is the one of 1.0.0-rc.2.
+
 ## 1.0.0-rc.2 - 2026-12-30
 
 First release, as a trial before 1.0.0.
