@@ -14,11 +14,11 @@ Il faut Swift 6.2, donc Xcode 26, et iOS 15.5 ou macOS 12.
 
 ## Installer
 
-Dans Xcode, choisissez **Add Package Dependencies**, collez `https://github.com/openafricamaps/openafricamaps-swift` et choisissez **Exact Version**, `1.0.0-rc.2`. Dans un paquet :
+Dans Xcode, choisissez **Add Package Dependencies**, collez `https://github.com/openafricamaps/openafricamaps-swift` et choisissez **Exact Version**, `1.0.0-rc.3`. Dans un paquet :
 
 ```swift
 // Package.swift: dans les dépendances du paquet, puis de la cible
-.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2"),
+.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.3"),
 .product(name: "OpenAfricaMaps", package: "openafricamaps-swift"),
 ```
 

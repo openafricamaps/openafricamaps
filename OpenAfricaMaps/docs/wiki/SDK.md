@@ -15,10 +15,10 @@ Six bibliothèques évitent d'écrire soi-même les appels à l'API. Elles ont l
 | :--- | :--- |
 | JavaScript | `npm install @openafricamaps/sdk` |
 | React Native | `npm install @openafricamaps/react-native @maplibre/maplibre-react-native` |
-| Flutter | `openafricamaps: ^1.0.0-rc.2` dans les `dependencies` de `pubspec.yaml`, puis `flutter pub get` |
-| Kotlin | `implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.2")` dans `build.gradle.kts` (sur un serveur : `openafricamaps` au lieu de `openafricamaps-android`) |
+| Flutter | `openafricamaps: ^1.0.0-rc.3` dans les `dependencies` de `pubspec.yaml`, puis `flutter pub get` |
+| Kotlin | `implementation("io.github.openafricamaps:openafricamaps-android:1.0.0-rc.3")` dans `build.gradle.kts` (sur un serveur : `openafricamaps` au lieu de `openafricamaps-android`) |
 | Laravel | `composer require "openafricamaps/laravel:^1.0@rc"` (sans `:^1.0@rc`, Composer refuse une version d'essai) |
-| Swift | `.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.2")` dans `Package.swift`, ou l'adresse du dépôt dans Xcode, avec *Exact Version* `1.0.0-rc.2` |
+| Swift | `.package(url: "https://github.com/openafricamaps/openafricamaps-swift", from: "1.0.0-rc.3")` dans `Package.swift`, ou l'adresse du dépôt dans Xcode, avec *Exact Version* `1.0.0-rc.3` |
 
 ## Afficher une carte
 
@@ -150,7 +150,7 @@ OamMap(
 `sdks/react-native` s'appuie sur le SDK JavaScript et le réexporte. Il ajoute la carte (`OamMap`), un champ de recherche, une liste de lieux, la navigation (`useNavigation`) et les cartes sans réseau (`@openafricamaps/react-native/offline`).
 
 - Il faut React Native 0.80 ou plus, 0.84 pour le hors ligne. Avec Expo, un « development build » est nécessaire : Expo Go ne suffit pas.
-- Il n'a pas encore tourné sur un téléphone.
+- La carte et un trajet ont été vus sur un téléphone Android, dans OAM-Ride (Expo). Le guidage sur la route et le hors ligne n'y ont pas été essayés, et rien n'a tourné sur un iPhone.
 
 ## Kotlin
 

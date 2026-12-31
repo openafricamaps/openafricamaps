@@ -138,4 +138,4 @@ const pharmacies = await area.nearby(position, { category: 'pharmacie' });
 
 ## What is tested
 
-The components, the downloads, the guidance and the offline search have automatic tests, and the example is bundled for Android and iOS. The package has not run on a phone, an emulator or in an Expo app yet.
+The components, the downloads, the guidance and the offline search have automatic tests, and the example is bundled for Android and iOS. The map and a route were seen on an Android phone, in the sample Expo app OAM-Ride. The guidance on the road and the offline maps have not been tried on a phone yet, and nothing has run on an iPhone.

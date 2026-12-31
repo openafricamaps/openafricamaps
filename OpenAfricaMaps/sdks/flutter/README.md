@@ -14,7 +14,7 @@ iOS has not been tried on a real device yet.
 ```yaml
 # pubspec.yaml
 dependencies:
-  openafricamaps: ^1.0.0-rc.2
+  openafricamaps: ^1.0.0-rc.3
 ```
 
 Then run `flutter pub get`.

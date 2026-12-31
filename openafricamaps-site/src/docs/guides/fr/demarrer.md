@@ -50,7 +50,7 @@ Ajoutez le SDK, puis lancez `flutter pub get` :
 ```yaml
 # pubspec.yaml
 dependencies:
-  openafricamaps: ^1.0.0-rc.2
+  openafricamaps: ^1.0.0-rc.3
 ```
 
 ```dart

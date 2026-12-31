@@ -138,4 +138,4 @@ const pharmacies = await area.nearby(position, { category: 'pharmacie' });
 
 ## Ce qui est testé
 
-Les composants, les téléchargements, le guidage et la recherche hors ligne ont des tests automatiques, et l’exemple est assemblé pour Android et iOS. Le paquet n’a pas encore tourné sur un téléphone, un émulateur ou dans une application Expo.
+Les composants, les téléchargements, le guidage et la recherche hors ligne ont des tests automatiques, et l’exemple est assemblé pour Android et iOS. La carte et un trajet ont été vus sur un téléphone Android, dans l’application d’exemple OAM-Ride, faite avec Expo. Le guidage sur la route et les cartes hors ligne n’ont pas encore été essayés sur un téléphone, et rien n’a tourné sur un iPhone.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.3 - 2026-12-31
+
+The code is the one of 1.0.0-rc.2. The README says how to install a trial version, and that iOS has not been tried on a real device yet.
+
 ## 1.0.0-rc.2 - 2026-12-30
 
 First release, as a trial before 1.0.0.

@@ -1,6 +1,6 @@
 {
   "name": "@openafricamaps/react-native",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "OpenAfricaMaps for React Native: the whole API, a map, turn-by-turn navigation, a search field and offline maps.",
   "license": "Apache-2.0",
   "main": "./dist/cjs/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "openafricamaps",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "Self-hosted geospatial stack for Africa built on OpenStreetMap: geocoding, places, routing (car, moto, tricycle, truck) and vector tiles.",
   "author": "The OpenAfricaMaps contributors",
   "private": true,
