@@ -77,6 +77,8 @@ English and in French.
 - SDK for Swift Package Manager: [Swift](sdks/swift/README.md)
 - SDK on pub.dev: [Flutter](sdks/flutter/README.md)
 - SDK on Maven Central: [Kotlin](sdks/kotlin/README.md)
+- Administrative boundaries of the 54 countries: [the files](https://github.com/openafricamaps/openafricamaps/releases/tag/boundaries),
+  [their sources](docs/wiki/Sources-des-limites.md) and [how to use your own](https://openafricamaps.vercel.app/docs/countries-boundaries)
 - [Changelog](CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 

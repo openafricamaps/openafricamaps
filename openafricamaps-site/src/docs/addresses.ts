@@ -11,6 +11,8 @@ export const GUIDES: Guide[] = [
   { slug: { en: 'sdks', fr: 'sdks' }, name: { en: 'SDKs', fr: 'SDK' }, text: { en: 'JavaScript, React Native, Flutter, Kotlin, Swift, Laravel: pick yours.', fr: 'JavaScript, React Native, Flutter, Kotlin, Swift, Laravel : choisissez le vôtre.' } },
   { slug: { en: 'offline', fr: 'hors-ligne' }, name: { en: 'Work without a network', fr: 'Travailler sans réseau' }, text: { en: 'Keep a whole city in the phone.', fr: 'Garder une ville entière dans le téléphone.' } },
   { slug: { en: 'admin', fr: 'admin' }, name: { en: 'Manage your service', fr: 'Gérer son service' }, text: { en: 'The administration: countries, keys, settings, imports.', fr: 'L’administration : pays, clés, réglages, imports.' } },
+  { slug: { en: 'countries-boundaries', fr: 'pays-limites' }, name: { en: 'Countries and boundaries', fr: 'Pays et limites' }, text: { en: 'Add a country, and choose where its boundaries come from.', fr: 'Ajouter un pays, et choisir d’où viennent ses limites.' } },
+  { slug: { en: 'production', fr: 'mise-en-ligne' }, name: { en: 'Put it online', fr: 'Mettre en ligne' }, text: { en: 'Domain name, HTTPS, backup and updates.', fr: 'Nom de domaine, HTTPS, sauvegarde et mises à jour.' } },
   { slug: { en: 'migrate', fr: 'migrer' }, name: { en: 'Move from Google Maps or Mapbox', fr: 'Venir de Google Maps ou Mapbox' }, text: { en: 'Keep almost all of your code.', fr: 'Garder presque tout votre code.' } },
 ];
 

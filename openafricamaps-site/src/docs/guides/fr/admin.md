@@ -46,6 +46,8 @@ Exemple : vous ouvrez un service de livraison au Mali.
 
 Dès la première clé, le service en demande une à chaque application. Voir [Clés, erreurs et limites](/docs/cles-erreurs-limites).
 
+Dans **Pays**, « Limites seulement » réimporte les régions et les communes, sans le reste. Pour utiliser votre propre fichier, voir [Pays et limites](/docs/pays-limites).
+
 ## Vérifier les données sur la carte
 
 L’écran **Carte** montre les lieux, les localités et les zones administratives de la base, pour tous les pays : même un pays masqué, ou dont l’import n’est pas fini. Seuls vos pays sont dessinés, sans leurs voisins.

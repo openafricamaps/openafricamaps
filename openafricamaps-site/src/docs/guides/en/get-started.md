@@ -91,5 +91,7 @@ if (data.features.isochrone) console.log('Travel time areas are available.');
 
 - [Keys, errors and limits](/docs/keys-errors-limits): to read before you go live.
 - [Manage your service](/docs/admin): countries, keys and settings, for whoever runs the server.
+- [Countries and boundaries](/docs/countries-boundaries): add a country, or use your own boundaries.
+- [Put it online](/docs/production): domain name, HTTPS, backup and updates.
 - [The SDKs](/docs/sdks): the map, the search field and the guidance, in JavaScript, React Native, Flutter, Kotlin, Swift and Laravel.
 - [Move from Google Maps or Mapbox](/docs/migrate): keep almost all of your code.

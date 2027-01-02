@@ -91,5 +91,7 @@ if (data.features.isochrone) console.log('Les zones de temps de trajet sont disp
 
 - [Clés, erreurs et limites](/docs/cles-erreurs-limites) : à lire avant de mettre en ligne.
 - [Gérer son service](/docs/admin) : pays, clés et réglages, pour celui qui gère le serveur.
+- [Pays et limites](/docs/pays-limites) : ajouter un pays, ou utiliser vos propres limites.
+- [Mettre en ligne](/docs/mise-en-ligne) : nom de domaine, HTTPS, sauvegarde et mises à jour.
 - [Les SDK](/docs/sdks) : la carte, le champ de recherche et le guidage, en JavaScript, React Native, Flutter, Kotlin, Swift et Laravel.
 - [Venir de Google Maps ou de Mapbox](/docs/migrer) : garder presque tout votre code.

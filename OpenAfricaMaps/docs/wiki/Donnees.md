@@ -57,7 +57,7 @@ On ne peut pas importer une partie des lieux seulement : l'import efface les lie
 
 ## Les limites administratives
 
-Le projet prépare **un fichier par pays**, avec ses niveaux et leurs noms : régions et cercles au Mali, wilayas et communes en Algérie. L'import le télécharge tout seul, vous n'avez rien à chercher. Leurs sources sont [dans cette liste](Sources-des-limites.md).
+Le projet prépare **un fichier par pays**, avec ses niveaux et leurs noms : régions et cercles au Mali, wilayas et communes en Algérie. L'import le télécharge tout seul, vous n'avez rien à chercher. Les 54 fichiers sont [sur GitHub](https://github.com/openafricamaps/openafricamaps/releases/tag/boundaries), et leurs sources [dans cette liste](Sources-des-limites.md).
 
 Quand un pays change ses régions, nous publions un nouveau fichier. Pour le prendre :
 

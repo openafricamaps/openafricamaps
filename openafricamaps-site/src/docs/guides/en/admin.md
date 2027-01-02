@@ -46,6 +46,8 @@ Example: you open a delivery service in Mali.
 
 From the first key on, the service asks every application for one. See [Keys, errors and limits](/docs/keys-errors-limits).
 
+In **Countries**, “Boundaries only” imports the regions and municipalities again, without the rest. To use your own file, see [Countries and boundaries](/docs/countries-boundaries).
+
 ## Check the data on the map
 
 The **Map** screen shows the places, the localities and the administrative areas of the database, for every country: even one that is hidden, or whose import is not finished. Only your countries are drawn, without their neighbours.
