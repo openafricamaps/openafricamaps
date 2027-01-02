@@ -123,13 +123,13 @@ const EN = () => {
     state: {
       title: 'Where we are, plainly.', works: 'It works', missing: 'Not yet',
       working: [
-        'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes',
+        'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes', `The ${FACTS.countries} countries, imported together: search and addresses tried in each capital`,
         'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces', 'Search in Bamako without a connection, and its map in the browser',
         'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, the one for Flutter on pub.dev, the one for Kotlin on Maven Central, the one for Laravel on Packagist and the one for Swift in Swift Package Manager, as a trial version',
         'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
-        `The ${FACTS.countries - 2} other countries: in the catalog, not tried yet`, 'Live traffic: only average rush hours are taken into account', 'Routes without a connection',
+        'Routes and the map: tried in ten countries, not in the others yet', 'Live traffic: only average rush hours are taken into account', 'Routes without a connection',
         'On a real phone: the maps of the SDKs for Kotlin and Swift, the one for React Native on an iPhone, and the downloaded map',
         'The final version 1.0.0: the one published, 1.0.0-rc.3, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
       ],
@@ -147,7 +147,7 @@ const EN = () => {
         { title: 'The project', links: [['#power', 'Features'], ['#families', 'APIs'], ['#jobs', 'Use cases'], ['#here', 'Made for here'], ['#vision', 'Vision'], ['#status', 'Status'], ['#feedback', 'Feedback'], ['/brand', 'Brand']] },
         { title: 'The map', links: [['/carte', 'Search'], ['/carte/trajet', 'Route'], ['/carte/tournee', 'Round'], ['/carte/zones', 'Zones'], ['/carte/hors-ligne', 'Offline']] },
         { title: 'Developers', links: [['/docs', 'Documentation'], ['/docs/get-started', 'Get started'], ['/docs/sdks', 'The six SDKs'], ['/docs/migrate', 'Move from Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Code on GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Packages on npm'], ['https://pub.dev/packages/openafricamaps', 'Package on pub.dev'], ['https://central.sonatype.com/artifact/io.github.openafricamaps/openafricamaps-android', 'Package on Maven Central'], ['https://packagist.org/packages/openafricamaps/laravel', 'Package on Packagist'], ['https://github.com/openafricamaps/openafricamaps-swift', 'Swift package']] },
-        { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
+        { title: 'Sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, administrative boundaries'], ['https://data.apps.fao.org/catalog/dataset/b0634117-37c0-4125-ad87-89cb9aec4eea', 'FAO, boundaries of the Congo'], ['https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries', 'World Bank, boundaries of Togo'], ['https://www.naturalearthdata.com/', 'Natural Earth, country outlines']] },
       ],
       scene: 'The name OpenAfricaMaps standing over the streets of Bamako, and a trip that passes in front of it',
       pause: 'Pause the animation', play: 'Play the animation',
@@ -260,13 +260,13 @@ const FR = (): HomeTexts => {
     state: {
       title: 'Où on en est, sans embellir.', works: 'Ça marche', missing: 'Pas encore',
       working: [
-        'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets',
+        'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets', `Les ${FACTS.countries} pays, importés ensemble : recherche et adresses essayées dans chaque capitale`,
         'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS', 'La recherche dans Bamako sans connexion, et sa carte dans le navigateur',
         'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, celui pour Flutter sur pub.dev, celui pour Kotlin sur Maven Central, celui pour Laravel sur Packagist et celui pour Swift dans Swift Package Manager, en version d’essai',
         'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [
-        `Les ${FACTS.countries - 2} autres pays : au catalogue, pas encore essayés`, 'Le trafic en direct : seules des heures de pointe moyennes sont prises en compte', 'Les trajets sans connexion',
+        'Les trajets et la carte : essayés dans dix pays, pas encore dans les autres', 'Le trafic en direct : seules des heures de pointe moyennes sont prises en compte', 'Les trajets sans connexion',
         'Sur un vrai téléphone : les cartes des SDK pour Kotlin et Swift, celle pour React Native sur un iPhone, et la carte téléchargée',
         'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.3, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
       ],
@@ -284,7 +284,7 @@ const FR = (): HomeTexts => {
         { title: 'Le projet', links: [['#power', 'Fonctions'], ['#families', 'Les API'], ['#jobs', 'Métiers'], ['#here', 'Pensée pour ici'], ['#vision', 'La vision'], ['#status', 'Où on en est'], ['#feedback', 'Votre avis'], ['/brand', 'La marque']] },
         { title: 'La carte', links: [['/fr/carte', 'Chercher'], ['/fr/carte/trajet', 'Trajet'], ['/fr/carte/tournee', 'Tournée'], ['/fr/carte/zones', 'Zones'], ['/fr/carte/hors-ligne', 'Hors ligne']] },
         { title: 'Développeurs', links: [['/docs', 'Documentation'], ['/docs/demarrer', 'Démarrer'], ['/docs/sdks', 'Les six SDK'], ['/docs/migrer', 'Venir de Google Maps'], ['https://github.com/openafricamaps/openafricamaps', 'Le code sur GitHub'], ['https://www.npmjs.com/org/openafricamaps', 'Les paquets sur npm'], ['https://pub.dev/packages/openafricamaps', 'Le paquet sur pub.dev'], ['https://central.sonatype.com/artifact/io.github.openafricamaps/openafricamaps-android', 'Le paquet sur Maven Central'], ['https://packagist.org/packages/openafricamaps/laravel', 'Le paquet sur Packagist'], ['https://github.com/openafricamaps/openafricamaps-swift', 'Le paquet Swift']] },
-        { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
+        { title: 'Les sources', links: [['https://www.openstreetmap.org/copyright', 'OpenStreetMap'], ['https://data.humdata.org/dashboards/cod', 'OCHA, limites administratives'], ['https://data.apps.fao.org/catalog/dataset/b0634117-37c0-4125-ad87-89cb9aec4eea', 'FAO, limites du Congo'], ['https://datacatalog.worldbank.org/search/dataset/0038272/world-bank-official-boundaries', 'Banque mondiale, limites du Togo'], ['https://www.naturalearthdata.com/', 'Natural Earth, contours des pays']] },
       ],
       scene: 'Le nom OpenAfricaMaps dressé sur les rues de Bamako, et un trajet qui passe devant',
       pause: 'Arrêter l’animation', play: 'Relancer l’animation',

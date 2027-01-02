@@ -92,7 +92,7 @@ export function MapView({ onReady }: { onReady: () => void }) {
   const sayLicence = (event: MouseEvent) => {
     if (navigator.onLine || !(event.target as Element).closest('.oam-attribution-ctrl')) return;
     event.preventDefault();
-    toast(tr('© OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright). Borders: OCHA COD-AB.', '© les contributeurs d’OpenStreetMap, ODbL 1.0 (openstreetmap.org/copyright). Limites : OCHA COD-AB.'));
+    toast(tr('© OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright). Borders: OCHA COD-AB, FAO, World Bank.', '© les contributeurs d’OpenStreetMap, ODbL 1.0 (openstreetmap.org/copyright). Limites : OCHA COD-AB, FAO, Banque mondiale.'));
   };
 
   return (

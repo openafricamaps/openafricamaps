@@ -14,7 +14,7 @@ Tout est en anglais par défaut, et en français sous `/fr`, `/fr/brand`, `/fr/d
 Il faut Node 22 ou plus, pnpm, et le service OpenAfricaMaps en marche.
 
 ```powershell
-# 1. Dans le dossier OpenAfricaMaps
+# 1. Dans le dossier OpenAfricaMaps, avec PORT=3005 dans son .env
 pnpm start:dev
 ```
 
@@ -29,6 +29,8 @@ Ouvrez <http://localhost:5190>. La page de présentation s'affiche même sans le
 Le service est cherché sur `http://localhost:3005`. Pour une autre adresse, copiez `.env.example` en `.env`.
 Ces valeurs sont lues à la construction : relancez `pnpm build` après un changement.
 
+Un service installé avec Docker écoute sur le port 3000, sauf avec `API_PORT=3005` dans son `.env`. Il demande aussi une clé : saisissez-la dans la carte, page Réglages.
+
 Pour la carte sans connexion, le service doit d'abord en préparer une. Dans le dossier `OpenAfricaMaps` :
 
 ```powershell
@@ -40,7 +42,7 @@ node dist/cli/oam.js offline-pack bamako --bbox -8.12,12.53,-7.87,12.73 --name B
 Le site est sur Vercel, à <https://openafricamaps.vercel.app>. Chaque changement de `main` le remet à jour. Dans les réglages du projet Vercel, *Root Directory* est `openafricamaps-site`.
 
 - **La carte et les liens d'essai de la documentation** n'y marchent pas encore : il faut un service en ligne, puis son adresse dans la variable `OAM_URL`, et un nouveau déploiement. Les pages ne peuvent charger des données que du site et de cette adresse : voir `contentPolicy` dans `next.config.ts`.
-- **Le formulaire d'avis** n'y marche pas : Vercel ne garde pas les fichiers.
+- **Le formulaire d'avis** demande la variable `AVIS_GITHUB_TOKEN` : voir [Lire les avis](#lire-les-avis). Sans elle, il répond que l'avis n'est pas parti.
 
 ## Où se trouve quoi
 
@@ -76,8 +78,16 @@ Pour les agents, chaque page existe en Markdown (`/docs/places.md`) et `/llms.tx
 
 ## Lire les avis
 
-Le formulaire de la page ajoute une ligne par avis dans `avis/avis.jsonl`, sur le serveur du site. `AVIS_FILE` change ce fichier.
-Il peut contenir des e-mails et des téléphones : il n'est jamais envoyé dans Git. Le site doit donc tourner sur un serveur qui garde ses fichiers.
+Les avis peuvent contenir des e-mails et des téléphones : ils ne doivent jamais être publics.
+
+**Sur Vercel**, qui ne garde pas les fichiers, chaque avis devient une fiche (*issue*) du dépôt **privé** [openafricamaps/avis](https://github.com/openafricamaps/avis/issues), et GitHub prévient par e-mail. Pour le mettre en marche :
+
+1. Sur GitHub, *Settings*, *Developer settings*, *Fine-grained tokens* : créez un jeton pour l'organisation `openafricamaps`, limité au dépôt `avis`, avec la seule permission *Issues : Read and write*.
+2. Sur Vercel, *Settings*, *Environment Variables* : ajoutez-le sous le nom `AVIS_GITHUB_TOKEN`, puis redéployez.
+
+Le jeton a une date de fin : refaites-le avant. `AVIS_GITHUB_REPO` change le dépôt, qui doit rester privé.
+
+**Sur votre serveur**, sans jeton, chaque avis est une ligne de `avis/avis.jsonl`. `AVIS_FILE` change ce fichier, qui n'est jamais envoyé dans Git.
 
 ```powershell
 Get-Content avis/avis.jsonl -Encoding utf8 | ConvertFrom-Json | Format-List

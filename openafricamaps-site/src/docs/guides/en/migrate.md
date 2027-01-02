@@ -26,7 +26,7 @@
 - **Live traffic.** It takes millions of phones sending their position. The service can apply average rush hours.
 - **Street View**, photos and reviews of places.
 - **Elevation**, air quality, solar potential.
-- **The whole world.** You install the countries you need. Mali is tested from end to end, and Senegal was tried in Dakar; the 52 others are in the catalog, not tested yet.
+- **The whole world.** You install the countries you need. Mali is tested from end to end, and Senegal was tried in Dakar; the 52 others were imported, and their search and addresses tried in the capital.
 
 ## What you gain
 
