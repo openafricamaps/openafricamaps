@@ -51,13 +51,21 @@ docker compose logs --tail 100 api
 
 ## Sauvegarder
 
-Trois choses ne peuvent pas être refaites : la base, qui contient vos lieux et vos clés, le fichier `.env`, et vos propres fichiers de limites dans `data/boundaries/`. Le reste se télécharge ou se recalcule.
+**Le plus simple : la sauvegarde de votre hébergeur.** La plupart peuvent copier tout le serveur chaque jour. C’est souvent une option à activer : vérifiez qu’elle l’est, et que vous savez la restaurer.
+
+Votre propre copie reste utile avant une mise à jour, pour changer d’hébergeur, ou si le vôtre n’a pas de sauvegarde. Trois choses ne peuvent pas être refaites : la base, qui contient vos lieux et vos clés, le fichier `.env`, et vos propres fichiers de limites dans `data/boundaries/`. Le reste se télécharge ou se recalcule.
 
 ```bash
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > oam.dump
 ```
 
-Gardez la copie sur une autre machine : elle ne sert à rien si elle se perd avec le serveur.
+Pour en faire une chaque nuit à 3 h, ajoutez cette ligne avec `crontab -e`, avec le bon dossier. Elle garde les sept dernières, une par jour de la semaine :
+
+```bash
+0 3 * * * cd /srv/openafricamaps/OpenAfricaMaps && docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ~/oam-new.dump && mv ~/oam-new.dump ~/oam-$(date +\%u).dump
+```
+
+Gardez une copie sur une autre machine : elle ne sert à rien si elle se perd avec le serveur.
 
 ## Restaurer
 
@@ -77,6 +85,8 @@ docker compose exec worker oam tiles --wait
 ```
 
 ## Passer à une nouvelle version
+
+Pour être prévenu des nouvelles versions, ouvrez le [projet sur GitHub](https://github.com/openafricamaps/openafricamaps), puis choisissez **Watch**, **Custom** et **Releases**. GitHub vous signale alors chacune d’elles.
 
 1. Lisez ce qui change dans le [journal des versions](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/CHANGELOG.md), et faites une sauvegarde.
 2. Écrivez le nouveau numéro dans `.env`, à la ligne `OAM_VERSION`.
