@@ -4,7 +4,7 @@
 
 ## What you need
 
-- **The address of the service.** OpenAfricaMaps runs on your own server. On your computer, it is `http://localhost:3005` or the port you chose. In these pages, the example is `https://maps.example.org`.
+- **The address of the service.** OpenAfricaMaps runs on your own server. On your computer, it is `http://localhost:3000`, or the port you chose. In these pages, the example is `https://maps.example.org`.
 - **An access key.** Whoever runs the server creates it in the [administration](/docs/admin). In development, with no key configured, the service is open.
 
 No service yet? One command installs a country, prepares the map, the search and the routes, then checks that everything answers. You need Docker and 8 GB of memory.
@@ -12,8 +12,11 @@ No service yet? One command installs a country, prepares the map, the search and
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
 cd openafricamaps/OpenAfricaMaps
-./scripts/install.sh ml
+OAM_VERSION=1.0.0-rc.3 ./scripts/install.sh ml
+echo 'OAM_VERSION=1.0.0-rc.3' >> .env
 ```
+
+`OAM_VERSION` downloads the Docker images that are ready to use. Without it, the script builds them on your machine, which takes longer. The last line keeps the same version at the next starts. On Windows, run these commands in Git Bash.
 
 ## First request
 

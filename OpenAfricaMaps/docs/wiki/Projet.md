@@ -76,7 +76,7 @@ GitHub construit les images Docker quand un `Dockerfile` ou les dépendances cha
 
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
-1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Docker, Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
 2. Fusionnez la branche juste avant : ses textes annoncent une version qui n'existe pas encore. Puis poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Relisez les README avant : chaque registre garde celui de la version envoyée. Seul un administrateur du dépôt peut pousser un tag `v*`.
 3. Dans l'onglet *Actions*, ouvrez l'exécution puis choisissez « Review deployments », `release` et « Approve and deploy ». Rien n'est publié avant. Le fichier `release.yml` publie ensuite tout le reste : images Docker, six SDK et page de la version. Sans réponse, l'exécution échoue après 30 jours.
 4. Suivez l'exécution. Si une étape échoue, corrigez son réglage puis choisissez « Re-run failed jobs » : ce qui est déjà publié est passé.

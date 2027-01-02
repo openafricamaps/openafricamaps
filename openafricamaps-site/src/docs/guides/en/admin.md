@@ -4,7 +4,7 @@
 
 ## Where it is
 
-Your own service serves it, at the address `/admin`: for example `https://maps.example.org/admin`, or `http://localhost:3005/admin` on your computer. It is in English or in French, light or dark, and works on a phone.
+Your own service serves it, at the address `/admin`: for example `https://maps.example.org/admin`, or `http://localhost:3000/admin` on your computer. It is in English or in French, light or dark, and works on a phone.
 
 This site only keeps the [map](/carte) to try the service. Nothing is managed from it.
 

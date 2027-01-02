@@ -4,7 +4,7 @@
 
 ## Où elle se trouve
 
-C’est votre propre service qui la donne, à l’adresse `/admin` : par exemple `https://cartes.exemple.org/admin`, ou `http://localhost:3005/admin` sur votre ordinateur. Elle est en français ou en anglais, claire ou sombre, et marche sur un téléphone.
+C’est votre propre service qui la donne, à l’adresse `/admin` : par exemple `https://cartes.exemple.org/admin`, ou `http://localhost:3000/admin` sur votre ordinateur. Elle est en français ou en anglais, claire ou sombre, et marche sur un téléphone.
 
 Ce site garde seulement la [carte](/fr/carte) pour essayer le service. Rien ne se gère d’ici.
 

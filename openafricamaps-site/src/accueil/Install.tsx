@@ -20,7 +20,7 @@ export function Install({ lang, t, code }: { lang: Lang; t: HomeTexts['install']
           <code>
             <span data-in className="command">./scripts/install.sh ml</span>
             {'\n\n'}
-            <span data-in className="command">curl &quot;localhost:3005/v1/routes/optimize?mode=motorcycle&amp;roundtrip=true&amp;waypoints=12.6392,-8.0028;12.6552,-7.9602;12.6585,-7.9905;12.6430,-7.9560&quot;</span>
+            <span data-in className="command">curl &quot;localhost:3000/v1/routes/optimize?mode=motorcycle&amp;roundtrip=true&amp;waypoints=12.6392,-8.0028;12.6552,-7.9602;12.6585,-7.9905;12.6430,-7.9560&quot;</span>
             {'\n\n'}
             <span data-in>{'{\n  "route": {\n'}</span>
             <span data-in className="bright">{'    "distanceMeters": 17093,\n    "durationSeconds": 1615\n'}</span>
