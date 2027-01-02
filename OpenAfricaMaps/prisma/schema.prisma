@@ -74,6 +74,7 @@ model Country {
   timezone       String?
   defaultLocale  String?
   region         String?
+  /// What the boundaries ask to mention (publisher and licence).
   boundarySource String?
 
   status CountryStatus @default(PENDING)
@@ -147,7 +148,7 @@ model AdminArea {
   slug           String
   /// Materialized path, e.g. "ml.bamako.commune_vi": indexable ancestry.
   path           Unsupported("ltree")
-  /// National administrative code, when one exists.
+  /// Code of the area in its source.
   code           String?
 
   boundary   Unsupported("geometry(MultiPolygon,4326)")?
@@ -155,8 +156,9 @@ model AdminArea {
   areaKm2    Float?
   population Int?
 
-  /// "geoBoundaries" | "COD-AB" | "OSM"
+  /// Source named by the file of the country, e.g. "COD-AB (OCHA)".
   source    String
+  /// Code of the area in that file, unique in its level.
   sourceRef String?
   isActive  Boolean @default(true)
 

@@ -6,6 +6,7 @@ import { importLocalities } from '../engines/osm2pgsql/staging-localities.import
 import { loadIntoStaging } from '../engines/osm2pgsql/staging-loader';
 import { importStreets } from '../engines/osm2pgsql/staging-streets.import';
 import { buildContext } from './import-context';
+import { refreshStatistics } from './table-statistics';
 import { finishedSteps, rememberExtract } from './import-resume';
 import { countryCounts, runStep, type PipelineDeps } from './pipeline.deps';
 
@@ -61,21 +62,12 @@ export async function runTerritoryImport(
   }
 
   // Boundaries first: later steps need the extent and the border.
-  let boundariesDeferredToOsm = false;
-  await runStep(deps, jobId, 'boundaries', async () => {
-    const result = await deps.boundaries.importBoundariesForCountry(countryId, {
+  await runStep(deps, jobId, 'boundaries', () =>
+    deps.boundaries.importBoundariesForCountry(countryId, {
       force: boundariesOnly,
       onProgress: (message) => deps.logs.log(jobId, message, 'info'),
-    });
-    boundariesDeferredToOsm = result.deferredToOsm === true;
-    // OpenStreetMap boundaries need the extract, which this job does not load.
-    if (boundariesOnly && boundariesDeferredToOsm) {
-      throw new Error(
-        'No boundaries received from COD-AB or geoBoundaries; nothing was changed. Retry later, or import the whole country to use OpenStreetMap.',
-      );
-    }
-    return result.message;
-  });
+    }),
+  );
 
   let extract: ExtractInfo | null = null;
   if (boundariesOnly) {
@@ -83,12 +75,7 @@ export async function runTerritoryImport(
       await deps.progress.setStep(jobId, step, 'skipped', 'Boundaries only');
     }
   } else {
-    extract = await importFromExtract(
-      deps,
-      jobId,
-      countryId,
-      boundariesDeferredToOsm,
-    );
+    extract = await importFromExtract(deps, jobId, countryId);
   }
 
   await runStep(deps, jobId, 'stats', async () => {
@@ -115,7 +102,6 @@ async function importFromExtract(
   deps: PipelineDeps,
   jobId: string,
   countryId: string,
-  boundariesDeferredToOsm: boolean,
 ): Promise<ExtractInfo> {
   const context = await buildContext(deps, jobId, countryId);
 
@@ -134,10 +120,12 @@ async function importFromExtract(
   });
   const extract = downloaded.extract!;
   await rememberExtract(deps.prisma, jobId, extract.timestamp);
-  // Boundaries taken from OpenStreetMap change what the next steps give.
-  const kept = boundariesDeferredToOsm
-    ? new Set<string>()
-    : await finishedSteps(deps.prisma, jobId, countryId, extract.timestamp);
+  const kept = await finishedSteps(
+    deps.prisma,
+    jobId,
+    countryId,
+    extract.timestamp,
+  );
   const step = async (key: string, body: () => Promise<string | undefined>) => {
     if (!kept.has(key)) return runStep(deps, jobId, key, body);
     await deps.progress.setStep(jobId, key, 'done', KEPT);
@@ -148,28 +136,18 @@ async function importFromExtract(
       await loadIntoStaging(deps.prisma, extract.relativePath, (m) =>
         context.log(m),
       );
-      if (boundariesDeferredToOsm) {
-        const osmBoundaries =
-          await deps.boundaries.importOsmBoundariesFromStaging(countryId, {
-            onProgress: (message) => deps.logs.log(jobId, message, 'info'),
-          });
-        await deps.progress.setStep(
-          jobId,
-          'boundaries',
-          'done',
-          osmBoundaries.message,
-        );
-      }
       return `${extract.region} loaded`;
     });
     await step('localities', async () => {
       const outcome = emptyOutcome();
       await importLocalities(deps.prisma, context, outcome);
+      await refreshStatistics(deps.prisma, 'localities');
       return outcome.detail;
     });
     await step('streets', async () => {
       const outcome = emptyOutcome();
       await importStreets(deps.prisma, context, outcome);
+      await refreshStatistics(deps.prisma, 'streets');
       return outcome.detail;
     });
   } finally {
@@ -180,7 +158,8 @@ async function importFromExtract(
   }
 
   await runStep(deps, jobId, 'places', async () => {
-    const outcome = await deps.placesEngine.run(context);
+    const outcome = await deps.placesEngine.run(context, extract.relativePath);
+    await refreshStatistics(deps.prisma, 'places');
     await deps.progress.mergeStats(jobId, {
       placesCreated: outcome.created,
       placesUpdated: outcome.updated,

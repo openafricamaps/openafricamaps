@@ -3,8 +3,6 @@ import { assertSafeExternalUrl } from './safe-url.util';
 import { boundSearchQuery, escapeLikePattern } from './sql-like.util';
 import { publicBaseUrl } from '../../public-api/public-base-url';
 import type { PublicRequest } from '../../public-api/guards/api-key.guard';
-import { readZip } from '../../geo-ops/boundaries/zip-reader';
-import * as zlib from 'node:zlib';
 
 describe('Security utilities', () => {
   describe('redactUrl', () => {
@@ -82,39 +80,6 @@ describe('Security utilities', () => {
         headers: { host: 'maps.mali.org:8443' },
       } as unknown as PublicRequest;
       expect(publicBaseUrl(valid)).toBe('https://maps.mali.org:8443/v1');
-    });
-  });
-
-  describe('readZip', () => {
-    it('rejects archives declaring uncompressed size above limit', () => {
-      const payload = zlib.deflateRawSync(Buffer.from('hello'));
-      const name = Buffer.from('admin1.geojson');
-      const localHeader = Buffer.alloc(30 + name.length);
-      localHeader.writeUInt32LE(0x04034b50, 0);
-      localHeader.writeUInt16LE(8, 8);
-      localHeader.writeUInt32LE(payload.length, 18);
-      localHeader.writeUInt32LE(0xffffffff, 22); // > 128 MiB declared
-      localHeader.writeUInt16LE(name.length, 26);
-      name.copy(localHeader, 30);
-
-      const central = Buffer.alloc(46 + name.length);
-      central.writeUInt32LE(0x02014b50, 0);
-      central.writeUInt16LE(8, 10);
-      central.writeUInt32LE(payload.length, 20);
-      central.writeUInt32LE(0xffffffff, 24);
-      central.writeUInt16LE(name.length, 28);
-      central.writeUInt32LE(0, 42);
-      name.copy(central, 46);
-
-      const eocd = Buffer.alloc(22);
-      eocd.writeUInt32LE(0x06054b50, 0);
-      eocd.writeUInt16LE(1, 8);
-      eocd.writeUInt16LE(1, 10);
-      eocd.writeUInt32LE(central.length, 12);
-      eocd.writeUInt32LE(localHeader.length + payload.length, 16);
-
-      const zipBuf = Buffer.concat([localHeader, payload, central, eocd]);
-      expect(() => readZip(zipBuf)).toThrow(/dépasse la limite/);
     });
   });
 });

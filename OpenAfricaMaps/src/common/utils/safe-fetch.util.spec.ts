@@ -47,15 +47,10 @@ describe('fetchCheckingRedirects', () => {
     expect(asked()).toEqual([START]);
   });
 
-  it('checks every step, and the list of hosts', async () => {
+  it('checks every step', async () => {
     const step = 'https://github.com/file';
     serve({ [START]: step, [step]: 'https://10.0.0.5/' });
     await expect(fetchCheckingRedirects(START)).rejects.toThrow(/private/);
-
-    serve({ [START]: 'https://evil.example/file' });
-    await expect(
-      fetchCheckingRedirects(START, {}, ['github.com']),
-    ).rejects.toThrow(/outside allowlist/);
   });
 
   it('lets a mirror of the private network redirect to itself', async () => {

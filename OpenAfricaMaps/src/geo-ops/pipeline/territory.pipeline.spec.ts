@@ -1,17 +1,22 @@
 import { ValidationPipe } from '@nestjs/common';
+import * as extracts from '../../sync/pbf/extract';
+import * as tools from '../../tools/tool-runner';
 import { PLACE_SELECTORS } from '../catalog/place-selectors';
 import { StartImportDto } from '../dto/geo-ops.dto';
+import * as localities from '../engines/osm2pgsql/staging-localities.import';
+import * as staging from '../engines/osm2pgsql/staging-loader';
+import * as streets from '../engines/osm2pgsql/staging-streets.import';
+import * as context from './import-context';
+import * as resume from './import-resume';
 import type { PipelineDeps } from './pipeline.deps';
 import {
   runTerritoryImport,
   territoryImportParams,
 } from './territory.pipeline';
 
-function boundariesOnlyJob(deferredToOsm: boolean) {
+function boundariesOnlyJob() {
   const steps: Record<string, string> = {};
-  const importBoundariesForCountry = jest
-    .fn()
-    .mockResolvedValue({ message: '180 areas', deferredToOsm });
+  const importBoundariesForCountry = jest.fn().mockResolvedValue('180 areas');
   const run = jest.fn();
   const count = () => Promise.resolve(1);
   const deps = {
@@ -40,6 +45,73 @@ function boundariesOnlyJob(deferredToOsm: boolean) {
   return { deps, steps, importBoundariesForCountry, run };
 }
 
+describe('Import of a whole country', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('counts the localities of the country before placing points in them', async () => {
+    jest.spyOn(tools, 'prepareTools').mockResolvedValue(undefined);
+    jest.spyOn(context, 'buildContext').mockResolvedValue({
+      region: 'africa/djibouti',
+      log: jest.fn(),
+    } as never);
+    jest.spyOn(extracts, 'ensureExtract').mockResolvedValue({
+      region: 'africa/djibouti',
+      timestamp: new Date('2026-12-30T23:53:26Z'),
+      downloaded: true,
+    } as never);
+    jest.spyOn(resume, 'rememberExtract').mockResolvedValue(undefined);
+    jest.spyOn(resume, 'finishedSteps').mockResolvedValue(new Set());
+    jest.spyOn(staging, 'loadIntoStaging').mockResolvedValue(undefined);
+    jest.spyOn(localities, 'importLocalities').mockResolvedValue(undefined);
+    jest.spyOn(streets, 'importStreets').mockResolvedValue(undefined);
+
+    const order: string[] = [];
+    const count = () => Promise.resolve(140);
+    await runTerritoryImport(
+      {
+        jobs: { findOne: () => Promise.resolve({ countryId: 'dj' }) },
+        progress: {
+          setStep: () => Promise.resolve(),
+          mergeStats: () => Promise.resolve(),
+        },
+        logs: { log: () => Promise.resolve() },
+        boundaries: {
+          importBoundariesForCountry: () => {
+            order.push('boundaries');
+            return Promise.resolve('140 area(s) imported');
+          },
+        },
+        placesEngine: {
+          run: () => {
+            order.push('places read');
+            return Promise.resolve({});
+          },
+        },
+        prisma: {
+          place: { count },
+          street: { count },
+          adminArea: { count },
+          locality: { count },
+          country: { updateMany: jest.fn(), update: jest.fn() },
+          $executeRawUnsafe: (sql: string) => {
+            const table = /^ANALYZE (\w+)/.exec(sql)?.[1];
+            if (table) order.push(table);
+            return Promise.resolve(0);
+          },
+        },
+      } as unknown as PipelineDeps,
+      'job',
+    );
+    expect(order).toEqual([
+      'boundaries',
+      'localities',
+      'streets',
+      'places read',
+      'places',
+    ]);
+  });
+});
+
 describe('Country import: whole country, or boundaries only', () => {
   it('imports the whole country unless boundaries alone are asked for', () => {
     expect(territoryImportParams(null).boundariesOnly).toBe(false);
@@ -52,7 +124,7 @@ describe('Country import: whole country, or boundaries only', () => {
   });
 
   it('re-imports boundaries and leaves everything else untouched', async () => {
-    const job = boundariesOnlyJob(false);
+    const job = boundariesOnlyJob();
     await runTerritoryImport(job.deps, 'job');
 
     expect(job.importBoundariesForCountry).toHaveBeenCalledWith(
@@ -71,10 +143,11 @@ describe('Country import: whole country, or boundaries only', () => {
     });
   });
 
-  it('fails when no official source answers, instead of doing nothing', async () => {
-    const job = boundariesOnlyJob(true);
+  it('fails when their file is not received, instead of doing nothing', async () => {
+    const job = boundariesOnlyJob();
+    job.importBoundariesForCountry.mockRejectedValue(new Error('no file'));
     await expect(runTerritoryImport(job.deps, 'job')).rejects.toThrow(
-      'No boundaries received',
+      'no file',
     );
     expect(job.steps).toEqual({ boundaries: 'failed' });
   });

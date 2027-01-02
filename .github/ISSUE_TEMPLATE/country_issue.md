@@ -11,7 +11,7 @@ labels: data
 
 ## Data source affected
 - [ ] Geofabrik extract URL / mirror
-- [ ] Administrative boundary (COD-AB / geoBoundaries / OSM)
+- [ ] Administrative boundary (region, district, commune…)
 - [ ] Localities / Voronoi cells / Place labels
 - [ ] Driving side (`left` / `right`) or timezone
 

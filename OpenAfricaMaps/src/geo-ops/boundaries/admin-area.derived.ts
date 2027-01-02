@@ -1,6 +1,19 @@
 import type { PoolClient } from 'pg';
 import { SUBDIVIDE_MAX_VERTICES } from './boundary-sql.util';
 
+/** An area that is renamed or removed must not be found under its old name. */
+export async function oublierNoms(
+  client: PoolClient,
+  countryId: string,
+): Promise<void> {
+  await client.query(
+    `DELETE FROM geo_names
+      WHERE "entityType" = 'ADMIN_AREA'
+        AND "entityId" IN (SELECT id FROM admin_area WHERE "countryId" = $1)`,
+    [countryId],
+  );
+}
+
 /** Indexes the primary official names of all active admin areas of a country into `geo_names`. */
 export async function indexerNomsOfficiels(
   client: PoolClient,
@@ -19,7 +32,7 @@ export async function indexerNomsOfficiels(
   );
 }
 
-/** Noms alternatifs (COD-AB `admN_nameK`) enregistrés comme alias de recherche. */
+/** Noms dans d'autres langues, enregistrés comme alias de recherche. */
 export async function insererAlias(
   client: PoolClient,
   entrees: Array<{ areaId: string; lang: string; name: string }>,

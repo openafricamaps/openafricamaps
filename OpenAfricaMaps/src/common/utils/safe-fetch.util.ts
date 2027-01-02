@@ -12,7 +12,6 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 export async function fetchCheckingRedirects(
   url: string,
   init: Omit<RequestInit, 'redirect'> = {},
-  allowedHostSuffixes?: readonly string[],
 ): Promise<Response> {
   let current = new URL(url);
   for (let followed = 0; ; followed++) {
@@ -26,7 +25,7 @@ export async function fetchCheckingRedirects(
     }
     const next = new URL(location, current);
     if (!isSameServer(current, next)) {
-      assertSafeExternalUrl(next.href, allowedHostSuffixes);
+      assertSafeExternalUrl(next.href);
     }
     current = next;
   }

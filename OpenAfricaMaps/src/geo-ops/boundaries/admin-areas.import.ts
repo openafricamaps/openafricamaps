@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg';
 import {
   indexerNomsOfficiels,
   insererAlias,
+  oublierNoms,
   reconstruireParts,
 } from './admin-area.derived';
 import {
@@ -9,87 +10,105 @@ import {
   rattacherParents,
   reconstruirePaths,
 } from './admin-area.hierarchy';
-import { planifier } from './admin-area.planner';
+import { relinkToAreas } from './admin-area.links';
+import { areaKey, planifier } from './admin-area.planner';
 import { insererLot, majLot } from './admin-area.writer';
+import type { Boundaries, LevelName } from './boundary-file';
+import { BATCH_SIZE, chunk } from './boundary-sql.util';
 import {
-  BATCH_SIZE,
-  type BoundarySource,
-  chunk,
-  SOURCE,
-} from './boundary-sql.util';
-import type { AreaRow } from './cod-ab.parser';
+  checkInsideCountry,
+  refreshCountryExtent,
+  setNationalBoundary,
+} from './country-extent.sql';
 
-type Country = { id: string; code: string };
+type Country = { id: string; code: string; name: string };
+
+const OWN_SOURCE = 'Own file';
 
 /**
- * Writes administrative areas atomically inside a transaction: removes areas
- * from other sources if switching providers, upserts by sourceRef, attaches
- * parents (by P-code then spatially), rebuilds ltree paths, aliases and
- * ST_Subdivide parts.
+ * Writes the administrative areas of a country, in one transaction: the areas
+ * that left the file are removed, the others keep their identifier. Then come
+ * what is made from them (parents, paths, names, parts, extent of the country)
+ * and the area of each locality and place.
  */
 export async function writeAdminAreas(
   client: PoolClient,
   country: Country,
-  levels: Array<{ level: number; rows: AreaRow[] }>,
-  source: BoundarySource = SOURCE,
+  { about, outline, areas }: Boundaries,
 ): Promise<number> {
-  const totalRows = levels.flatMap((n) => n.rows);
-  if (totalRows.length === 0) return 0;
-
   await client.query('BEGIN');
   try {
-    // Switching boundary sources (e.g. geoBoundaries -> COD-AB) replaces old source rows cleanly.
-    await client.query(
-      `DELETE FROM admin_area WHERE "countryId" = $1 AND source <> $2`,
-      [country.id, source],
-    );
+    if (about.levels) await writeLevelNames(client, country.id, about.levels);
+    const context = {
+      countryId: country.id,
+      countryCode: country.code,
+      source: about.source ?? OWN_SOURCE,
+      localTypes: await localTypesByLevel(client, country.id),
+    };
+    const plan = await planifier(client, country.id, areas);
 
-    const localTypes = await localTypesByLevel(client, country.id);
-    const plan = await planifier(client, country.id, totalRows, source);
-
+    await oublierNoms(client, country.id);
+    await client.query(`DELETE FROM admin_area WHERE id = ANY($1)`, [
+      plan.aSupprimer,
+    ]);
     for (const lot of chunk(plan.aCreer, BATCH_SIZE)) {
-      await insererLot(
-        client,
-        country.id,
-        country.code,
-        localTypes,
-        lot,
-        source,
-      );
+      await insererLot(client, context, lot);
     }
     for (const lot of chunk(plan.aMettreAJour, BATCH_SIZE)) {
-      await majLot(client, localTypes, lot);
+      await majLot(client, context, lot);
     }
 
-    const parPcode = await idsByRef(client, country.id, source);
-    await rattacherParents(client, totalRows, parPcode);
+    // The next queries read the areas of the country: without this, PostgreSQL
+    // believes that there are none, and South Africa took 18 minutes.
+    await client.query('ANALYZE admin_area ("countryId")');
 
-    const profondeur = Math.max(...levels.map((n) => n.level));
+    if (!outline) await checkInsideCountry(client, country);
+
+    const ids = await idsByKey(client, country.id);
+    await rattacherParents(client, areas, ids);
+    const profondeur = Math.max(...areas.map((area) => area.level));
     await attachParentsSpatially(client, country.id, profondeur);
-    await reconstruirePaths(
-      client,
-      country.id,
-      country.code,
-      Math.max(profondeur, 4),
-    );
+    await reconstruirePaths(client, country.id, country.code, profondeur);
 
-    const alias = totalRows.flatMap((r) => {
-      const id = parPcode.get(r.pcode);
-      return id
-        ? r.altNames.map((a) => ({ areaId: id, lang: a.lang, name: a.name }))
-        : [];
-    });
     await indexerNomsOfficiels(client, country.id);
+    const alias = areas.flatMap(({ level, code, names }) =>
+      names.map((n) => ({ areaId: ids.get(areaKey(level, code))!, ...n })),
+    );
     for (const lot of chunk(alias, 200)) {
       await insererAlias(client, lot);
     }
 
     await reconstruireParts(client, country.id);
+    if (outline) await setNationalBoundary(client, country.id, outline);
+    await refreshCountryExtent(client, country.id);
+    await client.query(
+      `UPDATE countries SET "boundarySource" = $2 WHERE id = $1`,
+      [country.id, about.attribution ?? null],
+    );
+    await relinkToAreas(client, country.id);
     await client.query('COMMIT');
-    return plan.aCreer.length + plan.aMettreAJour.length;
+    return areas.length;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
+  }
+}
+
+async function writeLevelNames(
+  client: PoolClient,
+  countryId: string,
+  levels: Record<string, LevelName>,
+): Promise<void> {
+  await client.query(`DELETE FROM admin_level_labels WHERE "countryId" = $1`, [
+    countryId,
+  ]);
+  for (const [level, { singular, plural }] of Object.entries(levels)) {
+    await client.query(
+      `INSERT INTO admin_level_labels
+         ("countryId", level, "nameSingular", "namePlural")
+       VALUES ($1, $2, $3, $4)`,
+      [countryId, Number(level), singular, plural],
+    );
   }
 }
 
@@ -99,22 +118,18 @@ async function localTypesByLevel(client: PoolClient, countryId: string) {
     `SELECT level, "nameSingular" FROM admin_level_labels WHERE "countryId" = $1`,
     [countryId],
   );
-  return new Map<number, string | null>(
-    rows.map((l) => [l.level, l.nameSingular] as [number, string | null]),
-  );
+  return new Map(rows.map((l) => [l.level, l.nameSingular]));
 }
 
-async function idsByRef(
-  client: PoolClient,
-  countryId: string,
-  source: BoundarySource,
-) {
-  const { rows } = await client.query<{ sourceRef: string; id: string }>(
-    `SELECT "sourceRef", id FROM admin_area
-                 WHERE "countryId" = $1 AND source = $2 AND "sourceRef" IS NOT NULL`,
-    [countryId, source],
+async function idsByKey(client: PoolClient, countryId: string) {
+  const { rows } = await client.query<{
+    id: string;
+    level: number;
+    ref: string;
+  }>(
+    `SELECT id, level, "sourceRef" AS ref FROM admin_area
+      WHERE "countryId" = $1`,
+    [countryId],
   );
-  return new Map<string, string>(
-    rows.map((r) => [r.sourceRef, r.id] as [string, string]),
-  );
+  return new Map(rows.map((r) => [areaKey(r.level, r.ref), r.id]));
 }
