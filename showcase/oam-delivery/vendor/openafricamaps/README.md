@@ -166,7 +166,7 @@ session.updatePosition(position, heading: heading, speed: speed);
 
 Call `dispose()` when the screen closes. `RouteDrive` moves along a route without a GPS, to try all this at a desk.
 
-The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](../../docs/wiki/SDK.md).
+The rules (distances of the announcements, leaving the route, arrival) are those of the TypeScript SDK, in the [wiki](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/docs/wiki/SDK.md).
 
 ## Working on this package
 

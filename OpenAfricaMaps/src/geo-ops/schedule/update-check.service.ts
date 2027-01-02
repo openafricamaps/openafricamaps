@@ -7,6 +7,7 @@ import {
 import { CountryStatus, GeoJobStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { regionOf, remoteExtractTimestamp } from '../../sync/pbf/extract';
+import { isNewerPublication } from '../../sync/pbf/publication-date';
 import { GeoJobLauncherService } from '../countries/geo-job-launcher.service';
 import {
   DEFAULT_SCHEDULE,
@@ -163,7 +164,8 @@ export class UpdateCheckService implements OnModuleInit, OnModuleDestroy {
 
     const newer =
       remote !== null &&
-      (country.osmDataTimestamp === null || remote > country.osmDataTimestamp);
+      (country.osmDataTimestamp === null ||
+        isNewerPublication(remote, country.osmDataTimestamp));
     if (!force && !newer) {
       return {
         country: country.code,

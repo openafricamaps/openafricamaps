@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 
-/** Frontière nationale (ADM0) et point représentatif, si pas encore connus. */
+/** The outline of the country (ADM0), and a point inside it. */
 export async function setNationalBoundary(
   client: PoolClient,
   countryId: string,
@@ -8,9 +8,11 @@ export async function setNationalBoundary(
 ) {
   await client.query(
     `UPDATE countries
-                     SET boundary = ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON($2), 4326)),
-                         centroid = ST_PointOnSurface(ST_SetSRID(ST_GeomFromGeoJSON($2), 4326))::geography
-                     WHERE id = $1 AND boundary IS NULL`,
+        SET boundary = g.geom,
+            centroid = ST_PointOnSurface(g.geom)::geography
+       FROM (SELECT ST_Multi(ST_CollectionExtract(
+                      ST_MakeValid(ST_GeomFromGeoJSON($2::text)), 3)) AS geom) g
+      WHERE countries.id = $1`,
     [countryId, multiPolygonGeoJson],
   );
 }
@@ -40,11 +42,28 @@ export async function refreshCountryExtent(
     [countryId],
   );
   await client.query(
-    `UPDATE countries SET centroid = (
-                    SELECT ST_Centroid(ST_Union(a.boundary))::geography
-                    FROM admin_area a WHERE a."countryId" = countries.id AND a.level = 1 AND a.boundary IS NOT NULL
-                  )
-                  WHERE countries.id = $1 AND countries.centroid IS NULL`,
+    `UPDATE countries SET centroid = ST_PointOnSurface(boundary)::geography
+      WHERE id = $1 AND centroid IS NULL`,
     [countryId],
   );
+}
+
+/** Refuses the file of another country, or latitudes before longitudes. */
+export async function checkInsideCountry(
+  client: PoolClient,
+  country: { id: string; code: string; name: string },
+) {
+  const { rows } = await client.query<{ outside: number }>(
+    `SELECT count(*) FILTER (
+              WHERE NOT ST_Intersects(a.centroid::geometry, c.boundary))::float8
+            / count(*) AS outside
+       FROM admin_area a JOIN countries c ON c.id = a."countryId"
+      WHERE c.id = $1 AND c.boundary IS NOT NULL`,
+    [country.id],
+  );
+  if ((rows[0]?.outside ?? 0) > 0.5) {
+    throw new Error(
+      `These areas are not in ${country.name}. Is it the file of another country, or with the latitude before the longitude? To go back to ours: oam boundaries ${country.code.toLowerCase()} --reset`,
+    );
+  }
 }

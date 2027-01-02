@@ -13,6 +13,8 @@ Vérifiez d'abord qu'OpenAfricaMaps répond :
 curl "http://localhost:3005/v1/places/autocomplete?q=mosquee&limit=1"
 ```
 
+Si le serveur répond `401`, il demande une clé : ajoutez `-H "Authorization: Bearer <clé secrète>"`, et mettez cette clé dans `OAM_API_KEY`.
+
 ## Installer
 
 ```bash

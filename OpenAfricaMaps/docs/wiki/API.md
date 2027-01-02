@@ -173,7 +173,7 @@ Testez toujours le `code`, qui ne change pas de sens. Le `message` peut être re
 | 403 | <a id="country_not_enabled"></a>`COUNTRY_NOT_ENABLED` | Pays connu mais pas servi | L'importer ou l'activer |
 | 403 | <a id="feature_disabled"></a>`FEATURE_DISABLED` | Fonction éteinte par l'administrateur du service | La cacher, d'après `GET /v1/capabilities` |
 | 404 | <a id="resource_not_found"></a>`RESOURCE_NOT_FOUND` | Lieu, style, pays ou pack introuvable | Vérifier l'identifiant |
-| 422 | <a id="no_route_found"></a>`NO_ROUTE_FOUND` | Aucun chemin entre ces points | Rapprocher les points d'une route avec `/v1/routes/nearest` |
+| 422 | <a id="no_route_found"></a>`NO_ROUTE_FOUND` | Aucun chemin entre ces points, ou un point à plus de 50 km de toute route connue | Rapprocher les points d'une route avec `/v1/routes/nearest` |
 | 422 | <a id="location_not_covered"></a>`LOCATION_NOT_COVERED` | Point hors des pays importés | Importer le pays |
 | 429 | <a id="rate_limit_exceeded"></a>`RATE_LIMIT_EXCEEDED` | Limite dépassée | Attendre `Retry-After` |
 | 500 | <a id="internal_error"></a>`INTERNAL_ERROR` | Erreur du serveur. En `503` : aucune clé configurée en production | Lire les journaux avec `requestId` |

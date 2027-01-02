@@ -1,17 +1,18 @@
 import type { PoolClient } from 'pg';
+import { areaKey } from './admin-area.planner';
+import type { AreaRow } from './boundary-file';
 import { chunk, ltreeLabel } from './boundary-sql.util';
-import type { AreaRow } from './cod-ab.parser';
 
 export async function rattacherParents(
   client: PoolClient,
   rows: AreaRow[],
-  parPcode: Map<string, string>,
+  ids: Map<string, string>,
 ): Promise<void> {
   const paires = rows
-    .filter((r) => r.parentPcode)
+    .filter((r) => r.parent)
     .map((r) => ({
-      enfant: parPcode.get(r.pcode),
-      parent: parPcode.get(r.parentPcode!),
+      enfant: ids.get(areaKey(r.level, r.code)),
+      parent: ids.get(areaKey(r.level - 1, r.parent!)),
     }))
     .filter((x): x is { enfant: string; parent: string } =>
       Boolean(x.enfant && x.parent),
@@ -71,8 +72,8 @@ export async function reconstruirePaths(
 }
 
 /**
- * Resolves `parentId` spatially for levels > 1 when the upstream source
- * (geoBoundaries, OSM) lacks explicit parent codes.
+ * Resolves `parentId` from the position for the areas whose file does not
+ * give the code of their parent.
  */
 export async function attachParentsSpatially(
   client: PoolClient,

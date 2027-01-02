@@ -112,6 +112,16 @@ describe('choices of the operator', () => {
     expect(placeListCacheKey(query)).not.toBe(before);
   });
 
+  it('names the source of the boundaries of each country, as text only', () => {
+    const page = legalPage('fr', [
+      { name: 'Mali', boundarySource: 'IGM <b>, via OCHA (CC BY-IGO)' },
+      { name: 'Togo', boundarySource: null },
+    ]);
+    expect(page).toContain('Mali — IGM &#60;b&#62;, via OCHA (CC BY-IGO)');
+    expect(page).not.toContain('Togo —');
+    expect(legalPage('fr')).not.toContain('pays par pays');
+  });
+
   it('names the operator on the legal page, as text only', () => {
     expect(legalPage('en')).not.toContain('Operator of this service');
     choose({

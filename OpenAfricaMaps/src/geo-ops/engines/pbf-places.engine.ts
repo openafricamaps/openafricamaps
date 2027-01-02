@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ensureExtract } from '../../sync/pbf/extract';
 import { filterAndExport } from '../../sync/pbf/osmium-export';
 import {
   emptyOutcome,
@@ -28,7 +27,8 @@ export class PbfPlacesEngine {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async run(context: ImportContext): Promise<ImportOutcome> {
+  /** `extract`: the file that gave the rest of the country, relative to the data directory. */
+  async run(context: ImportContext, extract: string): Promise<ImportOutcome> {
     const outcome = emptyOutcome();
 
     // `nwr/` couvre les trois formes : un hôpital peut être un point, un
@@ -40,13 +40,8 @@ export class PbfPlacesEngine {
       `Import hors ligne des lieux — ${filters.length} sélecteur(s).`,
     );
 
-    const extract = await ensureExtract(
-      context.region,
-      (message) => void context.log(message),
-    );
-
     const geojsonPath = await filterAndExport({
-      extract: extract.relativePath,
+      extract,
       filters,
       outputName: `${context.countryCode.toLowerCase()}-places`,
       onProgress: (message) => void context.log(message),

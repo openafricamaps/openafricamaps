@@ -6,6 +6,7 @@ import {
   ensureDataArea,
   relativeDataPath,
 } from '../../tools/data-dir';
+import { isNewerPublication } from './publication-date';
 import { downloadFile } from './resumable-download';
 
 /**
@@ -124,7 +125,11 @@ export async function ensureExtract(
     remoteExtractTimestamp(region),
   ]);
 
-  if (local && (!remote || (local.timestamp && remote <= local.timestamp))) {
+  if (
+    local &&
+    (!remote ||
+      (local.timestamp && !isNewerPublication(remote, local.timestamp)))
+  ) {
     onProgress?.(
       remote
         ? `Extract ${fileName} is up to date.`

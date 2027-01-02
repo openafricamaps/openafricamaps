@@ -1,13 +1,13 @@
-import { mkdir, rm } from 'fs/promises';
+import { mkdir, rm, stat } from 'fs/promises';
 import { dataPath, relativeDataPath } from '../../tools/data-dir';
 import { prepareTools, runTool } from '../../tools/tool-runner';
 import { currentVersion, newVersion } from '../../tools/versioned-dir';
-import { africanCountry } from '../catalog/africa-countries';
 import {
   enabledProfiles,
   profileRoot,
   type OsrmProfile,
 } from '../routing/osrm-datasets';
+import { drivingSideOf, type DrivingSide } from './driving-side';
 import { importedExtract, type ImportedExtract } from './imported-extract';
 import {
   customizeDatasets,
@@ -17,11 +17,11 @@ import {
   publishDatasets,
 } from './osrm-build';
 import { runStep, type PipelineDeps } from './pipeline.deps';
+import { memoryWarning } from './routing-memory';
 
 /**
  * REBUILD_ROUTING: builds OSRM MLD datasets per enabled profile across all
- * imported countries, and passes
- * `OAM_LEFT_HAND_DRIVING=true` when every imported country drives on the left.
+ * imported countries. Each country keeps its side of the road.
  */
 export async function runRoutingRebuild(
   deps: PipelineDeps,
@@ -37,9 +37,10 @@ export async function runRoutingRebuild(
     where: { status: { not: 'DISABLED' }, lastImportedAt: { not: null } },
     select: { code: true },
   });
-  const leftHandDriving =
-    countries.length > 0 &&
-    countries.every((c) => africanCountry(c.code)?.driveSide === 'left');
+  const drivingSide = await drivingSideOf(
+    deps.prisma,
+    countries.map((c) => c.code),
+  );
 
   let merged: ImportedExtract | null = null;
   try {
@@ -54,7 +55,7 @@ export async function runRoutingRebuild(
       input: relativePath,
       profiles,
       version,
-      leftHandDriving,
+      drivingSide,
     });
   } catch (error) {
     // Left behind, an unfinished build would take gigabytes, and count among
@@ -80,13 +81,16 @@ async function buildDatasets(
     input: string;
     profiles: readonly OsrmProfile[];
     version: string;
-    leftHandDriving: boolean;
+    drivingSide: DrivingSide;
   },
 ): Promise<void> {
-  const { input, profiles, version, leftHandDriving } = build;
+  const { input, profiles, version, drivingSide } = build;
+  const { allLeft, leftArea } = drivingSide;
   const log = jobLog(deps, jobId);
 
   await runStep(deps, jobId, 'extract', async () => {
+    const warning = memoryWarning((await stat(absolute(input))).size);
+    if (warning) await deps.logs.log(jobId, warning, 'warn');
     for (const profile of profiles) {
       await log(`osrm-extract (${profile})…`);
       const pbf = await stageInput(input, profile, version);
@@ -94,8 +98,13 @@ async function buildDatasets(
         {
           tool: 'osrm-extract',
           profiles: [profile],
-          env: leftHandDriving ? { OAM_LEFT_HAND_DRIVING: 'true' } : undefined,
-          args: ({ data, profile: lua }) => ['-p', lua(profile), data(pbf)],
+          env: allLeft ? { OAM_LEFT_HAND_DRIVING: 'true' } : undefined,
+          args: ({ data, profile: lua }) => [
+            '-p',
+            lua(profile),
+            ...(leftArea ? ['--location-dependent-data', data(leftArea)] : []),
+            data(pbf),
+          ],
         },
         (line) => void log(line),
       );
@@ -136,9 +145,12 @@ async function stageInput(
   version: string,
 ): Promise<string> {
   await mkdir(dataPath('osrm', profile, version), { recursive: true });
-  const [area, ...rest] = input.split('/');
-  const source = dataPath(area as Parameters<typeof dataPath>[0], ...rest);
   const target = dataPath('osrm', profile, version, `${profile}.osm.pbf`);
-  await linkOrCopy(source, target);
+  await linkOrCopy(absolute(input), target);
   return relativeDataPath('osrm', profile, version, `${profile}.osm.pbf`);
+}
+
+function absolute(relativePath: string): string {
+  const [area, ...rest] = relativePath.split('/');
+  return dataPath(area as Parameters<typeof dataPath>[0], ...rest);
 }

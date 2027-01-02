@@ -7,7 +7,7 @@ import type {
 import type { OsrmServiceCall } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
 import type { OsrmRoute } from './osrm.types';
-import { ENGINE } from './osrm.config';
+import { ENGINE, roadRadiuses } from './osrm.config';
 
 /** A waypoint as OSRM gives it back, moved onto the road. */
 export interface OsrmWaypoint {
@@ -55,6 +55,7 @@ export async function osrmTrip(
     geometries: 'geojson',
     steps: 'true',
     roundtrip: request.roundtrip === false ? 'false' : 'true',
+    radiuses: roadRadiuses(request.waypoints.length),
   });
   if (request.source) query.set('source', request.source);
   if (request.destination) query.set('destination', request.destination);

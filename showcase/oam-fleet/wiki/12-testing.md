@@ -4,7 +4,7 @@
 | :--- | :--- | :--- |
 | Style et analyse statique | `composer check` | rien |
 | Calculs | `php artisan test --testsuite=Unit` | PostgreSQL, pour préparer la base des tests |
-| Pages, droits, isolation, réception | `php artisan test --testsuite=Feature` | PostgreSQL |
+| Pages, droits, isolation, réception | `php artisan test --testsuite=Feature` | PostgreSQL, et `pnpm build` une fois |
 | OpenAfricaMaps en vrai | `php artisan test --testsuite=Live` | PostgreSQL et un serveur OpenAfricaMaps |
 | Parcours dans un navigateur | `pnpm test:e2e` | tout, et Chrome |
 
@@ -47,6 +47,8 @@ Playwright lance ce qui manque et reprend ce qui tourne déjà. Contre un déplo
 ```bash
 E2E_URL=http://localhost:4400 pnpm test:e2e
 ```
+
+Juste après `migrate --seed`, videz d'abord la file avec `php artisan queue:work --stop-when-empty` : le trajet du test attendrait derrière ceux de la démonstration, et le parcours échouerait.
 
 Arrêtez `fleet:simulate` avant : sur un serveur qui répond à une demande à la fois, il ralentit le test.
 

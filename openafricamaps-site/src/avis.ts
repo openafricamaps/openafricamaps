@@ -39,8 +39,30 @@ export function readFeedback(sent: unknown): Feedback | null {
   };
 }
 
-/** Adds one line to the file of the feedback, on this server. */
+/** Opens an issue in a private repository, or adds a line to a file when there is no token for it. */
 export async function keepFeedback(feedback: Feedback): Promise<void> {
+  const token = process.env.AVIS_GITHUB_TOKEN?.trim();
+  await (token ? openIssue(feedback, token) : addLine(feedback));
+}
+
+/** For a host that keeps no file, such as Vercel. */
+async function openIssue({ message, job, country, contact }: Feedback, token: string): Promise<void> {
+  const repository = process.env.AVIS_GITHUB_REPO?.trim() || 'openafricamaps/avis';
+  const [title] = message.split('\n');
+  const details = Object.entries({ Métier: job, Pays: country, Contact: contact }).filter(([, value]) => value);
+  const response = await fetch(`https://api.github.com/repos/${repository}/issues`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'openafricamaps-site' },
+    body: JSON.stringify({
+      title: title.length > 70 ? `${title.slice(0, 69)}…` : title,
+      body: [message.replace(/^/gm, '> '), ...details.map(([name, value]) => `**${name}** : ${value}`)].join('\n\n'),
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${repository}`);
+}
+
+async function addLine(feedback: Feedback): Promise<void> {
   const file = path.resolve(/* turbopackIgnore: true */ process.env.AVIS_FILE ?? 'avis/avis.jsonl');
   await mkdir(path.dirname(file), { recursive: true });
   const size = await stat(file).then((found) => found.size, () => 0);

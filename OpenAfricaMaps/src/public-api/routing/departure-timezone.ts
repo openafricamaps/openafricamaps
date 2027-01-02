@@ -18,13 +18,15 @@ export async function countryTimezoneAt(
   const rows = await prisma.$queryRaw<
     Array<{ code: string; name: string; timezone: string | null }>
   >`
+    WITH here AS (
+      SELECT ST_SetSRID(ST_MakePoint(${point.longitude}, ${point.latitude}), 4326) AS g
+    )
     SELECT c.code, c.name, c.timezone
-      FROM countries c
+      FROM countries c, here
      WHERE c.status = 'READY'
-       AND ST_Covers(
-             coalesce(c.boundary, c.bbox),
-             ST_SetSRID(ST_MakePoint(${point.longitude}, ${point.latitude}), 4326)
-           )
+       -- The box first: a whole boundary can hold 500,000 points.
+       AND coalesce(c.boundary, c.bbox) && here.g
+       AND ST_Covers(coalesce(c.boundary, c.bbox), here.g)
      ORDER BY (c.boundary IS NOT NULL) DESC
      LIMIT 1
   `;

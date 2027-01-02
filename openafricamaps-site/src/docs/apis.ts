@@ -34,7 +34,7 @@ const D = { latitude: 12.6585, longitude: -7.9905 };
 const at = (p: { latitude: number; longitude: number }) => `${p.latitude},${p.longitude}`;
 
 const MODE: Param = { name: 'mode', type: 'text', text: '`driving` (default), `motorcycle`, `tricycle`, `truck`, `walking` or `cycling`. Only the modes installed on the server have their own routing.' };
-const AVOID: Param = { name: 'avoid', type: 'list', text: 'What to avoid, separated by commas: `tolls`, `ferries`, `highways`, `unpaved` (dirt roads).' };
+const AVOID: Param = { name: 'avoid', type: 'list', text: 'What to avoid, separated by commas: `tolls`, `ferries`, `highways`, `unpaved` (dirt roads). `tolls` can go with `highways` or `unpaved`; other mixes are refused.' };
 const LIMIT: Param = { name: 'limit', type: 'number', text: 'Number of results: 20 by default, 100 at most.' };
 const COUNTRY: Param = { name: 'country', type: 'text', text: 'Two-letter country code, for example `ml`.' };
 const LANG = 'Language of the names: `fr`, `en`, `ar`, `pt` or `sw`.';
@@ -399,7 +399,7 @@ export const FAMILIES: Family[] = [
         slug: 'boundaries', name: 'Boundaries API', right: '`geocode`',
         lead: 'Countries, regions, districts, municipalities, cities and neighborhoods.',
         uses: ['Fill a “region, municipality, neighborhood” list', 'Split a business by area', 'Draw the outline of a neighborhood'],
-        notes: ['Each country has its own levels: région, cercle and commune in Mali. Their names are in `levelLabels`.', 'Many neighborhood outlines are estimated: `boundaryIsApproximate` says so.'],
+        notes: ['Each country has its own levels: région and cercle in Mali. Their names are in `levelLabels`.', 'Many neighborhood outlines are estimated: `boundaryIsApproximate` says so.'],
         endpoints: [
           { id: 'countries', title: 'List the countries', method: 'GET', path: '/v1/regions/countries', text: 'The installed countries, and those being prepared.', example: {}, js: 'const { data } = await oam.countries();', dart: 'final countries = (await oam.countries()).data;' },
           { id: 'country', title: 'Read a country', method: 'GET', path: '/v1/regions/countries/{iso2}', text: 'Its center, its time zone and the names of its administrative levels.', params: [{ name: 'iso2', type: 'text', required: true, text: 'Two-letter code.' }], example: { path: { iso2: 'ml' } }, js: "const { data } = await oam.country('ml');", dart: "final mali = (await oam.country('ml')).data;" },

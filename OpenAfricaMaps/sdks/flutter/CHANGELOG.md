@@ -1,13 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.3 - 2027-01-02
 
 - `OamMarker.icon`: one of 20 ready-made icons, such as `OamIcon.shop`, or your own picture with `OamIcon.image`.
 - `matrix`, `optimize` and `isochrone` take a `departureTime`, for the rush hours of the service.
-
-## 1.0.0-rc.3 - 2026-12-31
-
-The code is the one of 1.0.0-rc.2. The README says how to install a trial version, and that iOS has not been tried on a real device yet.
+- The README says how to install a trial version, and that iOS has not been tried on a real device yet.
 
 ## 1.0.0-rc.2 - 2026-12-30
 

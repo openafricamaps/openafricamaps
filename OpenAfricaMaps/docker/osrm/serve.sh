@@ -6,8 +6,8 @@
 #   /data/<profile>/<version>/<profile>.osrm.*
 #
 # Before tearing down the active osrm-routed instance, the script boots the
-# candidate version on a standby port (5010), probes /nearest, and only swaps
-# if the new dataset loads cleanly — avoiding outages from damaged builds.
+# candidate version on a standby port (5010), and only swaps if the new dataset
+# loads cleanly — avoiding outages from damaged builds.
 set -u
 
 PROFILE="$1"
@@ -30,10 +30,12 @@ cleanup() {
 }
 trap 'cleanup' TERM INT
 
+# Waits for the port as long as the process lives: several countries can take
+# minutes to load, and a damaged dataset makes osrm-routed exit at once.
 probe_port() {
-  local port="$1"
+  local port="$1" pid="$2"
   local tries=0
-  while [ "$tries" -lt 20 ]; do
+  while [ "$tries" -lt 1800 ] && kill -0 "$pid" 2>/dev/null; do
     if bash -c "exec 3<>/dev/tcp/127.0.0.1/$port" 2>/dev/null; then
       return 0
     fi
@@ -59,7 +61,7 @@ while true; do
       echo "osrm[$PROFILE]: verifying candidate version $VERSION on standby port 5010"
       osrm-routed --algorithm mld --port 5010 "$DATASET" &
       CANDIDATE_PID=$!
-      if probe_port 5010; then
+      if probe_port 5010 "$CANDIDATE_PID"; then
         stop_pid "$CANDIDATE_PID"
         stop_pid "$PID"
         echo "osrm[$PROFILE]: switching to verified version $VERSION"

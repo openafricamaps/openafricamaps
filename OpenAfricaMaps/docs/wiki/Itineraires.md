@@ -56,7 +56,7 @@ curl -H "Authorization: Bearer $API_KEY" \
   "http://localhost:3000/v1/routes/directions?from=12.6392,-8.0028&to=12.65,-7.98&mode=motorcycle&avoid=tolls,unpaved"
 ```
 
-- `avoid` : `tolls` (péages), `ferries` (bacs), `highways` (autoroutes), `unpaved` (routes non goudronnées).
+- `avoid` : `tolls` (péages), `ferries` (bacs), `highways` (autoroutes), `unpaved` (routes non goudronnées). `tolls` se combine avec `highways` ou `unpaved` ; à pied et à vélo, seulement `ferries` avec `unpaved`. Les autres mélanges sont refusés (`400`).
 - `alternatives` : autres trajets possibles, sauf ceux qui repassent trop au même endroit.
 - `POST /v1/routes/directions` accepte de 2 à 25 points de passage.
 
@@ -152,4 +152,4 @@ Elles comptent pour les trajets, les matrices, les tournées et les isochrones. 
 
 ## La mise à jour des routes
 
-`oam routing` prépare le réseau de tous les pays importés, réunis en un seul. Chaque moteur vérifie toutes les 15 secondes s'il y a une nouvelle version, l'essaie à part, puis bascule en quelques secondes. Si elle ne démarre pas, l'ancienne reste en service.
+`oam routing` prépare le réseau de tous les pays importés, réunis en un seul. Chaque moteur vérifie toutes les 15 secondes s'il y a une nouvelle version, l'essaie à part, puis bascule. Pour un pays, cela prend quelques secondes. Pour sept pays, sur un PC Windows, l'essai a pris une minute et les trajets n'ont pas répondu pendant 36 secondes, le temps de la bascule. Si la nouvelle version ne démarre pas, l'ancienne reste en service.

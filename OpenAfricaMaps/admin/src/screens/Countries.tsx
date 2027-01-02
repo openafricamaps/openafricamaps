@@ -163,8 +163,8 @@ function CountryDetails({ country, reload, ask, close }: { country: CountryDetai
     ask({
       title: tr(`Import the boundaries of ${name}?`, `Importer les limites : ${name} ?`),
       text: tr(
-        'Only the administrative areas and the localities are imported. The routes and the map do not change.',
-        'Seuls les territoires administratifs et les localités sont importés. Les routes et la carte ne changent pas.',
+        'Only the administrative areas are imported, from your file if you gave one. The routes and the map do not change.',
+        'Seules les zones administratives sont importées, depuis votre fichier si vous en avez donné un. Les routes et la carte ne changent pas.',
       ),
       action: tr('Start the import', "Lancer l'import"),
       run: () => start(() => api.importBoundaries(country.id)),

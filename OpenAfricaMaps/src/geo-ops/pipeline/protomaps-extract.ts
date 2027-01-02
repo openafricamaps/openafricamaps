@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from '../boundaries/fetch-with-timeout';
+import { fetchWithTimeout } from './fetch-with-timeout';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { runTool } from '../../tools/tool-runner';
 
@@ -100,7 +100,7 @@ export function coveringBbox(extents: Bbox[], margin: number): Bbox {
 }
 
 /**
- * Extents of the imported countries, from their boundaries (COD-AB). A
+ * Extents of the imported countries, from their boundaries. A
  * country without one would be cut off the map: that is an error, not a gap.
  */
 async function importedExtents(prisma: PrismaService): Promise<Bbox[]> {

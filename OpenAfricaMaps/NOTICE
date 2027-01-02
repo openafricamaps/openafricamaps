@@ -43,7 +43,15 @@ Fira Sans and Fira Code (SIL Open Font License 1.1).
 
 Administrative boundaries
 -------------------------
-Boundaries (ADM0 to ADM3) are downloaded at import time from the OCHA Common
-Operational Datasets (COD-AB) on the Humanitarian Data Exchange
-(https://data.humdata.org). Licences vary by country (most are CC BY-IGO
-3.0); check the dataset page of each country you import.
+One file by country, made by scripts/build-boundaries.mjs, with the outlines
+simplified by OpenAfricaMaps. Sources:
+
+- 45 countries: national services, through the Common Operational Datasets
+  (COD-AB) of OCHA, https://data.humdata.org (CC BY-IGO 3.0);
+- Algeria, Benin, Cabo Verde, Egypt, Equatorial Guinea, Guinea-Bissau and São
+  Tomé and Príncipe: (c) OpenStreetMap contributors (ODbL 1.0; these files stay
+  under this licence);
+- Congo: FAO. 2024. Global Administrative Unit Layers (GAUL) (CC BY 4.0);
+- Togo: World Bank Official Boundaries, through geoBoundaries (CC BY 4.0).
+
+docs/wiki/Sources-des-limites.md gives the publisher and the date of each one.

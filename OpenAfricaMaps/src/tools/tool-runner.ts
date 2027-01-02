@@ -186,6 +186,14 @@ export function buildInvocation(
 }
 
 /**
+ * With Docker on Windows, a read of the shared data folder needs one block of
+ * memory in a single piece, and fails for a moment when there is none, even
+ * with gigabytes free.
+ */
+const SHARED_FOLDER_ERROR = /(Read|Write) failed: Cannot allocate memory/;
+const RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
+
+/**
  * Runs a tool to completion. Output lines are passed to `onOutput`; a non-zero
  * exit rejects with the end of stderr, which is where tools explain failures.
  */
@@ -202,11 +210,24 @@ export async function runTool(
     await execute('docker', ['rm', '--force', name]).catch(() => undefined);
     invocation.args.splice(2, 0, '--name', name);
   }
-  await execute(invocation.executable, invocation.args, {
-    env: invocation.env,
-    onOutput,
-    name: command.tool,
-  });
+  // Every command writes its result again from the start: trying again is safe.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await execute(invocation.executable, invocation.args, {
+        env: invocation.env,
+        onOutput,
+        name: command.tool,
+      });
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt];
+      const message = error instanceof Error ? error.message : String(error);
+      if (delay === undefined || !SHARED_FOLDER_ERROR.test(message)) {
+        throw error;
+      }
+      onOutput?.(`${message} Trying again in ${delay / 1000} s.`);
+      await wait(delay);
+    }
+  }
 }
 
 /** The same for every run of one installation, told apart by its data. */
@@ -255,11 +276,15 @@ function execute(
         ),
       ),
     );
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
       if (code === 0) return resolve();
+      const reason =
+        signal === 'SIGKILL' || code === 137
+          ? 'stopped by the system, most often for lack of memory'
+          : `exit ${code ?? signal}`;
       reject(
         new Error(
-          `${name} failed (exit ${code}): ${stderrTail.trim().slice(-2000)}`,
+          `${name} failed (${reason}): ${stderrTail.trim().slice(-2000)}`,
         ),
       );
     });

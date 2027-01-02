@@ -36,8 +36,8 @@ const SOURCES: Source[] = [
     name: '&copy; OpenStreetMap contributors',
     license: 'ODbL-1.0',
     text: {
-      fr: "Données cartographiques, réseaux routiers, localités, rues et points d'intérêt.",
-      en: 'Map data, road networks, localities, streets and points of interest.',
+      fr: "Données cartographiques, réseaux routiers, localités, rues et points d'intérêt ; limites administratives de quelques pays.",
+      en: 'Map data, road networks, localities, streets and points of interest; administrative boundaries of a few countries.',
     },
     link: 'https://www.openstreetmap.org/copyright',
   },
@@ -45,19 +45,19 @@ const SOURCES: Source[] = [
     name: 'OCHA — Common Operational Datasets (COD-AB)',
     license: 'CC-BY-IGO',
     text: {
-      fr: 'Limites administratives officielles (régions, départements, communes…).',
-      en: 'Official administrative boundaries (regions, districts, municipalities…).',
+      fr: 'Limites administratives officielles (régions, départements, communes…). Contours simplifiés par OpenAfricaMaps.',
+      en: 'Official administrative boundaries (regions, districts, municipalities…). Outlines simplified by OpenAfricaMaps.',
     },
     link: 'https://data.humdata.org/dashboards/cod',
   },
   {
-    name: 'geoBoundaries (gbOpen)',
+    name: 'FAO (GAUL 2024) · World Bank',
     license: 'CC-BY-4.0',
     text: {
-      fr: "Limites administratives complémentaires lorsque COD-AB n'est pas disponible.",
-      en: 'Additional administrative boundaries where COD-AB is not available.',
+      fr: 'Limites administratives du Congo (FAO) et du Togo (Banque mondiale). Contours simplifiés par OpenAfricaMaps.',
+      en: 'Administrative boundaries of the Congo (FAO) and of Togo (World Bank). Outlines simplified by OpenAfricaMaps.',
     },
-    link: 'https://www.geoboundaries.org/',
+    link: 'https://creativecommons.org/licenses/by/4.0/',
   },
   {
     name: 'Overture Maps Foundation',
@@ -102,6 +102,7 @@ const TEXTS = {
     subtitle:
       'Mentions légales des données cartographiques et logiciels open-source',
     operator: 'Exploitant de ce service',
+    boundaries: 'Limites administratives, pays par pays',
     footer:
       'Cette page est servie directement par cette instance OpenAfricaMaps afin que les mentions légales restent accessibles en un clic depuis toute carte utilisant le SDK.',
   },
@@ -109,13 +110,23 @@ const TEXTS = {
     title: 'Licenses &amp; Attributions',
     subtitle: 'Legal notices of the map data and open-source software',
     operator: 'Operator of this service',
+    boundaries: 'Administrative boundaries, country by country',
     footer:
       'This page is served by this OpenAfricaMaps installation, so that the legal notices stay one click away from every map that uses the SDK.',
   },
 } satisfies Record<LegalLanguage, unknown>;
 
+/** A country of this installation, and what its boundaries ask to mention. */
+export interface CountryBoundarySource {
+  name: string;
+  boundarySource: string | null;
+}
+
 /** The legal page, with the operator when the settings name one. */
-export function legalPage(language: LegalLanguage): string {
+export function legalPage(
+  language: LegalLanguage,
+  countries: CountryBoundarySource[] = [],
+): string {
   const texts = TEXTS[language];
   return `<!DOCTYPE html>
 <html lang="${language}">
@@ -134,7 +145,7 @@ export function legalPage(language: LegalLanguage): string {
         <p class="sub">${texts.subtitle}</p>
       </div>
     </header>
-${operatorCard(texts.operator)}${SOURCES.map((source) => sourceCard(source, language)).join('')}
+${operatorCard(texts.operator)}${SOURCES.map((source) => sourceCard(source, language)).join('')}${countriesCard(texts.boundaries, countries)}
     <footer>${texts.footer}</footer>
   </main>
 </body>
@@ -151,6 +162,25 @@ function operatorCard(title: string): string {
     <section class="card">
       <h2><span>${title}</span></h2>
       <p>${escapeHtml(who.name)}${contact}</p>
+    </section>
+`;
+}
+
+function countriesCard(
+  title: string,
+  countries: CountryBoundarySource[],
+): string {
+  const lines = countries
+    .filter((country) => country.boundarySource)
+    .map(
+      ({ name, boundarySource }) =>
+        `<p>${escapeHtml(name)} — ${escapeHtml(boundarySource!)}</p>`,
+    );
+  if (lines.length === 0) return '';
+  return `
+    <section class="card">
+      <h2><span>${title}</span></h2>
+      ${lines.join('\n      ')}
     </section>
 `;
 }

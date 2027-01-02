@@ -1,8 +1,6 @@
 import { Controller, Get, Param, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { createReadStream } from 'fs';
 import type { Response } from 'express';
-import { pipeline } from 'node:stream';
 import { EndpointScope } from '../decorators/endpoint-scope.decorator';
 import { PublicApiEndpoint } from '../decorators/public-endpoint.decorator';
 import type { PublicRequest } from '../guards/public-request.types';
@@ -16,7 +14,7 @@ import {
 } from '../maps/vector-tile';
 import { PublicApiError, PublicErrorCode } from '../public-api.errors';
 import { keepAnswer } from './cache-policy';
-import { matchesEtag, parseByteRange } from './ranged-file';
+import { matchesEtag, parseByteRange, sendBytes } from './ranged-file';
 import { API } from '../api-catalog';
 
 /**
@@ -66,8 +64,7 @@ export class PublicTilesController {
       res.status(200);
       res.type('application/vnd.pmtiles');
       res.setHeader('Content-Length', String(info.size));
-      // `pipeline` closes the file when the client hangs up; `pipe` would not.
-      pipeline(createReadStream(info.path), res, () => undefined);
+      sendBytes(res, info.path, null);
       return;
     }
 
@@ -86,7 +83,7 @@ export class PublicTilesController {
       `bytes ${parsed.start}-${parsed.end}/${info.size}`,
     );
     res.setHeader('Content-Length', String(parsed.end - parsed.start + 1));
-    pipeline(createReadStream(info.path, parsed), res, () => undefined);
+    sendBytes(res, info.path, parsed);
   }
 
   @Get('basemap/:z/:x/:y')

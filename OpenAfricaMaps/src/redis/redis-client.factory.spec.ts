@@ -15,14 +15,16 @@ describe('watchConnection', () => {
     const client = new EventEmitter();
     const logger = { log: jest.fn(), warn: jest.fn() };
     const states: boolean[] = [];
-    watchConnection(client as unknown as Redis, logger, (up) =>
-      states.push(up),
+    const expectClose = watchConnection(
+      client as unknown as Redis,
+      logger,
+      (up) => states.push(up),
     );
     const fail = (message: string) => {
       client.emit('error', new Error(message));
       client.emit('close');
     };
-    return { client, logger, states, fail };
+    return { client, logger, states, fail, expectClose };
   }
 
   it('is connected once Redis is ready, not before', () => {
@@ -49,5 +51,14 @@ describe('watchConnection', () => {
     client.emit('close');
     expect(logger.warn).toHaveBeenCalledTimes(3);
     expect(states).toEqual([false, false, true, false]);
+  });
+
+  it('does not log a connection closed on purpose', () => {
+    const { client, logger, states, expectClose } = watch();
+    client.emit('ready');
+    expectClose();
+    client.emit('close');
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(states).toEqual([true, false]);
   });
 });

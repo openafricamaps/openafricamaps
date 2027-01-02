@@ -72,6 +72,9 @@ export function errorText(error: unknown): string {
     if (error.status === 401 || error.status === 403) {
       return tr('The service asks for a valid access key. Add it in the settings.', 'Le service demande une clé d\'accès valable. Ajoutez-la dans les réglages.');
     }
+    if (error.field === 'avoid') {
+      return tr('These cannot be avoided together. Remove one of them.', 'Impossible de tout éviter à la fois. Retirez un des choix.');
+    }
     const known = CODES[error.code];
     if (known) return known;
     if (error.status === 503) return tr('The service is not available right now. Try again in a moment.', 'Le service n\'est pas disponible pour le moment. Réessayez dans un instant.');

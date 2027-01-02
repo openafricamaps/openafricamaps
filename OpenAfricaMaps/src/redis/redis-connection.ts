@@ -16,13 +16,14 @@ export class RedisConnection implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('RedisService');
   private client: Redis | null = null;
   private isConnected = false;
+  private expectClose: () => void = () => undefined;
 
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit() {
     try {
       this.client = createRedisClient(this.configService);
-      watchConnection(
+      this.expectClose = watchConnection(
         this.client,
         this.logger,
         (up) => (this.isConnected = up),
@@ -40,6 +41,7 @@ export class RedisConnection implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy() {
     if (!this.client) return;
+    this.expectClose();
     try {
       await this.client.quit();
       this.logger.log('Redis client disconnected gracefully');

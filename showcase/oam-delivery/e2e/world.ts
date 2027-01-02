@@ -166,8 +166,12 @@ export class Phone {
     await this.tap('play-route');
     await this.says('turn', /\S/, 30_000);
     // Sans position avant, « Simuler » choisit un départ, puis « Rouler » avance. Avec une, il avance tout de suite.
+    // Le bouton peut alors s'effacer pendant le clic : sur une machine lente, le clic l'attendrait pour rien.
     const roll = this.part('play-route');
-    if (await roll.isVisible()) await roll.click();
+    await expect(async () => {
+      if (await roll.isVisible()) await roll.click({ timeout: 2_000 });
+      await expect(roll).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await this.says('trip-left', /Arrivé/, 150_000);
     await this.tap('arrived');
   }

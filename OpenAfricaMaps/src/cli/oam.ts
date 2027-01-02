@@ -1,9 +1,16 @@
 import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { GeoJobStatus } from '@prisma/client';
 import { AFRICAN_COUNTRIES } from '../geo-ops/catalog/africa-countries';
 import { GeoCountryAdminService } from '../geo-ops/countries/geo-country-admin.service';
+import {
+  forgetOwnBoundaries,
+  keepOwnBoundaries,
+} from '../geo-ops/boundaries/boundary-store';
+import { findCountryOrFail } from '../geo-ops/countries/country.lookup';
 import { GeoCountryQueryService } from '../geo-ops/countries/geo-country-query.service';
 import { GeoJobLauncherService } from '../geo-ops/countries/geo-job-launcher.service';
 import { GeoJobsService } from '../geo-ops/geo-jobs.service';
@@ -13,6 +20,7 @@ import { OverturePlacesEngine } from '../geo-ops/engines/overture-places.engine'
 import { OfflinePackBuilder } from '../geo-ops/offline/offline-pack.builder';
 import { UpdateCheckService } from '../geo-ops/schedule/update-check.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { dataDir } from '../tools/data-dir';
 import { WorkerModule } from '../worker.module';
 import { runDoctor } from './doctor';
 import { setting } from '../settings/runtime-settings';
@@ -36,6 +44,10 @@ Data
   import <code> [--wait] [--no-follow-ups]
                                  Import (or re-import) a country; routing and
                                  basemap follow unless --no-follow-ups is set
+  boundaries <code> [file...] [--reset] [--wait]
+                                 Re-import the administrative areas only. With
+                                 GeoJSON files (one, or one by level), yours
+                                 replace ours; --reset goes back to ours
   update [code...] [--force] [--wait]
                                  Re-import countries whose OSM extract changed
   routing [--wait]               Rebuild routing for all imported countries
@@ -187,6 +199,22 @@ async function dispatch(
       const job = await launcher.startImport(args[0], 'cli', {
         skipFollowUps: flags.has('no-follow-ups'),
       });
+      return afterQueue(app, job.id, wait);
+    }
+    case 'boundaries': {
+      requireArgs(args, 1, 'oam boundaries <code> [file...] [--reset]');
+      const [code, ...files] = args;
+      const country = await findCountryOrFail(app.get(PrismaService), code);
+      if (files.length > 0) {
+        const { areas } = await keepOwnBoundaries(
+          country.code,
+          files.map(inDataDir),
+        );
+        console.log(`Your areas of ${country.name}: ${countByLevel(areas)}.`);
+      } else if (flags.has('reset')) {
+        await forgetOwnBoundaries(country.code);
+      }
+      const job = await launcher.startBoundaries(country.id, 'cli');
       return afterQueue(app, job.id, wait);
     }
     case 'update': {
@@ -433,6 +461,22 @@ function printCatalogue(installed: Set<string>): void {
     );
   }
   console.log('\n● installed. Add one with: oam add <code>');
+}
+
+/** A file of the data folder can be given by its name alone. */
+function inDataDir(file: string): string {
+  return existsSync(file) ? file : resolve(dataDir(), file);
+}
+
+function countByLevel(areas: Array<{ level: number }>): string {
+  const counts = new Map<number, number>();
+  for (const { level } of areas) {
+    counts.set(level, (counts.get(level) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(([level, count]) => `${count} of level ${level}`)
+    .join(', ');
 }
 
 function requireArgs(args: string[], count: number, usage: string): void {

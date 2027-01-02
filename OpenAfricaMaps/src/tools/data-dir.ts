@@ -6,6 +6,7 @@ import { isAbsolute, join, resolve } from 'path';
  * Large and rebuildable, never committed.
  *
  *   <OAM_DATA_DIR>/
+ *     boundaries/ administrative areas by country: see `boundary-store.ts`
  *     extracts/   <region>-latest.osm.pbf (+ .meta.json), working files
  *     osrm/       <profile>/<version>/<profile>.osrm.*  and  <profile>/current
  *     tiles/      <version>/basemap.pmtiles (+ meta.json)  and  current
@@ -23,7 +24,7 @@ export function dataDir(): string {
 }
 
 export type DataArea =
-  'extracts' | 'osrm' | 'tiles' | 'offline' | 'sources' | 'tmp';
+  'boundaries' | 'extracts' | 'osrm' | 'tiles' | 'offline' | 'sources' | 'tmp';
 
 /** Absolute path of `parts` inside a data area. */
 export function dataPath(area: DataArea, ...parts: string[]): string {

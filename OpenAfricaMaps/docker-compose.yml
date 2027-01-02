@@ -42,6 +42,9 @@ services:
   postgres:
     image: postgis/postgis:16-3.4
     restart: unless-stopped
+    # The default, 4, is meant for hard disks: with several countries, a search
+    # by name would then read all the places instead of their index.
+    command: ['postgres', '-c', 'random_page_cost=1.1']
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -79,7 +82,9 @@ services:
         if [ -n "$$REDIS_PASSWORD" ]; then
           set -- "$$@" --requirepass "$$REDIS_PASSWORD"
         fi
-        exec redis-server "$$@"
+        # The script of the image runs Redis as its own user: as root, without
+        # the right to write in /data, its first save blocks every write.
+        exec docker-entrypoint.sh redis-server "$$@"
     ports:
       - '127.0.0.1:${REDIS_PORT:-6379}:6379'
     volumes:
@@ -167,6 +172,7 @@ services:
       # Java heap for Planetiler (used only when OAM_BASEMAP_PROVIDER=oam).
       OAM_PLANETILER_MEMORY: ${OAM_PLANETILER_MEMORY:-2g}
       OAM_EXTRACTS_BASE_URL: ${OAM_EXTRACTS_BASE_URL:-}
+      OAM_BOUNDARIES_BASE_URL: ${OAM_BOUNDARIES_BASE_URL:-}
       OAM_ROUTING_AFTER_IMPORT: ${OAM_ROUTING_AFTER_IMPORT:-true}
       OAM_TILES_AFTER_IMPORT: ${OAM_TILES_AFTER_IMPORT:-true}
       PRISMA_LOG_QUERIES: ${PRISMA_LOG_QUERIES:-}

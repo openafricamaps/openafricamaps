@@ -7,6 +7,7 @@ import {
   escapeLikePattern,
 } from '../../../common/utils/sql-like.util';
 import { PrismaService } from '../../../prisma/prisma.service';
+import type { LatLng } from '../../coordinates';
 import type {
   GeocodingAddress,
   GeocodingResult,
@@ -24,6 +25,9 @@ import {
 
 /** Candidates kept per source before ranking: enough to rank well, few enough to stay fast. */
 const CANDIDATES = 60;
+
+/** For a type alone, read first: in a town it gives every candidate. */
+const NEAREST_METERS = 50_000;
 
 /** Reverse geocoding: street and place within these distances (m) of the point. */
 const REVERSE_STREET_METERS = 60;
@@ -97,7 +101,8 @@ export class LocalGeocodingProvider {
     if (normalized.length < 2) return [];
 
     const limit = options.limit ?? numberSetting('GEOCODING_LIMIT');
-    const countries = options.countryCodes?.map((c) => c.toUpperCase()) ?? null;
+    const countries = await this.readyCountries(options.countryCodes ?? null);
+    if (countries.length === 0) return [];
     const bias = options.bias;
 
     const [streets, pois, byType] = await Promise.all([
@@ -176,11 +181,13 @@ export class LocalGeocodingProvider {
         rank: score({
           kind: isType
             ? type?.rest.length
-              ? ctxRestHits === type.rest.length
-                ? 'prefix'
-                : ctxRestHits > 0
-                  ? 'word'
-                  : 'fuzzy'
+              ? p.nameSearch.trim() === normalized
+                ? 'exact'
+                : ctxRestHits === type.rest.length
+                  ? 'prefix'
+                  : ctxRestHits > 0
+                    ? 'word'
+                    : 'fuzzy'
               : 'exact'
             : named
               ? matchKind(p.nameSearch, normalized)
@@ -290,11 +297,26 @@ export class LocalGeocodingProvider {
     return null;
   }
 
+  /**
+   * Identifiers of the countries to search. Read first: with their number and
+   * their values, PostgreSQL uses the index of the country. From a subquery, a
+   * search in Morocco read the matching places of the whole continent.
+   */
+  private async readyCountries(
+    codes: string[] | null = null,
+  ): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT c.id FROM countries c
+       WHERE c.status = 'READY'
+         AND ${codes ? Prisma.sql`upper(c.code) = ANY(${codes.map((c) => c.toUpperCase())})` : Prisma.sql`TRUE`}`);
+    return rows.map((r) => r.id);
+  }
+
   // ── Streets ───────────────────────────────────────────────────────────────
 
   private async streets(
     normalized: string,
-    countries: string[] | null,
+    countries: string[],
     bias: GeocodingSearchOptions['bias'],
   ): Promise<StreetRow[]> {
     const dist = distanceSql(bias, Prisma.sql`s.geom`);
@@ -312,8 +334,7 @@ export class LocalGeocodingProvider {
                    ST_LineInterpolatePoint(ST_GeometryN(s.geom, 1), 0.5) AS pt,
                    ${dist} AS dist
               FROM streets s
-              JOIN countries c ON c.id = s."countryId" AND c.status = 'READY'
-             WHERE ${countryFilter(countries)}
+             WHERE s."countryId" = ANY(${countries})
                AND (${containsAll(normalized, 's."nameNormalized"')}
                     OR s."nameNormalized" % ${normalized})
           ) candidates
@@ -327,26 +348,28 @@ export class LocalGeocodingProvider {
 
   private pois(
     normalized: string,
-    countries: string[] | null,
+    countries: string[],
     bias: GeocodingSearchOptions['bias'],
   ): Promise<PoiSearchRow[]> {
     const dist = distanceSql(bias, Prisma.sql`p.location::geometry`);
-    return this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
+    return nearestFirst(normalized, bias, (around) =>
+      this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
       SELECT ${PLACE_COLUMNS},
              similarity(p."nameNormalized", ${normalized}) AS sim, ${dist} AS dist
         FROM places p
-        JOIN countries c ON c.id = p."countryId" AND c.status = 'READY'
-       WHERE ${countryFilter(countries)}
+       WHERE p."countryId" = ANY(${countries})
+         ${around}
          AND (${containsMost(normalized, 'p."nameNormalized"')}
               OR p."nameNormalized" % ${normalized})
-       ORDER BY sim DESC, dist NULLS LAST, p.id
-       LIMIT ${CANDIDATES}`);
+       ORDER BY ${placeOrder(normalized, bias)}, p.id
+       LIMIT ${CANDIDATES}`),
+    );
   }
 
   /** "pharmacie": pharmacies, nearest first, even without the word in their name. */
   private poisOfType(
     normalized: string,
-    countries: string[] | null,
+    countries: string[],
     bias: GeocodingSearchOptions['bias'],
   ): Promise<PoiSearchRow[]> {
     const type = typeQuery(normalized);
@@ -364,19 +387,21 @@ export class LocalGeocodingProvider {
             OR coalesce(a."nameNormalized", '') LIKE ${pattern})`;
         })}`
       : Prisma.empty;
-    return this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
+    return nearestFirst(normalized, bias, (around) =>
+      this.prisma.$queryRaw<PoiSearchRow[]>(Prisma.sql`
       SELECT ${PLACE_COLUMNS},
              trim(coalesce(l."nameNormalized", '') || ' ' || coalesce(a."nameNormalized", '')) AS "geoContext",
              similarity(p."nameNormalized", ${normalized}) AS sim, ${dist} AS dist
         FROM ${type.rest.length ? placesNearTokens(type.rest, ofType) : Prisma.sql`places p`}
-        JOIN countries c ON c.id = p."countryId" AND c.status = 'READY'
         LEFT JOIN localities l ON l.id = p."localityId"
         LEFT JOIN admin_area a ON a.id = p."adminAreaId"
-       WHERE ${countryFilter(countries)}
+       WHERE p."countryId" = ANY(${countries})
+         ${around}
          AND ${ofType}
          ${named}
-       ORDER BY sim DESC, dist NULLS LAST, p.name, p.id
-       LIMIT ${CANDIDATES}`);
+       ORDER BY ${placeOrder(normalized, bias)}, p.name, p.id
+       LIMIT ${CANDIDATES}`),
+    );
   }
 
   // ── Address: neighbourhood, city, region, country ─────────────────────────
@@ -412,7 +437,8 @@ export class LocalGeocodingProvider {
        CROSS JOIN LATERAL (SELECT ST_SetSRID(ST_MakePoint(t.lng, t.lat), 4326) AS g) p
        LEFT JOIN LATERAL (
          SELECT c.code, c.name FROM countries c
-          WHERE c.boundary IS NOT NULL AND ST_Covers(c.boundary, p.g)
+          -- The box first: a whole boundary can hold 500,000 points.
+          WHERE c.boundary && p.g AND ST_Covers(c.boundary, p.g)
           LIMIT 1
        ) co ON TRUE
        ORDER BY t.i`);
@@ -435,12 +461,6 @@ const PLACE_COLUMNS = Prisma.sql`
   coalesce(p."osmKey", 'place=yes') AS "osmKey",
   p.address, p."nameNormalized" AS "nameSearch",
   p.longitude AS lng, p.latitude AS lat`;
-
-function countryFilter(countries: string[] | null): Prisma.Sql {
-  return countries
-    ? Prisma.sql`upper(c.code) = ANY(${countries})`
-    : Prisma.sql`TRUE`;
-}
 
 /** Same label within 300 m: the same place, mapped twice. */
 const SAME_PLACE_METERS = 300;
@@ -551,8 +571,47 @@ function distanceSql(
   geometry: Prisma.Sql,
 ) {
   return bias
-    ? Prisma.sql`ST_Distance(${geometry}::geography, ST_SetSRID(ST_MakePoint(${bias.longitude}, ${bias.latitude}), 4326)::geography)`
+    ? Prisma.sql`ST_Distance(${geometry}::geography, ${pointOf(bias)})`
     : Prisma.sql`NULL::float8`;
+}
+
+/**
+ * For a type alone ("hotel"), the nearest places: by name, those called exactly
+ * "Hotel" in other countries would take the room of the hotels around.
+ */
+function placeOrder(
+  normalized: string,
+  bias: GeocodingSearchOptions['bias'],
+): Prisma.Sql {
+  return bias && isTypeAlone(normalized)
+    ? Prisma.sql`p.location <-> ${pointOf(bias)}, sim DESC`
+    : Prisma.sql`sim DESC, dist NULLS LAST`;
+}
+
+/**
+ * Same places as one search of the whole continent, which is only made when
+ * there are too few around: it would compare the distance of every school.
+ */
+async function nearestFirst(
+  normalized: string,
+  bias: GeocodingSearchOptions['bias'],
+  find: (around: Prisma.Sql) => Promise<PoiSearchRow[]>,
+): Promise<PoiSearchRow[]> {
+  if (bias && isTypeAlone(normalized)) {
+    const near = await find(
+      Prisma.sql`AND ST_DWithin(p.location, ${pointOf(bias)}, ${NEAREST_METERS})`,
+    );
+    if (near.length === CANDIDATES) return near;
+  }
+  return find(Prisma.empty);
+}
+
+function isTypeAlone(normalized: string): boolean {
+  return typeQuery(normalized)?.rest.length === 0;
+}
+
+function pointOf({ longitude, latitude }: LatLng): Prisma.Sql {
+  return Prisma.sql`ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography`;
 }
 
 /** "Rue 14, Hamdallaye, Bamako": the name, then where it is, without repeats. */

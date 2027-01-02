@@ -1,7 +1,7 @@
 import type { MatrixRequest, MatrixResult } from '../routing-operations.types';
 import { resolveDurationSeconds } from './duration';
 import type { OsrmServiceCall } from './osrm-client';
-import { ENGINE } from './osrm.config';
+import { ENGINE, roadRadiuses } from './osrm.config';
 
 /**
  * Matrice des distances et durées — service `/table` d'OSRM.
@@ -26,6 +26,7 @@ export async function osrmMatrix(
     sources,
     destinations,
     annotations: 'duration,distance',
+    radiuses: roadRadiuses(all.length),
   });
 
   const { payload, modeFallback } = await callOsrm<{

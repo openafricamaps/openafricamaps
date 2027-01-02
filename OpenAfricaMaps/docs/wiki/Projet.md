@@ -51,6 +51,8 @@ Numéro de requête → clé, droits et limite (`ApiKeyGuard`) → contrôle des
 
 Les SDK Flutter, React Native, Kotlin, Swift et Laravel ont leurs propres tests, et chacun son fichier `.github/workflows/sdk-….yml`. Le site (`site.yml`), l'application mobile (`mobile-app.yml`) et chaque application du showcase (`showcase-….yml`) ont aussi le leur. GitHub ne lance que ceux des dossiers modifiés ; les commandes sont dans `CONTRIBUTING.md`. Quand une méthode s'ajoute au SDK JavaScript, les tests de Kotlin, Swift et Laravel échouent tant qu'elle y manque.
 
+Chaque SDK a aussi des tests « en direct », qui lisent un service en marche contenant le Mali : donnez son adresse dans `OAM_URL`, par exemple `http://localhost:3005`. Kotlin lit la clé dans `OAM_KEY`, Laravel dans `OAM_API_KEY`. Ceux de Flutter, de React Native et de Swift, et les parcours du site (`pnpm test:e2e`), n'en envoient pas : lancez-les avec un service de développement, ouvert sans clé.
+
 Ces tests ne remplacent pas un essai sur de vraies données. Après un changement de la carte ou des trajets, essayez-le sur un pays importé.
 
 ## Les mises à jour des dépendances
@@ -127,8 +129,7 @@ Une erreur sur la carte se corrige dans [OpenStreetMap](https://www.openstreetma
 | :--- | :--- |
 | Code et SDK | Apache 2.0 |
 | Données OpenStreetMap | ODbL 1.0 : « © OpenStreetMap contributors » obligatoire |
-| Frontières COD-AB | CC BY-IGO le plus souvent, selon le pays |
-| Frontières geoBoundaries | CC BY 4.0 |
+| Limites administratives | CC BY-IGO, ODbL ou CC BY 4.0, [selon le pays](Sources-des-limites.md) |
 | Lieux Overture | Selon le contributeur |
 | Police Noto Sans | SIL OFL 1.1 |
 | Styles et icônes Protomaps | BSD 3 et CC0 ; MIT |

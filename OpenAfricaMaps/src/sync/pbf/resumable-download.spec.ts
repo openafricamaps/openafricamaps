@@ -52,17 +52,18 @@ describe('Download that goes on after a cut', () => {
   }
 
   /** A server that knows `Range`, and cuts its first answers short. */
-  function serve(file: Buffer, etag: string, cuts: number) {
+  function serve(file: Buffer, modified: string, cuts: number) {
     answer = (req, res) => {
-      const same = req.headers['if-range'] === etag;
-      const from = same
-        ? Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0)
-        : 0;
+      const from = Number(
+        /bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0,
+      );
       const rest = file.subarray(from);
       res.writeHead(from > 0 ? 206 : 200, {
-        ETag: etag,
-        'Last-Modified': MODIFIED,
+        'Last-Modified': modified,
         'Content-Length': rest.length,
+        ...(from > 0 && {
+          'Content-Range': `bytes ${from}-${file.length - 1}/${file.length}`,
+        }),
       });
       if (cuts-- > 0) {
         res.write(rest.subarray(0, 3000));
@@ -70,31 +71,52 @@ describe('Download that goes on after a cut', () => {
       } else res.end(rest);
     };
   }
+  /** The first answer is cut short, then the server is down. */
+  function serveThenFail(file: Buffer) {
+    serve(file, MODIFIED, 1);
+    const first = answer;
+    answer = (req, res) => {
+      first(req, res);
+      answer = (_req, down) => void down.writeHead(503).end();
+    };
+  }
   const target = () => join(dir, 'mali.osm.pbf');
   const download = () => downloadFile(url, target(), undefined, 1);
 
   it('asks only for the missing bytes, and gives back the whole file', async () => {
-    serve(FILE, '"a"', 2);
+    serve(FILE, MODIFIED, 2);
     await expect(download()).resolves.toBe(MODIFIED);
     expect(readFileSync(target()).equals(FILE)).toBe(true);
     expect(ranges).toEqual([undefined, 'bytes=3000-', 'bytes=6000-']);
     expect(readdirSync(dir)).toEqual(['mali.osm.pbf']);
   });
 
-  it('goes on at the next call when every attempt was cut', async () => {
-    serve(Buffer.concat([FILE, FILE]), '"a"', 4);
-    await expect(download()).rejects.toThrow();
-    expect(readdirSync(dir)).not.toContain('mali.osm.pbf');
+  it('does not give up while each attempt brings something', async () => {
+    const large = Buffer.concat([FILE, FILE, FILE]);
+    serve(large, MODIFIED, 9);
     await download();
-    expect(ranges.at(-1)).toBe('bytes=12000-');
-    expect(readFileSync(target())).toHaveLength(20_000);
+    expect(ranges).toHaveLength(10);
+    expect(readFileSync(target()).equals(large)).toBe(true);
+  });
+
+  it('gives up when nothing comes any more, and goes on at the next call', async () => {
+    serveThenFail(FILE);
+    await expect(download()).rejects.toThrow('HTTP 503');
+    expect(ranges).toHaveLength(6);
+    expect(readdirSync(dir)).not.toContain('mali.osm.pbf');
+    // Another server of the mirror, which dates the same file minutes later.
+    serve(FILE, 'Wed, 30 Dec 2026 23:55:29 GMT', 0);
+    await download();
+    expect(ranges.at(-1)).toBe('bytes=3000-');
+    expect(readFileSync(target()).equals(FILE)).toBe(true);
   });
 
   it('starts again when the server has a newer file', async () => {
-    serve(Buffer.concat([FILE, FILE]), '"a"', 4);
+    serveThenFail(FILE);
     await expect(download()).rejects.toThrow();
-    const newer = Buffer.from('new'.repeat(2000));
-    serve(newer, '"b"', 0);
+    // The same size on purpose: only the date tells them apart.
+    const newer = Buffer.from('9876543210'.repeat(1000));
+    serve(newer, 'Thu, 31 Dec 2026 23:53:26 GMT', 0);
     await download();
     expect(readFileSync(target()).equals(newer)).toBe(true);
   });

@@ -15,6 +15,9 @@ const MAX_LOG_ENTRIES = 500;
 /** Journal d'un travail, tel que l'interface l'affiche. */
 @Injectable()
 export class GeoJobLogService {
+  /** La dernière écriture : deux lignes en même temps en perdraient une. */
+  private last: Promise<void> = Promise.resolve();
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -24,22 +27,27 @@ export class GeoJobLogService {
    * qu'il décrit, et rend la ligne illisible dans l'interface. On conserve les
    * plus RÉCENTES — ce sont elles qui expliquent un échec.
    */
-  async log(
+  log(
     jobId: string,
     message: string,
     level: JobLogEntry['level'] = 'info',
-  ) {
+  ): Promise<void> {
+    const entry = { at: new Date().toISOString(), level, message };
+    const written = this.last.then(() => this.append(jobId, entry));
+    this.last = written.catch(() => undefined);
+    return written;
+  }
+
+  private async append(jobId: string, entry: JobLogEntry): Promise<void> {
     const job = await this.prisma.geoJob.findUnique({
       where: { id: jobId },
       select: { logs: true },
     });
     if (!job) return;
 
-    const logs = ((job.logs as unknown as JobLogEntry[] | null) ?? []).concat({
-      at: new Date().toISOString(),
-      level,
-      message,
-    });
+    const logs = ((job.logs as unknown as JobLogEntry[] | null) ?? []).concat(
+      entry,
+    );
 
     await this.prisma.geoJob.update({
       where: { id: jobId },

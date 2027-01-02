@@ -15,16 +15,8 @@ import { JOB_TYPE_AVAILABILITY } from '../jobs/job-type-availability';
  * Pilotage géographique — surface INTERNE `/v1/admin/geo`.
  *
  * ⚠️ Rien ici n'appartient à l'API publique `/v1`. Ces routes déclenchent
- * des travaux lourds et modifient le référentiel : elles sont réservées au
- * back-office, derrière session et permissions.
- *
- * CHAQUE ACTION DANGEREUSE A SA PROPRE PERMISSION, et non une permission
- * « admin » globale : lancer un import de pays et consulter des statistiques ne
- * relèvent pas du même niveau de confiance.
- *
- * ⚠️ Après déploiement, lancer `pnpm sync:permissions` — sans quoi ces routes
- * sont refusées à TOUT LE MONDE, administrateurs compris, puisque les
- * permissions n'existent pas encore en base.
+ * des travaux lourds et modifient le référentiel : elles demandent toutes
+ * `OAM_ADMIN_TOKEN`, vérifié par `GeoAdminController`.
  */
 @GeoAdminController()
 export class GeoCountriesController {
