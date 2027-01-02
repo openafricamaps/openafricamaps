@@ -32,6 +32,9 @@ updates:
       # TypeScript 6 needs changes to the project configuration.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # React Native 0.89 is built with Babel 7. Both move together, by hand.
+      - dependency-name: '@babel/core'
+        update-types: ['version-update:semver-major']
       # The Keyframery components of admin/ are written for this version.
       - dependency-name: '@ui-sdk/*'
       # Follows the Node version of the Dockerfiles.

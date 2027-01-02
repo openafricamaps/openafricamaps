@@ -59,7 +59,7 @@ Ces tests ne remplacent pas un essai sur de vraies données. Après un changemen
 
 Dependabot, l'outil de GitHub, propose les nouvelles versions chaque lundi : une demande groupée au plus par famille (bibliothèques, outils GitHub, images Docker, et chacun des SDK Kotlin, Swift et Laravel). Les versions majeures et les corrections de sécurité arrivent à part. Les règles sont dans `.github/dependabot.yml`.
 
-Six mises à jour ne sont jamais proposées, car elles se font à la main :
+Sept mises à jour ne sont jamais proposées, car elles se font à la main :
 
 | Quoi | Pourquoi |
 | :--- | :--- |
@@ -68,6 +68,7 @@ Six mises à jour ne sont jamais proposées, car elles se font à la main :
 | **NestJS** (version majeure) | Toute la famille change ensemble |
 | **TypeScript** (version majeure) | La configuration du projet est à adapter |
 | **Prisma** (version majeure) | Prisma 8 demande de réécrire les requêtes, le schéma et les migrations. Prisma 7 est maintenu jusqu'au 22 juin 2028 |
+| **Babel** (version majeure) | React Native 0.89 est fait pour Babel 7. Les deux changent ensemble |
 | **Kotlin** (version mineure ou majeure) | Les applications qui utilisent le SDK devraient changer de version aussi. Corrigez alors le minimum annoncé dans `sdks/kotlin/README.md` |
 
 GitHub construit les images Docker quand un `Dockerfile` ou les dépendances changent (`docker.yml`), mais ne les lance pas : après un changement d'image, essayez-la.
