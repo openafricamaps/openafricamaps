@@ -23,13 +23,15 @@ let package = Package(
 
 // Apple systems bring SQLite and SHA-256. Elsewhere, a system library and
 // swift-crypto replace them, for the offline library only.
+// The packages are in lists, not in append(…): Dependabot would read the
+// bracket that closes it as a part of the version.
 #if os(macOS)
   package.targets.append(.target(name: "OpenAfricaMapsOffline", dependencies: ["OpenAfricaMaps"]))
 
   package.products.append(.library(name: "OpenAfricaMapsUI", targets: ["OpenAfricaMapsUI"]))
-  package.dependencies.append(
+  package.dependencies += [
     .package(url: "https://github.com/maplibre/maplibre-gl-native-distribution", from: "7.1.0")
-  )
+  ]
   package.targets.append(
     .target(
       name: "OpenAfricaMapsUI",
@@ -44,10 +46,9 @@ let package = Package(
     )
   )
 #else
-  // On several lines: Dependabot cannot read it when the brackets close together.
-  package.dependencies.append(
+  package.dependencies += [
     .package(url: "https://github.com/apple/swift-crypto", from: "5.0.0")
-  )
+  ]
   package.targets += [
     .systemLibrary(
       name: "CSQLite",
