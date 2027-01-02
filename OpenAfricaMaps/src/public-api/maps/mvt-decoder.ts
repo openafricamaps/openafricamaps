@@ -130,12 +130,15 @@ function unzigzag64(n: bigint): number {
   return Number(signed);
 }
 
-function readPackedVarints(reader: ProtoReader, limit: number): number[] {
-  const out: number[] = [];
+/** One by one: a dense tile holds more numbers than a call takes arguments. */
+function readPackedVarints(
+  reader: ProtoReader,
+  limit: number,
+  out: number[],
+): void {
   while (reader.pos < limit) {
     out.push(reader.readVarint());
   }
-  return out;
 }
 
 function decodeGeometryCommands(
@@ -243,7 +246,7 @@ function parseRawFeature(
     } else if (field === 2) {
       if (wire === 2) {
         const limit = reader.readLengthDelimitedEnd();
-        raw.tagIndices.push(...readPackedVarints(reader, limit));
+        readPackedVarints(reader, limit, raw.tagIndices);
       } else {
         raw.tagIndices.push(reader.readVarint());
       }
@@ -253,7 +256,7 @@ function parseRawFeature(
     } else if (field === 4) {
       if (wire === 2) {
         const limit = reader.readLengthDelimitedEnd();
-        raw.geomCmds.push(...readPackedVarints(reader, limit));
+        readPackedVarints(reader, limit, raw.geomCmds);
       } else {
         raw.geomCmds.push(reader.readVarint());
       }

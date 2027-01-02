@@ -1,4 +1,4 @@
-import { createReadStream } from 'node:fs';
+import { createReadStream } from 'fs';
 import { pipeline } from 'node:stream';
 import type { Response } from 'express';
 import type { PublicRequest } from '../guards/public-request.types';
@@ -64,9 +64,20 @@ export function sendRangedFile(
     'Content-Length',
     String(range ? range.end - range.start + 1 : file.size),
   );
+  sendBytes(res, file.path, range);
+}
+
+/** Sends a file, or a part of it, once the headers are set. */
+export function sendBytes(
+  res: Response,
+  path: string,
+  range: ByteRange | null,
+): void {
+  // The client may already be gone: `pipeline` would throw, the file left open.
+  if (res.destroyed) return;
   // `pipeline` closes the file when the client hangs up, and cuts the response
   // when the file cannot be read; there is nothing left to report by then.
-  pipeline(createReadStream(file.path, range ?? {}), res, () => undefined);
+  pipeline(createReadStream(path, range ?? {}), res, () => undefined);
 }
 
 export function matchesEtag(header: string | undefined, etag: string): boolean {

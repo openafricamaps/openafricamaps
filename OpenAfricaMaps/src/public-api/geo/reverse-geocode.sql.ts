@@ -8,7 +8,10 @@ export function pointGeom(point: LatLng): Prisma.Sql {
   return Prisma.sql`ST_SetSRID(ST_MakePoint(${point.longitude}, ${point.latitude}), 4326)`;
 }
 
-/** Pays couvert contenant le point : frontière, à défaut emprise. */
+/**
+ * Pays couvert contenant le point : frontière, à défaut emprise. Le rectangle
+ * d'abord (`&&`) : une frontière entière peut compter 500 000 points.
+ */
 export function coveredCountryAt(
   prisma: PrismaService,
   geom: Prisma.Sql,
@@ -18,7 +21,7 @@ export function coveredCountryAt(
     FROM countries c
     WHERE c.status = 'READY'
       AND (
-        (c.boundary IS NOT NULL AND ST_Contains(c.boundary, ${geom}))
+        (c.boundary && ${geom} AND ST_Contains(c.boundary, ${geom}))
         OR (c.boundary IS NULL AND c.bbox IS NOT NULL AND ST_Contains(c.bbox, ${geom}))
       )
     ORDER BY (c.boundary IS NOT NULL) DESC

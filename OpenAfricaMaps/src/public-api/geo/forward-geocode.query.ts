@@ -28,7 +28,8 @@ export interface ForwardGeocodeParams {
  * still decides first, then the distance: the small bonuses for a preferred name
  * or language must not put a namesake 300 km away before the one next door.
  * An area counts as far as its centre plus its radius, so that the town of
- * Ségou comes before the region of Ségou.
+ * Ségou comes before the region of Ségou. Without `bias`, the largest place of
+ * that name comes first: the capital São Tomé before the hamlets of Cabo Verde.
  */
 export async function forwardGeocode(
   prisma: PrismaService,
@@ -58,7 +59,7 @@ export async function forwardGeocode(
                 ST_SetSRID(ST_MakePoint(${params.bias.longitude}, ${params.bias.latitude}), 4326)::geography
               ) + radius NULLS LAST,
               score DESC, "entityId"`
-    : Prisma.sql`score DESC`;
+    : Prisma.sql`match DESC, size, score DESC, "entityId"`;
 
   const rows = await prisma.$queryRaw<
     Array<{
@@ -108,6 +109,11 @@ export async function forwardGeocode(
              CASE WHEN g."entityType" = 'LOCALITY' THEN 0
                   ELSE COALESCE(sqrt(ST_Area(COALESCE(a.boundary, c.boundary)::geometry) / pi()) * 111000, 0)
              END AS radius,
+             CASE WHEN g."entityType" = 'COUNTRY' OR l.kind = 'CITY' THEN 0
+                  WHEN g."entityType" = 'ADMIN_AREA' THEN a.level
+                  WHEN l.kind = 'TOWN' THEN 2
+                  WHEN l.kind = 'HAMLET' THEN 6
+                  ELSE 5 END AS size,
              COALESCE(lc.code, ac.code, c.code) AS "countryCode"
         FROM geo_names g
         CROSS JOIN norm
@@ -132,7 +138,7 @@ export async function forwardGeocode(
     ),
     deduped AS (
       SELECT DISTINCT ON ("entityType", "entityId")
-             "entityType", "entityId", name, match, score, lat, lng, radius, "countryCode"
+             "entityType", "entityId", name, match, score, lat, lng, radius, size, "countryCode"
         FROM scored
        ORDER BY "entityType", "entityId", score DESC
     )

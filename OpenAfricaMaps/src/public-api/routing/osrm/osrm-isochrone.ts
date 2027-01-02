@@ -6,7 +6,7 @@ import { buildContour } from './isochrone-geometry';
 import { isochroneSamples } from './isochrone-samples';
 import type { OsrmServiceCall } from './osrm-client';
 import { resolveDurationSeconds } from './duration';
-import { ENGINE } from './osrm.config';
+import { ENGINE, roadRadiuses } from './osrm.config';
 
 /**
  * Zone atteignable en un temps donné — dérivée du service `/table`.
@@ -45,6 +45,8 @@ export async function osrmIsochrone(
     sources: '0',
     destinations: samples.map((_, i) => i + 1).join(';'),
     annotations: 'duration,distance',
+    // The samples may fall at sea or in the desert: only the centre must have a road.
+    radiuses: [roadRadiuses(1), ...samples.map(() => 'unlimited')].join(';'),
   });
 
   const { payload, modeFallback } = await callOsrm<{

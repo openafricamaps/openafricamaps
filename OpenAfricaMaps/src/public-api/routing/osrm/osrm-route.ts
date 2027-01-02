@@ -5,7 +5,13 @@ import { congestionMultiplier } from '../traffic-profile';
 import type { AvoidFeature, RouteRequest, RouteResult } from '../routing.types';
 import { enginesUnavailable, fetchFromMirrors } from './osrm-client';
 import { toRoute } from './osrm-route.mapper';
-import { ENGINE, modeFallbackFor, PROFILE_BY_MODE } from './osrm.config';
+import {
+  ENGINE,
+  MAX_ROAD_DISTANCE_METERS,
+  modeFallbackFor,
+  PROFILE_BY_MODE,
+  roadRadiuses,
+} from './osrm.config';
 import type { OsrmRoute } from './osrm.types';
 
 const OSRM_EXCLUDE_BY_AVOID: Record<AvoidFeature, string> = {
@@ -34,6 +40,7 @@ export async function osrmRoute(
     geometries: 'geojson',
     steps: 'true',
     alternatives: request.alternatives ? 'true' : 'false',
+    radiuses: roadRadiuses(request.waypoints.length),
   });
   if (request.avoid && request.avoid.length > 0) {
     const exclude = request.avoid
@@ -54,6 +61,12 @@ export async function osrmRoute(
     baseUrls,
     { service: 'route', profile, coords, query },
     (payload: { code?: string; routes?: OsrmRoute[] }): RouteResult => {
+      if (payload.code === 'NoSegment') {
+        throw PublicApiError.unprocessable(
+          PublicErrorCode.NO_ROUTE_FOUND,
+          `No road within ${MAX_ROAD_DISTANCE_METERS / 1000} km of one of these points: this installation has no routes there.`,
+        );
+      }
       if (payload.code === 'NoRoute' || !payload.routes?.length) {
         throw PublicApiError.unprocessable(
           PublicErrorCode.NO_ROUTE_FOUND,

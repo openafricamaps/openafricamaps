@@ -127,6 +127,53 @@ describe('OsrmRoutingProvider — matrice et recalage', () => {
     });
   });
 
+  describe('points far from every road', () => {
+    const luanda = { latitude: -8.839, longitude: 13.2894 };
+    const huambo = { latitude: -12.7761, longitude: 15.7392 };
+
+    it('says that there are no routes there, instead of a trip of 0 km', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ code: 'NoSegment' }, 400));
+      await expect(
+        provider.route({
+          waypoints: [luanda, huambo],
+          mode: 'driving',
+        }),
+      ).rejects.toMatchObject({
+        code: 'NO_ROUTE_FOUND',
+        message: expect.stringContaining('50 km') as string,
+      });
+      expect(calledUrl().searchParams.get('radiuses')).toBe('50000;50000');
+    });
+
+    it('limits every point of a matrix', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ code: 'NoSegment' }, 400));
+      await expect(
+        provider.matrix({
+          origins: [luanda],
+          destinations: [huambo, luanda],
+          mode: 'driving',
+        }),
+      ).rejects.toMatchObject({ code: 'NO_ROUTE_FOUND' });
+      expect(calledUrl().searchParams.get('radiuses')).toBe(
+        '50000;50000;50000',
+      );
+    });
+
+    it('limits the centre of an isochrone, and not its samples', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ code: 'NoSegment' }, 400));
+      await expect(
+        provider.isochrone({
+          center: luanda,
+          contourMinutes: [10],
+          mode: 'driving',
+        }),
+      ).rejects.toMatchObject({ code: 'NO_ROUTE_FOUND' });
+      const radiuses = calledUrl().searchParams.get('radiuses')!.split(';');
+      expect(radiuses[0]).toBe('50000');
+      expect(new Set(radiuses.slice(1))).toEqual(new Set(['unlimited']));
+    });
+  });
+
   describe('match', () => {
     const MATCH_PAYLOAD = {
       code: 'Ok',
@@ -565,6 +612,29 @@ describe('OsrmRoutingProvider — manœuvres enrichies', () => {
 
     const url = new URL((fetchMock.mock.calls[0] as [string])[0]);
     expect(url.searchParams.get('exclude')).toBe('toll,unpaved');
+  });
+
+  it('blames the request, not the engine, when features cannot be avoided together', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        {
+          code: 'InvalidValue',
+          message: 'Exclude flag combination is not supported.',
+        },
+        400,
+      ),
+    );
+
+    await expect(
+      provider.route({
+        waypoints: [BAMAKO, KALABAN],
+        mode: 'driving',
+        avoid: ['ferries', 'unpaved'],
+      }),
+    ).rejects.toMatchObject({
+      code: PublicErrorCode.INVALID_PARAMETER,
+      status: 400,
+    });
   });
 
   it('fails cleanly when walking is requested without OSRM_FOOT_URL (no car fallback)', async () => {

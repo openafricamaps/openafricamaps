@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { get as httpGet, type Server } from 'node:http';
+import { once } from 'node:events';
+import { get as httpGet, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +28,7 @@ describe('PublicTilesController, whole basemap', () => {
   const opened = jest.mocked(fs.createReadStream);
   let root: string;
   let app: INestApplication;
+  let found: () => Promise<void> = () => Promise.resolve();
 
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'oam-tiles-'));
@@ -40,7 +42,7 @@ describe('PublicTilesController, whole basemap', () => {
           provide: BasemapReader,
           useValue: {
             fileInfo: () =>
-              Promise.resolve({ path, size: SIZE, version: 'v1' }),
+              found().then(() => ({ path, size: SIZE, version: 'v1' })),
           },
         },
         { provide: MapsService, useValue: {} },
@@ -133,4 +135,26 @@ describe('PublicTilesController, whole basemap', () => {
       expect(file.bytesRead).toBeLessThan(SIZE);
     },
   );
+
+  it('opens nothing for a client already gone', async () => {
+    const server = app.getHttpServer() as Server;
+    const { port } = server.address() as AddressInfo;
+    const answered = new Promise<ServerResponse>((resolve) =>
+      server.once('request', (_req, res: ServerResponse) => resolve(res)),
+    );
+    const handled = new Promise<void>((resolve) => {
+      found = async () => {
+        client.destroy();
+        const res = await answered;
+        if (!res.destroyed) await once(res, 'close');
+        setTimeout(resolve, 50);
+      };
+    });
+    const client = httpGet({ host: '127.0.0.1', port, path: PATH });
+    client.on('error', () => undefined);
+
+    await handled;
+    found = () => Promise.resolve();
+    expect(opened).not.toHaveBeenCalled();
+  });
 });

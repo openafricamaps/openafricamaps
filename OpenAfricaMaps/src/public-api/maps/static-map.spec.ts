@@ -223,6 +223,23 @@ describe('MVT decoder & Static Map SVG renderer', () => {
     }
   });
 
+  it('decodes a shape of more points than a call takes arguments', async () => {
+    const points = 150_000;
+    const line = new Array<number>(2 * points + 4).fill(encodeZigzag32(1));
+    line[0] = cmd(1, 1);
+    line[3] = cmd(2, points);
+    const feature = Buffer.concat([
+      fieldVarint(3, 2),
+      fieldBytes(4, packVarints(line)),
+    ]);
+    const layer = Buffer.concat([
+      fieldBytes(1, Buffer.from('roads', 'utf8')),
+      fieldBytes(2, feature),
+    ]);
+    const { layers } = await decodeMvt(fieldBytes(3, layer));
+    expect(layers[0].features[0].geometry[0]).toHaveLength(points + 1);
+  });
+
   it('renders an SVG static map with basemap layers, markers, path and XML escaping', async () => {
     const tileBuf = buildSyntheticMvtTile();
     const { tiles } = visibleTilesForViewport(12.6392, -8.0028, 13, 600, 400);

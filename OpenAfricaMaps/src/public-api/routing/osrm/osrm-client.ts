@@ -29,6 +29,12 @@ const OSRM_UNANSWERABLE_CODES = new Set([
 ]);
 
 /**
+ * OSRM n'évite ensemble que les combinaisons déclarées dans ses règles
+ * (`excludable`, dans `docker/osrm/*.lua`) : la demande est en cause, pas le moteur.
+ */
+const UNSUPPORTED_EXCLUDE = /^exclude flag/i;
+
+/**
  * Appelle un service OSRM sur les miroirs, dans l'ordre.
  *
  * Une seule boucle pour `route`, `table` et `match` : même bascule de miroirs,
@@ -65,10 +71,18 @@ export async function fetchFromMirrors<T, R>(
           response.status === 400
             ? ((await response.json().catch(() => null)) as {
                 code?: string;
+                message?: string;
               } | null)
             : null;
         if (payload?.code && OSRM_UNANSWERABLE_CODES.has(payload.code)) {
           return { ok: true, value: read(payload as T), baseUrl: base };
+        }
+        if (UNSUPPORTED_EXCLUDE.test(payload?.message ?? '')) {
+          throw PublicApiError.badRequest(
+            PublicErrorCode.INVALID_PARAMETER,
+            'These `avoid` values cannot be used together for this mode. Ask for fewer of them.',
+            'avoid',
+          );
         }
         lastError = new Error(`HTTP ${response.status}`);
         continue;

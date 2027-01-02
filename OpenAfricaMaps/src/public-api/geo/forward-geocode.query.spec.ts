@@ -28,9 +28,11 @@ describe('forwardGeocode — ordre des homonymes', () => {
     expect(values.slice(-3)).toEqual([-8, 12.6, 5]);
   });
 
-  it('garde le score seul sans position', async () => {
+  it('met le plus grand en premier sans position, dans un ordre stable', async () => {
     const { order } = await sqlOf();
 
-    expect(order).toMatch(/^ORDER BY score DESC\s+LIMIT/);
+    expect(order).toMatch(
+      /^ORDER BY match DESC, size, score DESC, "entityId"\s+LIMIT/,
+    );
   });
 });

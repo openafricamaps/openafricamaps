@@ -35,6 +35,18 @@ export const COMBINED_MANEUVER_MAX_METERS = 45;
 
 export const REQUEST_TIMEOUT_MS = 8000;
 
+/**
+ * A point farther than this from every road is outside the routes of the
+ * installation. Without a limit, OSRM moved both ends of a trip in a country
+ * that was not calculated onto the same far road, and answered 0 km.
+ */
+export const MAX_ROAD_DISTANCE_METERS = 50_000;
+
+/** `radiuses` of OSRM, for `count` points given by the caller. */
+export function roadRadiuses(count: number): string {
+  return Array<number>(count).fill(MAX_ROAD_DISTANCE_METERS).join(';');
+}
+
 /** Instance OSRM locale de docker-compose.yml, construite depuis NOTRE graphe. */
 export const DEFAULT_OSRM_URL = 'http://localhost:5001';
 
