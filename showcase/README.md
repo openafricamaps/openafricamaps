@@ -16,6 +16,26 @@ Les cinq projets appellent un serveur OAM, que vous installez vous-même : voir 
 
 Les données de démonstration sont à Bamako : le serveur doit avoir importé le Mali (`ml`).
 
+Les projets cherchent le serveur sur le port **3005**, alors qu'il s'installe sur le 3000. Mettez `API_PORT=3005` dans `OpenAfricaMaps/.env`, puis `docker compose up -d` (en développement : `PORT=3005`).
+
+### Les clés
+
+Un serveur installé avec Docker refuse toute demande sans clé (`401`). En développement (`pnpm start:dev`), il est ouvert tant qu'aucune clé n'existe : laissez alors ces réglages vides.
+
+- `OAM_API_KEY` : la clé **secrète**. L'installateur en a créé une, dans `OAM_API_KEYS` de `OpenAfricaMaps/.env`.
+- `OAM_PUBLIC_KEY`, `EXPO_PUBLIC_OAM_KEY` (application de courses) et `OAM_KEY` (application de livraison) : une clé **publique**, à créer dans l'administration (`http://localhost:3005/admin`, page « Clés d'accès ») ou ainsi, depuis `OpenAfricaMaps/` :
+
+```bash
+OAM_ADMIN_TOKEN=$(grep '^OAM_ADMIN_TOKEN=' .env | cut -d= -f2-)
+curl -X POST http://localhost:3005/v1/admin/console/keys \
+  -H "Authorization: Bearer $OAM_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"Exemples","kind":"PUBLIC","allowedOrigins":["localhost","127.0.0.1"]}'
+```
+
+La clé (`oam_pk_…`) n'est montrée qu'une fois. Une application de téléphone n'envoie pas de site : pour elle, créez une clé sans `allowedOrigins`.
+
+### La version
+
 Le serveur doit être construit depuis ce dépôt, à jour. Un serveur plus ancien ignore l'ordre imposé des tournées et ne connaît pas `locality(id)`.
 
 ## Ports

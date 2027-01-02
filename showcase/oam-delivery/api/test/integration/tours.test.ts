@@ -57,7 +57,7 @@ describe('une tournée', () => {
     expect(tour.route!.coordinates.length).toBeGreaterThan(50);
 
     // La meilleure durée, trouvée à la main sur la matrice du même serveur.
-    const oam = new OamClient({ baseUrl: config().OAM_URL });
+    const oam = new OamClient({ baseUrl: config().OAM_URL, apiKey: config().OAM_API_KEY });
     const start = { latitude: MEDINE.latitude + 0.003, longitude: MEDINE.longitude };
     const { data } = await oam.matrix({ origins: [start, MEDINE, ...DOORS], mode: 'motorcycle' });
     const best = Math.min(

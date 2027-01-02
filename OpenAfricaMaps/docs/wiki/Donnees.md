@@ -5,12 +5,11 @@
 | Source | Ce qu'on y prend | Licence |
 | :--- | :--- | :--- |
 | **OpenStreetMap**, par les extraits quotidiens de Geofabrik | Routes, villes, quartiers, rues, lieux | ODbL |
-| **COD-AB** (OCHA, Nations unies) | Frontières officielles : régions, cercles, communes | CC BY-IGO, selon le pays |
-| **geoBoundaries** | Frontières, si COD-AB n'a pas le pays | CC BY 4.0 |
+| **OCHA** (COD-AB), OpenStreetMap, FAO, Banque mondiale | Limites officielles : régions, cercles, communes | Libres, [selon le pays](Sources-des-limites.md) |
 | **Protomaps** | Fond de carte prêt à découper | ODbL (données) |
 | **Overture Maps** | Lieux en plus, si vous les importez | Selon le contributeur |
 
-La mention « © OpenStreetMap contributors » est **obligatoire** dans toute application. L'API la joint à ses réponses et aux styles de carte. La page `/legal` de votre installation présente toutes les licences.
+La mention « © OpenStreetMap contributors » est **obligatoire** dans toute application. L'API la joint à ses réponses et aux styles de carte. La page `/legal` de votre installation présente toutes les licences, et la source des limites de chaque pays installé.
 
 ## Importer un pays
 
@@ -23,7 +22,7 @@ L'import suit sept étapes :
 
 | Étape | Ce qui se passe |
 | :--- | :--- |
-| 1. Frontières | COD-AB d'abord, sinon geoBoundaries, sinon les frontières d'OpenStreetMap |
+| 1. Frontières | Le [fichier des limites](#les-limites-administratives) du pays : le vôtre s'il y en a un, sinon le nôtre |
 | 2. Téléchargement | Extrait du pays chez Geofabrik, seulement s'il a changé |
 | 3. Chargement | `osmium` garde les localités, les rues et les limites, puis `osm2pgsql` les verse dans un espace temporaire de la base |
 | 4. Localités | Villes, villages, quartiers et tous leurs noms ; calcul des zones de quartier |
@@ -40,8 +39,8 @@ Un pays est `PENDING` (ajouté, pas encore importé), `READY` (servi) ou `DISABL
 Tous les pays d'Afrique sont décrits dans `src/geo-ops/catalog/africa-countries.ts` : code, extrait Geofabrik, langue, côté de conduite, fuseau horaire. À savoir :
 
 - Le Sénégal et la Gambie partagent le même extrait.
-- **14 pays roulent à gauche** : `BW`, `KE`, `LS`, `MU`, `MW`, `MZ`, `NA`, `SC`, `SZ`, `TZ`, `UG`, `ZA`, `ZM`, `ZW`. Les trajets en tiennent compte quand *tous* les pays importés roulent à gauche.
-- Seul le Mali a été vérifié en entier jusqu'ici. Le Sénégal a été installé avec la `1.0.0-rc.1` et essayé à Dakar : recherche, carte et trajets.
+- **14 pays roulent à gauche** : `BW`, `KE`, `LS`, `MU`, `MW`, `MZ`, `NA`, `SC`, `SZ`, `TZ`, `UG`, `ZA`, `ZM`, `ZW`. Les trajets en tiennent compte pays par pays, même quand des pays voisins roulent à droite.
+- Les 54 pays ont été importés ensemble le 1er janvier 2027 : 750 000 lieux, 397 000 localités, 1 million de rues et 66 000 zones, pour une base de 3,9 Go. La recherche, l'adresse d'un point, les zones et l'heure ont été essayées dans chaque capitale. Seul le Mali a été vérifié en détail.
 
 ### Choisir ce qu'on importe
 
@@ -50,11 +49,61 @@ Il y a deux choix :
 | Choix | Ce qui est importé | Comment |
 | :--- | :--- | :--- |
 | Pays complet | Tout ce qui est décrit plus haut | `oam import <code>` ou `POST /v1/admin/geo/countries/{id}/import` |
-| Frontières seules | Pays, régions, cercles, communes | `POST /v1/admin/geo/countries/{id}/boundaries` |
+| Frontières seules | Pays, régions, cercles, communes | `oam boundaries <code>` ou `POST /v1/admin/geo/countries/{id}/boundaries` |
 
-« Frontières seules » sert surtout à mettre à jour celles d'un pays déjà importé : le reste ne change pas, et ni les routes ni la carte ne sont refaites. Sur un pays nouveau, la mise à jour automatique importera le reste ensuite ; pour l'éviter, mettez sa fréquence à `manual`.
+« Frontières seules » sert surtout à mettre à jour celles d'un pays déjà importé : le reste ne change pas, et ni les routes ni la carte ne sont refaites. L'import d'un pays complet garde les zones déjà là. Sur un pays nouveau, la mise à jour automatique importera le reste ensuite ; pour l'éviter, mettez sa fréquence à `manual`.
 
 On ne peut pas importer une partie des lieux seulement : l'import efface les lieux absents du fichier lu, donc les autres types disparaîtraient.
+
+## Les limites administratives
+
+Le projet prépare **un fichier par pays**, avec ses niveaux et leurs noms : régions et cercles au Mali, wilayas et communes en Algérie. L'import le télécharge tout seul, vous n'avez rien à chercher. Leurs sources sont [dans cette liste](Sources-des-limites.md).
+
+Quand un pays change ses régions, nous publions un nouveau fichier. Pour le prendre :
+
+```bash
+docker compose exec worker oam boundaries ml --wait
+```
+
+### Utiliser votre propre fichier
+
+Votre fichier est plus récent ou plus détaillé que le nôtre ? Mettez-le dans le dossier `data/`, puis :
+
+```bash
+docker compose exec worker oam boundaries ml regions.geojson --wait
+```
+
+Avec un fichier par niveau, donnez-les du plus grand au plus petit : `oam boundaries ml regions.geojson cercles.geojson communes.geojson`. Chaque zone est rangée toute seule dans celle qui la contient.
+
+Il faut du **GeoJSON**, en longitude et latitude (WGS 84), avec des surfaces. Le nom de chaque zone suffit. Un fichier minimal :
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Kayes" },
+      "geometry": { "type": "Polygon", "coordinates": [[[-11.4, 14.4], [-9.5, 14.4], [-9.5, 13.1], [-11.4, 14.4]]] }
+    }
+  ]
+}
+```
+
+| Champ de `properties` | Rôle |
+| :--- | :--- |
+| `name` ou `nom` | Le nom. Obligatoire |
+| `level` | 1 pour les régions, puis 2, 3, 4. `0` pour le contour du pays. Sans lui, c'est le rang du fichier dans la commande |
+| `code` | Code de la zone. Gardez le même d'une version à l'autre : la zone garde alors son identifiant dans l'API |
+| `parent` | Code de la zone qui la contient. Sans lui, c'est la position qui décide |
+| `localType` | Sa nature, si elle n'est pas celle de son niveau, comme `District` pour Bamako |
+| `names` | Ses noms dans d'autres langues : `{"bm": "Kayi"}` |
+
+Les champs des fichiers officiels (`adm1_name`, `ADM1_FR`, `adm1_pcode`…) et de geoBoundaries sont reconnus aussi. Un fichier Excel ou CSV ne convient pas : il n'a pas les contours.
+
+S'il y a une erreur, la commande dit laquelle et les zones déjà là restent. Votre fichier est gardé dans `data/boundaries/ml.geojson` et sert à tous les imports suivants. Pour revenir au nôtre : `oam boundaries ml --reset`.
+
+Pensez à citer la source de votre fichier. Pour qu'elle paraisse sur `/legal`, ajoutez au début du fichier, avant `features` : `"openafricamaps": { "attribution": "Institut géographique du Mali, 2026" }`.
 
 ## Les zones de quartier
 
@@ -170,12 +219,13 @@ Deux types de position cohabitent : `geography` pour mesurer des distances en m�
 
 Les migrations et les 18 catégories sont appliquées à chaque démarrage de l'API avec Docker.
 
-**À sauvegarder** : la base, à cause de vos lieux et de vos clés. Le reste se reconstruit.
+**À sauvegarder** : la base, à cause de vos lieux et de vos clés, et vos propres fichiers de limites (`data/boundaries/*.geojson`). Le reste se reconstruit.
 
 ## Les fichiers
 
 | Dossier de `data/` | Contenu |
 | :--- | :--- |
+| `boundaries/` | Limites administratives : `ml.geojson.gz` est le nôtre, `ml.geojson` le vôtre |
 | `extracts/` | Extraits OpenStreetMap |
 | `osrm/<mode>/<version>/` | Réseau routier |
 | `tiles/<version>/` | Carte (`basemap.pmtiles`) et sa fiche (`meta.json`) |

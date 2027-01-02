@@ -13,6 +13,8 @@ flutter run -d edge
 
 ## Sur un téléphone Android
 
+Le service doit être lancé en développement (`pnpm start:dev`, avec `PORT=3005`). Installé avec Docker, il n'écoute que sur l'ordinateur : reliez alors le téléphone par câble, tapez `adb reverse tcp:3005 tcp:3005`, et donnez `http://localhost:3005` comme adresse dans l'application.
+
 1. Reliez le téléphone au même Wi-Fi que l'ordinateur.
 2. Copiez `build/app/outputs/flutter-apk/app-release.apk` sur le téléphone et ouvrez-le. Android demande d'autoriser l'installation.
 3. Si la carte reste vide, l'adresse de l'ordinateur a changé : dans l'application, Réglages → Service de cartes, et saisissez la nouvelle (`ipconfig` l'affiche, ligne « Adresse IPv4 »), suivie de `:3005`.

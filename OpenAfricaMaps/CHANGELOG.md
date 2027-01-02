@@ -5,17 +5,29 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2027-01-02
+
 ### Added
 - Administration pages, served by the API at `/admin`: overview, service status, settings, features, countries, jobs, own places, access keys and a map of the data, in English and in French. They ask for `OAM_ADMIN_TOKEN`; `OAM_ADMIN_UI=false` closes them. They replace the administration of the website.
 - Values that were fixed in the code are now settings, in `.env` or at `/admin`, without a restart: the largest size of each request (`OAM_MAX_*`), the rush hours (`OAM_RUSH_*`), the default language and search radius, and the operator shown on `/legal`. The defaults are the former values. See `docs/wiki/Installation.md`.
 - **A map of what the database holds**, at `/admin`: places, localities and areas of every country, hidden or unfinished ones included, filtered by country, name, category, source, missing information, kind or level. Its addresses are `GET /v1/admin/geo/map/summary`, `map/tiles/{layer}/{z}/{x}/{y}`, `map/style/{theme}` and `map/basemap/{z}/{x}/{y}`. Only the installed countries are drawn, without what surrounds them.
 - **A job that failed can be resumed**, with one button at `/admin` or the same command again. A download goes on where it was cut, and the localities and streets already imported are kept while the OpenStreetMap extract is the same.
+- **Your own administrative areas**: `oam boundaries ml regions.geojson` replaces ours with a GeoJSON file, or one file by level. Only the names are required, and a file that is not usable is refused with the reason. `oam boundaries ml` alone takes our latest file, and `--reset` goes back to it. See `docs/wiki/Donnees.md`.
+- **The name of each administrative level**, in the 54 countries: `levelLabels` and `localType`, which were always empty, say "Région" and "Cercle" in Mali, "Wilaya" and "Commune" in Algeria.
+- `/legal` names the source of the boundaries of each installed country.
 - **Icons on the markers of `OamMap`**, in the six SDKs: `icon` takes one of 20 ready-made icons, such as `shop` or `motorcycle`, drawn inside the dot, or your own picture in place of the dot.
 - `GET /v1/capabilities` gives the sizes allowed (`limits`).
 - `GET /v1/admin/console/categories` and `GET /v1/admin/console/metrics`; `GET /v1/admin/console/settings` also gives the values allowed for each setting.
+- The six SDKs are published, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
+
+- The [website](https://openafricamaps.vercel.app) is online, with the [documentation for developers](https://openafricamaps.vercel.app/docs). Its map needs a running service, and none is online yet.
 
 ### Changed
+- **The administrative areas come from one file by country, prepared by the project**, instead of three sites asked in turn during the import. They include the countries whose file was too large (Burundi, DR Congo) and the latest reforms: the 69 wilayas of Algeria, the 15 departments of the Congo. Countries whose source did not clearly allow a commercial use now come from OpenStreetMap, FAO or the World Bank: see `docs/wiki/Sources-des-limites.md`. Cabo Verde, Chad and Egypt have one level only, as no free and up-to-date source was found for the others. Countries already imported keep their areas until `oam boundaries <code>`. `OAM_BOUNDARIES_BASE_URL` takes the files from a copy.
+- An import of the boundaries removes the areas that no longer exist, updates the outline of the country, and keeps the identifier of the others. In the nine countries that change source, the identifiers of the areas may change too.
+- The `attribution` of the API answers has a third entry, for the boundaries of the Congo and of Togo.
 - The rush hours (`OAM_TRAFFIC_PROFILE`) also count for `/v1/routes/matrix`, `/v1/routes/isochrone`, `/v1/routes/optimize` and `/v1/routes/optimize/fleet`, which ignored them. The first three take `departure_time`, now when omitted (`departureTime` in the SDKs). For several drivers, each leg counts at the time it starts. Nothing changes while the rush hours are off.
+- The calculation of the routes warns in its log when the memory may run short, and a tool that the system stopped says so instead of `exit null`.
 - The map follows `OAM_BASEMAP_PROVIDER`: a change at `/admin` starts the build of a map that does not exist yet, and one map of each provider is kept, to go from one to the other at once. Before, the former map stayed until the next build. The tile addresses of a style now carry the version of the map (`v`), so that no cache mixes two maps.
 - An import only loads what it reads from OpenStreetMap: for Burkina Faso, 389 MB of temporary tables instead of 1,956, and 14 seconds instead of 85, for the same result.
 - A failed import removes its temporary tables, and a failed calculation of the routes or of the map removes its unfinished version. The free disk space is checked before a download.
@@ -23,13 +35,38 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `docker-compose.prod.yml` refuses to start without `POSTGRES_PASSWORD`, as it did without `REDIS_PASSWORD`. For a database that already uses the default password, see `docs/wiki/Installation.md`.
 - `POST /v1/places/along-route` counts as 5 requests, like the other searches in a zone. A route is limited to 15,000 km, and its points must be on Earth.
 - The Redis of Docker Compose keeps to `REDIS_MAXMEMORY`, 256 MB by default.
-
-### Fixed
-- With `OAM_TOOLS=docker`, imports failed on a computer that did not have the exact image of each tool, after downloading the country. The missing images are now downloaded, or built for osmium, before anything else.
-- A job cut by a restart could hold the whole queue: it is now marked as failed within five minutes, and at once when the service stops cleanly.
+- A tag publishes everything by itself, the SDKs for Kotlin and Flutter included.
+- On npm, `latest` is the newest trial until 1.0.0 is published.
+- The map of the SDK for React Native was seen on an Android phone, in the sample app OAM-Ride.
 
 ### Removed
 - The speeds measured by a fleet: `POST /v1/admin/geo/routing/traffic-speeds`, `oam traffic` and the `REFRESH_TRAFFIC` job. A speed sent once applied at any hour, while traffic changes all day. Use the rush hours (`OAM_TRAFFIC_PROFILE`, `OAM_RUSH_*`) and `OAM_ETA_FACTOR`. Past jobs stay in the list, `data/traffic` is no longer read and can be deleted, and speeds already applied go away at the next `oam routing`.
+
+### Fixed
+- **An import slowed down with each country added**: PostgreSQL did not know yet the rows of the new country, and read all its localities, or all its areas, for each place. The import now refreshes these statistics as it goes; finding the region and the locality of five places of South Africa takes 3 ms instead of 195.
+- **The search for a type near a point slowed down with each country added**: `hotel` or `école` compared the distance of every one on the continent. The places within 50 km are read first, and the others only when there are fewer than 60, for the same result.
+- **A country could be downloaded again for nothing**, and an automatic update started without new data: one of the six servers of Geofabrik dates the same file two minutes later. A file is now newer from one hour on, and a download goes on from another server instead of starting again. The places are read from the file already used for the towns and the streets, without asking the network again in the middle of an import.
+- **The download of a large country could fail on a poor connection**: four cuts were enough, even when each attempt moved forward. Only six attempts in a row without receiving anything now stop it.
+- **The search by name slowed down with each country added**: PostgreSQL read every place instead of the index. Docker Compose now sets `random_page_cost=1.1`, the value for SSDs; with 23 countries, the query for "hotel" goes from 695 to 108 ms. Do the same on a PostgreSQL of your own.
+- **A search in one country read the matching places and streets of the whole continent**: `banque` in Morocco goes from 15,301 pages read to 2,238, and `marche central` in Cameroon from 19,008 to 2,065.
+- Finding the country of a point compared it with the whole boundary of every country, 523,000 points for Seychelles. The box of the country is now checked first: 50 ms instead of 1,412 for 17 results.
+- A search for a type alone with a position (`hotel` near Bamako) returned four hotels nearby, then others 400 to 900 km away because they are called exactly "Hotel". The nearest now come first. In the same way, `grande mosquee` put a street of that name 1,000 km away before the mosque of that name nearby.
+- **On Windows, an import could stop on `Read failed: Cannot allocate memory`** with gigabytes free: the folder shared with Docker refuses a read for a moment when the memory is fragmented. The tool is now run again, up to three times.
+- **New routes were never served when they took more than 20 seconds to load**: the engine refused them, kept the former ones and tried again without end, while the job was marked as done. Seven countries take one minute. It now waits as long as they are loading.
+- **A trip where there are no routes answered `0 km, 1 minute`**: from Luanda to Huambo with the routes of Mali, both ends were moved onto the same far road. A point more than 50 km from every road now answers `422 NO_ROUTE_FOUND`, for `directions`, `matrix`, `optimize` and the centre of `isochrone`.
+- **Routes keep the side of the road of each country.** Kenya next to a country that drives on the right was calculated as if it drove on the right too. Run `oam routing` to apply it.
+- **Redis refused every write one hour after the start of Docker Compose**: it ran as root without the right to write in its folder, and its first save failed. The cache then stayed empty and the limits per key were no longer counted. It now runs as its own user. Run `docker compose up -d` to apply it.
+- `avoid=tolls,unpaved` and `avoid=tolls,highways` answered `503 ROUTING_ENGINE_UNAVAILABLE`: the profiles now declare these mixes, and `ferries,unpaved` on foot and by bicycle. Run `oam routing` to apply it. A mix OSRM cannot avoid answers `400`.
+- `scripts/install.sh` keeps in the `.env` it creates the ports given before the command (`API_PORT`, `POSTGRES_PORT`…), and shows the right address at the end.
+- **A cut or a slow answer of the official site replaced the regions of a country by less detailed ones**, without a word: 17 instead of 140 for Djibouti. The areas already there now stay until their file is received, and the job says why it failed.
+- Where two levels use the same codes (Djibouti, Nigeria), the areas of one could be taken for those of the other.
+- Importing only the boundaries of a country could leave its localities and places without a region, when the areas came from another source or had changed. They are now linked again in the same transaction.
+- Without a position, places with the same name came in any order: `São Tomé` gave two hamlets of Cabo Verde before the capital. The largest now comes first.
+- `GET /v1/maps/static` answered `500` over a dense town centre, such as Bamako at zoom 14 in 800 × 500.
+- A client that left before its part of `basemap.pmtiles` or of an offline pack was sent left the file open, and an internal error in the log.
+- Each `oam` command ended with a false warning, `Redis unavailable (connection closed)`.
+- With `OAM_TOOLS=docker`, imports failed on a computer that did not have the exact image of each tool, after downloading the country. The missing images are now downloaded, or built for osmium, before anything else.
+- A job cut by a restart could hold the whole queue: it is now marked as failed within five minutes, and at once when the service stops cleanly.
 
 ### Security
 - A style asked with a secret key in the `Authorization` header no longer writes that key in the addresses of its tiles, which end up in logs. Send the same header for the tiles, or use a public key. Nothing changes for a public key, nor for a key sent as `?key=`, as the SDKs do.
@@ -37,22 +74,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 - The areas and localities of a country that is hidden, or not imported yet, are no longer given by `/v1/regions/countries/{iso2}/areas`, `/v1/regions/areas/{id}`, `/v1/regions/localities` and `/v1/regions/geofence`.
 - The downloads of boundaries and OpenStreetMap data check each redirect, and never follow one to the private network.
 - An error of the API is no longer kept by browsers and CDNs: Caddy marked every answer about tiles, static maps and offline packs `public` for an hour, 401 and 429 included. The API now sets `Cache-Control` alone: `no-store` on errors, `private` on answers obtained with a key. A CDN that kept such answers has to check the key itself, see `docs/wiki/Installation.md`.
-
-## [1.0.0-rc.3] - 2026-12-31
-
-The code of the SDKs is the one of 1.0.0-rc.2. The service has one fix, under "Security".
-
-### Added
-- The six SDKs are published, and install with the usual tool of each language: [JavaScript](https://www.npmjs.com/package/@openafricamaps/sdk) and [React Native](https://www.npmjs.com/package/@openafricamaps/react-native) on npm, [Flutter](https://pub.dev/packages/openafricamaps) on pub.dev, [Kotlin](https://central.sonatype.com/namespace/io.github.openafricamaps) on Maven Central, [Laravel](https://packagist.org/packages/openafricamaps/laravel) on Packagist, and [Swift](https://github.com/openafricamaps/openafricamaps-swift) with Swift Package Manager.
-
-- The [website](https://openafricamaps.vercel.app) is online, with the [documentation for developers](https://openafricamaps.vercel.app/docs). Its map needs a running service, and none is online yet.
-
-### Changed
-- A tag publishes everything by itself, the SDKs for Kotlin and Flutter included.
-- On npm, `latest` is the newest trial until 1.0.0 is published.
-- The map of the SDK for React Native was seen on an Android phone, in the sample app OAM-Ride.
-
-### Security
 - `ws` 8.23.4, which fixes two denial-of-service flaws (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). It comes with other libraries: the code of the service opens no WebSocket.
 - `js-yaml` 3.15.3 and 4.3.3, `glob` 15.0.20 and `minimatch` 11.0.31, used only by the development tools.
 - `GET /v1/maps/tiles/basemap.pmtiles` closes the file when the client leaves before the end. Each cut download used to keep it open, which could end up blocking the service.

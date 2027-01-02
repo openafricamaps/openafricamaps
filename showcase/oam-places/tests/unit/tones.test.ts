@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_SLUGS } from '@/domain/categories';
 import { TONES, toneOf } from '@/domain/tones';
 
-const css = readFileSync('src/app/globals.css', 'utf8');
+// Sous Windows, Git peut écrire ce fichier avec des fins de ligne \r\n.
+const css = readFileSync('src/app/globals.css', 'utf8').replaceAll('\r\n', '\n');
 
 const channels = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 const light = (hex: string) => {

@@ -3,7 +3,7 @@
 ## Ce qu'il faut
 
 - Un serveur Linux **amd64** avec Docker et Docker Compose.
-- **8 Go de mémoire** conseillés et au moins 10 Go de disque libre. Pour le Mali, avec voiture et moto, la base, Redis et les deux moteurs de trajet occupent environ 2 Go au repos. L'import demande davantage, surtout pour un grand pays.
+- **8 Go de mémoire** conseillés et au moins 10 Go de disque libre. Pour le Mali, avec voiture et moto, la base, Redis et les deux moteurs de trajet occupent environ 2 Go au repos. L'import demande davantage : le calcul des routes prend jusqu'à **17 fois la taille du fichier** OpenStreetMap, tous pays réunis. Pour le Mali (174 Mo), c'est 3 Go de plus ; pour 1 Go de fichiers, 17 Go. Les 54 pays pèsent 8 Go : il faut alors une grosse machine. Sinon, cachez une partie des pays avec `oam disable <code>` avant `oam routing` : un pays caché quitte les routes, la carte **et** la recherche.
 - Un accès internet pendant les imports.
 
 ## En une commande
@@ -16,12 +16,26 @@ cd openafricamaps/OpenAfricaMaps
 
 Le script crée `.env` avec cinq secrets tirés au hasard (PostgreSQL, Redis, administration, métriques, première clé d'API), démarre les services, puis importe les pays demandés (`ml` si vous n'en donnez aucun). Il télécharge les images de la version demandée si elles existent, sinon il les construit ; `OAM_BUILD_LOCAL=true` force la construction.
 
+Pour le Mali, comptez environ 40 minutes sur un ordinateur à 8 cœurs, construction des images comprise. Sous Windows, avec Docker Desktop, lancez le script depuis Git Bash.
+
 Votre clé se trouve dans `.env`, à la ligne `OAM_API_KEYS` :
 
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
 curl -H "Authorization: Bearer $API_KEY" "http://localhost:3000/v1/regions/countries"
 ```
+
+### Choisir les ports
+
+Si un port est déjà pris, Docker refuse de démarrer le service (`port is already allocated`). Donnez-en d'autres devant la commande :
+
+```bash
+API_PORT=3005 POSTGRES_PORT=5434 REDIS_PORT=6380 OSRM_CAR_PORT=5011 OSRM_MOTO_PORT=5013 ./scripts/install.sh ml
+```
+
+Le script les écrit dans le `.env` qu'il crée. Si `.env` existe déjà, ajoutez-y ces lignes vous-même, puis lancez `docker compose up -d`.
+
+Le [site](../../../openafricamaps-site/README.md) et les [exemples](../../../showcase/README.md) cherchent le service sur le port **3005** : avec `API_PORT=3005`, ils le trouvent sans autre réglage.
 
 ### Utiliser les images publiées
 
@@ -126,7 +140,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 
 | Variable | Défaut | Rôle |
 | :--- | :--- | :--- |
-| `OAM_AUTH_MODE` | vide | `open` ouvre l'API à tous, même en production |
+| `OAM_AUTH_MODE` | vide | `open` ouvre l'API à tous, même en production, tant qu'aucune clé n'existe |
 | `OAM_API_KEYS` | vide | Clés secrètes avec tous les droits, pour vos serveurs, séparées par des virgules. Les clés publiques ou limitées se créent [par l'administration](Exploitation.md#les-clés-daccès) |
 | `OAM_RATE_LIMIT_PER_MINUTE` | `600` | Requêtes par minute et par clé ; `0` enlève la limite |
 | `OAM_ADMIN_TOKEN` | vide = fermée | Ouvre l'administration |
@@ -166,6 +180,7 @@ Après un changement dans `.env`, relancez `docker compose up -d` : les services
 | `GEO_WORKER_ENABLED` | `true` | Faire les travaux dans ce programme. `false` pour l'API avec Docker |
 | `OAM_DATA_DIR` | `./data` | Dossier des fichiers. Pour les conteneurs, il est fixé par Compose |
 | `OAM_EXTRACTS_BASE_URL` | Geofabrik | Copie des extraits OpenStreetMap |
+| `OAM_BOUNDARIES_BASE_URL` | GitHub | Copie des fichiers de limites (`ml.geojson.gz`…) |
 | `OAM_TOOLS` | `docker` | `docker` lance un conteneur par outil, `local` utilise les outils installés (cas du worker) |
 | `OAM_DOCKER_NETWORK`, `OAM_DOCKER_DB_HOST` | `openafricamaps_default`, `postgres` | Réseau et base vus par les outils en mode `docker` |
 | `OAM_OSMIUM_IMAGE`, `OAM_OSM2PGSQL_IMAGE`, `OAM_OSRM_IMAGE`, `OAM_PLANETILER_IMAGE`, `OAM_PMTILES_IMAGE` | images fixées | Autres images pour ces outils, en mode `docker` |
@@ -226,4 +241,6 @@ pnpm oam import ml --wait
 docker compose up -d osrm-car osrm-moto
 ```
 
-Dans ce mode, l'API est ouverte sans clé et fait elle-même les travaux d'import. Le premier import prépare ses outils : il télécharge leurs images Docker et construit celle d'`osmium`, une seule fois.
+L'API écoute sur le port 3000. Pour le site et les exemples, ajoutez `PORT=3005` dans `.env`. Si un port de la base ou des moteurs change, changez-le aussi dans `DATABASE_URL`, `OSRM_BASE_URL` et `OSRM_MOTO_URL`.
+
+Dans ce mode, l'API est ouverte tant qu'il n'y a aucune clé, ni dans `OAM_API_KEYS` ni dans l'administration, et fait elle-même les travaux d'import. Le premier import prépare ses outils : il télécharge leurs images Docker et construit celle d'`osmium`, une seule fois.

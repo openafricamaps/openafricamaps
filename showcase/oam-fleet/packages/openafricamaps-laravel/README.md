@@ -152,7 +152,7 @@ Off by default. With `OAM_CACHE=true`, these answers are kept for an hour: geoco
 
 Other attributes (`id`, `class`…) go to the element. Labels are written under their markers as text, never as HTML.
 
-The map is the [`OamMap` of the JavaScript SDK](../sdk/README.md#map), in `element.oamMap`. Use it to react to clicks and to change the map without loading the page again:
+The map is the [`OamMap` of the JavaScript SDK](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/sdks/sdk/README.md#map), in `element.oamMap`. Use it to react to clicks and to change the map without loading the page again:
 
 ```html
 <x-oam-map id="shops" :markers="$shops" />

@@ -17,6 +17,8 @@ Le serveur OpenAfricaMaps doit avoir les données du Mali et un moteur d'itinér
 curl "http://localhost:3005/v1/routes/eta?from=12.6596,-7.9851&to=12.6535,-7.9835&mode=motorcycle"
 ```
 
+Si le serveur répond `401`, il demande une clé : ajoutez `-H "Authorization: Bearer <clé secrète>"`, et mettez cette clé dans `OAM_API_KEY`.
+
 ## Installer
 
 Depuis `oam-delivery/` :
