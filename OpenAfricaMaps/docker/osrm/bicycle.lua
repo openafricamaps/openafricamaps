@@ -53,7 +53,8 @@ function setup()
 
     excludable = Sequence {
       Set {'ferry'},
-      Set {'unpaved'}
+      Set {'unpaved'},
+      Set {'ferry', 'unpaved'}
     },
 
     avoid = Set {

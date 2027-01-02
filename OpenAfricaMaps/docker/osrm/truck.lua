@@ -162,7 +162,11 @@ function setup()
         Set {'toll'},
         Set {'motorway'},
         Set {'ferry'},
-        Set {'unpaved'}
+        Set {'unpaved'},
+        -- OSRM refuses any other combination. Six lines at most: it takes a
+        -- seventh without an error, then refuses it in every request.
+        Set {'toll', 'motorway'},
+        Set {'toll', 'unpaved'}
     },
 
     avoid = Set {

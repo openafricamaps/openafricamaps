@@ -45,13 +45,15 @@ export function createRedisClient(config: ConfigService): Redis {
 
 /**
  * Reports the connection state through `onState`, and logs it when it changes:
- * a missing Redis is retried forever and must not fill the logs.
+ * a missing Redis is retried forever and must not fill the logs. Call the
+ * returned function before closing the client, so it is not logged as an outage.
  */
 export function watchConnection(
   client: Pick<Redis, 'on'>,
   logger: Pick<Logger, 'log' | 'warn'>,
   onState: (connected: boolean) => void,
-): void {
+): () => void {
+  let closing = false;
   let lastError: string | null = null;
   let reported: string | null = null;
   client.on('ready', () => {
@@ -65,6 +67,7 @@ export function watchConnection(
   });
   client.on('close', () => {
     onState(false);
+    if (closing) return;
     const reason = lastError ?? 'connection closed';
     if (reason === reported) return;
     reported = reason;
@@ -72,4 +75,7 @@ export function watchConnection(
       `Redis unavailable (${reason}). Running without the cache, reconnecting in the background.`,
     );
   });
+  return () => {
+    closing = true;
+  };
 }

@@ -75,7 +75,9 @@ describe('OpenAfricaMaps Public API (E2E)', () => {
     );
 
     process.env.OAM_DATA_DIR = dataTmpDir;
+    // The .env of an installed service must not close what these tests read.
     process.env.OAM_API_KEYS = '';
+    process.env.OAM_METRICS_TOKEN = '';
 
     const prismaMock = {
       $connect: jest.fn().mockResolvedValue(undefined),
