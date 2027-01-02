@@ -399,7 +399,7 @@ export const FAMILIES: Family[] = [
         slug: 'boundaries', name: 'Boundaries API', right: '`geocode`',
         lead: 'Countries, regions, districts, municipalities, cities and neighborhoods.',
         uses: ['Fill a “region, municipality, neighborhood” list', 'Split a business by area', 'Draw the outline of a neighborhood'],
-        notes: ['Each country has its own levels: région and cercle in Mali. Their names are in `levelLabels`.', 'Many neighborhood outlines are estimated: `boundaryIsApproximate` says so.'],
+        notes: ['Each country has its own levels: région and cercle in Mali. Their names are in `levelLabels`.', 'Many neighborhood outlines are estimated: `boundaryIsApproximate` says so.', 'The boundaries come from one file per country, which you can replace by yours: see [Countries and boundaries](/docs/countries-boundaries).'],
         endpoints: [
           { id: 'countries', title: 'List the countries', method: 'GET', path: '/v1/regions/countries', text: 'The installed countries, and those being prepared.', example: {}, js: 'const { data } = await oam.countries();', dart: 'final countries = (await oam.countries()).data;' },
           { id: 'country', title: 'Read a country', method: 'GET', path: '/v1/regions/countries/{iso2}', text: 'Its center, its time zone and the names of its administrative levels.', params: [{ name: 'iso2', type: 'text', required: true, text: 'Two-letter code.' }], example: { path: { iso2: 'ml' } }, js: "const { data } = await oam.country('ml');", dart: "final mali = (await oam.country('ml')).data;" },

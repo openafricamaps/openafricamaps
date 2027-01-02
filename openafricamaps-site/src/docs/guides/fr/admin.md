@@ -4,7 +4,7 @@
 
 ## Où elle se trouve
 
-C’est votre propre service qui la donne, à l’adresse `/admin` : par exemple `https://cartes.exemple.org/admin`, ou `http://localhost:3005/admin` sur votre ordinateur. Elle est en français ou en anglais, claire ou sombre, et marche sur un téléphone.
+C’est votre propre service qui la donne, à l’adresse `/admin` : par exemple `https://cartes.exemple.org/admin`, ou `http://localhost:3000/admin` sur votre ordinateur. Elle est en français ou en anglais, claire ou sombre, et marche sur un téléphone.
 
 Ce site garde seulement la [carte](/fr/carte) pour essayer le service. Rien ne se gère d’ici.
 
@@ -45,6 +45,8 @@ Exemple : vous ouvrez un service de livraison au Mali.
 4. **Clés d’accès** : créez une clé publique pour votre application, avec le droit `routing` si elle calcule des trajets. Copiez-la tout de suite : elle n’est montrée qu’une fois.
 
 Dès la première clé, le service en demande une à chaque application. Voir [Clés, erreurs et limites](/docs/cles-erreurs-limites).
+
+Dans **Pays**, « Limites seulement » réimporte les régions et les communes, sans le reste. Pour utiliser votre propre fichier, voir [Pays et limites](/docs/pays-limites).
 
 ## Vérifier les données sur la carte
 

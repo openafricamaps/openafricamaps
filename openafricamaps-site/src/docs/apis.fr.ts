@@ -253,6 +253,7 @@ export const SENTENCES: Record<string, string> = {
   'Draw the outline of a neighborhood': 'Dessiner le contour d’un quartier',
   'Each country has its own levels: région and cercle in Mali. Their names are in `levelLabels`.': 'Chaque pays a ses propres niveaux : région et cercle au Mali. Leurs noms sont dans `levelLabels`.',
   'Many neighborhood outlines are estimated: `boundaryIsApproximate` says so.': 'Beaucoup de contours de quartiers sont estimés : `boundaryIsApproximate` le dit.',
+  'The boundaries come from one file per country, which you can replace by yours: see [Countries and boundaries](/docs/countries-boundaries).': 'Les limites viennent d’un fichier par pays, que vous pouvez remplacer par le vôtre : voir [Pays et limites](/docs/pays-limites).',
   'List the countries': 'Lister les pays',
   'The installed countries, and those being prepared.': 'Les pays installés, et ceux qui sont en préparation.',
   'Read a country': 'Lire un pays',

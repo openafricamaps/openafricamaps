@@ -47,13 +47,14 @@ recommended.
 ```bash
 git clone https://github.com/openafricamaps/openafricamaps.git
 cd openafricamaps/OpenAfricaMaps
-./scripts/install.sh ml
+OAM_VERSION=1.0.0-rc.3 ./scripts/install.sh ml
+echo 'OAM_VERSION=1.0.0-rc.3' >> .env    # keeps this version at the next start
 ```
 
-The script writes random secrets to `.env`, starts the services and imports the
-country. It builds the Docker images on your machine; to download the published
-ones instead, see [the wiki](docs/wiki/Installation.md#utiliser-les-images-publiées).
-Then:
+The script writes random secrets to `.env`, downloads the published Docker
+images, starts the services and imports the country. Without `OAM_VERSION`, it
+builds the images on your machine, which takes longer: a trial version is never
+tagged `latest`. Then:
 
 ```bash
 API_KEY=$(grep '^OAM_API_KEYS=' .env | cut -d= -f2-)
@@ -76,6 +77,8 @@ English and in French.
 - SDK for Swift Package Manager: [Swift](sdks/swift/README.md)
 - SDK on pub.dev: [Flutter](sdks/flutter/README.md)
 - SDK on Maven Central: [Kotlin](sdks/kotlin/README.md)
+- Administrative boundaries of the 54 countries: [the files](https://github.com/openafricamaps/openafricamaps/releases/tag/boundaries),
+  [their sources](docs/wiki/Sources-des-limites.md) and [how to use your own](https://openafricamaps.vercel.app/docs/countries-boundaries)
 - [Changelog](CHANGELOG.md)
 - [Contributing](../CONTRIBUTING.md) and [security policy](../SECURITY.md)
 
@@ -102,8 +105,12 @@ rue n'a pas de nom, trajets à moto, cartes utilisables sans réseau. Une fois l
 données importées, elle n'appelle aucun service extérieur.
 
 ```bash
-./scripts/install.sh ml
+OAM_VERSION=1.0.0-rc.3 ./scripts/install.sh ml
+echo 'OAM_VERSION=1.0.0-rc.3' >> .env
 ```
+
+Le script télécharge les images Docker publiées ; sans `OAM_VERSION`, il les
+construit sur votre machine, ce qui est plus long.
 
 **[Toute la documentation est dans le wiki](docs/wiki/Home.md).** Commencez par
 l'accueil : il explique comment le projet marche et pourquoi il est fait ainsi.

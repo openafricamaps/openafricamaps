@@ -14,7 +14,7 @@ cd openafricamaps/OpenAfricaMaps
 ./scripts/install.sh ml sn
 ```
 
-Le script crée `.env` avec cinq secrets tirés au hasard (PostgreSQL, Redis, administration, métriques, première clé d'API), démarre les services, puis importe les pays demandés (`ml` si vous n'en donnez aucun). Il télécharge les images de la version demandée si elles existent, sinon il les construit ; `OAM_BUILD_LOCAL=true` force la construction.
+Le script crée `.env` avec cinq secrets tirés au hasard (PostgreSQL, Redis, administration, métriques, première clé d'API), démarre les services, puis importe les pays demandés (`ml` si vous n'en donnez aucun). Il télécharge les images de la version demandée si elles existent, sinon il les construit ; `OAM_BUILD_LOCAL=true` force la construction. Pour aller plus vite, demandez [les images publiées](#utiliser-les-images-publiées).
 
 Pour le Mali, comptez environ 40 minutes sur un ordinateur à 8 cœurs, construction des images comprise. Sous Windows, avec Docker Desktop, lancez le script depuis Git Bash.
 

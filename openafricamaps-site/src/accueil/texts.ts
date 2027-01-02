@@ -124,14 +124,16 @@ const EN = () => {
       title: 'Where we are, plainly.', works: 'It works', missing: 'Not yet',
       working: [
         'Mali, tried from start to finish', 'Senegal, installed and tried in Dakar: search, map and routes', `The ${FACTS.countries} countries, imported together: search and addresses tried in each capital`,
+        'One boundary file per country, from open sources, that you can replace by yours',
         'Search and addresses, in five languages', 'Motorcycle and car routes, with guidance', 'Rounds, zones and GPS traces', 'Search in Bamako without a connection, and its map in the browser',
         'Six SDKs with the whole API: JavaScript, React Native, Flutter, Kotlin, Swift and Laravel', 'The SDKs for JavaScript and React Native on npm, the one for Flutter on pub.dev, the one for Kotlin on Maven Central, the one for Laravel on Packagist and the one for Swift in Swift Package Manager, as a trial version',
         'The code on GitHub, under the Apache 2.0 license, with ready-made Docker images', 'Five sample applications, with their code',
       ],
       waiting: [
+        'A service online, to try the map of this site: for now, install your own',
         'Routes and the map: tried in ten countries, not in the others yet', 'Live traffic: only average rush hours are taken into account', 'Routes without a connection',
         'On a real phone: the maps of the SDKs for Kotlin and Swift, the one for React Native on an iPhone, and the downloaded map',
-        'The final version 1.0.0: the one published, 1.0.0-rc.3, is a trial', 'Official neighborhood boundaries: many are estimated', 'The first users: your feedback counts double',
+        'The final version 1.0.0: the one published, 1.0.0-rc.3, is a trial', 'Official neighborhood boundaries: many are estimated', 'Complete boundaries everywhere: Chad has no departments, Egypt and Cabo Verde have one level', 'The first users: your feedback counts double',
       ],
     },
     feedback: {
@@ -261,14 +263,16 @@ const FR = (): HomeTexts => {
       title: 'Où on en est, sans embellir.', works: 'Ça marche', missing: 'Pas encore',
       working: [
         'Le Mali, essayé du début à la fin', 'Le Sénégal, installé et essayé à Dakar : recherche, carte et trajets', `Les ${FACTS.countries} pays, importés ensemble : recherche et adresses essayées dans chaque capitale`,
+        'Un fichier de limites par pays, de sources libres, que vous pouvez remplacer par le vôtre',
         'La recherche et les adresses, en cinq langues', 'Les trajets à moto et en voiture, avec guidage', 'Les tournées, les zones et les traces GPS', 'La recherche dans Bamako sans connexion, et sa carte dans le navigateur',
         'Six SDK avec toute l’API : JavaScript, React Native, Flutter, Kotlin, Swift et Laravel', 'Les SDK pour JavaScript et React Native sur npm, celui pour Flutter sur pub.dev, celui pour Kotlin sur Maven Central, celui pour Laravel sur Packagist et celui pour Swift dans Swift Package Manager, en version d’essai',
         'Le code sur GitHub, sous licence Apache 2.0, avec des images Docker prêtes à lancer', 'Cinq applications d’exemple, avec leur code',
       ],
       waiting: [
+        'Un service en ligne, pour essayer la carte de ce site : pour l’instant, installez le vôtre',
         'Les trajets et la carte : essayés dans dix pays, pas encore dans les autres', 'Le trafic en direct : seules des heures de pointe moyennes sont prises en compte', 'Les trajets sans connexion',
         'Sur un vrai téléphone : les cartes des SDK pour Kotlin et Swift, celle pour React Native sur un iPhone, et la carte téléchargée',
-        'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.3, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Les premiers utilisateurs : votre avis compte double',
+        'La version 1.0.0 définitive : celle qui est publiée, la 1.0.0-rc.3, est un essai', 'Des limites de quartiers officielles : beaucoup sont estimées', 'Des limites complètes partout : le Tchad n’a pas ses départements, l’Égypte et le Cap-Vert ont un seul niveau', 'Les premiers utilisateurs : votre avis compte double',
       ],
     },
     feedback: {

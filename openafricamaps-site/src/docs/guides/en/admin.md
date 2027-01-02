@@ -4,7 +4,7 @@
 
 ## Where it is
 
-Your own service serves it, at the address `/admin`: for example `https://maps.example.org/admin`, or `http://localhost:3005/admin` on your computer. It is in English or in French, light or dark, and works on a phone.
+Your own service serves it, at the address `/admin`: for example `https://maps.example.org/admin`, or `http://localhost:3000/admin` on your computer. It is in English or in French, light or dark, and works on a phone.
 
 This site only keeps the [map](/carte) to try the service. Nothing is managed from it.
 
@@ -45,6 +45,8 @@ Example: you open a delivery service in Mali.
 4. **Access keys**: create a public key for your application, with the `routing` right if it computes routes. Copy it at once: it is shown only once.
 
 From the first key on, the service asks every application for one. See [Keys, errors and limits](/docs/keys-errors-limits).
+
+In **Countries**, “Boundaries only” imports the regions and municipalities again, without the rest. To use your own file, see [Countries and boundaries](/docs/countries-boundaries).
 
 ## Check the data on the map
 

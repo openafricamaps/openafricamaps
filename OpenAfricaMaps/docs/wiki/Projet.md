@@ -59,7 +59,7 @@ Ces tests ne remplacent pas un essai sur de vraies données. Après un changemen
 
 Dependabot, l'outil de GitHub, propose les nouvelles versions chaque lundi : une demande groupée au plus par famille (bibliothèques, outils GitHub, images Docker, et chacun des SDK Kotlin, Swift et Laravel). Les versions majeures et les corrections de sécurité arrivent à part. Les règles sont dans `.github/dependabot.yml`.
 
-Six mises à jour ne sont jamais proposées, car elles se font à la main :
+Sept mises à jour ne sont jamais proposées, car elles se font à la main :
 
 | Quoi | Pourquoi |
 | :--- | :--- |
@@ -68,6 +68,7 @@ Six mises à jour ne sont jamais proposées, car elles se font à la main :
 | **NestJS** (version majeure) | Toute la famille change ensemble |
 | **TypeScript** (version majeure) | La configuration du projet est à adapter |
 | **Prisma** (version majeure) | Prisma 8 demande de réécrire les requêtes, le schéma et les migrations. Prisma 7 est maintenu jusqu'au 22 juin 2028 |
+| **Babel** (version majeure) | React Native 0.89 est fait pour Babel 7. Les deux changent ensemble |
 | **Kotlin** (version mineure ou majeure) | Les applications qui utilisent le SDK devraient changer de version aussi. Corrigez alors le minimum annoncé dans `sdks/kotlin/README.md` |
 
 GitHub construit les images Docker quand un `Dockerfile` ou les dépendances changent (`docker.yml`), mais ne les lance pas : après un changement d'image, essayez-la.
@@ -76,7 +77,7 @@ GitHub construit les images Docker quand un `Dockerfile` ou les dépendances cha
 
 Une version publiée ne se remplace pas : une erreur se corrige avec un nouveau numéro.
 
-1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
+1. Écrivez le même numéro dans les cinq fichiers que lit `./scripts/check-versions.sh 1.0.1`, et la date dans `CHANGELOG.md` et `sdks/flutter/CHANGELOG.md`. Swift et Laravel prennent le numéro du tag. Corrigez aussi les commandes d'installation de Docker, Kotlin, Swift et Laravel : `git grep -niE '1\.0\.0-rc|@rc'` les trouve.
 2. Fusionnez la branche juste avant : ses textes annoncent une version qui n'existe pas encore. Puis poussez le tag : `git tag v1.0.1 && git push origin v1.0.1`. Relisez les README avant : chaque registre garde celui de la version envoyée. Seul un administrateur du dépôt peut pousser un tag `v*`.
 3. Dans l'onglet *Actions*, ouvrez l'exécution puis choisissez « Review deployments », `release` et « Approve and deploy ». Rien n'est publié avant. Le fichier `release.yml` publie ensuite tout le reste : images Docker, six SDK et page de la version. Sans réponse, l'exécution échoue après 30 jours.
 4. Suivez l'exécution. Si une étape échoue, corrigez son réglage puis choisissez « Re-run failed jobs » : ce qui est déjà publié est passé.
