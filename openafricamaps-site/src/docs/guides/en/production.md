@@ -51,13 +51,21 @@ docker compose logs --tail 100 api
 
 ## Back up
 
-Three things cannot be made again: the database, which holds your places and your keys, the `.env` file, and your own boundary files in `data/boundaries/`. The rest can be downloaded or computed again.
+**The simplest: the backup of your host.** Most of them can copy the whole server every day. It is often an option to turn on: check that it is, and that you know how to restore it.
+
+A copy of your own is still useful before an update, to change hosts, or when yours has no backup. Three things cannot be made again: the database, which holds your places and your keys, the `.env` file, and your own boundary files in `data/boundaries/`. The rest can be downloaded or computed again.
 
 ```bash
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > oam.dump
 ```
 
-Keep the copy on another machine: it does not help if it is lost with the server.
+To make one every night at 3, add this line with `crontab -e`, with the right folder. It keeps the last seven, one per day of the week:
+
+```bash
+0 3 * * * cd /srv/openafricamaps/OpenAfricaMaps && docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ~/oam-new.dump && mv ~/oam-new.dump ~/oam-$(date +\%u).dump
+```
+
+Keep a copy on another machine: it does not help if it is lost with the server.
 
 ## Restore
 
@@ -77,6 +85,8 @@ docker compose exec worker oam tiles --wait
 ```
 
 ## Move to a new version
+
+To hear about new versions, open the [project on GitHub](https://github.com/openafricamaps/openafricamaps), then choose **Watch**, **Custom** and **Releases**. GitHub then tells you about each one.
 
 1. Read what changes in the [changelog](https://github.com/openafricamaps/openafricamaps/blob/main/OpenAfricaMaps/CHANGELOG.md), and make a backup.
 2. Write the new number in `.env`, on the line `OAM_VERSION`.
